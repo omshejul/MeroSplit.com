@@ -32,7 +32,7 @@ urlpatterns = [
     re_path(r"^j/(?P<code>[A-Za-z0-9_-]{32})/card\.png$", group_invite_preview, {"card": True}),
     path("assets/typography.css", public_asset, {"asset": "typography.css"}),
     path("assets/fonts/StackSansText.ttf", public_asset, {"asset": "StackSansText.ttf"}),
-    path("assets/home.css", public_asset, {"asset": "home.css"}),
+    path("assets/site.css", public_asset, {"asset": "site.css"}),
     path("assets/landing.css", public_asset, {"asset": "landing.css"}),
     path("assets/landing.js", public_asset, {"asset": "landing.js"}),
     path("assets/mascot.png", public_asset, {"asset": "mascot.png"}),

@@ -1,0 +1,9 @@
+    <nav class="pages" aria-label="Help">
+      <ul>
+        <li><a href="/support"{% if page == 'support' %} aria-current="page"{% endif %}>{% include "ledger/icons/customer-support.svg" %}Support</a></li>
+        <li><a href="/privacy"{% if page == 'privacy' %} aria-current="page"{% endif %}>{% include "ledger/icons/security-check.svg" %}Privacy policy</a></li>
+        <li><a href="/terms"{% if page == 'terms' %} aria-current="page"{% endif %}>{% include "ledger/icons/legal-document-01.svg" %}Terms of use</a></li>
+        <li><a href="/chat-policy"{% if page == 'chat' %} aria-current="page"{% endif %}>{% include "ledger/icons/bubble-chat.svg" %}Chat policy</a></li>
+        <li><a href="/delete-account"{% if page == 'delete' %} aria-current="page"{% endif %}>{% include "ledger/icons/user-remove-01.svg" %}Delete account</a></li>
+      </ul>
+    </nav>
