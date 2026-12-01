@@ -1,6 +1,15 @@
-<!doctype html><html lang="en"><body>
-<img src="{{ logo_url }}" width="48" height="48" alt="MeroSplit">
-<p>You were added to a shared ledger in MeroSplit.</p>
-<p><a href="{{ app_url }}">Open MeroSplit</a></p>
-<p>Sign in normally to view it. You can change notification settings in Me.</p>
-</body></html>
+{% extends "email/base.html" %}
+{% comment %}Added to a shared ledger. Context: logo_url, app_url.{% endcomment %}
+{% block title %}You were added to a shared ledger{% endblock %}
+{% block preheader %}Sign in normally to view it.{% endblock %}
+{% block card %}
+              <tr>
+                <td><h1 class="ink h1" style="margin:0;font-size:26px;line-height:32px;font-weight:600;letter-spacing:-0.4px;color:#161616;mso-line-height-rule:exactly;">You were added to a shared ledger in MeroSplit.</h1></td>
+              </tr>
+              <tr>
+                <td style="padding:24px 0 0 0;">{% include "email/pill.html" with href=app_url label="Open MeroSplit" %}</td>
+              </tr>
+              <tr>
+                <td class="quiet" style="padding:14px 0 0 0;font-size:14px;line-height:22px;color:#5C5C5C;mso-line-height-rule:exactly;">Sign in normally to view it. You can change notification settings in Me.</td>
+              </tr>
+{% endblock %}

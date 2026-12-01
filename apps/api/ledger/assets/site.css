@@ -59,8 +59,8 @@ code, pre { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; fo
 /* Pill: the one button shape. Ink for the action, outlined for the way back. */
 .pill, .actions > a { display: inline-flex; align-items: center; justify-content: center; gap: .45em; min-height: 2.75rem; padding: .55rem 1.15rem .55rem .95rem; border: 0; border-radius: 999px; background: var(--ink); color: var(--page); font: inherit; font-weight: 600; cursor: pointer; transition: background-color .15s; }
 .pill:hover, .actions > a:hover { background: color-mix(in srgb, var(--ink) 80%, var(--page)); }
-.pill.quiet { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line); }
-.pill.quiet:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.pill.quiet, .actions > a.quiet { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line); }
+.pill.quiet:hover, .actions > a.quiet:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
 .pill:disabled { opacity: .4; cursor: not-allowed; }
 .pill:disabled:hover { background: var(--ink); }
 
@@ -121,6 +121,7 @@ code, pre { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; fo
 .tile { display: grid; place-items: center; width: 3.25rem; height: 3.25rem; border-radius: 14px; background: var(--bill-tile); color: var(--bill-icon); flex-shrink: 0; }
 .tile .hi { width: 1.6rem; height: 1.6rem; }
 .tile.trip { background: var(--trip-tile); color: var(--trip-icon); }
+.tile.plain { background: var(--page); color: var(--quiet); }
 .panel > .tile + h1, .panel > .handshake + h1 { margin-top: 1.5rem; }
 .panel h1 { font-size: clamp(1.75rem, 6.5vw, 2.25rem); line-height: 1.1; letter-spacing: -.025em; overflow-wrap: anywhere; }
 .panel > h1 + p { margin-top: .75rem; color: var(--quiet); }

@@ -184,7 +184,7 @@ def test_rendered_card_draws_platform_and_actual_group_title_with_safe_wrapping(
         assert drawn_name.endswith("…") and name.replace(" ", "").startswith(drawn_name.removesuffix("…").replace(" ", ""))
     # Title ink stays inside a central square crop, including both measured lines.
     area = image.crop((0, 280, 1200, 460))
-    bounds = ImageChops.difference(area, Image.new("RGB", area.size, "#FAF8F5")).getbbox()
+    bounds = ImageChops.difference(area, Image.new("RGB", area.size, "#F5F5F5")).getbbox()
     assert bounds and bounds[0] >= 285 and bounds[2] <= 915
 
 

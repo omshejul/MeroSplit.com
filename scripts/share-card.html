@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<!-- Source for apps/api/ledger/assets/share-card.png: open this file in Chrome at 1200x630 and screenshot it. The headline and its cut copy the home page hero
+     (landing.css .cut); everything sits inside the central 630px square so a square crop keeps the words. -->
+<style>
+@font-face { font-family: "Stack Sans Text"; src: url("../apps/api/ledger/assets/StackSansText.ttf"); font-weight: 200 700; }
+html, body { margin: 0; width: 1200px; height: 630px; background: #F5F5F5; color: #161616; font-family: "Stack Sans Text", sans-serif; }
+body { display: grid; place-content: center; justify-items: start; gap: 30px; }
+.brand { display: flex; margin-left: 6px; align-items: center; gap: 12px; font-size: 38px; font-weight: 600; letter-spacing: -.015em; line-height: 1; }
+.brand svg { height: 1.12em; width: auto; }
+.cut { --cut: 44%; --seam: .045em; --shift: .075em; position: relative; width: fit-content; margin: 0; font-size: 112px; font-weight: 700; line-height: .86; letter-spacing: -.055em; }
+.cut-l, .cut::after { display: block; padding: .1em .06em .14em .04em; }
+.cut-l { clip-path: inset(0 calc(100% - var(--cut) + var(--seam) / 2) 0 0); transform: translateY(calc(var(--shift) * -1)); }
+.cut::after { content: attr(data-copy); position: absolute; inset: 0; white-space: pre-line; clip-path: inset(0 0 0 calc(var(--cut) + var(--seam) / 2)); transform: translateY(var(--shift)); }
+</style></head>
+<body>
+  <div class="brand"><svg viewBox="0 0 89 96"><path fill="#FFB21E" d="M40 0a40 40 0 0 0 0 80V61a21 21 0 0 1 0-42z"/><path fill="#F2545B" d="M49 16a40 40 0 0 1 0 80V77a21 21 0 0 0 0-42z"/></svg>MeroSplit</div>
+  <h1 class="cut" data-copy="Shared bills,&#10;sorted."><span class="cut-l">Shared bills,<br>sorted.</span></h1>
+</body></html>
