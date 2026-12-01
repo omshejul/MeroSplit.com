@@ -46,6 +46,7 @@ urlpatterns = [
     path("assets/try-on-iphone.svg", public_asset, {"asset": "try-on-iphone.svg"}),
     path("assets/try-on-android.svg", public_asset, {"asset": "try-on-android.svg"}),
     path("assets/merosplit-icon.png", public_asset, {"asset": "merosplit-icon.png"}),
+    path("assets/share-card.png", public_asset, {"asset": "share-card.png"}),
     path("assets/merosplit-logo.svg", public_asset, {"asset": "merosplit-logo.svg"}),
     path("assets/favicon.png", public_asset, {"asset": "favicon.png"}),
     path("assets/apple-touch-icon.png", public_asset, {"asset": "apple-touch-icon.png"}),

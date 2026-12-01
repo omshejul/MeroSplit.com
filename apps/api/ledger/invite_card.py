@@ -83,7 +83,10 @@ def title_lines(name, fonts, choices, width):
     return lines
 
 
-def draw_title(draw, lines, fonts, choices, x, baseline, leading, fill="#202020", centered=True):
+PAGE, INK, QUIET = "#F5F5F5", "#161616", "#5C5C5C"
+
+
+def draw_title(draw, lines, fonts, choices, x, baseline, leading, fill=INK, centered=True):
     for line in lines:
         cursor = x - text_width(line, fonts, choices) / 2 if centered else x
         for part, value in text_runs(line, fonts, choices):
@@ -92,8 +95,20 @@ def draw_title(draw, lines, fonts, choices, x, baseline, leading, fill="#202020"
         baseline += leading
 
 
+def lockup(image, draw, center_y):
+    """The site header's mark and name, centred."""
+    word = font(40, 600)
+    mark_w, mark_h, gap = 42, 45, 12
+    total = mark_w + gap + word.getlength("MeroSplit")
+    left = round(600 - total / 2)
+    with Image.open(ASSETS / "merosplit-mark.png") as mark:
+        mark = mark.convert("RGBA").resize((mark_w, mark_h), Image.Resampling.LANCZOS)
+        image.paste(mark, (left, round(center_y - mark_h / 2)), mark)
+    draw.text((left + mark_w + gap, center_y + 2), "MeroSplit", font=word, fill=INK, anchor="lm")
+
+
 def invitation_card(name):
-    # Claude's centered design keeps both names inside a 630px square crop.
+    # Centred so the mark, name and title all stay inside a 630px square crop.
     full_name, name = name, " ".join(name.split())
     fonts = title_fonts(80)
     choices = font_choices(name, fonts)
@@ -101,15 +116,12 @@ def invitation_card(name):
     if text_width(name, fonts, choices) > 1200:
         fonts = title_fonts(64)
         lines = title_lines(name, fonts, choices, 600)
-    image = Image.new("RGB", (1200, 630), "#FAF8F5")
+    image = Image.new("RGB", (1200, 630), PAGE)
     draw = ImageDraw.Draw(image)
     two_lines = len(lines) == 2
-    with Image.open(ASSETS / "merosplit-icon.png") as logo:
-        logo = logo.convert("RGBA").resize((80, 80), Image.Resampling.LANCZOS)
-        image.paste(logo, (560, 92 if two_lines else 132), logo)
-    draw.text((600, 224 if two_lines else 264), "MeroSplit", font=font(40, 600), fill="#202020", anchor="ms")
+    lockup(image, draw, 150 if two_lines else 196)
     draw_title(draw, lines, fonts, choices, 600, 336 if two_lines else 376, 92)
-    draw.text((600, 514 if two_lines else 474), "Join this group to share expenses", font=font(32), fill="#6B6560", anchor="ms")
+    draw.text((600, 514 if two_lines else 474), "Join this group to share expenses", font=font(32), fill=QUIET, anchor="ms")
     result, info = BytesIO(), PngImagePlugin.PngInfo()
     info.add_text("Title", full_name)
     info.add_text("Software", "MeroSplit")

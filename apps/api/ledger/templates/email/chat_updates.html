@@ -1,8 +1,16 @@
-<!doctype html><html lang="en"><body>
-<img src="{{ logo_url }}" width="48" height="48" alt="MeroSplit">
-<p>You have unread messages in a bill conversation in MeroSplit.</p>
-<p><a href="{{ app_url }}">Open MeroSplit</a></p>
-<p>Sign in normally. A group member may need to invite you before you can view the bill. This notice adds no access.</p>
-<p><a href="{{ stop_url }}">Stop notification emails</a></p>
-<p>Help: <a href="mailto:mail@merosplit.com">mail@merosplit.com</a></p>
-</body></html>
+{% extends "email/base.html" %}
+{% comment %}Unread bill conversation notice. Context: logo_url, app_url, stop_url.{% endcomment %}
+{% block title %}Unread messages in MeroSplit{% endblock %}
+{% block preheader %}Sign in normally. A group member may need to invite you before you can view the bill.{% endblock %}
+{% block card %}
+              <tr>
+                <td><h1 class="ink h1" style="margin:0;font-size:26px;line-height:32px;font-weight:600;letter-spacing:-0.4px;color:#161616;mso-line-height-rule:exactly;">You have unread messages in a bill conversation in MeroSplit.</h1></td>
+              </tr>
+              <tr>
+                <td style="padding:24px 0 0 0;">{% include "email/pill.html" with href=app_url label="Open MeroSplit" %}</td>
+              </tr>
+              <tr>
+                <td class="quiet" style="padding:14px 0 0 0;font-size:14px;line-height:22px;color:#5C5C5C;mso-line-height-rule:exactly;">Sign in normally. A group member may need to invite you before you can view the bill. This notice adds no access.</td>
+              </tr>
+{% endblock %}
+{% block footer %}<a href="{{ stop_url }}" class="quiet" style="color:#5C5C5C;text-decoration:underline;">Stop notification emails</a><br>{% endblock %}

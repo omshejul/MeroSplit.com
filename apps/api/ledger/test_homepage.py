@@ -76,7 +76,11 @@ def test_crawler_gets_real_homepage_and_head_without_javascript_or_an_app_export
     assert page.meta["og:url"] == "https://merosplit.com/"
     assert page.meta["og:type"] == "website" and "MeroSplit" in page.meta["og:title"]
     assert len(page.meta["description"]) >= 50
-    assert page.meta["og:image"] == "https://merosplit.com/assets/merosplit-icon.png"
+    assert page.meta["og:image"] == "https://merosplit.com/assets/share-card.png"
+    assert (page.meta["og:image:width"], page.meta["og:image:height"], page.meta["twitter:card"]) == ("1200", "630", "summary_large_image")
+    card = browser.get("/assets/share-card.png")
+    assert card.status_code == 200 and card["Content-Type"] == "image/png"
+    assert b"".join(card.streaming_content)[16:24] == (1200).to_bytes(4, "big") + (630).to_bytes(4, "big")
     assert browser.head("/").status_code == 200
     assert browser.post("/").status_code == 405
     assert browser.get("/app/").status_code == 503, "the public homepage does not depend on the app bundle"

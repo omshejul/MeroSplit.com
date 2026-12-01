@@ -82,7 +82,7 @@ def message_payload(recipient: str, subject: str, text: str, html: str | None = 
         payload["_email_provider"] = "cloudflare"
     if html is not None:
         payload["html"] = html
-        logo = Path(__file__).with_name("email_assets").joinpath("merosplit-logo-144.png").read_bytes()
+        logo = Path(__file__).with_name("email_assets").joinpath("merosplit-mark.png").read_bytes()
         payload["attachments"] = [{
             "filename": "merosplit-logo.png", "content": base64.b64encode(logo).decode("ascii"),
             "content_type": "image/png", "content_id": "merosplit-logo",
