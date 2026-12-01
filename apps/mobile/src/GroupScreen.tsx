@@ -59,6 +59,26 @@ const displayDate = (value?: string | null) => {
 };
 const billImpact = (value: string) => BigInt(value) === 0n ? 'No balance impact' : `Balance ${BigInt(value) > 0n ? '+' : '−'}${formatMoney((BigInt(value) < 0n ? -BigInt(value) : BigInt(value)).toString())}`;
 const participantName = (participants: Participant[], selfId: string, id: string) => id === selfId ? 'You' : participants.find(person => person.id === id)?.name ?? 'Former member';
+
+function GroupBalances({ group, selfId }: { group: Group; selfId: string }) {
+  const { palette, ui } = useUI();
+  const [expanded, setExpanded] = useState(false);
+  const name = (id: string) => participantName(group.participants, selfId, id);
+  return <View>
+    <Button kind="plain" accessibilityLabel="Group balances" accessibilityState={{ expanded }}
+      onPress={() => setExpanded(value => !value)} style={({ pressed }) => [s.groupBalanceButton, pressed && s.pressed]}>
+      <Text style={[ui.caption, s.groupBalanceLabel]}>Group balances</Text>
+      <View aria-hidden style={!expanded && s.closedChevron}><Icon name="down" size={16} color={palette.muted} /></View>
+    </Button>
+    {expanded && (group.transfers.length ? group.transfers.map(({ sender, recipient, amount }) =>
+      <View key={`${sender}:${recipient}`} style={s.groupBalanceRow}>
+        <Text style={[ui.body, s.flex]}>{name(sender)} {sender === selfId ? 'owe' : 'owes'} {recipient === selfId ? 'you' : name(recipient)}</Text>
+        <AmountText amount={amount} style={[ui.body, s.groupBalanceAmount]} />
+      </View>
+    ) : <Text style={ui.caption}>Everyone’s settled up</Text>)}
+  </View>;
+}
+
 function LegacyPayments({ group, selfId, accepted, busy, onPayment, onPrefetchPayment, onPage, scope, enabled }: {
   group: Group; selfId: string; accepted: Group; busy: boolean; onPayment: Props['onPayment']; onPrefetchPayment?: Props['onPrefetchPayment']; onPage: Props['onHistoryPage']; scope: string; enabled: boolean;
 }) {
@@ -249,6 +269,7 @@ export default function GroupScreen({ revealRecord, revealRequest, session = nul
   const [search, setSearch] = useState(revealRecord ? '' : group.history?.[historyResource]?.query ?? ''), [searching, setSearching] = useState(!revealRecord && !!group.history?.[historyResource]?.query);
   const historyWindow = group.history?.[historyResource];
   const transfers = personalTransfers(group, selfId);
+  const othersStillOwe = !group.is_direct && group.transfers.length > 0 && transfers.length === 0;
   const celebrateSettled = pending.length === 0 && accepted.balances?.[selfId] === '0';
   const rows = React.useMemo<GroupTransaction[]>(() => {
     if (group.read_mode !== 'summary') return cachedTimeline(group, search, byAdded);
@@ -348,7 +369,9 @@ export default function GroupScreen({ revealRecord, revealRequest, session = nul
     {!!previewError && <Text>{previewError}</Text>}
     {group !== accepted && <Text style={ui.caption}>Balances show a pending preview.</Text>}
     {group.archived && <NoticeBanner>Archived. Reopen in settings to make changes.</NoticeBanner>}
-    {!transfers.length && <Text style={celebrateSettled ? [ui.numeric, s.settled] : ui.caption}>{celebrateSettled ? '🎉 All settled' : 'All settled'}</Text>}
+    {!transfers.length && (othersStillOwe
+      ? <Text style={ui.caption}>You’re settled up</Text>
+      : <Text style={celebrateSettled ? [ui.numeric, s.settled] : ui.caption}>{celebrateSettled ? '🎉 All settled' : 'All settled'}</Text>)}
     {!!transfers.length && <View style={s.balances}>
       <SectionHeading style={[ui.caption, s.logCaption]}>Your balances</SectionHeading>
       {[true, false].map(outgoing => {
@@ -362,6 +385,7 @@ export default function GroupScreen({ revealRecord, revealRequest, session = nul
         </View>;
       })}
     </View>}
+    {!group.is_direct && <GroupBalances key={group.id} group={group} selfId={selfId} />}
     <View style={s.logHeading} onLayout={event => setHeadingWidth(event.nativeEvent.layout.width)}>
       <SectionHeading style={[ui.caption, s.logCaption, s.flex]}>Bills and payments</SectionHeading>
       <Menu visible={sortMenu} onDismiss={() => setSortMenu(false)} anchor={<Button kind="text" small compact icon="sort" title={sortTitle} iconOnly={compactSort} accessibilityLabel={`Sort bills and payments by ${sortTitle.toLowerCase()}`} labelStyle={{ color: colors.accent }} style={s.sortAction} onPress={() => setSortMenu(true)} />}>
@@ -445,6 +469,11 @@ const s = StyleSheet.create({
   balanceSectionTitle: { fontSize: 16, lineHeight: 22 },
   balanceTotal: { fontSize: 12, lineHeight: 18, fontVariant: ['tabular-nums'] },
   balancePanel: { borderRadius: radii.surface },
+  groupBalanceButton: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  groupBalanceLabel: { flex: 1, fontWeight: '600' },
+  closedChevron: { transform: [{ rotate: '270deg' }] },
+  groupBalanceRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8, paddingVertical: 6 },
+  groupBalanceAmount: { flexShrink: 0, textAlign: 'right', fontWeight: '600' },
   transferRow: { flexWrap: 'wrap', justifyContent: 'flex-start', alignItems: 'center', columnGap: 8, rowGap: 4, paddingHorizontal: 12, paddingVertical: 6 },
   transferIdentity: { flex: 1, flexBasis: 160, minWidth: 160, gap: 10, minHeight: 44, borderBottomWidth: 0, paddingVertical: 0, paddingHorizontal: 0 },
   transferName: { fontSize: 16, lineHeight: 22 },
