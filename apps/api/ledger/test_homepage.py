@@ -262,9 +262,12 @@ def test_home_header_is_logo_only_with_help_links_in_footer():
     for url in ["/support", "/privacy", "/chat-policy", "/delete-account"]:
         response = browser.get(url)
         assert response.status_code == 200
-        help_header = response.content.decode().split("<header", 1)[1].split("</header>", 1)[0]
-        assert "MeroSplit is made by Om Shejul" in response.content.decode()
-        assert '<nav aria-label="Help">' in help_header and 'href="/support"' in help_header
+        page = response.content.decode()
+        assert "MeroSplit is made by Om Shejul" in page
+        # Help pages list each other beside the text, between the header and the page itself.
+        help_nav = page.split("</header>", 1)[1].split('<main id="main"', 1)[0]
+        assert '<nav class="pages" aria-label="Help">' in help_nav and 'href="/support"' in help_nav
+        assert f'<a href="{url}" aria-current="page">' in help_nav
 
 
 def test_public_ios_badge_remains_available_when_android_testing_links_are_pending(monkeypatch):

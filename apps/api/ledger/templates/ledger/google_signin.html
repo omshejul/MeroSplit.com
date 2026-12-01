@@ -1,7 +1,22 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign in to MeroSplit</title>
-<link rel="stylesheet" href="/assets/typography.css"><style>body{margin:3rem auto;padding:1rem;max-width:24rem;color:#161616}h1{font-size:1.5rem}a{color:inherit}#google{margin:1.5rem 0}p{line-height:1.5}</style></head>
-<body><main><h1>Sign in to MeroSplit</h1><p id="status" role="status">Preparing Google sign-in…</p><div id="google"></div><a href="/app/">Return to MeroSplit</a></main>
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F5F5F5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon.png">
+<link rel="preload" href="/assets/fonts/StackSansText.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="/assets/typography.css">
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body class="task">
+<!-- Icons: Hugeicons free stroke-rounded set, inlined from templates/ledger/icons (MIT License, Copyright (c) 2025 Hugeicons). -->
+<header class="task-top">{% include "ledger/components/brand.html" %}</header>
+<main><section class="panel">
+<span class="tile trip">{% include "ledger/icons/google.svg" %}</span>
+<h1>Sign in to MeroSplit</h1><p id="status" role="status">Preparing Google sign-in…</p><div id="google"></div>
+<p class="after"><a href="/app/">Return to MeroSplit</a></p>
+</section></main>
+{% include "ledger/components/public_footer.html" with show_support=True hide_author=True %}
 {{ data|json_script:"google-data" }}
 <script nonce="{{ script_nonce }}">
 (async () => {

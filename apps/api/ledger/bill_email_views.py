@@ -31,5 +31,5 @@ def stop_bill_emails(request, notice_id):
         return HttpResponse(status=405)
     response['Cache-Control'] = 'no-store'
     response['Referrer-Policy'] = 'no-referrer'
-    response['Content-Security-Policy'] = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+    response['Content-Security-Policy'] = "default-src 'none'; script-src 'unsafe-inline'; style-src 'self'; font-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
     return response

@@ -1,11 +1,27 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bill emails | MeroSplit</title><style>body{font:17px/1.5 system-ui;max-width:32rem;margin:3rem auto;padding:0 1rem;color:#161616}button{font:inherit;padding:.7rem 1rem;cursor:pointer}a{color:#075db4}</style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bill emails | MeroSplit</title>
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F5F5F5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon.png">
+<link rel="preload" href="/assets/fonts/StackSansText.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="/assets/typography.css">
-<body><main>
-<h1>{% if stopped %}Bill emails stopped{% else %}Stop bill emails?{% endif %}</h1>
-{% if stopped %}<p>New bill emails to this address are off. This does not delete bills or change any balance.</p>
-{% else %}<p>This stops new bill emails to the address that received this link. It does not delete bills or change any balance.</p>
-<form method="post">{% csrf_token %}<input type="hidden" name="proof" id="proof"><button type="submit" id="stop" disabled>Stop bill emails</button></form>
-<p id="fallback">Open the complete link from your email, or sign in and turn off email under Me, Notifications.</p>
-<script>const p=new URLSearchParams(location.hash.slice(1)).get('proof');history.replaceState(null,'',location.pathname);if(p&&/^[a-f0-9]{64}$/.test(p)){document.getElementById('proof').value=p;document.getElementById('stop').disabled=false;document.getElementById('fallback').hidden=true;}</script>{% endif %}
-<p><a href="/app/">Open MeroSplit</a></p></main></body></html>
+<link rel="stylesheet" href="/assets/site.css">
+</head><body class="task">
+<!-- Icons: Hugeicons free stroke-rounded set, inlined from templates/ledger/icons (MIT License, Copyright (c) 2025 Hugeicons). -->
+<header class="task-top">{% include "ledger/components/brand.html" %}</header>
+<main><section class="panel">
+{% if stopped %}<span class="tile">{% include "ledger/icons/checkmark-circle-02.svg" %}</span>
+<h1>Bill emails stopped</h1>
+<p>New bill emails to this address are off. This does not delete bills or change any balance.</p>
+<div class="actions"><a class="pill quiet" href="/app/">Open MeroSplit</a></div>
+{% else %}<span class="tile">{% include "ledger/icons/notification-off-01.svg" %}</span>
+<h1>Stop bill emails?</h1>
+<p>This stops new bill emails to the address that received this link. It does not delete bills or change any balance.</p>
+<form method="post">{% csrf_token %}<input type="hidden" name="proof" id="proof"><button class="pill" type="submit" id="stop" disabled>Stop bill emails</button></form>
+<p id="fallback" class="note">Open the complete link from your email, or sign in and turn off email under Me, Notifications.</p>
+<script>const p=new URLSearchParams(location.hash.slice(1)).get('proof');history.replaceState(null,'',location.pathname);if(p&&/^[a-f0-9]{64}$/.test(p)){document.getElementById('proof').value=p;document.getElementById('stop').disabled=false;document.getElementById('fallback').hidden=true;}</script>
+<p class="after"><a href="/app/">Open MeroSplit</a></p>{% endif %}
+</section></main>
+{% include "ledger/components/public_footer.html" with show_support=True hide_author=True %}
+</body></html>
