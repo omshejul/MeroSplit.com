@@ -8,7 +8,7 @@ import { currencySymbol } from './currency';
 import Form from './Form';
 import { ScreenDraftDiscard, useScreenRemovalLock } from './screenRemoval';
 import React, { useContext, useEffect, useRef, useState } from 'react';
-import { StyleSheet, View, useWindowDimensions, type TextInput } from 'react-native';
+import { Platform, StyleSheet, View, useWindowDimensions, type TextInput } from 'react-native';
 import { Text } from 'react-native-paper';
 import * as Crypto from 'expo-crypto';
 import { adjustmentToPaise, formatMoney, integer, rupeesToPaise, validateExpense } from './accounting';
@@ -218,7 +218,7 @@ export default function ExpenseForm({ group, expense, selfId, busy, autoFocusAmo
     didFocusAmount.current = true;
     amountInput.current.focus();
   }, [autoFocusAmount, disabled, group.archived]);
-  const focusDescription = !expense && !group.archived ? () => descriptionInput.current?.focus() : undefined;
+  const focusDescription = Platform.OS !== 'ios' && !expense && !group.archived ? () => descriptionInput.current?.focus() : undefined;
   useLoading(!ready && !error || saving || fileBusy);
   useScreenRemovalLock(saving || fileBusy);
   const acceptedExpense = group.expenses.find(value => value.id === draft.id) ?? (group.focused_expense?.id === draft.id ? group.focused_expense : undefined);

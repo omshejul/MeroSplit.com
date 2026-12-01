@@ -88,24 +88,28 @@ test('combined export flushes saved work and never shares a stale account result
 
 const group = { id: 'g', name: 'Example', expenses: [], participants: [{ id: 'self', name: 'Example' }, { id: 'other', name: 'Jordan' }] };
 
-test('a new bill uses the native Next action and focuses Amount once after draft restore', () => {
+test('a new bill focuses Amount once, with no iOS keyboard accessory', () => {
   const app = harness('src/ExpenseForm.tsx', 'ExpenseForm', { Platform: { OS: 'ios' }, InputAccessoryView: 'InputAccessoryView', useId: () => 'amount-accessory' });
   const props = { group, selfId: 'self', busy: false, autoFocusAmount: true, onSave: async () => {} };
   const focus: string[] = [];
   const tree = app.render(props);
   const amount = nodes(tree).find(node => node.type === 'AmountField')!;
-  const description = find(tree, 'label', 'Description');
   amount.props.ref.current = { focus: () => focus.push('amount') };
-  description.props.ref.current = { focus: () => focus.push('description') };
   app.commit();
   app.render({ ...props, busy: true }); app.render(props); app.commit();
   assert.deepEqual(focus, ['amount']);
   assert.equal(nodes(tree).some(node => node.type === 'InputAccessoryView'), false);
   assert.equal(amount.props.inputAccessoryViewID, undefined);
   assert.equal(amount.props.right, undefined);
-  assert.equal(amount.props.returnKeyType, 'next');
-  assert.equal(amount.props.submitBehavior, 'submit');
-  amount.props.onSubmitEditing();
+  assert.equal(amount.props.returnKeyType, undefined);
+  assert.equal(amount.props.onSubmitEditing, undefined);
+
+  const android = harness('src/ExpenseForm.tsx', 'ExpenseForm', { Platform: { OS: 'android' } }).render(props);
+  const androidAmount = nodes(android).find(node => node.type === 'AmountField')!;
+  find(android, 'label', 'Description').props.ref.current = { focus: () => focus.push('description') };
+  assert.equal(androidAmount.props.returnKeyType, 'next');
+  assert.equal(androidAmount.props.submitBehavior, 'submit');
+  androidAmount.props.onSubmitEditing();
   assert.deepEqual(focus, ['amount', 'description']);
 });
 
