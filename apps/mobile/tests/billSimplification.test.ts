@@ -88,7 +88,7 @@ test('combined export flushes saved work and never shares a stale account result
 
 const group = { id: 'g', name: 'Example', expenses: [], participants: [{ id: 'self', name: 'Example' }, { id: 'other', name: 'Jordan' }] };
 
-test('a new bill focuses Amount once after draft restore and Next focuses Description', () => {
+test('a new bill uses the native Next action and focuses Amount once after draft restore', () => {
   const app = harness('src/ExpenseForm.tsx', 'ExpenseForm', { Platform: { OS: 'ios' }, InputAccessoryView: 'InputAccessoryView', useId: () => 'amount-accessory' });
   const props = { group, selfId: 'self', busy: false, autoFocusAmount: true, onSave: async () => {} };
   const focus: string[] = [];
@@ -100,12 +100,13 @@ test('a new bill focuses Amount once after draft restore and Next focuses Descri
   app.commit();
   app.render({ ...props, busy: true }); app.render(props); app.commit();
   assert.deepEqual(focus, ['amount']);
-  const accessory = nodes(tree).find(node => node.type === 'InputAccessoryView')!;
-  assert.equal(amount.props.inputAccessoryViewID, accessory.props.nativeID);
+  assert.equal(nodes(tree).some(node => node.type === 'InputAccessoryView'), false);
+  assert.equal(amount.props.inputAccessoryViewID, undefined);
   assert.equal(amount.props.right, undefined);
-  find(accessory, 'title', 'Next').props.onPress();
+  assert.equal(amount.props.returnKeyType, 'next');
+  assert.equal(amount.props.submitBehavior, 'submit');
   amount.props.onSubmitEditing();
-  assert.deepEqual(focus, ['amount', 'description', 'description']);
+  assert.deepEqual(focus, ['amount', 'description']);
 });
 
 test('form keeps one selected payer changeable when other people are eligible and retains values through dialog close', async () => {

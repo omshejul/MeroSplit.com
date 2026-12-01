@@ -19,7 +19,7 @@ function production(name: string, overrides: Record<string, any> = {}) {
   const helpers = source.statements.filter(node => ts.isVariableStatement(node) && node.declarationList.declarations.some(d => ['billImpact', 'participantName', 'displayDate', 's'].includes(d.name.getText(source)))).map(node => node.getText(source)).join('\n');
   const node = source.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === name); assert.ok(node);
   const code = ts.transpile(`${helpers}\n${node.getText(source).replace(/^export (?:default )?/, '')}\nreturn ${name};`, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React });
-  return new Function('env', `with(env) { const StaggerItem = 'StaggerItem'; ${code} }`)(withSharedUI({ React, Animated, useTheme: () => ({ colors: { elevation: { level4: '#F3EEF7' } } }), Keyboard: { dismiss() {} }, TextInput: 'TextInput', Platform: { OS: 'web' }, useLayoutEffect: () => {}, useEffect: () => {}, categoryIcon, categoryMeaning, expenseCategory, TransactionIcon: 'TransactionIcon', BillIconButton: 'BillIconButton', BillHistoryButton: 'BillHistoryButton', PagingFooter: 'PagingFooter', LegacyPayments: 'LegacyPayments', FlatList: 'FlatList', ScrollView: 'ScrollView', pageContentStyle: {}, LoadingSpinner: 'LoadingSpinner', useScrollPagination: (options: any) => ({ events: {}, loading: false, failed: false, canLoadMore: !!options.cursor, loadMore() {}, loadAhead() {}, retry() {} }), useTransactionReveal: () => ({ visible: { current: [] }, cancel() {}, scrolled() {} }), orderTimeline, expenseBalanceChange, formatMoney, paymentPresentation, cachedTimeline, personalSettlements, personalTransfers, BalanceExplanation: 'BalanceExplanation', balanceKey: () => '', useRef: (initial: unknown) => ({ current: initial }), useState: (initial: unknown) => [typeof initial === 'function' ? initial() : initial, () => {}], Avatar: 'Avatar', AmountText: 'AmountText', Text: 'Text', SectionHeading: 'SectionHeading', View: 'View', Pressable: 'Pressable', Icon: 'Icon', Button: 'Button', RecordSummary: 'RecordSummary', ParticipantAmountRow: 'ParticipantAmountRow', LogRow: 'LogRow', LogDate: 'LogDate', BillEffect: 'BillEffect', VisibleExpense: 'VisibleExpense', HistoryPages: 'HistoryPages', BillSearch: 'BillSearch', PaymentRow: 'PaymentRow', BillTimelineRow: 'BillTimelineRow', DetailDialog: 'DetailDialog', BillPeople: 'BillPeople', RecordAttribution: 'RecordAttribution', PersonalTransferRow: 'PersonalTransferRow', PendingChangeRow: 'PendingChangeRow', StyleSheet: { create: (styles: unknown) => styles }, radii: { surface: 16 }, balanceColor: (amount: string) => BigInt(amount) < 0n ? 'negative' : 'positive', useUI: () => ({ motion: { enabled: false }, ui: { numeric: { fontSize: 32, fontWeight: '600' }, caption: { fontSize: 14 }, row: { minHeight: 52, paddingVertical: 6 } }, palette: { muted: 'muted', line: '#334455', surface: 'surface', text: 'text' } }), ...overrides }));
+  return new Function('env', `with(env) { const StaggerItem = 'StaggerItem'; ${code} }`)(withSharedUI({ React, Animated, useTheme: () => ({ colors: { elevation: { level4: '#F3EEF7' } } }), Keyboard: { dismiss() {} }, TextInput: 'TextInput', Platform: { OS: 'web' }, useLayoutEffect: () => {}, useEffect: () => {}, categoryIcon, categoryMeaning, expenseCategory, TransactionIcon: 'TransactionIcon', BillIconButton: 'BillIconButton', BillHistoryButton: 'BillHistoryButton', PagingFooter: 'PagingFooter', LegacyPayments: 'LegacyPayments', GroupBalances: 'GroupBalances', FlatList: 'FlatList', ScrollView: 'ScrollView', pageContentStyle: {}, LoadingSpinner: 'LoadingSpinner', useScrollPagination: (options: any) => ({ events: {}, loading: false, failed: false, canLoadMore: !!options.cursor, loadMore() {}, loadAhead() {}, retry() {} }), useTransactionReveal: () => ({ visible: { current: [] }, cancel() {}, scrolled() {} }), orderTimeline, expenseBalanceChange, formatMoney, paymentPresentation, cachedTimeline, personalSettlements, personalTransfers, BalanceExplanation: 'BalanceExplanation', balanceKey: () => '', useRef: (initial: unknown) => ({ current: initial }), useState: (initial: unknown) => [typeof initial === 'function' ? initial() : initial, () => {}], Avatar: 'Avatar', AmountText: 'AmountText', Text: 'Text', SectionHeading: 'SectionHeading', View: 'View', Pressable: 'Pressable', Icon: 'Icon', Button: 'Button', RecordSummary: 'RecordSummary', ParticipantAmountRow: 'ParticipantAmountRow', LogRow: 'LogRow', LogDate: 'LogDate', BillEffect: 'BillEffect', VisibleExpense: 'VisibleExpense', HistoryPages: 'HistoryPages', BillSearch: 'BillSearch', PaymentRow: 'PaymentRow', BillTimelineRow: 'BillTimelineRow', DetailDialog: 'DetailDialog', BillPeople: 'BillPeople', RecordAttribution: 'RecordAttribution', PersonalTransferRow: 'PersonalTransferRow', PendingChangeRow: 'PendingChangeRow', StyleSheet: { create: (styles: unknown) => styles }, radii: { surface: 16 }, balanceColor: (amount: string) => BigInt(amount) < 0n ? 'negative' : 'positive', useUI: () => ({ motion: { enabled: false }, ui: { numeric: { fontSize: 32, fontWeight: '600' }, caption: { fontSize: 14 }, row: { minHeight: 52, paddingVertical: 6 } }, palette: { muted: 'muted', line: '#334455', surface: 'surface', text: 'text' } }), ...overrides }));
 }
 function elements(tree: unknown): Element[] {
   if (Array.isArray(tree)) return tree.flatMap(elements);
@@ -207,6 +207,32 @@ test('balances group canonical transfers by direction, sum exact paise, and pres
   const incomingNodes = elements(production('GroupScreen')({ group: incoming, accepted: incoming, selfId: 'self', pending: [], busy: false }));
   assert.equal(incomingNodes.filter(node => node.props.accessibilityLabel === 'You owe').length, 0);
   assert.ok(!incomingNodes.some(node => node.type === 'Text' && text(node) === formatMoney('82834')), 'a single balance does not repeat its amount in the section heading');
+});
+
+test('group balances start collapsed and show canonical debts even when you are settled', () => {
+  const transfers = [{ sender: 'other', recipient: 'third', amount: '125000' }];
+  const value = { ...group, name: 'Trip', version: 1, transfers, expenses: [], settlements: [], balances: { self: '0' },
+    participants: [...group.participants, { id: 'third', name: 'Dev' }], activity: [] };
+  const props = { group: value, accepted: value, pending: [], selfId: 'self' };
+  const screen = production('GroupScreen')(props);
+  assert.match(text(screen), /You’re settled up/);
+  assert.doesNotMatch(text(screen), /All settled/);
+  assert.equal(elements(screen).find(node => node.type === 'GroupBalances')?.props.group, value);
+
+  let expanded = false;
+  const render = production('GroupBalances', { useState: (initial: boolean) => {
+    assert.equal(initial, false);
+    return [expanded, (toggle: (value: boolean) => boolean) => { expanded = toggle(expanded); }];
+  } });
+  const closed = render(props);
+  const toggle = elements(closed).find(node => node.props.accessibilityLabel === 'Group balances')!;
+  assert.deepEqual(toggle.props.accessibilityState, { expanded: false });
+  assert.doesNotMatch(text(closed), /Noor owes Dev/);
+  toggle.props.onPress();
+  const open = render(props);
+  assert.match(text(open), /Noor owes Dev/);
+  assert.equal(elements(open).find(node => node.type === 'AmountText')?.props.amount, '125000');
+  assert.match(text(render({ ...props, group: { ...value, transfers: [] } })), /Everyone’s settled up/);
 });
 
 test('complete offline caches keep every payment in the dated bill timeline and preserve detail actions', () => {
