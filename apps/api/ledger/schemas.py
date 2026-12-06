@@ -106,6 +106,19 @@ class ExpenseIn(Command):
     version: int | None = Field(default=None, ge=1)
 
 
+class QuickSplitPerson(Input):
+    id: UUID
+    participant_id: UUID | None = None
+    name: Annotated[str, Field(max_length=120)] = ""
+    email: Annotated[str, Field(max_length=254)] = ""
+
+
+class QuickSplitIn(ExpenseIn):
+    self_participant_id: UUID
+    people: Annotated[list[QuickSplitPerson], Field(min_length=1, max_length=99)]
+    start_new: StrictBool = False
+
+
 class Revision(Command):
     version: int = Field(ge=1)
 
@@ -188,6 +201,12 @@ class ArchiveIn(Command):
 class WriteResult(Schema):
     id: str
     version: int
+
+
+class QuickSplitResult(WriteResult):
+    expense_id: UUID
+    expense_version: int
+    participant_ids: dict[str, UUID]
 
 
 class LinkedWriteResult(WriteResult):

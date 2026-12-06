@@ -450,7 +450,7 @@ def group_summary(actor, group_id, *, limit=50):
     return {
         "read_mode": "summary", "attribution_version": 1, "id": str(group.id), "name": group.name, "group_photo": group_photo(group), "version": group.version,
         "hidden": next(person.hidden for person in participants if person.user_id == actor.pk and not person.removed),
-        "archived": group.archived, "is_direct": group.is_direct, "simplify_debts": group.simplify_debts, "owner_id": group.owner_id,
+        "archived": group.archived, "is_direct": group.is_direct, "quick_split": group.quick_split, "simplify_debts": group.simplify_debts, "owner_id": group.owner_id,
         "participants": [{"id": str(person.id), "name": participant_display_name(person), "recorded_name": person.name, "default_name": participant_display_name(person, use_override=False),
                           "user_id": person.user_id, "removed": person.removed, "profile_photo": photos.get(person.user_id) if not person.removed else None,
                           "account_email": person.user.email if person.user_id and person.user.is_active and not person.removed else None,
