@@ -15,8 +15,15 @@ export function defaultExpenseChoices(group: Group, selfId: string, saved?: Expe
   const participantIds = participants.length ? participants : active;
   let mode = saved?.mode ?? 'equal';
   const splitValues = Object.fromEntries(participantIds.map(id => [id, saved?.splitValues[id] ?? (mode === 'shares' ? '1' : '')]));
-  // Removing a person must not leave an invalid percentage preset on every new bill.
-  if (!initialParticipantIds && mode === 'percent' && saved && (participantIds.some(id => !saved.participantIds.includes(id)) || saved.participantIds.some(id => !participantIds.includes(id)))) mode = 'equal';
+  if (mode === 'percent' && saved && (participantIds.length !== saved.participantIds.length || participantIds.some(id => !saved.participantIds.includes(id)))) {
+    if (initialParticipantIds && participantIds.length) {
+      const canScalePreset = participantIds.every(id => saved.participantIds.includes(id)) && Object.values(splitValues).some(value => Number(value) > 0);
+      const weights: Split = canScalePreset ? { mode: 'shares', values: splitValues }
+        : { mode: 'equal', values: Object.fromEntries(participantIds.map(id => [id, '1'])) };
+      const { shares } = validateExpense('10000', { [participantIds[0]]: '10000' }, weights, participantIds);
+      for (const id of participantIds) splitValues[id] = (Number(shares[id]) / 100).toFixed(2);
+    } else mode = 'equal';
+  }
   return { payerIds: payers.length ? payers : fallback ? [fallback] : [], participantIds, allParticipants: saved?.allParticipants ?? true, mode, splitValues };
 }
 export function validateExpenseDefaults(value: ExpenseDefaults): void {

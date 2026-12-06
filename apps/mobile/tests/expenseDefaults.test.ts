@@ -30,6 +30,23 @@ test('membership changes remove stale people and safely recover empty selections
  const subset=defaultExpenseChoices(changed,'b',{...preset,allParticipants:false,payerIds:['a'],participantIds:['a']});assert.deepEqual(subset.payerIds,['b']);assert.deepEqual(subset.participantIds,['b','d']);assert.equal(subset.mode,'equal');
  const direct=defaultExpenseChoices({...group,is_direct:true},'a',{...preset,payerIds:['b'],allParticipants:false,participantIds:['a'],mode:'equal'});assert.deepEqual(direct.payerIds,['b']);assert.deepEqual(direct.participantIds,['a']);
 });
+test('suggestions keep percentage mode and apportion 100 percent among the selected people', () => {
+  const groupWithFour = { ...group, participants: [
+    { id: 'a', name: 'Asha' }, { id: 'b', name: 'Bea' }, { id: 'c', name: 'Chen' }, { id: 'd', name: 'Dev' },
+  ] };
+  const all = { ...preset, participantIds: ['a', 'b', 'c', 'd'], splitValues: { a: '25', b: '25', c: '25', d: '25' } };
+  const subset = defaultExpenseChoices(groupWithFour, 'a', all, ['b', 'c']);
+  assert.equal(subset.mode, 'percent');
+  assert.deepEqual(subset.splitValues, { a: '33.34', b: '33.33', c: '33.33' });
+  validateExpenseDefaults(subset);
+  const weighted = { ...all, splitValues: { a: '40', b: '20', c: '20', d: '20' } };
+  assert.deepEqual(defaultExpenseChoices(groupWithFour, 'a', weighted, ['b', 'c']).splitValues, { a: '50.00', b: '25.00', c: '25.00' });
+  assert.deepEqual(defaultExpenseChoices(groupWithFour, 'a', weighted, ['b', 'c', 'd']).splitValues, weighted.splitValues);
+  const newBeneficiary = defaultExpenseChoices(groupWithFour, 'a', preset, ['b', 'c']);
+  assert.deepEqual(newBeneficiary.splitValues, subset.splitValues);
+  const zeroWeight = { ...all, splitValues: { a: '0', b: '0', c: '0', d: '100' } };
+  assert.deepEqual(defaultExpenseChoices(groupWithFour, 'a', zeroWeight, ['b', 'c']).splitValues, subset.splitValues);
+});
 test('defaults validate each split mode without needing a bill total',()=>{
  validateExpenseDefaults({...preset,mode:'equal',splitValues:{}});validateExpenseDefaults(preset);
  validateExpenseDefaults({...preset,mode:'shares',splitValues:{a:'2.5',b:'1'}});
