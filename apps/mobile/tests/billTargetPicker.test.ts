@@ -9,6 +9,7 @@ import type { CachedGroup, Participant } from '../src/types';
 const me = { id: 'self', name: 'You', user_id: 1 };
 const dev = { id: 'dev', name: 'Dev Singh', user_id: 2 };
 const neha = { id: 'neha', name: 'Neha Patel', user_id: 3 };
+const ravi = { id: 'ravi', name: 'Ravi Shah', user_id: 4 };
 
 function ledger(id: string, name: string, people: Participant[], direct = false, quick = false): CachedGroup {
   return { kind: 'shared', group: { id, name, is_direct: direct, quick_split: quick, owner_id: 1,
@@ -17,8 +18,9 @@ function ledger(id: string, name: string, people: Participant[], direct = false,
 }
 
 const groups = [
-  ledger('flat', 'Flat 402', [dev, neha]),
+  ledger('flat', 'Flat 402 ☀️', [dev, neha]),
   ledger('direct', 'Dev Singh', [dev], true),
+  ledger('ravi', 'Ravi Shah', [ravi], true),
   ledger('split', 'Dev & Neha', [dev, neha], false, true),
 ];
 const source = ts.transpile(readFileSync(new URL('../src/BillTargetPicker.tsx', import.meta.url), 'utf8'), {
@@ -39,10 +41,10 @@ function find(tree: unknown, predicate: (node: Element) => boolean) {
   return found;
 }
 
-function picker() {
+function picker(motionEnabled = false) {
   const state: unknown[] = [];
   let slot = 0, closed = 0;
-  const opened: string[] = [], drafts: string[][] = [];
+  const opened: string[] = [], drafts: string[][] = [], layoutAnimations: boolean[] = [];
   const react = {
     Fragment: 'Fragment',
     createElement: (type: string, props: any, ...children: unknown[]) => ({ type, props: props ?? {}, children }),
@@ -70,10 +72,11 @@ function picker() {
     './FieldDialog': 'FieldDialog',
     './FormFields': { PersonDetailsFields: 'PersonDetailsFields' },
     './KeyboardInput': 'KeyboardInput',
+    './layoutTransition': { animateLayout: (enabled: boolean) => layoutAnimations.push(enabled) },
     './ListRow': 'ListRow',
     './pageLayout': { pageWidthStyle: {} },
     './ui': { Avatar: 'Avatar', Button: 'Button', Icon: 'Icon', SectionHeading: 'SectionHeading', balanceColor: () => '',
-      radii: { navigation: 999 }, useUI: () => ({ palette: {}, ui: {}, currency: 'INR', motion: { enabled: false } }) },
+      radii: { navigation: 999 }, useUI: () => ({ palette: {}, ui: {}, currency: 'INR', motion: { enabled: motionEnabled } }) },
   };
   const exports: Record<string, any> = {};
   new Function('require', 'exports', source)((key: string) => {
@@ -99,7 +102,7 @@ function picker() {
     const continueButton = () => all(tree).find(node => node.props.title?.startsWith('Continue with '))?.props;
     return { tree, list, row, header, byLabel, continueButton };
   }
-  return { render, opened, drafts, closed: () => closed };
+  return { render, opened, drafts, layoutAnimations, closed: () => closed };
 }
 
 test('people toggle from Recent and the list, stay selected through search, and can be removed by chip', () => {
@@ -127,12 +130,12 @@ test('people toggle from Recent and the list, stay selected through search, and 
   screen.row('Neha Patel').onPress();
   screen = app.render();
   assert.equal(screen.continueButton().title, 'Continue with 2');
-  assert.ok(!screen.header.some(node => node.props.title === 'Use Flat 402?'));
+  assert.ok(!screen.header.some(node => node.props.accessibilityLabel === 'Use group Flat 402'));
   const overlay = find(screen.tree, node => node.type === 'AnimatedView');
   const actionArea = find(overlay, node => node.type === 'BottomSafeArea');
   const chipRow = find(actionArea, node => node.type === 'ScrollView');
   assert.ok(all(chipRow).some(node => node.props.accessibilityLabel === 'Remove Dev Singh'));
-  assert.ok(all(actionArea).some(node => node.props.title === 'Use Flat 402?'));
+  assert.ok(!all(actionArea).some(node => node.props.accessibilityLabel === 'Use group Flat 402'));
   assert.ok(overlay.props.style.some((style: any) => style.position === 'absolute'));
   assert.equal(overlay.props.pointerEvents, 'box-none');
   actionArea.props.onLayout({ nativeEvent: { layout: { height: 134 } } });
@@ -141,6 +144,7 @@ test('people toggle from Recent and the list, stay selected through search, and 
   screen.byLabel('Search groups and people').onChangeText('');
   screen = app.render();
   assert.ok(screen.header.some(node => node.type === 'ScrollView'));
+  assert.ok(screen.header.some(node => node.props.accessibilityLabel === 'Use group Flat 402'));
   screen.byLabel('Remove Dev Singh').onPress();
   screen = app.render();
   assert.equal(screen.continueButton().title, 'Continue with Neha');
@@ -167,17 +171,38 @@ test('Continue opens a direct ledger or creates a draft for the selected people'
 test('groups remain immediate actions and close discards the selection silently', () => {
   const app = picker();
   app.render().row('Dev Singh').onPress();
-  app.render().row('Flat 402').onPress();
+  app.render().row('Flat 402 ☀️').onPress();
   const quickSplit = app.render().row('Dev & Neha');
   assert.equal(quickSplit.trailing.children[0], 'Quick split');
   quickSplit.onPress();
   app.render().row('Neha Patel').onPress();
-  const suggestion = all(app.render().tree).find(node => node.props.title === 'Use Flat 402?');
+  const suggestion = app.render().header.find(node => node.props.accessibilityLabel === 'Use group Flat 402');
   assert.ok(suggestion);
+  assert.deepEqual(app.layoutAnimations, [false]);
   suggestion.props.onPress();
   assert.deepEqual(app.opened, ['flat', 'split', 'flat']);
   app.render().byLabel('Close new bill').onPress();
   assert.equal(app.closed(), 1);
   assert.equal(app.render().continueButton(), undefined);
   assert.deepEqual(app.drafts, []);
+});
+
+test('the group card animates between Recent and All only when its visibility changes', () => {
+  const app = picker(true);
+  app.render().row('Dev Singh').onPress();
+  assert.deepEqual(app.layoutAnimations, []);
+  app.render().row('Neha Patel').onPress();
+  const screen = app.render();
+  const scroll = screen.list.props.renderScrollComponent({ maintainVisibleContentPosition: { minIndexForVisible: 2 } });
+  assert.equal(scroll.props.maintainVisibleContentPosition.minIndexForVisible, 0);
+  const header = screen.list.props.ListHeaderComponent.children.filter(Boolean) as Element[];
+  assert.equal((header[0].children[0] as Element).children[0], 'Recent');
+  const card = header[1].children[0] as Element;
+  assert.equal(card.props.accessibilityLabel, 'Use group Flat 402');
+  assert.equal(card.props.accessibilityRole, 'button');
+  assert.deepEqual(card.children.map(node => (node as Element).children[0]), ['Use Flat 402 ☀️', 'Everyone selected is in this group']);
+  assert.equal(header[2].children[0], 'All');
+  screen.row('Ravi Shah').onPress();
+  assert.ok(!app.render().header.some(node => node.props.accessibilityLabel === 'Use group Flat 402'));
+  assert.deepEqual(app.layoutAnimations, [true, true]);
 });
