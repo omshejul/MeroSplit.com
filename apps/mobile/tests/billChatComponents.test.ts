@@ -247,6 +247,17 @@ test('Compact composer keeps drafts editable while sending and rejects empty sen
   } finally { raw.close(); }
 });
 
+test('Chat input grows for accessibility font sizes while the send button stays a 52pt circle', () => {
+  const raw = new DatabaseSync(':memory:');
+  const app = component(sqliteAdapter(raw), async <T>() => ({}) as T, { useWindowDimensions: () => ({ height: 720, fontScale: 2 }) });
+  try {
+    const tree = app.composer({ text: 'Draft', disabled: false, onChange() {}, onSend() {} });
+    assert.equal(tree.props.style.alignItems, 'center');
+    assert.equal(find(tree, 'TextInput').props.style.height, 74);
+    assert.equal(find(tree, 'IconButton').props.diameter, 52);
+  } finally { raw.close(); }
+});
+
 test('Empty-state suggestions only compose text, and read-only chats disable them', () => {
   const raw = new DatabaseSync(':memory:'), app = component(sqliteAdapter(raw), async <T>() => ({}) as T), drafts: string[] = [];
   try {
