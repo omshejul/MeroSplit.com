@@ -89,9 +89,10 @@ test('native tab taps select immediately without waiting for React, including un
   const body = file.statements.filter(node => !ts.isImportDeclaration(node)).map(node => node.getText(file).replace(/^export (?:default )?/, '')).join('\n');
   const refs = { current: 0 }, visited = { current: new Set<string>() }, selected: string[] = [], rendered: string[] = [], actions: string[] = [];
   const platform = { Version: '27.0' };
+  const appearance = { dark: true, colorFamily: 'orchid' };
   const context = {
     React, require: (path: string) => path, SafeAreaProvider:'SafeAreaProvider', SafeAreaView:'SafeAreaView', Platform: platform, FallbackTabLayout: 'FallbackTabs', Tabs: { Host: 'NativeTabs', Screen: 'NativeTab' }, Animated: { View: 'AnimatedView' },
-    useRef: (initial:any) => initial instanceof Set ? visited : refs, useUI: () => ({ palette: { accent: 'accent', background: 'background' }, dark: true }), useHomeTabSwipe: (_selected: string, _busy: boolean, selectTab: Function) => ({ content: {}, selectTab }),
+    useRef: (initial:any) => initial instanceof Set ? visited : refs, useUI: () => ({ palette: { accent: 'accent', background: 'background' }, ...appearance }), useHomeTabSwipe: (_selected: string, _busy: boolean, selectTab: Function) => ({ content: {}, selectTab }),
   };
   const loadTabs = new Function('env', `with(env){${ts.transpile(body, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React })};return HomeTabs;}`);
   const render = loadTabs(context);
@@ -99,7 +100,22 @@ test('native tab taps select immediately without waiting for React, including un
   const tree = render(props); assert.equal(tree.type, 'NativeTabs'); assert.deepEqual(rendered, ['Groups']);
   assert.equal(tree.props.ios.prominentScreenKey, 'AddBill');
   assert.equal(tree.children[1].props.preventNativeSelection, true);
-  assert.equal(tree.children[1].props.ios.role, undefined);
+  const newBill = tree.children[1].props;
+  assert.equal(newBill.ios.role, undefined);
+  assert.equal(newBill.title, 'New bill');
+  assert.equal(newBill.tabBarItemAccessibilityLabel, 'New bill');
+  assert.deepEqual(newBill.ios.icon, {
+    type: 'imageSource', imageSource: '../assets/tab-icons/new-bill-orchid-dark.png', renderingMode: 'original',
+  });
+  for (const selected of ['Friends', 'Activity']) {
+    assert.deepEqual(render({ ...props, selected }).children[1].props, newBill);
+  }
+  appearance.dark = false;
+  appearance.colorFamily = 'cove';
+  assert.equal(render(props).children[1].props.ios.icon.imageSource, '../assets/tab-icons/new-bill-cove-light.png');
+  appearance.dark = true;
+  appearance.colorFamily = 'obsidian';
+  assert.equal(render(props).children[1].props.ios.icon.imageSource, '../assets/tab-icons/new-bill-basic-dark.png');
   for(const screen of tree.children[0]){const provider=screen.children[0];assert.equal(provider?.type,'SafeAreaProvider','native tab owns its safe-area context from first mount');assert.equal(provider.children[0]?.type,screen.props.screenKey==='Groups'?'AnimatedView':undefined,'viewport stays full height inside the local provider');assert.equal(screen.props.ios.overrideScrollViewContentInsetAdjustmentBehavior,false,'manual clearance must not be doubled by automatic insets');}
   assert.deepEqual(tree.children[0].map((screen: any) => screen.props.preventNativeSelection), [false, false, false], 'UIKit must be able to select before a JS event or destination render');
   tree.props.onTabSelected({ nativeEvent: { provenance: 4, selectedScreenKey: 'Friends', actionOrigin: 'user' } });
