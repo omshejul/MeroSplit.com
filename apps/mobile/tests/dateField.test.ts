@@ -8,12 +8,13 @@ function harness(name='DateDialog', os='ios') {
  class Clock extends Date { constructor(value?:any){super(value ?? '2026-11-01T14:09:00');} }
  const React={createElement:(type:any,props:any,...children:any[])=>({type,props:props??{},children}),useState:(value:any)=>{const id=index++;if(!(id in state))state[id]=typeof value==='function'?value():value;return[state[id],(next:any)=>{state[id]=typeof next==='function'?next(state[id]):next;}];}};
  const modules: any = {
-  react: { __esModule: true, default: React, ...React },
+  react: { __esModule: true, default: React, ...React, useId: () => String(index++) },
   'react-native': { Platform: { OS: os } },
   '@react-native-community/datetimepicker': { __esModule: true, default: 'Picker' },
   './KeyboardDialog': {
     __esModule: true, default: 'Dialog', Dialog: { Title: 'Title' }, DialogScrollBody: 'Body', CancelDialogActions: 'Actions',
   },
+  './FieldLabel': { __esModule: true, default: 'FieldLabel' },
   './PickerField': { PickerField: 'PickerField' },
   './SwitchRow': { SwitchRow: 'Switch' },
   './ui': { radii: { pill: 999 }, Button: 'Button', useUI: () => ({ palette: {}, dark: false, ui: { field: {} } }) },

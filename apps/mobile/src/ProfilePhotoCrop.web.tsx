@@ -1,5 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { Text, useWindowDimensions } from 'react-native';
+import FieldLabel from './FieldLabel';
 import KeyboardDialog, { Dialog, DialogScrollBody } from './KeyboardDialog';
 import { Button, ErrorText, useUI } from './ui';
 import type { PickedMedia } from './media';
@@ -9,6 +10,7 @@ export function cropBounds(width: number, height: number, zoom: number, x: numbe
   return { edge, x: (width - edge) * (Math.max(-1, Math.min(1, x)) + 1) / 2, y: (height - edge) * (Math.max(-1, Math.min(1, y)) + 1) / 2 };
 }
 export default function ProfilePhotoCrop({ file, onDone }: { file: PickedMedia; onDone: (file: PickedMedia | null) => void }) {
+  const zoomId = useId();
   const { height } = useWindowDimensions();
   const { ui, palette } = useUI(), canvas = useRef<HTMLCanvasElement>(null), image = useRef<HTMLImageElement | null>(null), pointer = useRef<{ x: number; y: number } | null>(null), alive = useRef(true);
   const [ready, setReady] = useState(false), [error, setError] = useState(''), [working, setWorking] = useState(false), [position, setPosition] = useState({ x: 0, y: 0, zoom: 1 });
@@ -47,7 +49,12 @@ export default function ProfilePhotoCrop({ file, onDone }: { file: PickedMedia; 
         }}
         onKeyDown={event => { if (working || !ready || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return; event.preventDefault(); setPosition(value => ({ ...value, x: Math.max(-1, Math.min(1, value.x + (event.key === 'ArrowLeft' ? -0.1 : event.key === 'ArrowRight' ? 0.1 : 0))), y: Math.max(-1, Math.min(1, value.y + (event.key === 'ArrowUp' ? -0.1 : event.key === 'ArrowDown' ? 0.1 : 0))) })); }} />
       <Text style={ui.caption}>{ready ? 'Drag to position your photo.' : 'Opening photo…'}</Text>
-      <label style={{ color: palette.text, fontFamily: 'inherit' }}>Zoom<input aria-label="Photo zoom" type="range" min={1} max={3} step={0.05} value={position.zoom} disabled={!ready || working} onChange={event => setPosition(value => ({ ...value, zoom: Number(event.target.value) }))} style={{ width: '100%', accentColor: palette.accent }} /></label>
+      <div>
+        <FieldLabel nativeID={zoomId}>Zoom</FieldLabel>
+        <input id={zoomId} type="range" min={1} max={3} step={0.05} value={position.zoom} disabled={!ready || working}
+          onChange={event => setPosition(value => ({ ...value, zoom: Number(event.target.value) }))}
+          style={{ width: '100%', accentColor: palette.accent }} />
+      </div>
       {!!error && <ErrorText>{error}</ErrorText>}
     </DialogScrollBody>
     <Dialog.Actions><Button title="Cancel" kind="text" disabled={working} onPress={() => onDone(null)} /><Button title={working ? 'Preparing photo…' : 'Use photo'} kind="primary" disabled={!ready || working} onPress={save} /></Dialog.Actions>

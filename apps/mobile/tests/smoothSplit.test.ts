@@ -9,7 +9,10 @@ import { currencySymbol } from '../src/currency.ts';
 const code = componentSource(...billSelectionSources);
 const React={createElement:(type:any,props:any,...children:any[])=>({type,props:props??{},children})};
 function fixture(motion = true){const events:string[]=[];const env:any={...accounting,currencySymbol,React,View:'View',Text:'Text',Button:'Button',SettingsRow:'SettingsRow',Avatar:'Avatar',Icon:'Icon',TextField:'TextField',RadioChoice:'RadioChoice',Checkbox:{Item:'Checkbox'},StyleSheet:{create:(v:any)=>v,hairlineWidth:1},useUI:()=>({ui:{},palette:{},motion:{enabled:motion}}),animateLayout:(enabled:boolean,duration:number)=>{if(enabled)events.push(`animation ${duration}`);},useLayoutTransition:()=>()=>events.push('animation')};
-const fields=new Function('env',`with(env){${ts.transpile(code,{target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.React})};return {PayerFields,SplitFields,PersonChoice};}`)(withSharedUI(env));return {...fields,events};}
+  const render = ts.transpile(code, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React });
+  const fields = new Function('env', `with(env){${render};return {PayerFields,SplitFields};}`)(withSharedUI(env));
+  return { ...fields, events };
+}
 const nodes=(t:any):any[]=>Array.isArray(t)?t.flatMap(nodes):t?.children?[t,...t.children.flatMap(nodes)]:[];
 const draft={amount:'1200',mode:'equal',participantIds:['a','b'],payerIds:['a'],multiplePayers:true,payerAmounts:{a:'1200'},splitValues:{}};
 const props={participants:[{id:'a',name:'Om',profile_photo:{id:'photo-a'}},{id:'b',name:'Dev'}],draft,disabled:false,preserveRemoved:false,label:(id:string)=>id,onChange:()=>{},status:''};

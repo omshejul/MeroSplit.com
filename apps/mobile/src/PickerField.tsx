@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Platform, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import FieldLabel from './FieldLabel';
-import { fieldLabelGap } from './fieldSpacing';
 import { Button, useUI } from './ui';
 
 export function PickerField({
@@ -21,7 +20,7 @@ export function PickerField({
   const { ui, palette } = useUI();
   const [focused, setFocused] = useState(false);
   return (
-    <View style={{ gap: fieldLabelGap }}>
+    <View>
       <FieldLabel>{label}</FieldLabel>
       <Button
         layout="bare"

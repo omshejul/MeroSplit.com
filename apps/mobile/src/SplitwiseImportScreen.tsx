@@ -2,7 +2,7 @@ import { useLoading } from './LoadingOverlay';
 import { LoadingState } from './UIStates';
 import { NoticeBanner } from './UIStates';
 import { ErrorText } from './ui';
-import PersonChoice from './PersonChoice';
+import PersonRow from './PersonRow';
 import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import * as Crypto from 'expo-crypto';
@@ -24,22 +24,28 @@ export type SplitwiseImportScreenProps = {
 const balanceText = (value: string) => integer(value, true) > 0n ? `Is owed ${formatMoney(value)}`
   : integer(value, true) < 0n ? `Owes ${formatMoney((-integer(value, true)).toString())}` : 'Settled up';
 
-function ImportChoice({ member, index, selected, disabled, label, onSelect }: {
-  member: string; index: number; selected: boolean; disabled: boolean; label: string; onSelect: (index: number) => void;
+function ImportChoice({ member, index, selected, disabled, label, balance, onSelect }: {
+  member: string; index: number; selected: boolean; disabled: boolean; label: string; balance?: string; onSelect: (index: number) => void;
 }) {
-  return <PersonChoice person={{ name: member }} title={member} accessibilityLabel={label} selected={selected} role="radio" disabled={disabled} onPress={() => onSelect(index)} />;
+  const { ui } = useUI();
+  return (
+    <PersonRow name={member} accessibilityLabel={balance ? label + ', ' + balance : label}
+      selection={{ role: 'checkbox', checked: selected }} disabled={disabled} onPress={() => onSelect(index)}>
+      {!!balance && <Text style={ui.caption}>{balance}</Text>}
+    </PersonRow>
+  );
 }
 
 function ImportIdentity({ members, balances, selected, disabled, onSelect }: {
   members: string[]; balances: string[]; selected: number | null; disabled: boolean; onSelect: (index: number) => void;
 }) {
-  const { palette, ui } = useUI();
+  const { ui } = useUI();
   return <>
     <Text style={ui.section}>Which person are you?</Text>
-    {members.map((member, index) => <View key={index} style={[styles.person, { borderBottomColor: palette.line }]}>
-      <ImportChoice member={member} index={index} selected={selected === index} disabled={disabled} onSelect={onSelect} label={`I am ${member}`} />
-      <Text style={[ui.caption, styles.balance]}>{balanceText(balances[index])}</Text>
-    </View>)}
+    {members.map((member, index) => (
+      <ImportChoice key={index} member={member} index={index} selected={selected === index} disabled={disabled}
+        onSelect={onSelect} label={'I am ' + member} balance={balanceText(balances[index])} />
+    ))}
   </>;
 }
 
@@ -138,6 +144,6 @@ export default function SplitwiseImportScreen({ session, busy, onBusyChange, onI
   </View>;
 }
 const styles = StyleSheet.create({
-  form: { gap: 12 }, person: { borderBottomWidth: StyleSheet.hairlineWidth, paddingBottom: 8 },
-  balance: { paddingHorizontal: 16 }, review: { gap: 10, borderWidth: 1, borderRadius: radii.surface, padding: 12 },
+  form: { gap: 12 },
+  review: { gap: 10, borderWidth: 1, borderRadius: radii.surface, padding: 12 },
 });

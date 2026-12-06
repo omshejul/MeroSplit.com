@@ -10,7 +10,7 @@ import { UIProvider, Button, Icon, SettingsRow, useUI } from '../../src/ui';
 import type { Group, Command, Session } from '../../src/types';
 import { recalculateLocal, putLocalExpense } from '../fixtures';
 import PersonRow, { PersonAmountRow } from '../../src/PersonRow';
-import PersonChoice, { PersonSelectionList } from '../../src/PersonChoice';
+import PersonSelectionList from '../../src/PersonSelectionList';
 import ChoiceGroup from '../../src/ChoiceGroup';
 import { getDatabase } from '../../src/native';
 import { expenseDraftStore } from '../../src/expenseDraft';
@@ -109,12 +109,30 @@ function Gallery() {
   if (page === 'Home') content = <>{pages.map(item => <Button key={item} title={item} onPress={() => { setPage(item); setResult('Ready'); }} />)}</>;
   if (page === 'Rows') content = <><AppLogo size={40} /><PersonRow name="Asha" trailing={<Button title="Manage Asha" onPress={() => done('Managed Asha')} />}><Text style={ui.caption}>Organizer</Text></PersonRow><PersonAmountRow name="Dev" amount="0" /><PersonAmountRow name="Asha" amount="-1" /><BillSummary title="Dinner" amount="1001"><Text style={ui.caption}>28 Oct · 3 people</Text></BillSummary><AttachmentRow title="Receipt.pdf" subtitle="PDF · 1 KB" label="Open QA receipt" thumbnail={<MediaPreviewFrame label="PDF preview" text="PDF" />} disabled={false} onOpen={() => done('Opened receipt')} /><OverflowMenu open={open} disabled={false} label="QA options" onOpen={() => { setOpen(true); setResult('Menu opened'); }} onClose={() => { setOpen(false); setResult('Menu closed'); }}><Button title="Report QA message" layout="menu" onPress={() => done('Reported message')} /></OverflowMenu><ResendControls busy={false} resendSeconds={0} onResend={() => done('Resent code')} onChangeEmail={() => done('Changed email')} /><GroupList groups={[{ kind: 'shared', group }]} commands={[]} userId={session.userId} busy={false} direct={false} onOpen={() => setPage('Group')} /></>;
   if (page === 'States') content = <><NoticeBanner tone="warning">Pending sync</NoticeBanner><NoticeBanner tone="success">Saved</NoticeBanner><ErrorState error="Connection unavailable" onRetry={() => done('Retried connection')} /><EmptyState message="No bills yet" illustration={<Icon name="bill" />} /><LoadingState label="Loading files…" spinner /><PaginationFooter paging={{ canLoadMore: true, loading: false, failed, loadMore: () => { setFailed(true); setResult('Load failed'); }, retry: () => { setFailed(false); setResult('Retried page'); } }} /><MediaPreviewFrame label="Retry QA preview" text="Retry" onRetry={() => done('Retried preview')} /><AttachmentPicker visible={open} disabled={false} onDismiss={() => setOpen(false)} anchor={<Button title="Add attachment" onPress={() => setOpen(true)} />} onPick={photo => done(photo === 'camera' ? 'Took photo' : photo ? 'Chose photo' : 'Chose file')} /></>;
-  if (page === 'Selectors') content = <><PersonChoice person={group.participants[0]} title="Me" amount="₹3.34" selected={chosen === 'a'} disabled={false} onPress={() => setChosen(chosen === 'a' ? '' : 'a')} /><PersonSelectionList people={group.participants} selected={chosen} onSelect={id => { setChosen(id); setResult(`Selected ${id}`); }} /><ChoiceGroup label="Split method" group="qa-method" options={[{ value: 'equal', label: 'Equally' }, { value: 'exact', label: 'Exact amounts' }]} selected={value} disabled={false} onChoose={setValue} /><PersonDetailsFields name={{ label: 'Their name', value, onChangeText: setValue }} email={{ label: 'Optional email', value: email, onChangeText: setEmail }} /><UPIAddressField label="UPI ID" value={vpa} onChangeText={setVpa} /><Button title="Edit field" onPress={() => setOpen(true)} /><FieldDialog visible={open} title="Edit QA name" disabled={false} canSave={!!value.trim()} onClose={() => setOpen(false)} onSave={() => done(`Saved ${value}`)}><PersonDetailsFields name={{ label: 'Name', value, onChangeText: setValue }} email={{ label: 'Email', value: email, onChangeText: setEmail }} /></FieldDialog></>;
+  if (page === 'Selectors') content = <>
+    <PersonRow name={group.participants[0].name} title="Me" accessibilityLabel="Me, ₹3.34"
+      selection={{ role: 'checkbox', checked: chosen === 'a' }} onPress={() => setChosen(chosen === 'a' ? '' : 'a')} />
+    <PersonSelectionList people={group.participants} selected={chosen} onSelect={id => { setChosen(id); setResult(`Selected ${id}`); }} />
+    <ChoiceGroup label="Split method" group="qa-method"
+      options={[{ value: 'equal', label: 'Equally' }, { value: 'exact', label: 'Exact amounts' }]}
+      selected={value} disabled={false} onChoose={setValue} />
+    <PersonDetailsFields name={{ label: 'Their name', value, onChangeText: setValue }}
+      email={{ label: 'Optional email', value: email, onChangeText: setEmail }} />
+    <UPIAddressField label="UPI ID" value={vpa} onChangeText={setVpa} />
+    <Button title="Edit field" onPress={() => setOpen(true)} />
+    <FieldDialog visible={open} title="Edit QA name" disabled={false} canSave={!!value.trim()}
+      onClose={() => setOpen(false)} onSave={() => done(`Saved ${value}`)}>
+      <PersonDetailsFields name={{ label: 'Name', value, onChangeText: setValue }}
+        email={{ label: 'Email', value: email, onChangeText: setEmail }} />
+
+    </FieldDialog>
+  </>;
   if (page === 'Dialogs') content = <>
     {['People', 'Feedback', 'Invite', 'Switch', 'UPI', 'Help'].map(item => <Button key={item} title={`Open ${item}`} onPress={() => setDialog(item)} />)}
     <PeopleSheet visible={dialog === 'People'} title="Who paid?" icon="pay" total="₹10.01" count={3} disabled={false}
       onDismiss={() => setDialog('')}>
-      {group.participants.map(person => <PersonChoice key={person.id} person={person} title={person.name} selected disabled={false}
+      {group.participants.map(person => <PersonRow key={person.id} name={person.name} photo={person.profile_photo}
+        selection={{ role: 'checkbox', checked: true }}
         onPress={() => {}} />)}
     </PeopleSheet>
     <DeleteAccount email={session.email} busy={false} onDelete={async () => done('QA delete callback')} />

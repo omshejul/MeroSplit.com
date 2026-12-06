@@ -10,6 +10,7 @@ import PersonRow from './PersonRow';
 import RowGroup from './RowGroup';
 import { SelectAllButton } from './SelectAllButton';
 import SplitPersonRow from './SplitPersonRow';
+import { standardRowHeight } from './ListRow';
 import { PickerRow } from './PickerRow';
 import { useUI } from './ui';
 
@@ -47,6 +48,7 @@ export function PayerFields({
   const modeSwitch = (multiple || people.length > 1) && (
     <PickerRow
       icon="people"
+      style={{ minHeight: standardRowHeight }}
       label={multiple ? 'One person' : 'Multiple people'}
       disabled={disabled || (multiple && (locked || !singlePayer))}
       onPress={() => {

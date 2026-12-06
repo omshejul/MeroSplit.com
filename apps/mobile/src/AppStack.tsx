@@ -168,9 +168,24 @@ export default function AppStack({ render, blocked, initialScreen, scope }: { re
     sheetAllowedDetents: [0.65, 0.9], sheetGrabberVisible: true, sheetCornerRadius: radii.sheet,
     contentStyle: { backgroundColor: Platform.OS === 'web' ? 'transparent' : palette.surface },
   };
-  return <NativeSheetProvider><SceneContext.Provider value={{ render, blocked }}><Stack.Navigator screenOptions={{
-    headerShown: false, contentStyle: { backgroundColor: palette.background }, animation: motion.enabled ? 'default' : 'none', gestureEnabled: !blocked,
-  }}><Stack.Group navigationKey={scope}>{[initialScreen, ...screenNames.filter(name => name !== initialScreen && name !== 'sheet')].map(name => <Stack.Screen key={name} name={name} initialParams={{ tab: 'Groups' }} component={RouteScene} options={name === 'expenseIcon' ? sheetOptions : undefined} />)}<Stack.Screen name="sheet" component={SheetScene} options={sheetOptions} /></Stack.Group></Stack.Navigator></SceneContext.Provider></NativeSheetProvider>;
+  return (
+    <NativeSheetProvider>
+      <SceneContext.Provider value={{ render, blocked }}>
+        <Stack.Navigator screenOptions={{
+          headerShown: false, contentStyle: { backgroundColor: palette.background },
+          animation: motion.enabled ? 'default' : 'none', gestureEnabled: !blocked,
+        }}>
+          <Stack.Group navigationKey={scope}>
+            {[initialScreen, ...screenNames.filter(name => name !== initialScreen && name !== 'sheet')].map(name => (
+              <Stack.Screen key={name} name={name} initialParams={{ tab: 'Groups' }}
+                component={RouteScene} options={name === 'expenseIcon' ? sheetOptions : undefined} />
+            ))}
+            <Stack.Screen name="sheet" component={SheetScene} options={{ ...sheetOptions, sheetAllowedDetents: 'fitToContents' }} />
+          </Stack.Group>
+        </Stack.Navigator>
+      </SceneContext.Provider>
+    </NativeSheetProvider>
+  );
 }
 
 function SheetScene(props: NativeStackScreenProps<Routes, 'sheet'>) {

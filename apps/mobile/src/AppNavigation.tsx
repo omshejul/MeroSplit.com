@@ -3,16 +3,16 @@ import FloatingActionContainer from './FloatingActionContainer';
 import BottomSafeArea from './BottomSafeArea';
 import AddActionButton from './AddActionButton';
 import React from 'react';
-import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import { Animated, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { Text } from 'react-native-paper';
 import { HugeiconsIcon } from '@hugeicons/react-native';
 import NoteEditIcon from '@hugeicons/core-free-icons/NoteEditIcon';
 import { Button, Icon, radii, useUI } from './ui';
-import { newBillGlyphSize, newBillGlyphStroke } from './newBillGlyph';
+import { newBillGlyphStroke } from './newBillGlyph';
 import TabBarSurface from './TabBarSurface';
-import { accentForeground } from './theme';
+import { useMotionValue } from './motion';
 
 export function AppFrame({
   children,
@@ -61,6 +61,10 @@ const tabs = [
   { value: 'Friends', label: 'People', icon: 'people' },
   { value: 'Activity', label: 'Activity', icon: 'history' },
 ] as const;
+const tabIconSize = 26;
+const tabPadding = 4;
+const tabGap = 4;
+
 function TabButton({
   item,
   selected,
@@ -77,6 +81,7 @@ function TabButton({
     <Button
       layout="bare"
       accessibilityRole={Platform.OS === 'web' ? 'button' : 'tab'}
+      accessibilityLabel={item.label}
       aria-current={Platform.OS === 'web' && selected ? 'page' : undefined}
       accessibilityState={Platform.OS === 'web' ? undefined : { selected }}
       disabled={busy}
@@ -91,16 +96,12 @@ function TabButton({
         />
       )}
       <View style={styles.tabContent}>
-        <Icon name={item.icon} color={selected ? palette.accent : palette.muted} />
+        <Icon name={item.icon} size={tabIconSize} color={selected ? palette.accent : palette.muted} />
         <Text style={[styles.tabText, { color: selected ? palette.accent : palette.muted }]}>{item.label}</Text>
       </View>
     </Button>
   );
 }
-const addBillDiameter = 56;
-// Extend the action into the space above the bar while preserving the row's footprint.
-const addBillOverhang = addBillDiameter - 30;
-
 export function AppTabs({
   selected,
   busy,
@@ -112,14 +113,16 @@ export function AppTabs({
   onSelect: (value: string) => void;
   onAddBill: () => void;
 }) {
-  const { palette, dark } = useUI();
+  const { palette, motion } = useUI();
+  const showAddBill = selected !== 'Activity';
+  const opacity = useMotionValue(showAddBill ? 1 : 0, motion.enabled, 150);
   return (
     <BottomSafeArea
       testID="home-tabs"
       role="navigation"
       accessibilityLabel="Main navigation"
       pointerEvents="box-none"
-      style={[pageWidthStyle, styles.navigationInset]}
+      style={pageWidthStyle}
     >
       <View pointerEvents="box-none" style={styles.navigation}>
         <TabBarSurface style={styles.tabs}>
@@ -127,25 +130,29 @@ export function AppTabs({
             <TabButton key={item.value} item={item} selected={selected === item.value} busy={busy} onSelect={onSelect} />
           ))}
         </TabBarSurface>
-        <Button
-          testID="add-bill"
-          layout="bare"
-          accessibilityLabel="New bill"
-          disabled={busy}
-          onPress={onAddBill}
-          style={({ pressed }) => [styles.addBill, { opacity: pressed || busy ? 0.55 : 1 }]}
+        <Animated.View
+          pointerEvents={showAddBill ? 'auto' : 'none'}
+          aria-hidden={!showAddBill}
+          accessibilityElementsHidden={!showAddBill}
+          importantForAccessibility={showAddBill ? 'auto' : 'no-hide-descendants'}
+          style={[styles.actionSlot, { opacity: motion.enabled ? opacity : showAddBill ? 1 : 0 }]}
         >
-          <View accessible={false} aria-hidden style={[styles.addBillCircle, { backgroundColor: palette.accent }]}>
-            <HugeiconsIcon
-              icon={NoteEditIcon}
-              size={newBillGlyphSize}
-              color={accentForeground(dark)}
-              strokeWidth={newBillGlyphStroke}
-              absoluteStrokeWidth
-            />
-          </View>
-          <Text style={[styles.tabText, styles.addBillText, { color: palette.accent }]}>New bill</Text>
-        </Button>
+          <Button
+            testID="add-bill"
+            layout="bare"
+            accessibilityRole="button"
+            accessibilityLabel="New bill"
+            tabIndex={showAddBill ? undefined : -1}
+            disabled={busy}
+            onPress={showAddBill ? onAddBill : undefined}
+            style={[styles.tab, { backgroundColor: palette.accent }]}
+          >
+            <View style={styles.tabContent} accessible={false} aria-hidden>
+              <HugeiconsIcon icon={NoteEditIcon} size={tabIconSize} color={palette.onAccent} strokeWidth={newBillGlyphStroke} absoluteStrokeWidth />
+              <Text style={[styles.tabText, { color: palette.onAccent }]}>New bill</Text>
+            </View>
+          </Button>
+        </Animated.View>
       </View>
     </BottomSafeArea>
   );
@@ -158,29 +165,19 @@ export function AddBillButton({ disabled, onPress, onHeight }: { disabled: boole
   );
 }
 const styles = StyleSheet.create({
-  navigationInset: { marginTop: -addBillOverhang },
-  navigation: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 16, marginBottom: 8, gap: 8 },
-  tabs: { flex: 1, flexDirection: 'row', borderRadius: radii.pill, padding: 4, gap: 4, marginTop: addBillOverhang },
-  addBill: {
-    minWidth: 64,
-    maxWidth: '30%',
-    minHeight: 56 + addBillOverhang,
-    alignSelf: 'stretch',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 4,
-    gap: 2,
-    borderRadius: radii.badge,
+  navigation: { flexDirection: 'row', marginHorizontal: pageGutter, marginBottom: 8, gap: pageGutter },
+  tabs: {
+    flexGrow: tabs.length,
+    flexShrink: 1,
+    flexBasis: 2 * tabPadding + (tabs.length - 1) * tabGap,
+    minWidth: 0,
+    flexDirection: 'row',
+    borderRadius: radii.pill,
+    padding: tabPadding,
+    gap: tabGap,
   },
-  addBillCircle: {
-    width: addBillDiameter,
-    height: addBillDiameter,
-    borderRadius: addBillDiameter / 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  addBillText: { textAlign: 'center' },
-  tab: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: radii.pill, paddingVertical: 6 },
-  tabContent: { zIndex: 1, alignItems: 'center', gap: Platform.OS === 'ios' ? 4 : 1 },
-  tabText: { fontSize: 13, fontWeight: '500' },
+  actionSlot: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 },
+  tab: { flex: 1, minWidth: 0, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill, paddingVertical: 6 },
+  tabContent: { zIndex: 1, alignItems: 'center', gap: Platform.OS === 'ios' ? 4 : 1, width: '100%' },
+  tabText: { fontSize: 13, lineHeight: 18, fontWeight: '500', textAlign: 'center' },
 });

@@ -43,21 +43,30 @@ test('PersonRow retains photo identity, custom title, subtitle and trailing acti
   assert.equal(nodes(f.render('PersonRow', { name: 'Asha', avatar: false })).some(n => n.type === 'Avatar'), false);
 });
 
-test('PersonChoice exposes checked/disabled amount labels and preserves native radio controls for single selection', () => {
+test('PersonRow exposes the correct choice semantics and preserves disabled state', () => {
   for (const role of ['checkbox', 'radio']) {
-    const f = fixture(); let selected = 0;
-    const row = f.render('PersonChoice', { person: { id: 'a', name: 'Asha' }, title: 'Asha', selected: true, disabled: true, amount: '₹0.00', role, onPress: () => selected++ });
+    const f = fixture();
+    const row = f.render('PersonRow', {
+      name: 'Asha', accessibilityLabel: 'Asha, ₹0.00', selection: { role, checked: true }, disabled: true, onPress() {},
+    });
     assert.equal(row.props.disabled, true);
-    if (role === 'checkbox') { assert.equal(row.props.accessibilityRole, role); assert.equal(row.props.accessibilityState.checked, true); assert.equal(row.props.accessibilityLabel, 'Asha, ₹0.00'); }
-    else { assert.equal(row.type, 'RadioChoice'); assert.equal(row.props.value, 'a'); assert.equal(row.props.selected, true); }
-    row.props.onPress(); assert.equal(selected, 1);
+    assert.equal(row.props.accessibilityRole, role);
+    assert.equal(row.props.accessibilityState.checked, true);
+    assert.equal(row.props.accessibilityLabel, 'Asha, ₹0.00');
+    assert.ok(nodes(row).some(n => n.type === 'View' && n.props['aria-hidden']));
   }
 });
 
 test('PersonSelectionList keeps stable IDs and labels through selection, including duplicate display names', () => {
   const f = fixture(), picked: string[] = [];
-  const tree = f.render('PersonSelectionList', { people: [{ id: 'a', name: 'Sam' }, { id: 'b', name: 'Sam' }], selected: 'b', disabled: false, label: (p: any) => `${p.name} ${p.id}`, onSelect: (id: string) => picked.push(id) });
-  const rows = nodes(tree).filter(n => n.type === 'RadioChoice'); assert.deepEqual(rows.map(r => [r.props.value, r.props.selected]), [['a', false], ['b', true]]); rows[0].props.onPress(); assert.deepEqual(picked, ['a']);
+  const tree = f.render('PersonSelectionList', {
+    people: [{ id: 'a', name: 'Sam' }, { id: 'b', name: 'Sam' }], selected: 'b', disabled: false,
+    label: (p: any) => p.name + ' ' + p.id, onSelect: (id: string) => picked.push(id),
+  });
+  const rows = nodes(tree).filter(n => n.props.accessibilityRole === 'radio');
+  assert.deepEqual(rows.map(r => [r.props.accessibilityLabel, r.props.accessibilityState.checked]), [['Sam a', false], ['Sam b', true]]);
+  rows[0].props.onPress();
+  assert.deepEqual(picked, ['a']);
 });
 
 test('PersonAmountRow preserves zero, negative and currency amounts, or a supplied balance description', () => {

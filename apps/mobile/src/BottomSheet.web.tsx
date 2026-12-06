@@ -14,7 +14,6 @@ import { radii, useUI } from './ui';
 import type NativeBottomSheet from './BottomSheet';
 import './bottomSheet.css';
 
-const snapPoints = [0.65, 1];
 export default function BottomSheet({
   visible,
   onDismiss,
@@ -29,8 +28,6 @@ export default function BottomSheet({
   children,
 }: React.ComponentProps<typeof NativeBottomSheet>) {
   const { palette, ui, motion } = useUI();
-  const initialSnapPoint = requireSelection ? 1 : snapPoints[0];
-  const [snapPoint, setSnapPoint] = useState<Drawer.Root.SnapPoint | null>(initialSnapPoint);
   const body = useRef<HTMLDivElement>(null);
   const [viewport] = useState(() => ({ bottom: 0, listeners: new Set<() => void>() }));
   const checkPrefetch = () => {
@@ -46,9 +43,6 @@ export default function BottomSheet({
     return () => observer.disconnect();
   }, [visible]);
   useDialogRegistration(visible);
-  useEffect(() => {
-    if (!visible) setSnapPoint(initialSnapPoint);
-  }, [visible, initialSnapPoint]);
   const close = () => {
     if (!disabled) onDismiss();
   };
@@ -60,9 +54,6 @@ export default function BottomSheet({
         else if (!open) close();
       }}
       disablePointerDismissal={disabled}
-      snapPoints={snapPoints}
-      snapPoint={snapPoint}
-      onSnapPointChange={setSnapPoint}
     >
       <Drawer.VirtualKeyboardProvider>
         <Drawer.Portal>
@@ -70,6 +61,7 @@ export default function BottomSheet({
           <Drawer.Viewport className="mero-sheet-viewport">
             <Drawer.Popup
               className="mero-sheet-popup"
+              data-footer={visible ? true : undefined}
               data-motion={motion.enabled ? 'on' : 'off'}
               style={
                 {
@@ -79,32 +71,16 @@ export default function BottomSheet({
                   '--sheet-gutter': String(pageGutter) + 'px',
                   '--sheet-radius': `${radii.sheet}px`,
                   '--sheet-outline': palette.outline,
-                  '--sheet-accent': palette.accent,
                 } as React.CSSProperties
               }
             >
               <header className="mero-sheet-header">
-                <div
-                  className="mero-sheet-handle"
-                  role="separator"
-                  tabIndex={0}
-                  aria-label="Resize sheet"
-                  aria-orientation="horizontal"
-                  aria-valuemin={65}
-                  aria-valuemax={100}
-                  aria-valuenow={snapPoint === 1 ? 100 : 65}
-                  onKeyDown={(event) => {
-                    if (['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) {
-                      event.preventDefault();
-                      setSnapPoint(event.key === 'ArrowUp' || event.key === 'End' ? 1 : snapPoints[0]);
-                    }
-                  }}
-                >
+                <div className="mero-sheet-handle" aria-hidden="true">
                   <span style={{ ...sheetHandle, borderRadius: radii.pill }} />
                 </div>
                 <div className="mero-sheet-heading">
-                  {visible && <SheetHeader title={title} icon={icon} total={total} count={count} disabled={disabled}
-                    summaryAction={summaryAction} onDone={requireSelection ? undefined : close}
+                  {visible && <SheetHeader title={title} icon={icon} total={total} count={count}
+                    summaryAction={summaryAction}
                     webTitle={<Drawer.Title className="mero-sheet-title" style={{
                       color: ui.section.color,
                       fontSize: ui.section.fontSize,
@@ -118,9 +94,9 @@ export default function BottomSheet({
                   <RowGroup style={{ gap }}>{children}</RowGroup>
                 </ScrollPrefetch.Provider>
               </Drawer.Content>
-              {visible && requireSelection && (
+              {visible && (
                 <footer className="mero-sheet-footer">
-                  <SheetActions count={count} onDone={close} />
+                  <SheetActions count={count} requireSelection={requireSelection} disabled={disabled} onDone={close} />
                 </footer>
               )}
               <LoadingOverlay inline />

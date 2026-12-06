@@ -4,7 +4,7 @@ import { Text } from 'react-native-paper';
 import type { Group } from './types';
 import { Button, ErrorText, SectionHeading, SettingsRow, useUI } from './ui';
 import KeyboardDialog, { Dialog, DialogScrollBody } from './KeyboardDialog';
-import PersonChoice from './PersonChoice';
+import PersonRow from './PersonRow';
 import { SplitFields } from './SplitFields';
 import { startingDraft } from './billFormModel';
 import { defaultExpenseChoices, readExpenseDefaults, saveExpenseDefaults } from './expenseDefaults';
@@ -47,8 +47,15 @@ function DefaultsEditor({ group, selfId, owner, onClose }: { group: Group; selfI
       <Text style={ui.caption}>Saved on this device for new bills. Existing bills and drafts stay as they are.</Text>
       {choices ? <>
         <SectionHeading>Who paid?</SectionHeading>
-        {active.map(person => <PersonChoice key={person.id} person={person} title={label(person.id)} selected={choices.payerIds.includes(person.id)} disabled={saving}
-          onPress={() => { setError(''); setChoices({ ...choices, payerIds: choices.payerIds.includes(person.id) ? choices.payerIds.filter(id => id !== person.id) : [...choices.payerIds, person.id] }); }} />)}
+        {active.map((person) => {
+          const checked = choices.payerIds.includes(person.id);
+          return <PersonRow key={person.id} name={person.name} photo={person.profile_photo} title={label(person.id)}
+            accessibilityLabel={label(person.id)} selection={{ role: 'checkbox', checked }} disabled={saving}
+            onPress={() => {
+              setError('');
+              setChoices({ ...choices, payerIds: checked ? choices.payerIds.filter(id => id !== person.id) : [...choices.payerIds, person.id] });
+            }} />;
+        })}
         {choices.payerIds.length > 1 && <Text style={ui.caption}>The amount starts equally divided between payers. You can change it on each bill.</Text>}
         <SectionHeading>Split between</SectionHeading>
         <SplitFields wrapMethods participants={active} draft={{ ...template, ...choices }} disabled={saving} preserveRemoved={false} label={label} status=""

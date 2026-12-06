@@ -41,26 +41,39 @@ test('busy sheets block user dismissal and replay an app action only after the l
 });
 
 
-test('split Done validates an empty selection directly above the action and dismisses a valid selection', () => {
+test('split Done reserves the feedback row and fades the error without moving the actions', () => {
   const source = readFileSync(new URL('../src/SheetActions.tsx', import.meta.url), 'utf8')
     .replace(/^import .*$/gm, '').replace(/^export /gm, '');
   const code = ts.transpile(source, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React });
-  let attempted = false, dismissals = 0;
+  let attempted = false, dismissals = 0, motionEnabled = true;
+  const motion: [number, boolean][] = [];
   const render = new Function('env', `with(env){${code}; return SheetActions;}`)({
     React: { createElement: (type: any, props: any, ...children: any[]) => ({ type, props: props ?? {}, children }) },
-    Button: 'Button', ErrorText: 'ErrorText', View: 'View',
+    Button: 'Button', ErrorText: 'ErrorText', View: 'View', Animated: { View: 'AnimatedView' },
+    useUI: () => ({ motion: { enabled: motionEnabled } }),
+    useMotionValue: (target: number, enabled: boolean) => { motion.push([target, enabled]); return target; },
     useState: () => [attempted, (value: boolean) => { attempted = value; }],
   });
-  const actions = (count: number) => render({ count, onDone: () => dismissals++ }).children;
+  const actions = (count: number, requireSelection = true) => render({
+    count, requireSelection, disabled: false, onDone: () => dismissals++,
+  }).children;
   const [empty, done] = actions(0);
-  assert.equal(empty.type, 'ErrorText');
-  assert.deepEqual(empty.children, [undefined]);
+  assert.equal(empty.type, 'AnimatedView');
+  assert.equal(empty.props['aria-hidden'], true);
+  assert.equal(empty.props.style.opacity, 0);
+  assert.equal(empty.children[0].type, 'ErrorText');
+  assert.equal(empty.children[0].props.animate, false);
+  assert.deepEqual(empty.children[0].children, ['Choose at least one person.']);
   assert.equal(done.props.title, 'Done');
   assert.ok(!done.props.disabled);
   done.props.onPress();
   assert.equal(dismissals, 0);
-  assert.deepEqual(actions(0)[0].children, ['Choose at least one person.']);
-  assert.deepEqual(actions(1)[0].children, [undefined]);
+  assert.equal(actions(0)[0].props['aria-hidden'], false);
+  assert.deepEqual(motion.at(-1), [1, true]);
+  motionEnabled = false;
+  assert.equal(actions(1)[0].props['aria-hidden'], true);
+  assert.deepEqual(motion.at(-1), [0, false]);
+  assert.equal(actions(1, false)[0], false);
   actions(1)[1].props.onPress();
   assert.equal(dismissals, 1);
   for (const file of ['BottomSheet.tsx', 'BottomSheet.web.tsx']) {
@@ -91,6 +104,7 @@ test('iOS uses a 24pt sheet mask within the full-screen modal and compensates fo
     StyleSheet: { create: (styles: any) => styles, absoluteFill: {} },
     PanResponder: { create: (handlers: unknown) => ({ panHandlers: handlers }) },
     useSafeAreaInsets: () => ({ top, bottom: 34, left: 0, right: 0 }),
+    useWindowDimensions: () => ({ height: 844 }),
     useUI: () => ({ palette: { scrim: 'scrim' }, motion: { enabled: false } }),
   };
   const component = new Function('env', `with(env){${code};return BottomSheet;}`)(env);
@@ -101,16 +115,21 @@ test('iOS uses a 24pt sheet mask within the full-screen modal and compensates fo
   const tree = render();
   assert.equal(tree.props.presentationStyle, 'overFullScreen');
   assert.equal(tree.props.transparent, true);
-  const sheet = tree.children[1].props.style;
+  const viewport = tree.children[1];
+  const sheet = viewport.children[0].props.style;
   assert.equal(sheet[0].borderTopLeftRadius, 24);
   assert.equal(sheet[0].borderTopRightRadius, 24);
-  assert.equal(sheet[1].marginTop, 47);
+  assert.equal(sheet[0].flexShrink, 1);
+  assert.equal(viewport.props.style[0].justifyContent, 'flex-end');
+  assert.equal(viewport.props.style[1].marginTop, 47);
+  assert.equal(viewport.props.behavior, 'padding');
   assert.equal(tree.children[0].props.style[1].backgroundColor, 'scrim');
-  assert.equal(nodes(tree).find(node => node.type === 'KeyboardAvoidingView').props.keyboardVerticalOffset, 47);
+  assert.equal(nodes(tree).find(node => node.type === 'SheetHeader').props.onDone, undefined);
+  assert.ok(nodes(tree).find(node => node.type === 'SheetActions'));
   nodes(tree).find(node => node.props.onPanResponderRelease).props.onPanResponderRelease(null, { dy: 64, vy: 0 });
   assert.equal(dismissed, 1);
   top = 0;
-  assert.equal(nodes(render()).find(node => node.type === 'KeyboardAvoidingView').props.keyboardVerticalOffset, 0);
+  assert.equal(render().children[1].props.style[1].marginTop, 0);
   render(true).props.onRequestClose();
   assert.equal(dismissed, 1, 'a busy sheet stays open');
 });

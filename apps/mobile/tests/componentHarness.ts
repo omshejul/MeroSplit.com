@@ -3,9 +3,14 @@ import ts from 'typescript';
 import { usableFoldRegion } from '../src/foldGeometry.ts';
 import * as newBillGlyph from '../src/newBillGlyph.ts';
 import { pageGutter } from '../src/pageLayout.ts';
-import { accentForeground } from '../src/theme.ts';
+import { accentForeground, selection } from '../src/theme.ts';
 
-const files = ['AttachmentGallery', 'AttachmentTile', 'ListRow', 'PersonRow', 'PersonChoice', 'SplitPersonRow', 'ChoiceGroup', 'UIStates', 'PaginationFooter', 'AttachmentPicker', 'AttachmentRow', 'MediaPreviewFrame', 'OverflowMenu', 'AppLogo', 'ResendControls', 'FallbackTabLayout', 'BillSummary', 'FloatingActionContainer', 'KeyboardDialog', 'Chip', 'PickerRow', 'SelectionIndicator'];
+const files = [
+  'AttachmentGallery', 'AttachmentTile', 'ListRow', 'PersonRow', 'PersonSelectionList', 'SplitPersonRow',
+  'ChoiceGroup', 'UIStates', 'PaginationFooter', 'AttachmentPicker', 'AttachmentRow', 'MediaPreviewFrame',
+  'OverflowMenu', 'AppLogo', 'ResendControls', 'FallbackTabLayout', 'BillSummary', 'FloatingActionContainer',
+  'KeyboardDialog', 'Chip', 'PickerRow', 'SelectionIndicator',
+];
 const programs = [...files, 'SignInMethods'].map(name => {
   const source = ts.createSourceFile(name + '.tsx', readFileSync(new URL(`../src/${name}.tsx`, import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const statements = source.statements.filter(n => !ts.isImportDeclaration(n) && !ts.isExportDeclaration(n) && (name !== 'KeyboardDialog' || ts.isFunctionDeclaration(n) && n.name?.text === 'FieldDialog') && (name !== 'SignInMethods' || ts.isFunctionDeclaration(n) && n.name?.text === 'ConnectedProviderRow'));
@@ -22,6 +27,8 @@ export function withSharedUI<T extends Record<string, any>>(input: T): T & Recor
   const env: Record<string, any> = input; env.__sharedUI = true;
   Object.assign(env, newBillGlyph);
   env.accentForeground ??= accentForeground;
+  env.selection ??= selection;
+  env.FieldLabel ??= 'FieldLabel';
   env.pressedOpacity ??= 0.65;
   env.attachmentDiameter ??= 64;
   env.hasFocusedInput ??= () => !!env.TextInput?.State?.currentlyFocusedInput?.();
@@ -54,7 +61,7 @@ export function withSharedUI<T extends Record<string, any>>(input: T): T & Recor
   env.StyleSheet.create ??= (value: any) => value;
   env.StyleSheet.flatten ??= (value: any) => Object.assign({}, ...[value].flat(Infinity).filter(Boolean));
   env.pageGutter ??= pageGutter;
-  env.pageWidthStyle ??= {}; env.radii ??= { control: 12, surface: 16 }; env.Platform ??= { OS: 'native' };
+  env.pageWidthStyle ??= {}; env.radii ??= { control: 12, surface: 16, checkbox: 6 }; env.Platform ??= { OS: 'native' };
   const shared = new Set<Function>(), original = input.React.createElement;
   env.React = { ...input.React, Fragment: input.React.Fragment ?? 'Fragment', createElement(type: any, props: any, ...children: any[]) {
     if (type === env.React.Fragment) return children.flat(Infinity);

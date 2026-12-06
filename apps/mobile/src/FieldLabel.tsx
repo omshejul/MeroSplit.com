@@ -1,8 +1,9 @@
 import React from 'react';
+import { fieldLabelGap } from './fieldSpacing';
 import { Text } from 'react-native';
 import { useUI } from './ui';
 
-export default function FieldLabel({ nativeID: _id, style, ...props }: React.ComponentProps<typeof Text>) {
+export default function FieldLabel({ children }: { nativeID?: string; children: React.ReactNode }) {
   const { ui } = useUI();
-  return <Text {...props} style={[ui.label, style]} />;
+  return <Text style={[ui.label, { marginBottom: fieldLabelGap }]}>{children}</Text>;
 }

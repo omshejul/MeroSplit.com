@@ -24,10 +24,15 @@ These rules keep `apps/mobile` consistent and easy to change. Follow them for ev
   - multiline fields: 20;
   - cards: 20;
   - dialogs and sheet tops: 24;
-  - icon badges: 12.
+  - icon badges: 12;
+  - selection checkboxes: 6. The radio selection dot is 11pt.
 - Fields use the `palette.soft` fill with no visible border. Focus and error show as a 2pt ring that is always present, so the size never changes.
 - Button kinds are `primary`, `tonal`, `text` and `destructive`. Sizes are 52, 44 and 32. Every button is a pill. Chat uses a 52pt primary circular send button beside its 52pt filled field.
-- Use a 16pt page gutter. All field labels use the muted `TextField` style, including labels in dialogs.
+- Use a 16pt page gutter. Use the shared muted `FieldLabel` for fields in screens and dialogs, including its spacing.
+- Screen titles and their context chips align to the left.
+- The shared bottom bar gives New bill one tab-width slot with the same height, pill radius, icon size, and label baseline.
+  Keep the slot in place on Activity while the action fades out for 150ms. Reduce Motion removes the fade.
+- Render formatted notes with shared app typography, themed fills and dividers, and rounded cards for block content.
 - Colours come from `palette` only.
 
 ## Interaction
@@ -58,5 +63,6 @@ These rules keep `apps/mobile` consistent and easy to change. Follow them for ev
 - Use the 64pt `AmountField` and the circular 64pt `AttachmentTile`. Pressed controls use 0.65 opacity. Use `softPressed` for selected list rows and `accentTint` for tinted cards.
 - Use `palette.onAccent` and the 40% black `palette.scrim`. Colour literals live in the theme, with named, documented exceptions for Google brand colours and QR white.
 - Dialogs fit their content within the available space. Long lists may use the shared `LONG_LIST_MAX` limit.
-- The split sheet is full height. The selection count and bulk action share a row. Single-choice sheets omit the count.
-  Keep **Done** enabled. If the split is empty, show the error directly above the button.
+- Sheets fit their content up to the available height. Longer lists scroll above the footer, where the **Done** button sits.
+- The split count and bulk action share a row. Single-choice sheets omit the count. Keep **Done** enabled for required selections.
+  Reserve the validation line above it and fade the error in and out. Reduce Motion shows or hides the error immediately.

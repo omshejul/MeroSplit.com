@@ -1,7 +1,6 @@
 import React from 'react';
-import { Text } from 'react-native-paper';
-import { PersonSelectionList } from './PersonChoice';
-import { useUI } from './ui';
+import FieldLabel from './FieldLabel';
+import PersonSelectionList from './PersonSelectionList';
 import type { Group } from './types';
 
 export default function PaymentPersonChoices({
@@ -19,10 +18,9 @@ export default function PaymentPersonChoices({
   disabled: boolean;
   onSelect: (id: string) => void;
 }) {
-  const { ui } = useUI();
   return (
     <>
-      <Text style={ui.label}>{direction}</Text>
+      <FieldLabel>{direction}</FieldLabel>
       <PersonSelectionList
         people={people}
         selected={selected}

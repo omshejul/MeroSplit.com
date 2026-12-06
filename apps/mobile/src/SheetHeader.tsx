@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
-import { Button, Icon, SectionHeading, useUI, type IconName } from './ui';
+import { Icon, SectionHeading, useUI, type IconName } from './ui';
 
 export const sheetHandle = { width: 36, height: 4 } as const;
 
@@ -10,18 +10,14 @@ export function SheetHeader({
   icon,
   total,
   count,
-  disabled,
   summaryAction,
-  onDone,
   webTitle,
 }: {
   title: string;
   icon: IconName;
   total?: string;
   count?: number;
-  disabled: boolean;
   summaryAction?: React.ReactNode;
-  onDone?: () => void;
   webTitle?: React.ReactNode;
 }) {
   const { ui } = useUI();
@@ -34,7 +30,6 @@ export function SheetHeader({
             {title}
           </SectionHeading>
         )}
-        {onDone && <Button title="Done" kind="text" disabled={disabled} onPress={onDone} />}
       </View>
       {(total || count !== undefined || summaryAction) && (
         <View style={styles.summary}>

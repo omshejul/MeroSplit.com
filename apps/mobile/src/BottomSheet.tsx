@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { KeyboardAvoidingView, Modal, PanResponder, Platform, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, PanResponder, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ScrollView from './KeyboardScrollView';
 import { ScrollPrefetch } from './ScrollPrefetch';
@@ -40,6 +40,7 @@ export default function BottomSheet({
   const { palette, motion } = useUI(),
     insets = useSafeAreaInsets(),
     ios = Platform.OS === 'ios';
+  const { height } = useWindowDimensions();
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [viewport] = useState(() => ({ bottom: 0, listeners: new Set<() => void>() }));
   const checkPrefetch = () =>
@@ -58,46 +59,39 @@ export default function BottomSheet({
     },
   }).panHandlers : undefined;
   const content = (
-    <View accessibilityViewIsModal accessibilityLabel={title} onAccessibilityEscape={close} style={styles.fill}>
-      <KeyboardAvoidingView behavior={ios ? 'padding' : undefined} keyboardVerticalOffset={ios ? insets.top : 0} style={styles.fill}>
-        <View style={styles.header}>
+    <View accessibilityViewIsModal accessibilityLabel={title} onAccessibilityEscape={close} style={[
+      styles.content,
+      !ios && { maxHeight: height * 0.9 },
+    ]}>
+      <View style={styles.header}>
+        {ios && (
           <View accessible={false} style={styles.grabber} {...drag}>
             <View style={[styles.handle, { backgroundColor: palette.outline }]} />
           </View>
-          {visible && (
-            <SheetHeader
-              title={title}
-              icon={icon}
-              total={total}
-              count={count}
-              disabled={disabled}
-              summaryAction={summaryAction}
-              onDone={requireSelection ? undefined : close}
-            />
-          )}
-        </View>
-        <ScrollView
-          ref={scroll}
-          onScroll={checkPrefetch}
-          onLayout={checkPrefetch}
-          onContentSizeChange={checkPrefetch}
-          scrollEventThrottle={100}
-          style={styles.fill}
-          nestedScrollEnabled
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
-          contentContainerStyle={{ paddingHorizontal: pageGutter, paddingBottom: 12 + (requireSelection ? 0 : insets.bottom) }}
-        >
-          <ScrollPrefetch.Provider value={viewport}>
-            <RowGroup style={{ gap }}>{children}</RowGroup>
-          </ScrollPrefetch.Provider>
-        </ScrollView>
-        {visible && requireSelection && (
-          <View style={[styles.footer, { paddingBottom: insets.bottom }]}>
-            <SheetActions count={count} onDone={close} />
-          </View>
         )}
-      </KeyboardAvoidingView>
+        {visible && <SheetHeader title={title} icon={icon} total={total} count={count} summaryAction={summaryAction} />}
+      </View>
+      <ScrollView
+        ref={scroll}
+        onScroll={checkPrefetch}
+        onLayout={checkPrefetch}
+        onContentSizeChange={checkPrefetch}
+        scrollEventThrottle={100}
+        style={styles.body}
+        nestedScrollEnabled
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        contentContainerStyle={styles.bodyContent}
+      >
+        <ScrollPrefetch.Provider value={viewport}>
+          <RowGroup style={{ gap }}>{children}</RowGroup>
+        </ScrollPrefetch.Provider>
+      </ScrollView>
+      {visible && (
+        <View style={[styles.footer, { paddingBottom: insets.bottom }]}>
+          <SheetActions count={count} requireSelection={requireSelection} disabled={disabled} onDone={close} />
+        </View>
+      )}
       <LoadingOverlay inline />
     </View>
   );
@@ -118,13 +112,13 @@ export default function BottomSheet({
           <Button layout="bare" accessible={false} tabIndex={-1} onPress={close}
             style={[StyleSheet.absoluteFill, { backgroundColor: palette.scrim }]} />
         )}
-        <View
-          style={[styles.surface, {
-            backgroundColor: palette.surface, marginTop: insets.top, marginLeft: insets.left, marginRight: insets.right,
-          }]}
-        >
-          {content}
-        </View>
+        <KeyboardAvoidingView pointerEvents="box-none" behavior="padding" style={[styles.viewport, { marginTop: insets.top }]}>
+          <View style={[styles.surface, {
+            backgroundColor: palette.surface, marginLeft: insets.left, marginRight: insets.right,
+          }]}>
+            {content}
+          </View>
+        </KeyboardAvoidingView>
       </Modal>
     );
   }
@@ -136,8 +130,11 @@ export default function BottomSheet({
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
-  surface: { flex: 1, borderTopLeftRadius: radii.sheet, borderTopRightRadius: radii.sheet, overflow: 'hidden' },
+  viewport: { flex: 1, justifyContent: 'flex-end' },
+  content: { flexShrink: 1 },
+  body: { flexGrow: 0, flexShrink: 1 },
+  bodyContent: { paddingHorizontal: pageGutter, paddingBottom: 12 },
+  surface: { flexShrink: 1, borderTopLeftRadius: radii.sheet, borderTopRightRadius: radii.sheet, overflow: 'hidden' },
   header: { paddingHorizontal: pageGutter, paddingBottom: 12, gap: 4 },
   footer: { paddingHorizontal: pageGutter },
   grabber: { height: 24, alignItems: 'center', justifyContent: 'center' },

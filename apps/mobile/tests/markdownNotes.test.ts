@@ -9,7 +9,24 @@ const nodes = (value: any): Node[] => Array.isArray(value) ? value.flatMap(nodes
 const text = (value: any): string => Array.isArray(value) ? value.map(text).join('') : value?.children ? text(value.children) : typeof value === 'string' || typeof value === 'number' ? String(value) : '';
 function component(file: string, name: string, extra: Record<string, any> = {}) {
  let index=0;const states:any[]=[];
- const env = {React:{createElement:(type:any,props:any,...children:any[])=>({type,props:props??{},children})},View:'View',Text:'Text',ScrollView:'ScrollView',Button:'Button',IconButton:'Button',TextField:'TextField',ErrorText:'ErrorText',MarkdownNotes:'MarkdownNotes',KeyboardDialog:'KeyboardDialog',Dialog:{Title:'Title'},DialogScrollBody:'DialogScrollBody',CloseDialogActions:'CloseDialogActions',Platform:{OS:'android'},useWindowDimensions:()=>({fontScale:1.3}),useUI:()=>({ui:{body:{},caption:{},label:{}},palette:{}}),useState:(v:any)=>{const i=index++;if(!(i in states))states[i]=v;return[states[i],(next:any)=>states[i]=typeof next==='function'?next(states[i]):next]},useMemo:(fn:any)=>fn(),useRef:()=>({current:null}),Keyboard:{dismiss:()=>{}},parseNotes,markdownText,noteLink,Linking:{openURL:async()=>{}},...extra};
+ const env = {
+  React: { createElement: (type: any, props: any, ...children: any[]) =>
+   typeof type === 'function' ? type({ ...props, children }) : { type, props: props ?? {}, children } },
+  View: 'View', Text: 'Text', ScrollView: 'ScrollView', Button: 'Button', IconButton: 'Button', TextField: 'TextField',
+  ErrorText: 'ErrorText', SectionHeading: 'SectionHeading', Card: 'Card', SelectionIndicator: 'SelectionIndicator',
+  KeyboardDialog: 'KeyboardDialog', Dialog: { Title: 'Title' }, DialogScrollBody: 'DialogScrollBody', CloseDialogActions: 'CloseDialogActions',
+  Platform: { OS: 'android' }, StyleSheet: { create: (styles: any) => styles, hairlineWidth: 1 },
+  useWindowDimensions: () => ({ fontScale: 1.3 }),
+  useUI: () => ({ ui: { body: {}, caption: {}, label: {} }, palette: {} }),
+  useState: (value: any) => {
+   const slot = index++;
+   if (!(slot in states)) states[slot] = value;
+   return [states[slot], (next: any) => { states[slot] = typeof next === 'function' ? next(states[slot]) : next; }];
+  },
+  useMemo: (fn: any) => fn(), useRef: () => ({ current: null }), Keyboard: { dismiss() {} },
+  parseNotes, markdownText, noteLink, Linking: { openURL: async () => {} }, ...extra,
+ };
+ Object.assign(env, file === 'MarkdownNotes.tsx' ? { MarkdownTable: component('MarkdownTable.tsx', 'MarkdownTable', extra) } : {});
  const source=ts.createSourceFile(file,readFileSync(new URL('../src/'+file,import.meta.url),'utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
  const body=source.statements.filter(n=>!ts.isImportDeclaration(n)&&!ts.isExportDeclaration(n)).map(n=>n.getText(source).replace(/^export (?:default )?/,'')).join('\n');
  const render=new Function('env',`with(env){${ts.transpile(body,{target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.React})};return ${name};}`)(env);
@@ -28,10 +45,16 @@ test('GFM parser handles tables, alignment, escaped pipes, tasks, nesting, code 
 test('notes renderer keeps content native, blocks unsafe links and remote images, and preserves literal HTML/code',async()=>{
  const opened:string[]=[];const render=component('MarkdownNotes.tsx','MarkdownNotes',{Linking:{openURL:async(href:string)=>opened.push(href)}});
  const tree=render({source:'# Dinner\n\n**Bold** and *italic* and ~~gone~~ &amp; &#38;amp; `&amp;`\n\n[Safe](https://example.com) [Unsafe](javascript:alert%281%29) ![Receipt](https://tracking.invalid/photo.jpg)\n\n<script>alert(1)</script>\n\n- [x] Done\n- [ ] Next'});
- assert.ok(nodes(tree).some(n=>n.props.accessibilityRole==='header'));assert.ok(nodes(tree).some(n=>n.props.style?.fontWeight==='600'));assert.ok(nodes(tree).some(n=>n.props.style?.fontStyle==='italic'));assert.ok(nodes(tree).some(n=>n.props.style?.textDecorationLine==='line-through'));
+ assert.ok(nodes(tree).some(n => n.type === 'SectionHeading' && n.props.level === 1));
+ assert.ok(nodes(tree).some(n => n.props.style?.fontWeight === '600'));
+ assert.ok(nodes(tree).some(n => n.props.style?.fontStyle === 'italic'));
+ assert.ok(nodes(tree).some(n => n.props.style?.textDecorationLine === 'line-through'));
  const all=text(tree);assert.ok(all.includes('& &amp; &amp;'));assert.ok(all.includes('<script>alert(1)</script>'));assert.ok(all.includes('Receipt'));assert.equal(nodes(tree).filter(n=>n.type==='Image').length,0);assert.equal(nodes(tree).filter(n=>n.props.accessibilityRole==='link').length,1);
  await nodes(tree).find(n=>n.props.accessibilityRole==='link')!.props.onPress();assert.deepEqual(opened,['https://example.com']);
- assert.equal((all.match(/☑/g)||[]).length,1);assert.equal((all.match(/☐/g)||[]).length,1);assert.ok(!all.includes('[x]'));
+ const taskMarkers = nodes(tree).filter(n => n.type === 'SelectionIndicator');
+ assert.deepEqual(taskMarkers.map(n => n.props.checked), [true, false]);
+ assert.deepEqual(nodes(tree).filter(n => n.props.accessible).map(n => n.props.accessibilityLabel), ['Completed', 'Not completed']);
+ assert.ok(!all.includes('[x]'));
 });
 
 test('notes table renders semantic headers, column alignment and horizontal scroll; link errors give feedback',async()=>{
@@ -39,6 +62,38 @@ test('notes table renders semantic headers, column alignment and horizontal scro
  let tree=render({source:'| Item | Amount |\n| --- | ---: |\n| Dinner | ₹500 |\n\n[Open](https://example.com)'});
  assert.ok(nodes(tree).some(n=>n.type==='ScrollView'&&n.props.horizontal));assert.equal(nodes(tree).filter(n=>n.props.role==='columnheader').length,2);assert.equal(nodes(tree).filter(n=>n.props.role==='cell').length,2);assert.ok(nodes(tree).some(n=>Array.isArray(n.props.style)&&n.props.style[1]?.textAlign==='right'));
  await nodes(tree).find(n=>n.props.accessibilityRole==='link')!.props.onPress();await Promise.resolve();tree=render({source:''});assert.ok(text(tree).includes('Could not open this link. Try again.'));
+});
+
+test('formatted notes inherit the active typography and palette and use an outline-free card table', () => {
+ const body = { fontFamily: 'App font', color: 'app text' };
+ const label = { fontFamily: 'App font', color: 'muted text' };
+ let palette = { accent: 'light accent', line: 'light divider', soft: 'light fill' };
+ const render = component('MarkdownNotes.tsx', 'MarkdownNotes', { useUI: () => ({ ui: { body, label }, palette }) });
+ const source = [
+  '## Dinner', '', 'Details and [receipt](https://example.com).', '', '> Shared plates', '',
+  '| Item | Share |', '| --- | ---: |', '| Dinner | ₹500 |', '', '```', 'code', '```', '', '---',
+ ].join('\n');
+ const verify = () => {
+  const tree = nodes(render({ source }));
+  assert.ok(tree.some(n => n.type === 'SectionHeading' && n.props.level === 2));
+  assert.ok(tree.some(n => n.props.style === body));
+  const link = tree.find(n => n.props.accessibilityRole === 'link')!;
+  assert.equal(link.props.style[1].color, palette.accent);
+  const table = tree.find(n => n.props.role === 'table')!;
+  assert.equal(table.type, 'Card');
+  assert.equal(table.props.style.borderWidth, undefined);
+  const [head, row] = nodes(table).filter(n => n.props.role === 'row');
+  assert.equal(head.props.style[1].backgroundColor, palette.soft);
+  assert.equal(row.props.style[1][1].borderTopColor, palette.line);
+  assert.ok(nodes(head).some(n => n.props.style?.[0] === label));
+  assert.ok(nodes(row).some(n => n.props.style?.[0] === body));
+  const softCards = tree.filter(n => n.type === 'Card' && n !== table);
+  assert.equal(softCards.length, 2);
+  assert.ok(softCards.every(n => n.props.style[1].backgroundColor === palette.soft));
+ };
+ verify();
+ palette = { accent: 'dark accent', line: 'dark divider', soft: 'dark fill' };
+ verify();
 });
 
 test('notes editor opens Markdown help from the icon chip and preserves editing',()=>{

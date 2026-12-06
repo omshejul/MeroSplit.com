@@ -8,8 +8,15 @@ const source=ts.createSourceFile('nav.tsx',read('src/AppNavigation.tsx'),ts.Scri
 function component(name:string,os:string){
  const fn=source.statements.find(n=>ts.isFunctionDeclaration(n)&&n.name?.text===name)!;
  const React={createElement:(type:any,props:any,...children:any[])=>({type,props:props??{},children})};
- const styles:any={floating:{position:'absolute',bottom:0,paddingBottom:16},floatingContent:{},tabs:{},title:{}};
- return new Function('env',`with(env){${ts.transpile(fn.getText(source),{target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.React}).replace('export ','')};return ${name};}`)(withSharedUI({React,Platform:{OS:os},View:'View',SafeAreaView:'SafeAreaView',BottomSafeArea:'BottomSafeArea',Button:'Button',AddActionButton:'AddActionButton',TabBarSurface:'TabBarSurface',TabButton:'TabButton',tabs:[],styles,pageWidthStyle:{},accentForeground:()=>''}));
+ const styles:any={actionSlot:{},floating:{position:'absolute',bottom:0,paddingBottom:16},floatingContent:{},tabs:{},title:{}};
+ const code = ts.transpile(fn.getText(source), { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React }).replace('export ', '');
+ const env = withSharedUI({
+  React, Platform: { OS: os }, View: 'View', SafeAreaView: 'SafeAreaView', BottomSafeArea: 'BottomSafeArea',
+  Button: 'Button', AddActionButton: 'AddActionButton', TabBarSurface: 'TabBarSurface', TabButton: 'TabButton',
+  tabs: [], styles, pageWidthStyle: {}, Animated: { View: 'View' }, useMotionValue: () => 1, tabIconSize: 26,
+  useUI: () => ({ palette: {}, motion: { enabled: false } }),
+ });
+ return new Function('env', 'with(env){' + code + ';return ' + name + ';}')(env);
 }
 test('only sticky controls consume the iOS bottom inset, with unchanged Android/web placement',()=>{
  for(const os of ['ios','android','web']){

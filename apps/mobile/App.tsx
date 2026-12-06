@@ -2,7 +2,7 @@ import LoadingSpinner from './src/LoadingSpinner';
 import ReviewRequest, { RateMeroSplit } from './src/ReviewRequest';
 import { groupSettingReview, resolveGroupSetting } from './src/groupSettingReview';
 import { useSentryUser } from './src/sentry';
-import ScrollView from './src/HomeScrollView';
+import ScrollView from './src/KeyboardScrollView';
 import { hasOpenDialogs } from './src/KeyboardDialog';
 import { NoticeBanner } from './src/UIStates';
 import { animateLayout } from './src/layoutTransition';
@@ -69,7 +69,7 @@ import GroupList from './src/GroupList';
 import { groupListRows } from './src/groupListRows';
 
 import { AddBillButton, AppFrame, pageContentStyle, ScreenHeader } from './src/AppNavigation';
-import HomeTabs, { usesNativeHomeTabs } from './src/HomeTabs';
+import HomeTabs from './src/HomeTabs';
 import HomeCreateButton from './src/HomeCreateButton';
 import ScrollBottomInset from './src/ScrollBottomInset';
 import { EmailSignIn, CodeSignIn } from './src/SignInForms';
@@ -1491,10 +1491,8 @@ function AppContent() {
   const emailContent = !checkingCookie && emailEntry?.phase === 'switch' && emailEntry.inspection ? <SwitchAccountDialog currentEmail={emailEntry.inspection.currentEmail!} targetEmail={emailEntry.inspection.email} invitation={emailEntry.inspection.purpose === 'invite'} busy={busy} onSwitch={confirmAccountSwitch} onCancel={cancelAccountSwitch} />
       : !checkingCookie && emailEntry?.phase === 'name' ? <NameOnlyForm key={emailEntry.id} busy={busy} onSave={finishEmailName} />
       : <EmailLinkStatus opening={checkingCookie || emailEntry?.phase === 'opening' || emailEntry?.phase === 'target'} busy={busy} error={emailEntry?.error ?? ''} sent={!!emailEntry?.sent} canRenew={!!emailEntry?.id} onRetry={retryEmailLink} onRenew={() => void renewCurrentEmailLink()} onSignIn={leaveEmailLink} />;
-  function renderFramedScreen(route: AppRoute, focused: boolean, billQueued: () => void, insideHomeTabs = false) {
-    const content = renderScreen(route, focused, billQueued, insideHomeTabs);
-    // UIKit places native tabs against the window; only their screen content takes insets.
-    return usesNativeHomeTabs && React.isValidElement(content) && content.type === HomeTabs ? content : <AppFrame>{content}</AppFrame>;
+  function renderFramedScreen(route: AppRoute, focused: boolean, billQueued: () => void) {
+    return <AppFrame>{renderScreen(route, focused, billQueued)}</AppFrame>;
   }
   function renderScreen(route: AppRoute, focused: boolean, billQueued: () => void, insideHomeTabs = false) {
     const busy = submissions.current.has(route.key!) || submissions.current.has(`${route.key}|attachments`);
@@ -1516,7 +1514,7 @@ function AppContent() {
     if (storageError) return <SafeAreaView role="main" style={[s.screen, pageContentStyle]}><Text accessibilityRole="header" aria-level={1} style={ui.section}>Could not open saved records</Text><ErrorText live>{storageError}</ErrorText><Button title="Retry" disabled={busy} onPress={() => launch(restore)} /></SafeAreaView>;
   if (authHeld && !session) return <EmailLinkScreen title={emailEntry?.phase === 'name' ? 'Name' : 'Sign in'} busy={busy}>{emailContent}</EmailLinkScreen>;
   if (screen === 'home' && session && !insideHomeTabs) return <HomeTabs selected={tab} busy={authHeld} onAddBill={() => navigate('addBill')} onSelect={value => { setShowArchived(false); setShowHidden(false); if (value === 'Activity') { if (!readPrefetch.fresh(readScope(session), '/activity?limit=50')) activityOwner.current = ''; setActivityError(''); } navigate('home', { tab: value }); }}
-    render={value => (usesNativeHomeTabs ? renderFramedScreen : renderScreen)({ ...route, params: { ...route.params, tab: value } }, focused && value === tab, billQueued, true)} />;
+    render={value => renderScreen({ ...route, params: { ...route.params, tab: value } }, focused && value === tab, billQueued, true)} />;
   if (screen === 'expenseIcon') return selected && expense ? <BillIconPicker key={`${owner}|${groupId}|${expense.id}`} active={focused} category={expenseCategory({ ...expense, groupId: selected.group.id, title: expense.description }, categoryIcons)}
     disabled={busy || authHeld || expired || selected.group.archived || !!expense.deleted || pending.some(row => row.body.id === expense.id && (row.attempted || row.state !== 'pending'))}
     onSelect={(category, onQueued) => changeExpenseIcon(expense, category, onQueued)} onClose={() => navigation.complete('expenseDetail', { groupId, expenseId })} />
@@ -1566,7 +1564,7 @@ function AppContent() {
         <Button title="Need help signing in?" kind="text" style={{ minHeight: 48 }} onPress={() => launch(() => Linking.openURL(`${APP_ORIGIN}/support`))} />
   </SignInLayout>;
     return <>
-    {screen !== 'login' && screen !== 'addBill' && <ScreenHeader title={title} centered={screen === 'expense'}
+    {screen !== 'login' && screen !== 'addBill' && <ScreenHeader title={title}
       context={screen === 'expense' ? (splitDraft ? `Quick split with ${splitDraft.group.name}`
         : groupName) : undefined}
       onProfile={session && !authHeld && screen === 'home' ? openProfile : undefined}
@@ -1614,7 +1612,6 @@ function AppContent() {
           }} /> :
         <ScrollView
           role="main"
-          home={screen === 'home'}
           maintainVisibleContentPosition={screen === 'home' ? { minIndexForVisible: 0 } : undefined}
           ref={focused ? scroll : undefined}
           onLayout={focused ? measureViewport : undefined}

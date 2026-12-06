@@ -3,7 +3,6 @@ import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'reac
 import { Text } from 'react-native-paper';
 import { ErrorText } from './ErrorText';
 import FieldLabel from './FieldLabel';
-import { fieldLabelGap } from './fieldSpacing';
 import KeyboardInput from './KeyboardInput';
 import { radii, useUI } from './ui';
 
@@ -88,7 +87,7 @@ export function TextField({
   return (
     <View style={containerStyle}>
       {!hideLabel && (
-        <FieldLabel nativeID={nativeID} style={styles.label}>
+        <FieldLabel nativeID={nativeID}>
           {label}
         </FieldLabel>
       )}
@@ -130,7 +129,6 @@ export function TextField({
 }
 
 const styles = StyleSheet.create({
-  label: { marginBottom: fieldLabelGap },
   singleLine: { textAlignVertical: 'center' },
   multiline: { minHeight: notesMinHeight, borderRadius: radii.multiline, padding: 16, textAlignVertical: 'top' },
   row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, gap: 8 },

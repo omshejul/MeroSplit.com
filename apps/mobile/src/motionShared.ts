@@ -29,16 +29,18 @@ export function observeMotionPreference(onChange: (value: MotionPreference) => v
 }
 
 // Small feedback/disclosure transforms only. Never interpolate financial amounts.
-export function useMotionValue(target: number, enabled: boolean) {
+export function useMotionValue(target: number, enabled: boolean, duration: number = motionDuration.feedback) {
   const [value] = useState(() => new Animated.Value(target));
   const previous = useRef(target);
   useEffect(() => {
     value.stopAnimation();
     if (enabled && previous.current !== target) {
-      Animated.timing(value, { toValue: target, duration: motionDuration.feedback, easing: Easing.out(Easing.cubic), useNativeDriver: Platform.OS !== 'web', isInteraction: false }).start();
+      Animated.timing(value, {
+        toValue: target, duration, easing: Easing.out(Easing.cubic), useNativeDriver: Platform.OS !== 'web', isInteraction: false,
+      }).start();
     } else value.setValue(target);
     previous.current = target;
     return () => { value.stopAnimation(); };
-  }, [target, enabled, value]);
+  }, [target, enabled, value, duration]);
   return value;
 }

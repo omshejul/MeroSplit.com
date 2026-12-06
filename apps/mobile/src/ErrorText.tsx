@@ -6,17 +6,19 @@ import { useUI } from './ui';
 type Props = Omit<React.ComponentProps<typeof Text>, 'children'> & {
   children?: string | null;
   live?: boolean;
+  animate?: boolean;
 };
 
-export function ErrorText({ children, live = false, style, ...text }: Props) {
+export function ErrorText({ children, live = false, animate = true, style, ...text }: Props) {
   const { ui, motion } = useUI();
-  const [message, setMessage] = useState(motion?.enabled ? '' : children);
+  const animateChange = animate && motion?.enabled;
+  const [message, setMessage] = useState(animateChange ? '' : children);
 
   useLayoutEffect(() => {
     if (message === children) return;
-    animateLayout(!!motion?.enabled, 150);
+    animateLayout(!!animateChange, 150);
     setMessage(children);
-  }, [children, message, motion?.enabled]);
+  }, [children, message, animateChange]);
 
   return message ? (
     <Text {...text} accessibilityRole="alert" accessibilityLiveRegion={live ? 'polite' : undefined} style={[ui.error, style]}>

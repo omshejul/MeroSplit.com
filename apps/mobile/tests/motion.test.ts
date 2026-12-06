@@ -119,7 +119,10 @@ test('Details open a dialog without expanding or shifting the surrounding row', 
 });
 test('tab actions, selected semantics and the highlight update immediately, until account actions are locked', () => {
   const calls: string[] = [];
-  const TabButton = component('AppNavigation.tsx', 'TabButton', { React, Button: 'Button', Platform: { OS: 'native' }, Pressable: 'Pressable', View: 'View', Text: 'Text', Icon: 'Icon', Animated: { View: 'AnimatedView' }, styles: {}, StyleSheet: { absoluteFill: {} }, radii: {}, useUI: () => ({ palette: {}, motion: { enabled: true } }), useMotionValue: () => 'in-flight' });
+  const TabButton = component('AppNavigation.tsx', 'TabButton', {
+    React, Button: 'Button', Platform: { OS: 'native' }, View: 'View', Text: 'Text', Icon: 'Icon', tabIconSize: 26,
+    styles: {}, StyleSheet: { absoluteFill: {} }, radii: {}, useUI: () => ({ palette: {} }),
+  });
   const tree = TabButton({ item: { value: 'Activity', label: 'Activity', icon: 'history' }, selected: true, busy: false, onSelect: (value: string) => calls.push(value) });
   tree.props.onPress(); assert.deepEqual(calls, ['Activity']); assert.deepEqual(tree.props.accessibilityState, { selected: true }); assert.ok(!tree.props.disabled); assert.equal(tree.children[0].type, 'View');
   const busy = TabButton({ item: { value: 'Groups' }, selected: false, busy: true, onSelect: (value: string) => calls.push(value) }); assert.ok(busy.props.disabled); assert.deepEqual(busy.props.accessibilityState, { selected: false }); assert.equal(busy.children[0], false); assert.deepEqual(calls, ['Activity']);
@@ -127,9 +130,14 @@ test('tab actions, selected semantics and the highlight update immediately, unti
  test('web Framer transitions retarget current progress and settle immediately for reduced motion', () => {
   const h = hooks(), animations: any[] = [];
   class Value { current: number; constructor(value: number) { this.current = value; } setValue(value: number) { this.current = value; } }
-  const api = production({ React: h.React, Animated: { Value }, Framer: { animate(from: number, target: number, options: any) {
-    const animation = { from, target, options, stopped: false, stop() { this.stopped = true; } }; animations.push(animation); return animation;
-  } } }, 'motion.web.ts');
+  const api = production({
+    React: h.React, Animated: { Value }, motionDuration: { feedback: 180 },
+    Framer: { animate(from: number, target: number, options: any) {
+      const animation = { from, target, options, stopped: false, stop() { this.stopped = true; } };
+      animations.push(animation);
+      return animation;
+    } },
+  }, 'motion.web.ts');
   const render = (target: number, enabled = true) => h.render(() => api.useMotionValue(target, enabled)) as Value;
   const value = render(0); assert.equal(animations.length, 0);
   render(1); animations[0].options.onUpdate(0.4); assert.equal(value.current, 0.4);

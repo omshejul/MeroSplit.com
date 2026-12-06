@@ -90,7 +90,8 @@ export default function BillDetail({
             {expense.time ? ` · ${expense.time}` : ''}
           </Text>
           {onShowInGroup && (
-            <Button title="Show in group" kind="text" size="small" style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} onPress={onShowInGroup} />
+            <Button title="Show in group" kind="text" size="small" labelStyle={{ color: colors.accent }}
+              style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} onPress={onShowInGroup} />
           )}
           {pending ? (
             <Text style={ui.caption}>Saved on device. Pending sync.</Text>

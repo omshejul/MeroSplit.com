@@ -6,7 +6,7 @@ import { ToastProvider } from './Toast';
 import { savedAppearance, saveAppearance, savedColorFamily, saveColorFamily, savedCurrency, saveCurrency } from './native';
 import type { AppearancePreference } from './native';
 export type { AppearancePreference } from './native';
-import { black, isDarkOnly, lookColors, surfaceColors, type ColorFamily, type Palette, type ThemeColors } from './theme';
+import { black, isDarkOnly, lookColors, radii, surfaceColors, type ColorFamily, type Palette, type ThemeColors } from './theme';
 export type { ColorFamily, Palette } from './theme';
 import { useSavedChoice } from './savedChoice';
 import { initialBrowserAppearance, initialBrowserColorFamily, syncBrowserTheme } from './browserTheme';
@@ -28,7 +28,7 @@ export { SectionHeading } from './SectionHeading';
 export { SettingsRow } from './SettingsRow';
 export { default as DateField } from './DateField';
 
-export const radii = { pill: 999, multiline: 20, surface: 20, sheet: 24, badge: 12 } as const;
+export { radii } from './theme';
 export const balanceColor = (value: string | bigint, palette: Palette) =>
   BigInt(value) > 0n ? palette.positive : BigInt(value) < 0n ? palette.negative : palette.muted;
 const makeInputColors = (palette: Palette) => ({

@@ -363,12 +363,13 @@ test('the native icon sheet pushes over the bill and dismissal keeps the same bi
  h.navigation().back(true);assert.equal(h.state().routes.at(-1).key,billKey);assert.deepEqual(h.names(),['home','group','expenseDetail']);
 });
 
-test('icon and person selectors share the existing native form sheet options',()=>{
+test('native person sheets fit their content and the icon picker retains its detents',()=>{
  for(const OS of ['ios','android','web']){
   const tree=module({Platform:{OS}}).AppStack({render(){},blocked:false,initialScreen:'home',scope:'one'});
   const screens=nodes(tree).filter(node=>node.type==='Screen'),picker=screens.find(node=>node.props.name==='expenseIcon');assert.ok(picker);
   assert.equal(picker.props.options.presentation,OS==='web'?'transparentModal':'formSheet');assert.deepEqual(picker.props.options.sheetAllowedDetents,[.65,.9]);assert.equal(picker.props.options.sheetGrabberVisible,true);
-  const people=screens.find(node=>node.props.name==='sheet');assert.equal(people.props.options,picker.props.options);
+  const people=screens.find(node=>node.props.name==='sheet');
+  assert.deepEqual(people.props.options, { ...picker.props.options, sheetAllowedDetents: 'fitToContents' });
   assert.ok(screens.filter(node=>node!==picker&&node!==people).every(node=>node.props.options===undefined));
  }
  const cold=module().webLinking.getStateFromPath('/app/groups/g/bills/b/icon',{screens:routes.routePaths});assert.deepEqual(cold.routes.map((route:any)=>route.name),['home','group','expenseDetail','expenseIcon']);

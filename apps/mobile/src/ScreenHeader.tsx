@@ -8,7 +8,6 @@ import { IconAction, IconButton, SectionHeading } from './ui';
 type Props = React.PropsWithChildren<{
   title: string;
   context?: string;
-  centered?: boolean;
   showTitle?: boolean;
   titleLines?: number;
   brand?: boolean;
@@ -22,7 +21,6 @@ type Props = React.PropsWithChildren<{
 export function ScreenHeader({
   title,
   context,
-  centered = false,
   showTitle = true,
   titleLines = 1,
   brand = false,
@@ -35,24 +33,16 @@ export function ScreenHeader({
 }: Props) {
   const back = onBack && <IconAction name="back" label="Back" onPress={onBack} />;
   const heading = showTitle && (
-    <SectionHeading level={1} numberOfLines={titleLines || undefined} accessibilityLabel={title} style={centered ? styles.centeredTitle : styles.title}>
+    <SectionHeading level={1} numberOfLines={titleLines || undefined} accessibilityLabel={title} style={styles.title}>
       {title}
     </SectionHeading>
   );
-  if (centered)
-    return (
-      <View role="banner" accessibilityState={{ busy }} style={[styles.header, styles.centered]}>
-        <View style={styles.titleRow}>
-          <View style={styles.headerSide}>{back}</View>
-          <View style={styles.titleArea}>{heading}</View>
-          <View style={styles.headerSide}>{status}</View>
-        </View>
-        {!!context && <Chip label={context} style={styles.context} />}
-      </View>
-    );
-
-  return (
-    <View role="banner" accessibilityState={{ busy }} style={styles.header}>
+  const row = (
+    <View
+      role={context ? undefined : 'banner'}
+      accessibilityState={context ? undefined : { busy }}
+      style={[!context && styles.banner, styles.header]}
+    >
       {brand && <AppLogo />}
       {back}
       <View style={styles.titleArea}>{heading}</View>
@@ -62,11 +52,18 @@ export function ScreenHeader({
       {onProfile && <IconButton icon="me" accessibilityLabel="Profile" onPress={onProfile} />}
     </View>
   );
+  if (context) return (
+    <View role="banner" accessibilityState={{ busy }} style={styles.banner}>
+      {row}
+      <Chip label={context} style={[styles.context, onBack && styles.backContext]} />
+    </View>
+  );
+  return row;
 }
 
 const styles = StyleSheet.create({
+  banner: pageWidthStyle,
   header: {
-    ...pageWidthStyle,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
@@ -75,11 +72,8 @@ const styles = StyleSheet.create({
     paddingTop: 4,
     paddingBottom: 8,
   },
-  centered: { flexDirection: 'column', alignItems: 'stretch', gap: 4 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  headerSide: { width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   titleArea: { flex: 1, minWidth: 0, overflow: 'hidden', justifyContent: 'center' },
-  title: { fontSize: 24, lineHeight: 30 },
-  centeredTitle: { textAlign: 'center' },
-  context: { alignSelf: 'center', marginHorizontal: 52 },
+  title: { fontSize: 24, lineHeight: 30, textAlign: 'left' },
+  context: { alignSelf: 'flex-start', marginLeft: pageGutter, marginRight: pageGutter, marginBottom: 8 },
+  backContext: { marginLeft: pageGutter + 52 },
 });

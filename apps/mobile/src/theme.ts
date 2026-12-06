@@ -20,6 +20,8 @@ export type Palette = {
   warning: string;
   switchOn: string;
 };
+export const radii = { pill: 999, multiline: 20, surface: 20, sheet: 24, badge: 12, checkbox: 6 } as const;
+export const selection = { dot: 11 } as const;
 export const defaultColorFamily = 'orchid' as const;
 export const accentForeground = (dark: boolean) => (dark ? '#161616' : '#FFFFFF');
 export type ColorFamily = 'basic' | 'cove' | 'orchid' | 'rose' | 'obsidian';

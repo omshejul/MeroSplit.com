@@ -11,7 +11,10 @@ const body = componentSource(...billSelectionSources);
 const env: any = { animateLayout() {}, Icon: 'Icon', currencySymbol, ...accounting, React: { createElement: (type: any, props: any, ...children: any[]) => ({ type, props: props ?? {}, children }) },
   StyleSheet: { create: (value: any) => value, hairlineWidth: 1 }, View: 'View', Text: 'Text', Button: 'Button', SettingsRow: 'SettingsRow', Avatar: 'Avatar', TextField: 'TextField',
   useUI: () => ({ ui: {}, palette: { line: '#ddd', accent: '#639', outline: '#888' }, dark: false }) };
-const { PersonChoice, SplitFields, PayerFields } = new Function('env', `with(env){${ts.transpile(body, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React })};return {PersonChoice, SplitFields, PayerFields};}`)(withSharedUI(env));
+const code = ts.transpile(body, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React });
+const { PersonRow, SplitFields, PayerFields } = new Function(
+  'env', `with(env){${code};return {PersonRow, SplitFields, PayerFields};}`,
+)(withSharedUI(env));
 function nodes(tree: any, type: any): any[] {
   if (Array.isArray(tree)) return tree.flatMap(n => nodes(n, type));
   if (!tree) return [];
@@ -43,7 +46,9 @@ test('payer rows keep multiple payer fields and removed participant protection',
 });
 
 test('person row exposes checkbox semantics and respects disabled state', () => {
-  const row = PersonChoice({ person: participants[0], title: 'Asha', selected: true, disabled: true, amount: '₹5.01', onPress: () => {} });
+  const row = PersonRow({
+    name: 'Asha', accessibilityLabel: 'Asha, ₹5.01', selection: { role: 'checkbox', checked: true }, disabled: true, onPress() {},
+  });
   assert.equal(row.props.accessibilityRole, 'checkbox');
   assert.deepEqual(row.props.accessibilityState, { checked: true, disabled: true });
   assert.equal(row.props.disabled, true);

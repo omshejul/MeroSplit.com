@@ -7,7 +7,6 @@ import { categoryIcon, categoryMeaning, expenseCategory } from './categoryIcons'
 import type { ExpenseIcons, ExpenseIconRef } from './categoryIcons';
 import React, { useRef } from 'react';
 import Mascot from './Mascot';
-import { useHomeTabScrollInsets } from './HomeScrollView';
 import { useListAnchor } from './useListAnchor';
 import { useScrollPagination } from './useScrollPagination';
 import { pageContentStyle } from './AppNavigation';
@@ -27,7 +26,6 @@ type Props = {
 /** This is an event feed. Only canonical bill content in its destination can mark a bill seen. */
 export default function ActivityScreen({ categoryIcons = {}, onVisibleExpenses, header, footer, items, busy, error, hasMore, cursor, pagingScope = 'activity', liveRevision = 0, active = true, online = true, emptyVerified = false, showEmpty = true, onRefresh, onLoadMore, onOpen }: Props) {
   const { ui, motion } = useUI();
-  const { bottom, ...insets } = useHomeTabScrollInsets();
   const list = useRef<FlatList<ActivityItem>>(null);
   const anchor = useListAnchor(list, items, active, false);
   const arrivals = useRef({ revision: liveRevision, entries: new Map<string, ListEntry>() });
@@ -40,8 +38,8 @@ export default function ActivityScreen({ categoryIcons = {}, onVisibleExpenses, 
   const paging = useScrollPagination({ scope: pagingScope, cursor, enabled: active && online && !busy && !error,
     load: signal => onLoadMore?.(signal) ?? Promise.resolve(false) });
   return <FlatList onViewableItemsChanged={viewable.current} ref={list} data={items} keyExtractor={item => item.id} onScroll={event => anchor.scrolled(event.nativeEvent.contentOffset.y)} onScrollBeginDrag={anchor.dragging} scrollEventThrottle={100} onEndReachedThreshold={0.3}
-    contentInsetAdjustmentBehavior="automatic" {...insets}
-    contentContainerStyle={[pageContentStyle, { gap: 0, paddingBottom: pageContentStyle.paddingBottom + bottom }]} onRefresh={onRefresh} refreshing={false}
+    contentInsetAdjustmentBehavior="automatic"
+    contentContainerStyle={[pageContentStyle, s.listContent]} onRefresh={onRefresh} refreshing={false}
     ListHeaderComponent={<>{header}</>}
     ListEmptyComponent={showEmpty && !hasMore && !error ? <EmptyState message="No activity yet" illustration={<Mascot size="empty" visible={emptyVerified && !busy} />} style={s.empty} /> : undefined}
     renderItem={({ item, index }) => <View ref={anchor.rowRef(item.id)} collapsable={false}><StaggerItem entry={arrivals.current.entries.get(item.id)}><ActivityRow categoryIcons={categoryIcons} item={item} busy={busy} onOpen={onOpen} showDay={index === 0 || activityDay(items[index - 1].created_at) !== activityDay(item.created_at)} /></StaggerItem></View>}
@@ -67,6 +65,7 @@ function ActivityRow({ categoryIcons = {}, item, busy, showDay, onOpen }: {
 }
 
 const s = StyleSheet.create({
+  listContent: { gap: 0 },
   content: { gap: 4 },
   row: { minHeight: 64 },
   day: { paddingTop: 12, paddingBottom: 4, fontWeight: '600' },

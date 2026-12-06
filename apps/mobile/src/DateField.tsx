@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { Platform } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import KeyboardDialog, { Dialog, DialogScrollBody, CancelDialogActions } from './KeyboardDialog';
 import { Button, radii, useUI } from './ui';
+import FieldLabel from './FieldLabel';
 import { PickerField } from './PickerField';
 import { SwitchRow } from './SwitchRow';
 
@@ -19,6 +20,7 @@ type Props = { label: string; value: string; time?: string | null; onChange: (da
 
 export function DateDialog({ label, value, time, onChange, onDismiss }: Props & { onDismiss: () => void }) {
   const { palette, dark } = useUI();
+  const dateId = useId(), timeId = useId();
   const [draft, setDraft] = useState(() => selectedDate(value, time));
   const [includeTime, setIncludeTime] = useState(!!time);
   const [mode, setMode] = useState<'date' | 'time' | null>(Platform.OS === 'ios' ? 'date' : null);
@@ -44,16 +46,20 @@ export function DateDialog({ label, value, time, onChange, onDismiss }: Props & 
       <Dialog.Title icon="calendar">{includeTime ? 'Date and time' : label}</Dialog.Title>
       <DialogScrollBody>
         {Platform.OS === 'web' ? (
-          React.createElement('input', {
-            type: 'date',
-            'aria-label': label,
-            value: dateText(draft),
-            onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
-              const next = new Date(`${event.target.value}T${timeText(draft)}:00`);
-              if (!Number.isNaN(next.getTime()) && dateText(next) === event.target.value) setDraft(next);
-            },
-            style: inputStyle,
-          })
+          <div>
+            <FieldLabel nativeID={dateId}>{label}</FieldLabel>
+            {React.createElement('input', {
+              id: dateId,
+              type: 'date',
+              'aria-label': label,
+              value: dateText(draft),
+              onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
+                const next = new Date(`${event.target.value}T${timeText(draft)}:00`);
+                if (!Number.isNaN(next.getTime()) && dateText(next) === event.target.value) setDraft(next);
+              },
+              style: inputStyle,
+            })}
+          </div>
         ) : (
           <Button title={dateLabel(draft)} accessibilityLabel="Choose date" kind="tonal" onPress={() => setMode('date')} />
         )}
@@ -67,20 +73,24 @@ export function DateDialog({ label, value, time, onChange, onDismiss }: Props & 
         />
         {includeTime &&
           (Platform.OS === 'web' ? (
-            React.createElement('input', {
-              type: 'time',
-              'aria-label': 'Time',
-              value: timeText(draft),
-              step: 60,
-              onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
-                if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(event.target.value)) return;
-                const [hours, minutes] = event.target.value.split(':').map(Number),
-                  next = new Date(draft);
-                next.setHours(hours, minutes, 0, 0);
-                setDraft(next);
-              },
-              style: inputStyle,
-            })
+            <div>
+              <FieldLabel nativeID={timeId}>Time</FieldLabel>
+              {React.createElement('input', {
+                id: timeId,
+                type: 'time',
+                'aria-label': 'Time',
+                value: timeText(draft),
+                step: 60,
+                onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
+                  if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(event.target.value)) return;
+                  const [hours, minutes] = event.target.value.split(':').map(Number),
+                    next = new Date(draft);
+                  next.setHours(hours, minutes, 0, 0);
+                  setDraft(next);
+                },
+                style: inputStyle,
+              })}
+            </div>
           ) : (
             <Button title={timeLabel(draft)} accessibilityLabel="Choose time" kind="tonal" onPress={() => setMode('time')} />
           ))}

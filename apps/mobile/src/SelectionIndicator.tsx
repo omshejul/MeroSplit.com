@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Icon, radii, useUI } from './ui';
+import { radii, selection } from './theme';
+import { Icon, useUI } from './ui';
 
 export function SelectionIndicator({
   checked, badge = false, role = 'checkbox',
@@ -37,8 +38,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  checkbox: { borderRadius: radii.badge / 2 },
+  checkbox: { borderRadius: radii.checkbox },
   radio: { borderRadius: radii.pill },
-  dot: { borderRadius: radii.pill, width: 11, height: 11 },
+  dot: { borderRadius: radii.pill, width: selection.dot, height: selection.dot },
   badge: { position: 'absolute', bottom: -1, right: -1, width: 20, height: 20, borderRadius: radii.pill },
 });
