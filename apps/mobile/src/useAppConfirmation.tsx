@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ConfirmDialog } from './ConfirmDialog';
 
 type Action = () => Promise<unknown>;
@@ -15,6 +15,8 @@ type Confirmation = {
 export function useAppConfirmation(scope: string, active: boolean, busy: boolean, launch: (action: Action) => void) {
   const [intended, setIntended] = useState<Confirmation | null>(null);
   const current = active && intended?.scope === scope ? intended : null;
+  const presented = useRef(current);
+  presented.current = current;
   useEffect(() => {
     if (intended && !current) setIntended(null);
   }, [current, intended]);
@@ -23,11 +25,16 @@ export function useAppConfirmation(scope: string, active: boolean, busy: boolean
     if (active && !busy) setIntended({ scope, title, message, action, label, kind });
   }
 
+  function dismiss() {
+    presented.current = null;
+    setIntended(null);
+  }
+
   const confirmation = current && (
     <ConfirmDialog visible title={current.title} message={current.message} action={current.label} kind={current.kind}
-      disabled={busy} onCancel={() => setIntended(null)} onConfirm={() => {
-        if (busy) return;
-        setIntended(null);
+      disabled={busy} onCancel={dismiss} onConfirm={() => {
+        if (busy || presented.current !== current) return;
+        dismiss();
         launch(current.action);
       }} />
   );
