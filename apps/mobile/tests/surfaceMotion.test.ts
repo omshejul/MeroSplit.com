@@ -17,11 +17,10 @@ function surface(file: string, enabled: boolean, active: boolean) {
   };
   const code = ts.transpile(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'), { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React });
   new Function('require', 'exports', 'HTMLElement', code)((name: string) => modules[name], exports, HTMLElement);
-  if (file.startsWith('Scene')) exports.default({ children: 'preserved form', changeKey: 'home|People', active });
-  else exports.useDialogMotion({ current: element }, active);
+  exports.default({ children: 'preserved form', changeKey: 'home|People', active });
   return { animations, cleanup: () => cleanup?.() };
 }
-for (const file of ['SceneTransition.web.tsx', 'useDialogMotion.web.ts']) {
+for (const file of ['SceneTransition.web.tsx']) {
   test(`${file} animates a visible surface, cancels safely, and respects reduced motion`, () => {
     const h = surface(file, true, true);
     assert.equal(h.animations.length, 1);

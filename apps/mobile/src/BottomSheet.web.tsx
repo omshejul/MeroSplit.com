@@ -5,7 +5,7 @@ import { Drawer } from '@base-ui/react/drawer';
 import RowGroup from './RowGroup';
 import { ScrollPrefetch } from './ScrollPrefetch';
 import LoadingOverlay from './LoadingOverlay';
-import { useDialogRegistration } from './DialogFocus';
+import { useDialogRegistration } from './dialogRegistration';
 import { appFontFamily } from './typography';
 import { Button, Icon, useUI } from './ui';
 import type NativeBottomSheet from './BottomSheet';

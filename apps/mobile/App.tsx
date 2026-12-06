@@ -3,7 +3,7 @@ import ReviewRequest, { RateMeroSplit } from './src/ReviewRequest';
 import { groupSettingReview, resolveGroupSetting } from './src/groupSettingReview';
 import { useSentryUser } from './src/sentry';
 import ScrollView from './src/HomeScrollView';
-import { hasOpenDialogs } from './src/DialogFocus';
+import { hasOpenDialogs } from './src/dialogRegistration';
 import { NoticeBanner, StatusSlot } from './src/UIStates';
 import { useToast } from './src/Toast';
 import { ErrorText } from './src/ui';

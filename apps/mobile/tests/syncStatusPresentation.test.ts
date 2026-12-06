@@ -7,7 +7,7 @@ const source=readFileSync(new URL('../src/SyncStatus.tsx',import.meta.url),'utf8
 const code=ts.transpile(source.replace(/^import .*$/mg,''),{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.React});
 function render(changes:Record<string,unknown>={},all=false){
  const React={createElement:(type:unknown,props:any,...children:any[])=>({type,props:props??{},children})};
- const env={React,syncStatus,useState:()=>[true,()=>{}],useUI:()=>({ui:{},palette:{}}),Menu:'Menu',View:'View',DialogFocus:'DialogFocus',Pressable:'Pressable',ActivityIndicator:'ActivityIndicator',Icon:'Icon',Text:'Text',Button:'Button'};
+ const env={React,syncStatus,useState:()=>[true,()=>{}],useUI:()=>({ui:{},palette:{}}),Menu:'Menu',View:'View',useDialogRegistration(){},Pressable:'Pressable',ActivityIndicator:'ActivityIndicator',Icon:'Icon',Text:'Text',Button:'Button'};
  const module={exports:{} as any};
  new Function('env','module','exports',`with(env){${code}}`)(env,module,module.exports);
  const tree=module.exports.default({commands:[],pendingFiles:0,confirmedAt:null,durable:false,syncing:false,problem:true,online:true,onPress(){},...changes});

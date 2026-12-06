@@ -54,10 +54,10 @@ function prepareJoin(app: ReturnType<typeof production>, props: any, title: stri
   return app.render('GroupJoinDialog', props);
 }
 
-function settings(linked = false, deliver?: (path: string, body: Record<string, unknown>) => Promise<Record<string, unknown>>) {
+function settings(linked = false, deliver?: (path: string, body: Record<string, unknown>) => Promise<Record<string, unknown>>, os = 'native') {
   const group: Group = { id: 'group', name: 'Trip', owner_id: 1, version: 1, participants: [{ id: 'self', name: 'You', user_id: 1 }], expenses: [], settlements: [], balances: {}, transfers: [], activity: [] };
   const calls: { path: string; body: Record<string, unknown> }[] = [];
-  const app = production('MembersScreen.tsx');
+  const app = production('MembersScreen.tsx', { Platform: { OS: os } });
   let addPersonRequest = 0;
   const props = { group, selfId: 'self', busy: false, onMembership() {}, onAction: async (path: string, body: Record<string, unknown>) => {
     calls.push({ path, body });
@@ -119,6 +119,19 @@ test('An unknown email gets an explicit confirmation; Cancel keeps the already a
     prompt.props.onCancel(); tree = app.render(); await app.commit();
     assert.equal(component(tree, 'SendInviteDialog').props.visible, false);
     assert.equal(app.calls.length, 1); assert.equal(app.group.participants[1].email, 'noor@example.invalid');
+  } finally { app.unmount(); }
+});
+
+test('iOS waits for Add person to dismiss before presenting an invitation', async () => {
+  const app = settings(false, undefined, 'ios');
+  try {
+    const tree = await app.add();
+    const add = component(tree, 'AddPersonDialog');
+    assert.equal(add.props.visible, false);
+    assert.equal(component(tree, 'SendInviteDialog').props.visible, false);
+    add.props.onDismissed();
+    assert.equal(component(app.render(), 'SendInviteDialog').props.visible, true);
+    assert.equal(app.calls.length, 1);
   } finally { app.unmount(); }
 });
 
@@ -518,7 +531,7 @@ test('full-screen join keeps its header inside a modal-local safe area through c
     const safeFrame = navigation.render('AppFrame', { children: frame.children });
     assert.equal(safeFrame.type, 'View');const safeContent=component(safeFrame,'SafeAreaView');assert.ok(safeContent);assert.deepEqual(safeContent.props.edges,{top:'maximum',left:'additive',right:'additive',bottom:'additive'});
     assert.ok(component(frame, 'ScreenHeader'), `${state}: header stays inside the inset frame`);
-    assert.ok(component(frame, 'DialogFocus')); assert.ok(component(frame, 'ScrollView'));
+    assert.equal(tree.props.accessibilityLabel, 'Join group'); assert.ok(component(frame, 'ScrollView'));
   }
   assert.equal(previews, 2); assert.ok(component(states.at(-1)![1], 'TextField')); assert.ok(button(states.at(-1)![1], 'Join group'));
   app.unmount();

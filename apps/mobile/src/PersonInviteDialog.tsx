@@ -8,11 +8,11 @@ import { Button, ErrorText, SettingsRow, useUI } from './ui';
 
 type Invite = NonNullable<Group['invites']>[number];
 export default function PersonInviteDialog({ person, invites, busy, canInvite, canEditContact, canRename, canRemove,
-  removeReason, error, onClose, onEmail, onContact, onShare, onRename, onRemove, onRevoke }: {
+  removeReason, error, onClose, onEmail, onContact, onShare, onRename, onRemove, onRevoke, children }: {
   person?: Participant; invites: Invite[]; busy: boolean; canInvite: boolean; canEditContact: boolean; canRename: boolean;
   canRemove: boolean; removeReason?: string; error?: string; onClose: () => void; onEmail: () => void;
   onContact: () => void; onShare: () => void; onRename: () => void; onRemove: () => void;
-  onRevoke: (invite: Invite) => void;
+  onRevoke: (invite: Invite) => void; children?: React.ReactNode;
 }) {
   const { ui } = useUI();
   const joined = person?.user_id != null;
@@ -35,5 +35,6 @@ export default function PersonInviteDialog({ person, invites, busy, canInvite, c
       {!!error && <ErrorText live>{error}</ErrorText>}
     </DialogScrollBody>
     <CloseDialogActions title={joined ? 'Close person details' : 'Close invitation'} icon="check" disabled={busy} onClose={onClose} />
+    {children}
   </KeyboardDialog>;
 }

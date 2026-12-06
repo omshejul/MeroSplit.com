@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { BackHandler, Platform } from 'react-native';
 import { Menu } from 'react-native-paper';
 import { Button, useUI } from './ui';
-import { useDialogRegistration } from './DialogFocus';
+import { useDialogRegistration } from './dialogRegistration';
 import { canTakePhoto } from './cameraSupport';
 import type { MediaSource } from './media';
 

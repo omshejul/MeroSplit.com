@@ -68,7 +68,7 @@ function picker(motionEnabled = false) {
     './accounting': accounting,
     './billTargets': targets,
     './BottomSafeArea': 'BottomSafeArea',
-    './dialogTransition': { useDialogTransition: (present: boolean) => ({ present, opacity: 1, translateY: 0 }) },
+    './usePickerTransition': { usePickerTransition: (present: boolean) => ({ present, opacity: 1, translateY: 0 }) },
     './FieldDialog': 'FieldDialog',
     './FormFields': { PersonDetailsFields: 'PersonDetailsFields' },
     './KeyboardInput': 'KeyboardInput',
@@ -205,4 +205,19 @@ test('the group card animates between Recent and All only when its visibility ch
   screen.row('Ravi Shah').onPress();
   assert.ok(!app.render().header.some(node => node.props.accessibilityLabel === 'Use group Flat 402'));
   assert.deepEqual(app.layoutAnimations, [true, true]);
+});
+
+test('Add person waits for the modal to show before focusing Name', () => {
+  const app = picker();
+  app.render().byLabel('Add person').onPress();
+  const tree = app.render().tree;
+  const dialog = find(tree, node => node.type === 'FieldDialog');
+  const fields = find(dialog, node => node.type === 'PersonDetailsFields');
+  let focused = 0;
+  fields.props.name.ref.current = { focus: () => focused++ };
+  assert.equal(dialog.props.visible, true);
+  assert.equal(fields.props.name.autoFocus, undefined);
+  assert.equal(focused, 0);
+  dialog.props.onShow();
+  assert.equal(focused, 1);
 });

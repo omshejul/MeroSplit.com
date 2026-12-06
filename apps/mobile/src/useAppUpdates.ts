@@ -4,7 +4,7 @@ import { requireOptionalNativeModule } from 'expo';
 import { Linking, Platform } from 'react-native';
 import * as Updates from 'expo-updates';
 import { appStores, checkStoreUpdate } from './storeUpdate';
-import { hasOpenDialogs, subscribeDialogs } from './DialogFocus';
+import { hasOpenDialogs, subscribeDialogs } from './dialogRegistration';
 
 type Phase = 'idle' | 'checking' | 'none' | 'downloading' | 'applying' | 'opening-store';
 type Options = { baseUrl: string; enabled: boolean; online: boolean; foreground: boolean; safe: boolean; busy: boolean; onRestart: (reload: () => Promise<void>) => Promise<void> };

@@ -6,7 +6,7 @@ import * as Crypto from 'expo-crypto';
 import { formatMoney } from './accounting';
 import { billPersonKey, billTargets, namedMatch, shortPersonName, type BillTarget, type PersonBillTarget } from './billTargets';
 import BottomSafeArea from './BottomSafeArea';
-import { useDialogTransition } from './dialogTransition';
+import { usePickerTransition } from './usePickerTransition';
 import FieldDialog from './FieldDialog';
 import { PersonDetailsFields } from './FormFields';
 import KeyboardInput from './KeyboardInput';
@@ -62,13 +62,14 @@ export default function BillTargetPicker({ groups, userId, disabled, onClose, on
   const [added, setAdded] = useState<PersonBillTarget[]>([]);
   const [panelHeight, setPanelHeight] = useState(0);
   const [adding, setAdding] = useState(false), [name, setName] = useState(''), [email, setEmail] = useState(''), [error, setError] = useState('');
+  const nameInput = useRef<React.ComponentRef<typeof KeyboardInput>>(null);
   const hasSelection = selected.length > 0;
   const normalized = query.trim().toLowerCase();
   const visible = [...targets, ...added].filter(target => target.name.toLowerCase().includes(normalized));
   const recent = normalized ? [] : targets.filter(target => target.activity > 0).slice(0, 8);
   const suggested = normalized ? undefined : namedMatch(targets, selected, userId);
   const continueTitle = selected.length === 1 ? `Continue with ${shortPersonName(selected[0].name)}` : `Continue with ${selected.length}`;
-  const panel = useDialogTransition(hasSelection, motion.enabled);
+  const panel = usePickerTransition(hasSelection, motion.enabled);
   const panelContent = useRef({ people: selected, title: continueTitle });
   if (hasSelection) panelContent.current = { people: selected, title: continueTitle };
   // Keep clearance after removal so a list already scrolled to the end never clamps upward.
@@ -225,8 +226,8 @@ export default function BillTargetPicker({ groups, userId, disabled, onClose, on
       </Animated.View>}
     </View>
     <FieldDialog visible={adding} title="Add person" disabled={disabled} canSave={!!name.trim()} saveLabel="Add person"
-      onClose={() => setAdding(false)} onSave={addPerson} error={error}>
-      <PersonDetailsFields name={{ label: 'Name', value: name, onChangeText: setName, maxLength: 120, autoFocus: true }}
+      onClose={() => setAdding(false)} onShow={() => nameInput.current?.focus()} onSave={addPerson} error={error}>
+      <PersonDetailsFields name={{ label: 'Name', value: name, onChangeText: setName, maxLength: 120, ref: nameInput }}
         email={{ label: 'Email (optional)', value: email, onChangeText: setEmail, maxLength: 254 }} />
     </FieldDialog>
   </View>;

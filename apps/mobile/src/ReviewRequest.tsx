@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AppState, Keyboard, Platform, TextInput } from 'react-native';
-import { hasOpenDialogs } from './DialogFocus';
+import { hasOpenDialogs } from './dialogRegistration';
 import { subscribeReviewActions, successfulReviewAction } from './reviewPolicy';
 import { beginReviewSession, claimReviewRequest, updateReviewPreferences } from './reviewPreferences';
 import { nativeReviewModule, openStoreReview } from './storeReviewPlatform';
