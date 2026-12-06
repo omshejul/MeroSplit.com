@@ -50,6 +50,8 @@ test('Create footer keeps the existing route, appears on Groups/People only, and
   const groupList = find(node => ts.isJsxSelfClosingElement(node) && node.tagName.getText(app) === 'GroupList');
   const archiveLink = find(node => ts.isJsxSelfClosingElement(node) && node.getText(app).startsWith('<Button title="Archived groups"'));
   assert.ok(groupList.end < createRow.pos && createRow.end < archiveLink.pos);
+  assert.equal(createRow.parent.parent.parent, archiveLink.parent.parent.parent, 'footer actions remain independent scroll children');
+  assert.match((scrollView as ts.JsxElement).openingElement.getText(app), /maintainVisibleContentPosition/);
   assert.doesNotMatch((scrollView as ts.JsxElement).openingElement.getText(app), /bottomClearance=/);
   const press = createRow.attributes.properties.find(p => ts.isJsxAttribute(p) && p.name.getText(app) === 'onPress') as ts.JsxAttribute;
   const calls: string[] = [];
