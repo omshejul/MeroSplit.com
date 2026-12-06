@@ -4,7 +4,8 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { accentForeground, themeColors } from '../src/theme.ts';
+import { themeColors } from '../src/theme.ts';
+import { newBillGlyphPath, newBillGlyphSize, newBillGlyphStroke } from '../src/newBillGlyph.ts';
 
 const require = createRequire(import.meta.url);
 const out = new URL('../assets/tab-icons/', import.meta.url);
@@ -39,9 +40,8 @@ for (const [name, icon] of Object.entries(tabs)) {
 
 for (const [family, modes] of Object.entries(themeColors)) {
   for (const [mode, { palette }] of Object.entries(modes)) {
-    writeIcon(`new-bill-${family}-${mode}`, 32, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-      <circle cx="16" cy="16" r="16" fill="${palette.accent}"/>
-      <path d="M8 16H24M16 8V24" stroke="${accentForeground(mode === 'dark')}" stroke-width="2.4" stroke-linecap="round"/>
+    writeIcon(`new-bill-${family}-${mode}`, newBillGlyphSize, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${newBillGlyphSize} ${newBillGlyphSize}">
+      <path d="${newBillGlyphPath}" stroke="${palette.accent}" stroke-width="${newBillGlyphStroke}" stroke-linecap="round"/>
     </svg>`);
   }
 }

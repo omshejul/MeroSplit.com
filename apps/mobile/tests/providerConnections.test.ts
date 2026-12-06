@@ -96,7 +96,7 @@ test('actual App callback adoption opens methods but only the authenticated hook
   const source = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
   const values: Record<string, unknown> = {}, googleReturn = { current: 'connect' };
   const scope: Record<string, unknown> = { scopeGeneration: { current: 0 }, session: null, googleReturn, initialScreen: { current: 'login' }, ownerRef: {}, activeSessionRef: {},
-    publishedStorage: {current: {scope:'1',view:'old',changes:'old'}}, loadGeneration:{current:0},
+    publishedStorage: {current: {scope:'1',view:'old',changes:'old'}}, loadGeneration:{current:0}, invitationStatus:{current:'shown'},
     accountOwner: (session: any) => session.userId, activityOwner: {}, groupVersions: {}, load: async () => {},
     setNotice() {} };
   for (const name of new Set(source.match(/\bset[A-Z]\w+/g))) scope[name] = (value: unknown) => { values[name] = value; };

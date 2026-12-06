@@ -81,7 +81,7 @@ test('fallback navigation keeps the Add bill action outside its three tabs', () 
   const tabs = ['Groups', 'People', 'Activity'].map(label => ({ label, value: label }));
   const render = production('AppTabs', {
     React, tabs, TabButton: 'TabButton', TabBarSurface: 'TabBarSurface', BottomSafeArea: 'BottomSafeArea',
-    pageWidthStyle: {}, styles: {}, View: 'View', Button: 'Button', Icon: 'Icon', Text: 'Text', accentForeground: () => 'onAccent', useUI: () => ({ palette: { accent: 'accent' } }),
+    pageWidthStyle: {}, styles: {}, View: 'View', Button: 'Button', Text: 'Text', useUI: () => ({ palette: { accent: 'accent' } }),
   }, nav);
   const calls: string[] = [];
   const props = { selected: 'Groups', onSelect: (value: string) => calls.push(value), onAddBill: () => calls.push('Add bill') };
@@ -91,7 +91,11 @@ test('fallback navigation keeps the Add bill action outside its three tabs', () 
   assert.equal(bar.children[0].length, 3);
   assert.equal(addBill.props.accessibilityLabel, 'New bill');
   assert.equal(addBill.children[1].children[0], 'New bill');
-  assert.deepEqual(addBill.children[0].props.style[1], { backgroundColor: 'accent' });
+  const [glyph] = addBill.children[0].children;
+  assert.equal(addBill.children[0].props.style, undefined);
+  assert.equal(glyph.props.width, 30);
+  assert.equal(glyph.children[0].props.strokeWidth, 2.5);
+  assert.equal(glyph.children[0].props.stroke, 'accent');
   addBill.props.onPress();
   assert.deepEqual(calls, ['Add bill']);
   assert.equal(actions(true)[1].props.disabled, true);

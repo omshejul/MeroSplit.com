@@ -555,13 +555,15 @@ test('actual App join callback adopts only the active account and ignores late a
   }ts.forEachChild(node,visit);}visit(source);assert.ok(callback);
   for(const changeAt of ['none','before','fetch','save','load']){
     const session={token:'A',userId:'a'},active={current:{token:changeAt==='before'?'B':'A'}},calls:string[]=[];
-    const env={session,activeSessionRef:active,accountOwner:(v:any)=>v.userId,
+    const env={session,activeSessionRef:active,scopeGeneration:{current:0},authHeldRef:{current:false},accountOwner:(v:any)=>v.userId,
       fetchGroup:async()=>{calls.push('fetch');if(changeAt==='fetch')active.current.token='B';return{id:'g'};},
       getDatabase:async()=>({}),saveGroup:async(_db:any,owner:any)=>{assert.equal(owner,'a');calls.push('save');if(changeAt==='save')active.current.token='B';},
+      refreshInvitation:async (_session:unknown,current:()=>boolean)=>{assert.ok(current());calls.push('refresh-invitation');},
       forgetGroupInvite:()=>calls.push('forget'),saveGroupInvite:async()=>{},setAppLink(){},navigate(){calls.push('open');},load:async()=>{calls.push('load');if(changeAt==='load')active.current.token='B';},setPushOpportunity:(value:any)=>{assert.equal(value.token,'A');assert.equal(value.groupId,'g');calls.push('push-opportunity');}};
     const code=ts.transpile('const done='+callback!.getText(source),{target:ts.ScriptTarget.ES2022});
     const run=new Function('env',`with(env){${code};return done;}`)(withSharedUI(env));await run('g');
-    assert.deepEqual(calls,changeAt==='none'?['fetch','save','forget','open','load','push-opportunity']:changeAt==='load'?['fetch','save','forget','open','load']:changeAt==='before'?[]:changeAt==='fetch'?['fetch']:['fetch','save']);
+    const opened = ['fetch','save','refresh-invitation','forget','open','load'];
+    assert.deepEqual(calls,changeAt==='none'?[...opened,'push-opportunity']:changeAt==='load'?opened:changeAt==='before'?[]:changeAt==='fetch'?['fetch']:['fetch','save']);
   }
 });
 

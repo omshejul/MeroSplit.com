@@ -27,7 +27,7 @@ function harness(active: Session | null = old, target = fresh) {
     scopeGeneration: ref(0), authEpoch: ref(0), authHeldRef: ref(false), activeSessionRef: ref(active), draftWrites: ref(Promise.resolve()),
     validatedBrowserSession: ref(''), emailEntryRef: ref(null), ownerRef: ref(active ? accountOwner(active) : ''),
     publishedStorage: ref({ scope: 'old-scope', view: 'old-view', changes: 'old-revision' }), loadGeneration: ref(7),
-    googleReturn: ref(null), activityOwner: ref('old-activity'), groupVersions: ref('old-group-versions'),
+    googleReturn: ref(null), activityOwner: ref('old-activity'), groupVersions: ref('old-group-versions'), invitationStatus: ref('shown'),
     confirmEmailCode, endSession, accountOwner,
     saveSession: async (value: Session) => { events.push('persist'); state.persisted = value; },
     push: { disable: async () => { events.push('disable-push'); }, clear: async () => { events.push('clear-push'); } },

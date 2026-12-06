@@ -10,7 +10,7 @@ function stop() {
 
 // Capture visual bounds before React commits, then measure without our previous
 // effects. WAAPI leaves the component's inline transform and opacity untouched.
-export function animateLayout(enabled: boolean) {
+export function animateLayout(enabled: boolean, duration = 180) {
   if (typeof document === 'undefined') return;
   if (!preference && typeof window.matchMedia === 'function') {
     preference = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -40,7 +40,7 @@ export function animateLayout(enabled: boolean) {
         from.opacity = previous?.opacity ?? 0; to.opacity = style.opacity;
       }
       if (!Object.keys(from).length) continue;
-      const animation = node.animate([from, to], { duration: 180, easing: 'ease-out' });
+      const animation = node.animate([from, to], { duration, easing: 'ease-out' });
       running.set(node, animation);
       animation.onfinish = () => {
         if (running.get(node) === animation) running.delete(node);
