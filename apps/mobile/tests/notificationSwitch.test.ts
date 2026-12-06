@@ -6,10 +6,21 @@ function control(initial: boolean, os = 'native') {
   const values: any[] = [], effects: (() => void)[] = [], dependencies: any[][] = [];
   let cursor = 0;
   const React = { createElement: (type: any, props: any, ...children: any[]) => ({ type, props: props ?? {}, children }) };
-  const source = ts.createSourceFile('NotificationSwitch.tsx', readFileSync(new URL('../src/NotificationSwitch.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-  assert.ok(source.statements.some(node => ts.isImportDeclaration(node) && node.moduleSpecifier.getText(source) === "'react-native'" && node.importClause?.namedBindings && ts.isNamedImports(node.importClause.namedBindings) && node.importClause.namedBindings.elements.some(item => item.name.text === 'Switch')), 'use the core native Switch, not a drawn replacement');
-  const body = source.statements.filter(node => !ts.isImportDeclaration(node)).map(node => node.getText(source).replace(/^export default /, '')).join('\n');
-  const component = new Function('env', `with(env){${ts.transpile(body, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React })}; return NotificationSwitch;}`)({ React, Platform: {OS:os}, View: 'View', Text: 'Text', Switch: 'Switch', Pressable: 'Pressable', ListRow: 'ListRow', Icon: 'Icon', Button: 'Button',
+  const reactElement = React.createElement;
+  const parse = (name: string) => ts.createSourceFile(name, readFileSync(new URL(`../src/${name}`, import.meta.url), 'utf8'),
+    ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const shared = parse('SwitchRow.tsx');
+  assert.ok(shared.statements.some(node => ts.isImportDeclaration(node) && node.moduleSpecifier.getText(shared) === "'react-native'"
+    && node.importClause?.namedBindings && ts.isNamedImports(node.importClause.namedBindings)
+    && node.importClause.namedBindings.elements.some(item => item.name.text === 'Switch')), 'use the core native Switch');
+  const sources = [shared, parse('NotificationSwitch.tsx')];
+  const body = sources.flatMap(source => source.statements.filter(node => !ts.isImportDeclaration(node))
+    .map(node => node.getText(source).replace(/^export (?:default )?/, ''))).join('\n');
+  React.createElement = (type, props, ...children) =>
+    typeof type === 'function' ? type(props) : reactElement(type, props, ...children);
+  const component = new Function('env', `with(env){${ts.transpile(body, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React })};
+    return NotificationSwitch;}`)({ React, Platform: { OS: os }, View: 'View', Text: 'Text', Switch: 'Switch',
+    ListRow: 'ListRow', Icon: 'Icon', Button: 'Button',
     useUI: () => ({ ui: {}, palette: { outline: '#888', switchOn: '#08f' } }),
     useState: (initial: any) => { const i = cursor++; if (!(i in values)) values[i] = initial; return [values[i], (value: any) => { values[i] = typeof value === 'function' ? value(values[i]) : value; }]; },
     useRef: (initial: any) => { const i = cursor++; return values[i] ??= { current: initial }; },

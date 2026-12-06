@@ -9,7 +9,7 @@ const files = [
   'AttachmentGallery', 'AttachmentTile', 'ListRow', 'PersonRow', 'PersonSelectionList', 'SplitPersonRow',
   'ChoiceGroup', 'UIStates', 'PaginationFooter', 'AttachmentPicker', 'AttachmentRow', 'MediaPreviewFrame',
   'OverflowMenu', 'AppLogo', 'ResendControls', 'FallbackTabLayout', 'BillSummary', 'FloatingActionContainer',
-  'KeyboardDialog', 'Chip', 'ChipRow', 'PickerRow', 'SelectionIndicator',
+  'KeyboardDialog', 'Chip', 'ChipRow', 'PickerRow', 'SelectionIndicator', 'ProfileChoiceOptions',
 ];
 const programs = [...files, 'SignInMethods'].map(name => {
   const source = ts.createSourceFile(name + '.tsx', readFileSync(new URL(`../src/${name}.tsx`, import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);

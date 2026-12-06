@@ -25,7 +25,15 @@ test('actual provider-first form preserves email label and valid/busy submit gua
   for (const [email, busy, enabled] of [['', false, false], ['not-email', false, false], ['you@example.com', false, true], ['you@example.com', true, false]] as const) {
     let sent = 0; const root = form('EmailSignIn', { email, busy, onEmail() {}, onSend: () => sent++, children: 'providers', secondary: 'secondary', sendLabel: 'Email me a sign-in link' });
     assert.equal(root.children[0].children[0], 'providers'); assert.equal(find(root, 'text')[0].children[0], 'or');
-    const field = find(root, 'email')[0], button = find(root, 'button')[0]; assert.equal(field.props.label, 'Email'); assert.equal(field.props.placeholder, 'you@example.com'); assert.equal(field.props.style.minHeight, 48); assert.equal(button.props.title, 'Email me a sign-in link'); assert.equal(button.props.disabled, !enabled); root.props.onSubmit(); assert.equal(sent, enabled ? 1 : 0);
+    const field = find(root, 'email')[0], button = find(root, 'button')[0];
+    assert.equal(field.props.label, 'Email');
+    assert.equal(field.props.placeholder, 'you@example.com');
+    assert.equal(field.props.style, undefined);
+    assert.equal(button.props.size, 'large');
+    assert.equal(button.props.title, 'Email me a sign-in link');
+    assert.equal(button.props.disabled, !enabled);
+    root.props.onSubmit();
+    assert.equal(sent, enabled ? 1 : 0);
   }
 });
 test('actual code form preserves four digits and resend limit', () => {

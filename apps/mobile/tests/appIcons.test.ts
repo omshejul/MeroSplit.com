@@ -184,6 +184,7 @@ function picker(options: { available?: string[]; colorFamily?: string; save?: ()
   const effects: (() => any)[] = [], saves: string[] = [], applied: string[][] = [], focus: string[] = [];
   const env: Record<string, any> = { React, View: 'View', Pressable: 'Pressable', Text: 'Text', Dialog: { Title: 'Title', Actions: 'Actions' }, Svg: 'Svg', G: 'G', Path: 'Path', Rect: 'Rect',
     DialogScrollBody: 'DialogScrollBody', RadioChoice: 'RadioChoice', KeyboardDialog: 'KeyboardDialog', SettingsRow: 'SettingsRow', Button: 'Button', ErrorText: 'ErrorText',
+    pageGutter: 16, radii: { surface: 20 },
     appIconLabel, appIcons, markPaths, markTransform, themeAppIcon, colorFamilies, savedAppIcon: null, saveAppIcon: null,
     useUI: () => ({ ui: {}, palette: { accent: 'accent', text: 'text', line: 'line' }, colorFamily: options.colorFamily ?? 'rose' }), useWindowDimensions: () => ({ height: 700 }),
     requestAnimationFrame: (fn: () => void) => fn(),
