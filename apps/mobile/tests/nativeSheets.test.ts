@@ -41,30 +41,37 @@ test('busy sheets block user dismissal and replay an app action only after the l
 });
 
 
-test('person sheets keep Done in the header on every platform and disable empty selections',()=>{
- const source=ts.createSourceFile('BottomSheet.tsx',readFileSync(new URL('../src/BottomSheet.tsx',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
- const code=ts.transpile(source.statements.filter(node=>!ts.isImportDeclaration(node)).map(node=>node.getText(source).replace(/^export (?:default )?/, '')).join('\n'),{target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.React});
- const nodes=(value:any):any[]=>Array.isArray(value)?value.flatMap(nodes):value&&typeof value==='object'?[value,...nodes(value.children)]:[];
- for(const OS of ['android','ios','web']){
-  const env={ScrollPrefetch:{Provider:'Provider'},useRef:(value:any)=>({current:value}),React:{createElement:(type:any,props:any,...children:any[])=>({type,props:props??{},children})},Platform:{OS},NativeSheet:'NativeSheet',Modal:'Modal',useDialogRegistration(){},KeyboardAvoidingView:'KeyboardAvoidingView',ScrollView:'ScrollView',View:'View',Text:'Text',Icon:'Icon',IconButton:'IconButton',SectionHeading:'SectionHeading',radii:{sheet:24},Button:'Button',RowGroup:'RowGroup',StyleSheet:{absoluteFill:{},hairlineWidth:1},useState:(value:any)=>[value,()=>{}],useWindowDimensions:()=>({height:852,width:393}),useSafeAreaInsets:()=>({top:44,bottom:34}),useUI:()=>({ui:{},palette:{},motion:{enabled:false}})};
-  const component=new Function('env',`with(env){ const useLoading = env.useLoading ?? (() => {}), LoadingOverlay = env.LoadingOverlay ?? 'LoadingOverlay';${code};return BottomSheet;}`)(env);
-  const tree=component({visible:true,onDismiss(){},title:'Split expense',icon:'people',count:0,disabled:false,maxHeight:800,children:'rows'});
-  const body=nodes(tree);if(OS==='android')assert.equal(tree.type,'NativeSheet');if(OS==='ios'){assert.equal(tree.type,'Modal');assert.equal(tree.props.presentationStyle,'pageSheet');assert.equal(tree.props.visible,true);assert.equal(tree.props.allowSwipeDismissal,true);}const done=body.find(node=>node.props.accessibilityLabel==='Done');assert.equal(done.props.title,'Done');assert.equal(done.props.disabled,true);assert.ok(body.find(node=>node.type==='ScrollView').props.nestedScrollEnabled);assert.equal(body.find(node=>node.type==='ScrollView').props.contentContainerStyle.paddingHorizontal,20,'content keeps the native scroll indicator clear of trailing amounts');assert.equal(body.find(node=>node.type==='ScrollView').props.style.paddingHorizontal,undefined);assert.equal(body.find(node=>node.type==='ScrollView').props.contentContainerStyle.paddingBottom,46,'modal rows clear the physical bottom inset without a native-stack provider');
-  const gallery=component({visible:true,onDismiss(){},title:'Photos & documents',icon:'attachment',count:0,closeIconOnly:true,doneAccessibilityLabel:'Close attachments',disabled:false,maxHeight:800,children:'previews'});
-  const close=nodes(gallery).find(node=>node.props.accessibilityLabel==='Dismiss sheet');assert.equal(close.props.icon,'close');assert.equal(close.type,'IconButton');assert.equal(close.props.title,undefined);assert.ok(!close.props.disabled);
-  if(OS==='web')assert.equal(component({visible:false,disabled:false,maxHeight:800}),null);
-  if(OS==='ios'){
-   let dismissals=0;
-   const busy=component({visible:true,onDismiss:()=>dismissals++,title:'Split expense',icon:'people',count:3,disabled:true,maxHeight:800,children:'rows'});
-   assert.equal(busy.props.allowSwipeDismissal,false);busy.props.onRequestClose();assert.equal(dismissals,0);
-   const ready=component({visible:true,onDismiss:()=>dismissals++,title:'Who paid?',icon:'pay',count:2,disabled:false,maxHeight:800,children:'rows'});
-   ready.props.onRequestClose();assert.equal(dismissals,1);
-   nodes(ready).find(node=>node.props.accessibilityLabel==='Done').props.onPress();assert.equal(dismissals,2);
-   const closed=component({visible:false,disabled:false,maxHeight:800});assert.equal(closed.type,'Modal');assert.equal(closed.props.visible,false,'iOS owns hiding and unmounting its native presentation');
+test('split Done validates an empty selection and dismisses a valid selection', () => {
+  const source = readFileSync(new URL('../src/SheetHeader.tsx', import.meta.url), 'utf8')
+    .replace(/^import .*$/gm, '').replace(/^export /gm, '');
+  const code = ts.transpile(source, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React });
+  const nodes = (value: any): any[] => Array.isArray(value) ? value.flatMap(nodes)
+    : value && typeof value === 'object' ? [value, ...nodes(value.children)] : [];
+  let attempted = false, dismissals = 0;
+  const render = new Function('env', `with(env){${code}; return SheetHeader;}`)({
+    React: { createElement: (type: any, props: any, ...children: any[]) => ({ type, props: props ?? {}, children }) },
+    Button: 'Button', ErrorText: 'ErrorText', Icon: 'Icon', Text: 'Text', View: 'View', SectionHeading: 'SectionHeading',
+    useUI: () => ({ ui: {} }), useState: () => [attempted, (value: boolean) => { attempted = value; }],
+  });
+  const header = (count: number) => nodes(render({
+    title: 'Split bill', icon: 'people', count, disabled: false, requireSelection: true, onDone: () => dismissals++,
+  }));
+  const done = (count: number) => header(count).find(node => node.props.title === 'Done');
+  assert.equal(done(0).props.disabled, false);
+  assert.ok(!header(0).some(node => node.type === 'ErrorText'));
+  done(0).props.onPress();
+  assert.equal(dismissals, 0);
+  const invalid = header(0);
+  const error = invalid.find(node => node.type === 'ErrorText');
+  assert.deepEqual(error.children, ['Choose at least one person.']);
+  assert.ok(invalid.indexOf(error) < invalid.findIndex(node => node.props.title === 'Done'));
+  assert.ok(!header(1).some(node => node.type === 'ErrorText'));
+  done(1).props.onPress();
+  assert.equal(dismissals, 1);
+  for (const file of ['BottomSheet.tsx', 'BottomSheet.web.tsx']) {
+    assert.match(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'), /<SheetHeader/);
   }
- }
 });
-
 
 test('native Back notifies the form once and owner cleanup cannot issue a second pop from stale state',()=>{
  const store=createNativeSheetStore<any>(),owner=harness(store),screen=harness(store);let dismissed=0;const props={visible:true,disabled:false,onDismiss:()=>dismissed++,children:'fields'};
@@ -76,11 +83,25 @@ test('iOS page sheets compensate for their measured screen origin when avoiding 
  const source=ts.createSourceFile('BottomSheet.tsx',readFileSync(new URL('../src/BottomSheet.tsx',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
  const fn=source.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==='BottomSheet')!;
  let cursor=0;const state:any[]=[];
- const env={ScrollPrefetch:{Provider:'Provider'},useRef:(value:any)=>({current:value}),React:{createElement:(type:any,props:any,...children:any[])=>({type,props:props??{},children})},Platform:{OS:'ios'},Modal:'Modal',useDialogRegistration(){},KeyboardAvoidingView:'KeyboardAvoidingView',ScrollView:'ScrollView',View:'View',Text:'Text',Icon:'Icon',IconButton:'IconButton',SectionHeading:'SectionHeading',radii:{sheet:24},Button:'Button',RowGroup:'RowGroup',LoadingOverlay:'LoadingOverlay',useState:(initial:any)=>{const i=cursor++;if(!(i in state))state[i]=initial;return[state[i],(value:any)=>{state[i]=value;}];},useWindowDimensions:()=>({height:844,width:390}),useSafeAreaInsets:()=>({top:47,bottom:34}),useUI:()=>({ui:{},palette:{},motion:{enabled:false}})};
+ const env = {
+   SheetHeader: 'SheetHeader', sheetHandle: { width: 36, height: 4 }, ScrollPrefetch: { Provider: 'Provider' },
+   useRef: (value: any) => ({ current: value }),
+   React: { createElement: (type: any, props: any, ...children: any[]) => ({ type, props: props ?? {}, children }) },
+   Platform: { OS: 'ios' }, Modal: 'Modal', useDialogRegistration() {}, KeyboardAvoidingView: 'KeyboardAvoidingView',
+   ScrollView: 'ScrollView', View: 'View', RowGroup: 'RowGroup', LoadingOverlay: 'LoadingOverlay', radii: { sheet: 24 },
+   useState: (initial: any) => {
+     const index = cursor++;
+     if (!(index in state)) state[index] = initial;
+     return [state[index], (value: any) => { state[index] = value; }];
+   },
+   useWindowDimensions: () => ({ height: 844, width: 390 }),
+   useSafeAreaInsets: () => ({ top: 47, bottom: 34 }),
+   useUI: () => ({ ui: {}, palette: {}, motion: { enabled: false } }),
+ };
  const component=new Function('env',`with(env){${ts.transpile(fn.getText(source).replace('export default ',''),{target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.React})};return BottomSheet;}`)(env);
  const render=()=>{cursor=0;return component({visible:true,disabled:false,maxHeight:844,children:'fields'});};
  const nodes=(value:any):any[]=>Array.isArray(value)?value.flatMap(nodes):value&&typeof value==='object'?[value,...nodes(value.children)]:[];
- let tree=render();tree.children[0].props.onLayout({nativeEvent:{layout:{height:797}}});tree=render();
+ let tree=render();assert.equal(tree.props.presentationStyle,'pageSheet');tree.children[0].props.onLayout({nativeEvent:{layout:{height:797}}});tree=render();
  assert.equal(nodes(tree).find(node=>node.type==='KeyboardAvoidingView').props.keyboardVerticalOffset,47);
  tree.children[0].props.onLayout({nativeEvent:{layout:{height:844}}});tree=render();
  assert.equal(nodes(tree).find(node=>node.type==='KeyboardAvoidingView').props.keyboardVerticalOffset,0,'full-height presentations do not add a second offset');

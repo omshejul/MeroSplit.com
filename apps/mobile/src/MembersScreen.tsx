@@ -1,3 +1,4 @@
+import PreviousMembersDialog from './PreviousMembersDialog';
 import { useLoading } from './LoadingOverlay';
 import RowGroup from './RowGroup';
 import GroupIdentity from './GroupIdentity';
@@ -73,7 +74,7 @@ function MemberRow({ group, person, selfId, canManage, disabled, onInvite, onAct
   const titleInset = Math.max(0, 44 - 23 * fontScale);
   const title = `${person.name}${self && person.name.toLowerCase() !== 'you' ? ' (you)' : ''}`;
   return <PersonRow name={person.name} title={title} photo={person.profile_photo} titleContent={<View style={{ flexDirection: 'row', alignItems: 'flex-end', flexWrap: 'wrap', columnGap: 8, zIndex: 1, paddingBottom: titleInset, marginBottom: -titleInset }}>{!group.is_direct ? <EditableName name={person.name} displayName={title} title="Group nickname" label={`Edit nickname for ${person.name}`} path={`/participants/${person.id}/nickname`} version={group.version} busy={disabled} editable={canEditNickname && !person.removed} onAction={onAction} allowEmpty /> : <Text numberOfLines={1} style={ui.rowTitle}>{title}</Text>}{isOwner && <Text style={[ui.rowSub, { fontSize: ui.rowTitle.fontSize, lineHeight: ui.rowTitle.lineHeight }]}>Organizer</Text>}</View>} trailing={canManage && !self && !isOwner && (joined ? <IconAction name="more" label={`Manage ${person.name}`} disabled={disabled} onPress={onInvite} />
-      : <Button title="Invite" icon="mail" compact accessibilityLabel={`Invite ${person.name}`} disabled={disabled || !!group.archived} onPress={onInvite} />)}>
+      : <Button title="Invite" icon="mail" accessibilityLabel={`Invite ${person.name}`} disabled={disabled || !!group.archived} onPress={onInvite} />)}>
       {((person.account_email && joined && !person.removed) || (!joined && !isOwner)) && <View style={{ maxHeight: Math.ceil(40 * fontScale) }}>
         <ScrollView nestedScrollEnabled>
           {person.account_email && joined && !person.removed && <Text accessibilityLabel={person.account_email} style={ui.rowSub}>{person.account_email}</Text>}
@@ -81,16 +82,6 @@ function MemberRow({ group, person, selfId, canManage, disabled, onInvite, onAct
         </ScrollView>
       </View>}
   </PersonRow>;
-}
-
-function PreviousMembersDialog({ visible, people, onClose }: { visible: boolean; people: Participant[]; onClose: () => void }) {
-  return <KeyboardDialog visible={visible} onDismiss={onClose}>
-    <Dialog.Title aria-level={2}>Previous members</Dialog.Title>
-    <DialogScrollBody longList gap={0}>
-      <RowGroup>{people.filter(person => person.removed).map(person => <PersonRow key={person.id} name={person.name} photo={person.profile_photo} />)}</RowGroup>
-    </DialogScrollBody>
-    <CancelDialogActions cancelTitle="Close previous members" disabled={false} onCancel={onClose} />
-  </KeyboardDialog>;
 }
 
 function AddPersonDialog({ visible, disabled, working, archived, name, email, onName, onEmail, onClose, onDismissed, onSave, onLink, feedback }: {
@@ -413,7 +404,7 @@ function MemberSettings({ group, owner, session, onPhotoChanged, selfId, busy, a
         <FeedbackNote section="contact" feedback={feedback} />
         <Text style={ui.caption}>{emailChanged ? 'Save before sending an invitation.' : savedEmail ? 'Only this email can accept the invitation.' : 'Add an email to invite them later.'}</Text>
         {!!group.archived && <Text style={ui.caption}>Reopen this group to change the email or send an invitation.</Text>}
-      </DialogScrollBody><CloseDialogActions title="Close contact" disabled={disabled} onClose={() => setContactOpen(false)} /></KeyboardDialog>}
+      </DialogScrollBody><CloseDialogActions disabled={disabled} onClose={() => setContactOpen(false)} /></KeyboardDialog>}
       <EditNameDialog person={namePerson} name={personName} disabled={disabled} working={working} unavailable={!canManage || !!group.archived || !!namePerson?.removed || namePerson?.user_id != null} onName={setPersonName} onClose={closeName} onSave={saveName} feedback={feedback} />
       <PersonEmailDialog person={emailPerson} email={personEmail} disabled={disabled} working={working} unavailable={!canManage || !!group.archived || !!emailPerson?.removed || emailPerson?.user_id != null} onEmail={setPersonEmail} onClose={closePersonEmail} onDismissed={() => showPendingInvite('email')} onSave={savePersonEmail} feedback={feedback} />
       {!!managedPersonId && inviteDialog}

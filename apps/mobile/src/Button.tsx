@@ -17,8 +17,6 @@ type ButtonProps = Omit<PressableProps, 'children'> & {
   icon?: ButtonIcon;
   iconOnly?: boolean;
   size?: ButtonSize;
-  compact?: boolean;
-  small?: boolean;
   maxFontSizeMultiplier?: number;
   numberOfLines?: number;
   labelStyle?: StyleProp<TextStyle>;
@@ -39,9 +37,7 @@ export const Button = React.forwardRef<React.ComponentRef<typeof View>, ButtonPr
     icon,
     iconOnly = false,
     disabled = false,
-    compact = false,
-    small = false,
-    size = small ? 'small' : 'regular',
+    size = 'regular',
     maxFontSizeMultiplier,
     numberOfLines,
     style,
@@ -109,7 +105,7 @@ export const Button = React.forwardRef<React.ComponentRef<typeof View>, ButtonPr
       style={(state) => [
         !bare && {
           minHeight,
-          minWidth: iconOnly ? minHeight : compact ? 64 : 80,
+          minWidth: iconOnly ? minHeight : size === 'small' ? 64 : 80,
           paddingHorizontal: iconOnly ? 0 : size === 'small' ? 12 : 16,
           paddingVertical: size === 'small' ? 4 : 8,
           flexDirection: 'row',
@@ -118,9 +114,8 @@ export const Button = React.forwardRef<React.ComponentRef<typeof View>, ButtonPr
           gap: 8,
           borderRadius: radii.pill,
           backgroundColor,
-          opacity: disabled ? 0.4 : state.pressed ? pressedOpacity : 1,
         },
-        bare && state.pressed && { opacity: pressedOpacity },
+        { opacity: disabled ? 0.4 : state.pressed ? pressedOpacity : 1 },
         Platform.OS === 'web' &&
           focused && {
             outlineWidth: 2,

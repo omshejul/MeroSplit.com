@@ -1,7 +1,6 @@
 import React from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Text } from 'react-native-paper';
-import { pressedOpacity } from './Button';
 import { Button, Icon, radii, useUI, type IconName } from './ui';
 
 type Props = {
@@ -11,7 +10,7 @@ type Props = {
   accessibilityRole?: 'button' | 'radio';
   tone?: 'accent' | 'positive' | 'negative';
   disabled?: boolean;
-  leading?: React.ReactNode;
+  leadingIcon?: IconName;
   trailingIcon?: IconName;
   onPress?: () => void;
   style?: StyleProp<ViewStyle>;
@@ -24,7 +23,7 @@ export function Chip({
   selected,
   tone = 'accent',
   disabled,
-  leading,
+  leadingIcon,
   trailingIcon,
   onPress,
   style,
@@ -35,7 +34,7 @@ export function Chip({
   const appearance = [styles.chip, { backgroundColor }, style];
   const content = (
     <>
-      {leading}
+      {leadingIcon && <Icon name={leadingIcon} size={18} color={color} />}
       <Text numberOfLines={2} style={[ui.label, { color, flexShrink: 1, textAlign: 'center' }]}>
         {label}
       </Text>
@@ -50,7 +49,7 @@ export function Chip({
       accessibilityState={accessibilityRole === 'radio' ? { checked: selected } : { selected }}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [appearance, { opacity: disabled ? 0.4 : pressed ? pressedOpacity : 1 }]}
+      style={appearance}
     >
       {content}
     </Button>

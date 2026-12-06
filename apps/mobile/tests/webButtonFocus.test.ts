@@ -30,7 +30,7 @@ test('shared buttons give one haptic on completed actions, never on touch-down o
 test('shared button sizes stay pill-shaped with a uniform opacity while pressed', () => {
  const render = button();
  for (const [size, height] of [['large', 52], ['regular', 44], ['small', 32]] as const) {
-   const style = render({ size }).props.style({ pressed: true }).find((value: any) => value?.minHeight);
+   const style = Object.assign({}, ...render({ size }).props.style({ pressed: true }).filter(Boolean));
    assert.equal(style.minHeight, height);
    assert.equal(style.borderRadius, 999);
    assert.equal(style.opacity, 0.65);

@@ -7,7 +7,8 @@ import { ScrollPrefetch } from './ScrollPrefetch';
 import LoadingOverlay from './LoadingOverlay';
 import { useDialogRegistration } from './KeyboardDialog';
 import { appFontFamily } from './typography';
-import { Button, Icon, IconButton, radii, useUI } from './ui';
+import { SheetHeader, sheetHandle } from './SheetHeader';
+import { radii, useUI } from './ui';
 import type NativeBottomSheet from './BottomSheet';
 import './bottomSheet.css';
 
@@ -20,12 +21,11 @@ export default function BottomSheet({
   total,
   count,
   disabled,
-  doneAccessibilityLabel,
+  requireSelection,
   gap = 0,
-  closeIconOnly = false,
   children,
 }: React.ComponentProps<typeof NativeBottomSheet>) {
-  const { palette, motion } = useUI();
+  const { palette, ui, motion } = useUI();
   const [snapPoint, setSnapPoint] = useState<Drawer.Root.SnapPoint | null>(snapPoints[0]);
   const body = useRef<HTMLDivElement>(null);
   const [viewport] = useState(() => ({ bottom: 0, listeners: new Set<() => void>() }));
@@ -95,28 +95,18 @@ export default function BottomSheet({
                     }
                   }}
                 >
-                  <span />
+                  <span style={{ ...sheetHandle, borderRadius: radii.pill }} />
                 </div>
                 <div className="mero-sheet-heading">
-                  <Icon name={icon} />
-                  <Drawer.Title className="mero-sheet-title">{title}</Drawer.Title>
-                  {closeIconOnly ? (
-                    !disabled && <IconButton icon="close" accessibilityLabel="Dismiss sheet" onPress={close} />
-                  ) : (
-                    <Button
-                      title="Done"
-                      kind="text"
-                      accessibilityLabel={doneAccessibilityLabel ?? 'Done'}
-                      disabled={disabled || count === 0}
-                      onPress={close}
-                    />
-                  )}
+                  {visible && <SheetHeader title={title} icon={icon} total={total} count={count} disabled={disabled}
+                    requireSelection={requireSelection} onDone={close}
+                    webTitle={<Drawer.Title className="mero-sheet-title" style={{
+                      color: ui.section.color,
+                      fontSize: ui.section.fontSize,
+                      lineHeight: `${ui.section.lineHeight}px`,
+                      fontWeight: ui.section.fontWeight,
+                    }}>{title}</Drawer.Title>} />}
                 </div>
-                {(total || count !== undefined) && (
-                  <p className="mero-sheet-summary" style={{ color: palette.muted }}>
-                    {[total, count === undefined ? '' : `${count} selected`].filter(Boolean).join(' · ')}
-                  </p>
-                )}
               </header>
               <Drawer.Content className="mero-sheet-body" ref={body} onScroll={checkPrefetch}>
                 <ScrollPrefetch.Provider value={viewport}>

@@ -3,12 +3,12 @@ import { ScrollPrefetch } from './ScrollPrefetch';
 import LoadingOverlay from './LoadingOverlay';
 import RowGroup from './RowGroup';
 import React, { useRef, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { Text } from 'react-native-paper';
+import { KeyboardAvoidingView, Modal, Platform, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDialogRegistration } from './KeyboardDialog';
 import NativeSheet from './NativeSheet';
-import { Button, Icon, IconButton, radii, SectionHeading, useUI, type IconName } from './ui';
+import { SheetHeader, sheetHandle } from './SheetHeader';
+import { radii, useUI, type IconName } from './ui';
 
 export default function BottomSheet({
   visible,
@@ -18,10 +18,8 @@ export default function BottomSheet({
   total,
   count,
   disabled,
-  maxHeight,
-  doneAccessibilityLabel,
+  requireSelection,
   gap = 0,
-  closeIconOnly = false,
   children,
 }: {
   visible: boolean;
@@ -31,14 +29,12 @@ export default function BottomSheet({
   total?: string;
   count?: number;
   disabled: boolean;
-  maxHeight: number;
-  doneAccessibilityLabel?: string;
-  closeIconOnly?: boolean;
+  requireSelection?: boolean;
   gap?: number;
   children: React.ReactNode;
 }) {
-  const { ui, palette, motion } = useUI(),
-    { height, width } = useWindowDimensions(),
+  const { palette, motion } = useUI(),
+    { height } = useWindowDimensions(),
     insets = useSafeAreaInsets();
   const [headerHeight, setHeaderHeight] = useState(100),
     [sheetHeight, setSheetHeight] = useState(height);
@@ -83,30 +79,10 @@ export default function BottomSheet({
           <View
             accessible={false}
             pointerEvents="none"
-            style={{ position: 'absolute', top: 8, width: 36, height: 4, borderRadius: 2, backgroundColor: palette.outline, alignSelf: 'center' }}
+            style={{ position: 'absolute', top: 8, ...sheetHandle, borderRadius: radii.pill, backgroundColor: palette.outline, alignSelf: 'center' }}
           />
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Icon name={icon} />
-            <SectionHeading numberOfLines={1} style={{ flex: 1 }}>
-              {title}
-            </SectionHeading>
-            {closeIconOnly ? (
-              !disabled && <IconButton icon="close" accessibilityLabel="Dismiss sheet" onPress={close} />
-            ) : (
-              <Button
-                title="Done"
-                kind="text"
-                accessibilityLabel={doneAccessibilityLabel ?? 'Done'}
-                disabled={disabled || count === 0}
-                onPress={close}
-              />
-            )}
-          </View>
-          {(total || count !== undefined) && (
-            <Text style={ui.caption} numberOfLines={1}>
-              {[total, count === undefined ? '' : `${count} selected`].filter(Boolean).join(' · ')}
-            </Text>
-          )}
+          {visible && <SheetHeader title={title} icon={icon} total={total} count={count} disabled={disabled}
+            requireSelection={requireSelection} onDone={close} />}
         </View>
       </KeyboardAvoidingView>
       <LoadingOverlay inline />
@@ -136,35 +112,9 @@ export default function BottomSheet({
         </View>
       </Modal>
     );
-  if (Platform.OS !== 'web')
-    return (
-      <NativeSheet visible={visible} disabled={disabled} onDismiss={onDismiss}>
-        {content}
-      </NativeSheet>
-    );
-  if (!visible) return null;
   return (
-    <Modal visible transparent animationType={motion.enabled ? 'fade' : 'none'} onRequestClose={close}>
-      <View style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'center' }}>
-        <Button
-          layout="bare"
-          accessible={false}
-          disabled={disabled}
-          onPress={close}
-          style={[StyleSheet.absoluteFill, { backgroundColor: palette.scrim }]}
-        />
-        <View
-          style={{
-            width: Math.min(560, width),
-            height: Math.max(0, Math.min(height * 0.65, maxHeight, height - insets.top - 12)),
-            backgroundColor: palette.surface,
-            borderTopLeftRadius: radii.sheet,
-            borderTopRightRadius: radii.sheet,
-          }}
-        >
-          {content}
-        </View>
-      </View>
-    </Modal>
+    <NativeSheet visible={visible} disabled={disabled} onDismiss={onDismiss}>
+      {content}
+    </NativeSheet>
   );
 }

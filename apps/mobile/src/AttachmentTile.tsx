@@ -23,7 +23,7 @@ export default function AttachmentTile({
   canAdd?: boolean;
   label: string;
   disabled: boolean;
-  onPress: () => void;
+  onPress?: () => void;
   triggerRef?: React.Ref<React.ComponentRef<typeof View>>;
 }) {
   const { palette } = useUI();

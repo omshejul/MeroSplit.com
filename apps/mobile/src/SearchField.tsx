@@ -1,14 +1,14 @@
 import React from 'react';
-import { View } from 'react-native';
 import { Icon, IconButton, useUI } from './ui';
 import { TextField, type TextFieldProps } from './TextField';
 
 type Props = Omit<TextFieldProps, 'left' | 'right'> & {
   onClear?: () => void;
   submitAction?: () => void;
+  submitAccessibilityLabel?: string;
 };
 
-export function SearchField({ onClear, submitAction, ...input }: Props) {
+export function SearchField({ onClear, submitAction, submitAccessibilityLabel = 'Search', ...input }: Props) {
   const { palette } = useUI();
   return (
     <TextField
@@ -19,15 +19,15 @@ export function SearchField({ onClear, submitAction, ...input }: Props) {
       {...input}
       left={
         submitAction ? (
-          <IconButton icon="search" accessibilityLabel="Run bill search" onPress={submitAction} />
+          <IconButton icon="search" accessibilityLabel={submitAccessibilityLabel} onPress={submitAction} />
         ) : (
           <Icon name="search" size={20} color={palette.muted} />
         )
       }
       right={
-        <View style={{ width: 44 }}>
-          {onClear && <IconButton icon="close" accessibilityLabel="Clear search" onPress={onClear} disabled={input.editable === false} />}
-        </View>
+        input.value && onClear ? (
+          <IconButton icon="close" accessibilityLabel="Clear search" onPress={onClear} disabled={input.editable === false} />
+        ) : undefined
       }
     />
   );

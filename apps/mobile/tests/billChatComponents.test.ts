@@ -39,9 +39,14 @@ function component(db: any, send: typeof request, extra: Record<string, any> = {
   env.useScrollPagination = new Function('env', `with(env){${ts.transpile(pagingBody, { target: ts.ScriptTarget.ES2022 })};return useScrollPagination;}`)(withSharedUI(env));
   env.LoadingSpinner = 'LoadingSpinner';
   env.ChatLoadingState = 'ChatLoadingState';
-  Object.assign(env, extra);
-  const source = ts.createSourceFile('BillChatScreen.tsx', readFileSync(new URL('../src/BillChatScreen.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-  const body = source.statements.filter(node => !ts.isImportDeclaration(node) && !ts.isExportDeclaration(node)).map(node => node.getText(source).replace(/^export (?:default )?/, '')).join('\n');
+  Object.assign(env, { buttonHeights: { large: 52 }, Chip: 'Chip', IconButton: 'IconButton' }, extra);
+  const files = ['BillChatScreen.tsx', 'ChatComposer.tsx', 'ChatEmptyState.tsx', 'ChatMessageRow.tsx'];
+  const body = files.flatMap(file => {
+    const source = ts.createSourceFile(file, readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'),
+      ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+    return source.statements.filter(node => !ts.isImportDeclaration(node) && !ts.isExportDeclaration(node))
+      .map(node => node.getText(source).replace(/^export (?:default )?/, ''));
+  }).join('\n');
   const code = ts.transpile(body, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React });
   const render = new Function('env', `with(env){${code}; return {BillChatScreen,ChatComposer,ChatEmptyState,ChatMessageRow};}`)(withSharedUI(env));
   const props = { session, groupId: 'group', expenseId: 'bill', active: true, online: true };
@@ -221,11 +226,15 @@ test('Compact composer keeps drafts editable while sending and rejects empty sen
   try {
     let tree = app.composer({ text: '   ', disabled: false, onChange: () => {}, onSend: () => {} });
     assert.equal(find(tree, 'TextInput').props.label, 'Message');
+    assert.equal(tree.type, 'View');
     assert.equal(tree.props.style.alignItems, 'center');
     const inputStyle = find(tree, 'TextInput').props.style;
     assert.equal(inputStyle.height, 52);
     assert.equal(find(tree, 'TextInput').props.hideLabel, true);
     const sendButton = nodes(tree).find(node => node.props.accessibilityLabel === 'Send message')!;
+    assert.equal(sendButton.type, 'IconButton');
+    assert.equal(sendButton.props.diameter, 52);
+    assert.equal(sendButton.props.kind, 'primary');
     const glyph = sendButton.props.icon({ color: '#000' });
     assert.equal(glyph.type, 'Icon');
     assert.equal(glyph.props.name, 'send');
@@ -242,11 +251,12 @@ test('Empty-state suggestions only compose text, and read-only chats disable the
   const raw = new DatabaseSync(':memory:'), app = component(sqliteAdapter(raw), async <T>() => ({}) as T), drafts: string[] = [];
   try {
     let tree = app.empty({ disabled: false, onSuggest: (text: string) => drafts.push(text) });
-    button(tree, 'Check my share').props.onPress();
-    button(tree, 'What’s included?').props.onPress();
+    const suggestion = (label: string) => nodes(tree).find(node => node.type === 'Chip' && node.props.label === label)!;
+    suggestion('Check my share').props.onPress();
+    suggestion('What’s included?').props.onPress();
     assert.deepEqual(drafts, ['Can you confirm my share?', 'What’s included in this bill?']);
     tree = app.empty({ disabled: true, onSuggest: () => {} });
-    assert.equal(button(tree, 'Check my share').props.disabled, true);
+    assert.equal(suggestion('Check my share').props.disabled, true);
   } finally { raw.close(); }
 });
 

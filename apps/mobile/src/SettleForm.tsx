@@ -1,7 +1,7 @@
 import KeyboardDialog, { DialogError, CloseDialogActions, Dialog, DialogScrollBody } from './KeyboardDialog';
 import { useLoading } from './LoadingOverlay';
 import { NoticeBanner, StatusSlot } from './UIStates';
-import { PersonSelectionList } from './PersonChoice';
+import PaymentPersonChoices from './PaymentPersonChoices';
 import { currencySymbol } from './currency';
 import { useToast } from './Toast';
 import DetailDialog from './DetailDialog';
@@ -30,17 +30,6 @@ type Props = { onRemind?: (payment: Payment) => Promise<void>; group: Group; ini
   returnPayment: PaymentReturn | null; onArmReturn: (payment: Payment, quote: UPILaunchQuote) => Promise<PaymentReturn>;
   onReturnPaymentChange: (next: PaymentReturn | null) => Promise<void>; onResolveReturn: (record: PaymentReturn, paid: boolean) => Promise<void> };
 const rupees = (value: string) => { const amount = integer(value); return `${amount / 100n}.${(amount % 100n).toString().padStart(2, '0')}`; };
-
-function PaymentPersonChoices({ people, selected, label, direction, disabled, onSelect }: {
-  people: Group['participants']; selected: string; label: (id: string) => string;
-  direction: 'From' | 'To'; disabled: boolean; onSelect: (id: string) => void;
-}) {
-  const { ui } = useUI();
-  return <>
-    <Text style={ui.label}>{direction}</Text>
-    <PersonSelectionList people={people} selected={selected} label={person => label(person.id)} disabled={disabled} onSelect={onSelect} />
-  </>;
-}
 
 export default function SettleForm({ group, initial, busy, selfId, onSave, onRemind, onReviewAttempt, onPrepareUPI, onCancelUPI, onCancel, returnPayment, onArmReturn, onReturnPaymentChange, onResolveReturn }: Props) {
   const { palette: colors, ui } = useUI();
@@ -337,7 +326,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   paymentPeople: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'center', gap: 16, paddingVertical: 20 },
   paymentPerson: { flex: 1, maxWidth: 160, minWidth: 0, alignItems: 'center', gap: 12 },
   personName: { textAlign: 'center', flexShrink: 1 },
-  paymentAmount: { fontSize: 32, lineHeight: 42, textAlign: 'center', minHeight: 68 },
+  paymentAmount: { textAlign: 'center' },
   people: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
   summary: { minHeight: 52, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 }, reveal: { gap: 12, paddingBottom: 12 },
 });

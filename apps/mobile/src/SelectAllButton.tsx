@@ -17,7 +17,7 @@ export function SelectAllButton({
 }) {
   const selectable = participants.filter((person) => !person.removed).map((person) => person.id);
   const all = selectable.length > 0 && selectable.every((id) => selected.includes(id));
-  const title = all ? 'Clear All' : 'Select All';
+  const title = all ? 'Clear all' : 'Select all';
   return (
     <Button
       title={title}

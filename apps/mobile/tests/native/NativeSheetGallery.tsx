@@ -7,7 +7,7 @@ import AppStack,{NavigationContainer,useAppNavigation} from '../../src/AppStack'
 import {AppFrame,ScreenHeader,pageContentStyle} from '../../src/AppNavigation';
 import {UIProvider,Button,useUI} from '../../src/ui';
 import BillForm from '../../src/BillForm';
-import {BillDetail} from '../../src/GroupScreen';
+import BillDetail from '../../src/BillDetail';
 import type {Expense,Group} from '../../src/types';
 const bill:Expense={id:'sheet-qa-bill',version:1,description:'Dinner with friends',total:'30000',paid:{a:'15000',b:'15000'},shares:{a:'10000',b:'10000',c:'10000'},split:{mode:'equal',values:{a:'1',b:'1',c:'1'}},date:'2026-10-29',category:'food',category_auto:false,notes:'Native sheet QA',deleted:false};
 const base:Group={id:'native-sheet-qa',name:'Weekend trip',owner_id:99999,version:1,participants:[{id:'a',name:'Me',user_id:99999},{id:'b',name:'Asha'},{id:'c',name:'Dev'}],expenses:[bill],settlements:[],activity:[],balances:{a:'5000',b:'5000',c:'-10000'},transfers:[]};

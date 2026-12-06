@@ -62,7 +62,14 @@ export default function MCPSettings({ session, busy, onBusyChange }: { session: 
         {connections?.map(value => <View key={value.id} style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 12, padding: 12, borderRadius: 12, backgroundColor: palette.soft }}>
           <Icon name="software" />
           <View style={{ flex: 1, minWidth: 100, gap: 2 }}><Text style={ui.rowTitle}>{value.client_name}</Text><Text style={ui.caption}>Connected</Text></View>
-          <Button title="Disconnect" accessibilityLabel={`Disconnect ${value.client_name}`} kind="text" small disabled={disabled || loading} onPress={() => void disconnect(value.id)} style={{ minHeight: 44 }} />
+          <Button
+              title="Disconnect"
+              accessibilityLabel={`Disconnect ${value.client_name}`}
+              kind="text"
+              size="small"
+              disabled={disabled || loading}
+              onPress={() => void disconnect(value.id)}
+              style={{ minHeight: 44 }} />
         </View>)}
         {connections?.length === 0 && !loading && <EmptyState message="No assistants connected" />}
         {!!error && <ErrorText live>{error}</ErrorText>}

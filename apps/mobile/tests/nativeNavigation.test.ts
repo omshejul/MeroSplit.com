@@ -191,7 +191,8 @@ test('App renders each retained route using its own group and record; account ad
 
 
 test('both form commit callbacks transfer file ownership and navigation ownership', () => {
-  const source = ts.createSourceFile('App.tsx', readFileSync(new URL('../App.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const path = '../src/BillRoute.tsx';
+  const source = ts.createSourceFile(path, readFileSync(new URL(path, import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const callbacks: { expression: ts.Expression; quick: boolean }[] = [];
   function visit(node: ts.Node) {
     if (ts.isJsxSelfClosingElement(node) && node.tagName.getText(source) === 'BillForm') {

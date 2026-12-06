@@ -4,7 +4,7 @@ These rules keep `apps/mobile` consistent and easy to change. Follow them for ev
 
 ## Files
 
-- Aim for at most 250 lines per `.ts`/`.tsx` file, and under 150 for components. 300 lines is the hard cap, enforced by a test. The test has a short allowlist for pure data or generated tables only, and each entry gives a one-line reason.
+- Aim for at most 250 lines per `.ts`/`.tsx` file, and under 150 for components. 300 lines is the hard cap, enforced by a test. The test has a short allowlist for pure data or generated tables only, and each entry gives a one-line reason. Until the legacy files are split, their main-branch counts are enforced as individual ceilings.
 - Keep lines at 160 characters or fewer. Don't cram code to meet the line count.
 - One component per file, plus its small private helpers.
 - Screens compose components and hooks. API, storage, sync and draft logic live in hooks or modules, not in screen files.
@@ -26,7 +26,7 @@ These rules keep `apps/mobile` consistent and easy to change. Follow them for ev
   - dialogs and sheet tops: 24;
   - icon badges: 12.
 - Fields use the `palette.soft` fill with no visible border. Focus and error show as a 2pt ring that is always present, so the size never changes.
-- Button kinds are `primary`, `tonal`, `text` and `destructive`. Sizes are 52, 44 and 32. Every button is a pill.
+- Button kinds are `primary`, `tonal`, `text` and `destructive`. Sizes are 52, 44 and 32. Every button is a pill. Chat uses a 52pt primary circular send button beside its 52pt filled field.
 - Colours come from `palette` only.
 
 ## Interaction
@@ -51,6 +51,6 @@ These rules keep `apps/mobile` consistent and easy to change. Follow them for ev
 - Use **Add person**, **New group**, **New bill** for the tab and picker, and **Add bill** for the form.
 - Destructive actions use a destructive pill and the shared confirm dialog.
 - Reuse one `PersonRow`, selection indicator, `SearchField`, `EmptyState`, `DateHeader`, `SwitchRow`, and `StatusChip`. Use the shared section heading size. Show statuses in chips.
-- Use the 64pt `AmountField` and the circular 64pt `AttachmentTile`. Pressed controls use 0.65 opacity.
+- Use the 64pt `AmountField` and the circular 64pt `AttachmentTile`. Pressed controls use 0.65 opacity. Use `softPressed` for selected list rows and `accentTint` for tinted cards.
 - Use `palette.onAccent` and the 40% black `palette.scrim`. Colour literals live in the theme, with named, documented exceptions for Google brand colours and QR white.
-- Dialogs fit their content within the available space. Long lists may use the shared `LONG_LIST_MAX` limit.
+- Dialogs fit their content within the available space. Long lists may use the shared `LONG_LIST_MAX` limit. The split sheet uses a full-height page sheet. Its Done action remains enabled and shows a validation error when nobody is selected.

@@ -56,7 +56,7 @@ export function BillTargetSuggestion({ card, cardTop, cardHeight, fadeIn, hasSug
           },
         ]}
       />
-      <Card style={[styles.suggestionShape, styles.suggestionCard, { backgroundColor: `${palette.accent}24` }]}>
+      <Card style={[styles.suggestionShape, styles.suggestionCard, { backgroundColor: palette.accentTint }]}>
         <ListRow
           key={card.match.target.key}
           accessibilityRole="button"

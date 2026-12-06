@@ -59,7 +59,7 @@ export function BillPickerActions({ panel, hasSelection, people, title, disabled
   );
 }
 const styles = StyleSheet.create({
-  selectionChip: { maxWidth: 160, minHeight: 36 },
+  selectionChip: { maxWidth: 160 },
   chips: { flexGrow: 0 },
   chipList: { gap: 6, alignItems: 'center' },
   overlay: { position: 'absolute', bottom: 0, left: 0, right: 0 },

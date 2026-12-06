@@ -35,7 +35,11 @@ function Probe(){
   },150);
   return()=>{clearTimeout(timeout);clearInterval(poll);};
  },[stage]);
- if(Platform.OS==='ios')return <PeopleSheet visible onDismiss={()=>{}} title="Split expense" icon="people" total="₹1,200.00" count={6} disabled={false} maxHeight={900}>{fields}</PeopleSheet>;
+ if (Platform.OS === 'ios') return (
+   <PeopleSheet visible onDismiss={() => {}} title="Split bill" icon="people" total="₹1,200.00" count={6} disabled={false}>
+     {fields}
+   </PeopleSheet>
+ );
  return <KeyboardScrollView contentContainerStyle={{padding:16}}>{form}</KeyboardScrollView>;
 }
 

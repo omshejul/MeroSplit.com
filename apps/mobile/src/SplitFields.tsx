@@ -8,7 +8,7 @@ import { animateLayout } from './layoutTransition';
 import RowGroup from './RowGroup';
 import { SelectAllButton } from './SelectAllButton';
 import SplitPersonRow from './SplitPersonRow';
-import { ErrorText, Icon, useUI, type IconName } from './ui';
+import { ErrorText, useUI, type IconName } from './ui';
 
 const methods: { mode: Split['mode']; label: string; icon: IconName }[] = [
   { mode: 'equal', label: 'Equally', icon: 'equal' },
@@ -27,7 +27,7 @@ export function SplitFields({
   status,
   wrapMethods = false,
 }: BillSelectionProps & { wrapMethods?: boolean }) {
-  const { ui, palette, motion } = useUI();
+  const { ui, motion } = useUI();
   let shares: Record<string, string> = {},
     previewError = '';
   try {
@@ -64,7 +64,7 @@ export function SplitFields({
             accessibilityRole="radio"
             disabled={disabled}
             selected={draft.mode === mode}
-            leading={<Icon name={icon} size={18} color={palette.accent} />}
+            leadingIcon={icon}
             onPress={() => {
               if (draft.mode === mode) return;
               animateLayout(!!motion?.enabled, 200);

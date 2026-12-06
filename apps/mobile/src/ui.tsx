@@ -28,7 +28,7 @@ export { SectionHeading } from './SectionHeading';
 export { SettingsRow } from './SettingsRow';
 export { default as DateField } from './DateField';
 
-export const radii = { pill: 999, field: 999, multiline: 20, surface: 20, sheet: 24, badge: 12 } as const;
+export const radii = { pill: 999, multiline: 20, surface: 20, sheet: 24, badge: 12 } as const;
 export const balanceColor = (value: string | bigint, palette: Palette) =>
   BigInt(value) > 0n ? palette.positive : BigInt(value) < 0n ? palette.negative : palette.muted;
 const makeInputColors = (palette: Palette) => ({
@@ -202,7 +202,7 @@ const makeUI = (colors: Palette, fontFamily?: string) =>
       minHeight: 52,
       paddingHorizontal: 20,
       paddingVertical: 0,
-      borderRadius: radii.field,
+      borderRadius: radii.pill,
       backgroundColor: colors.soft,
       borderWidth: 2,
       borderColor: 'transparent',

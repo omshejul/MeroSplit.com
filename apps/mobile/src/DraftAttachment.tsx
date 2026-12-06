@@ -134,7 +134,7 @@ export default function DraftAttachment({
             });
           }}
         />
-        <CloseDialogActions title="Done" disabled={disabled || working} onClose={close} />
+        <CloseDialogActions disabled={disabled || working} onClose={close} />
       </KeyboardDialog>
     </>
   );

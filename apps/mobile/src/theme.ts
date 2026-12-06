@@ -7,6 +7,9 @@ export type Palette = {
   onAccent: string;
   scrim: string;
   soft: string;
+  softPressed: string;
+  accentTint: string;
+  lineTint: string;
   line: string;
   outline: string;
   error: string;
@@ -25,6 +28,14 @@ export type ThemeColors = { palette: Palette; elevation: readonly [string, strin
 
 // Balance, error and warning colors are shared by every family. Family accents
 // avoid their green, red and amber hues so money states never read as decoration.
+function withTints(palette: Omit<Palette, 'softPressed' | 'accentTint' | 'lineTint'>): Palette {
+  return {
+    ...palette,
+    softPressed: `${palette.soft}80`,
+    accentTint: `${palette.accent}24`,
+    lineTint: `${palette.line}80`,
+  };
+}
 const scrim = 'rgba(0, 0, 0, 0.4)';
 const lightStates = {
   onAccent: accentForeground(false),
@@ -61,7 +72,7 @@ export const lookColors = (family: ColorFamily, dark: boolean): ThemeColors =>
 
 // Pure black page with Basic dark text, accent and money states on bounded dark surfaces.
 export const obsidianColors: ThemeColors = {
-  palette: {
+  palette: withTints({
     background: '#000000',
     surface: '#121212',
     text: '#F5F5F5',
@@ -73,14 +84,14 @@ export const obsidianColors: ThemeColors = {
     ...darkStates,
     info: '#83B9FF',
     switchOn: '#007AFF',
-  },
+  }),
   elevation: ['#141414', '#181818', '#1C1C1C', '#202020', '#242424'],
 };
 
 export const themeColors: Record<PairedFamily, { light: ThemeColors; dark: ThemeColors }> = {
   basic: {
     light: {
-      palette: {
+      palette: withTints({
         background: '#F7F7F7',
         surface: '#FFFFFF',
         text: '#161616',
@@ -92,11 +103,11 @@ export const themeColors: Record<PairedFamily, { light: ThemeColors; dark: Theme
         ...lightStates,
         info: '#075DB4',
         switchOn: '#007AFF',
-      },
+      }),
       elevation: ['#FAFAFA', '#F7F7F7', '#F2F2F2', '#EEEEEE', '#EAEAEA'],
     },
     dark: {
-      palette: {
+      palette: withTints({
         background: '#111111',
         surface: '#1C1C1C',
         text: '#F5F5F5',
@@ -108,13 +119,13 @@ export const themeColors: Record<PairedFamily, { light: ThemeColors; dark: Theme
         ...darkStates,
         info: '#83B9FF',
         switchOn: '#007AFF',
-      },
+      }),
       elevation: ['#202020', '#242424', '#282828', '#2C2C2C', '#303030'],
     },
   },
   cove: {
     light: {
-      palette: {
+      palette: withTints({
         background: '#F1F6F7',
         surface: '#FFFFFF',
         text: '#0F1F22',
@@ -126,11 +137,11 @@ export const themeColors: Record<PairedFamily, { light: ThemeColors; dark: Theme
         ...lightStates,
         info: '#00687A',
         switchOn: '#00687A',
-      },
+      }),
       elevation: ['#F8FBFB', '#F4F9F9', '#EFF6F7', '#EAF3F4', '#E6F0F2'],
     },
     dark: {
-      palette: {
+      palette: withTints({
         background: '#0D1719',
         surface: '#142124',
         text: '#EAF4F5',
@@ -142,13 +153,13 @@ export const themeColors: Record<PairedFamily, { light: ThemeColors; dark: Theme
         ...darkStates,
         info: '#6CCFE0',
         switchOn: '#2C8FA2',
-      },
+      }),
       elevation: ['#152427', '#18282B', '#1B2C30', '#1E3034', '#213438'],
     },
   },
   orchid: {
     light: {
-      palette: {
+      palette: withTints({
         background: '#F7F4FA',
         surface: '#FFFFFF',
         text: '#1E1626',
@@ -160,11 +171,11 @@ export const themeColors: Record<PairedFamily, { light: ThemeColors; dark: Theme
         ...lightStates,
         info: '#6B3FA0',
         switchOn: '#6B3FA0',
-      },
+      }),
       elevation: ['#FBF9FC', '#F9F6FB', '#F6F2F9', '#F3EEF7', '#F0EAF5'],
     },
     dark: {
-      palette: {
+      palette: withTints({
         background: '#141018',
         surface: '#1D1823',
         text: '#F3EEF7',
@@ -176,13 +187,13 @@ export const themeColors: Record<PairedFamily, { light: ThemeColors; dark: Theme
         ...darkStates,
         info: '#C7A6F2',
         switchOn: '#8A5CC7',
-      },
+      }),
       elevation: ['#1F1A26', '#231D2A', '#26202E', '#2A2332', '#2D2636'],
     },
   },
   rose: {
     light: {
-      palette: {
+      palette: withTints({
         background: '#FAF4F7',
         surface: '#FFFFFF',
         text: '#26141D',
@@ -194,11 +205,11 @@ export const themeColors: Record<PairedFamily, { light: ThemeColors; dark: Theme
         ...lightStates,
         info: '#9C2A78',
         switchOn: '#9C2A78',
-      },
+      }),
       elevation: ['#FCF9FA', '#FBF6F8', '#F9F2F5', '#F7EEF2', '#F5EAF0'],
     },
     dark: {
-      palette: {
+      palette: withTints({
         background: '#180F14',
         surface: '#22171D',
         text: '#F8EEF3',
@@ -210,7 +221,7 @@ export const themeColors: Record<PairedFamily, { light: ThemeColors; dark: Theme
         ...darkStates,
         info: '#F0A3D6',
         switchOn: '#B5468F',
-      },
+      }),
       elevation: ['#251A20', '#291D24', '#2D2027', '#31232B', '#35262F'],
     },
   },

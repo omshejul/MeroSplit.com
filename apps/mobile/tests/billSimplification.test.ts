@@ -41,6 +41,8 @@ function harness(file: string, name: string, extra: Record<string, any> = {}) {
     useRef: (initial: any) => { const id = cursor++; return states[id] ??= { current: initial }; },
     useEffect: (fn: () => any, values: any[]) => { const id = cursor++; if (!deps[id] || values.some((value, i) => value !== deps[id][i])) { effects.push(() => { cleanups[id]?.(); cleanups[id] = fn(); }); deps[id] = values; } },
   };
+  env.PreviousMembersDialog ??= 'PreviousMembersDialog';
+  env.PaymentPersonChoices ??= 'PaymentPersonChoices';
   if (name === 'BillForm') {
     env.PayerFields ??= 'PayerFields';
     env.SplitFields ??= 'SplitFields';
@@ -75,10 +77,12 @@ test('One Export data action invokes once, has no chooser and blocks repeats unt
 function appAction(name: string, env: Record<string, any>) {
   env.navigation ??= { complete: env.navigate };
   if (name === 'saveExpense') env.vpa ??= 'already@bank';
-  const source = ts.createSourceFile('App.tsx', readFileSync(new URL('../App.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const path = name === 'withBill' ? '../src/billRoutes.ts' : '../App.tsx';
+  const source = ts.createSourceFile(path, readFileSync(new URL(path, import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true);
   const app = source.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === 'AppContent') as ts.FunctionDeclaration;
-  const fn = app.body!.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === name)!;
-  return new Function('env', `with(env){ const StaggerItem = 'StaggerItem';${ts.transpile(fn.getText(source), { target: ts.ScriptTarget.ES2022 })};return ${name};}`)(withSharedUI(env));
+  const fn = (app?.body?.statements ?? source.statements).find(node => ts.isFunctionDeclaration(node) && node.name?.text === name)!;
+  const code = ts.transpile(fn.getText(source).replace(/^export /, ''), { target: ts.ScriptTarget.ES2022 });
+  return new Function('env', `with(env){ const StaggerItem = 'StaggerItem';${code};return ${name};}`)(withSharedUI(env));
 }
 
 test('combined export flushes saved work and never shares a stale account result', async () => {
@@ -263,15 +267,11 @@ test('people dialog opens/closes/reopens without changing its existing inputs an
   }
 });
 
-test('people dialog adapts to short viewports and Done dismisses the keyboard while retaining inputs', () => {
-  const viewport = { height: 667 }, safe = { top: 20, bottom: 0 }; let dismisses = 0;
-  const people = harness('src/BillPeople.tsx', 'BillPeople', { useWindowDimensions: () => viewport, useSafeAreaInsets: () => safe, Keyboard: { dismiss: () => dismisses++ } });
+test('closing the people sheet dismisses the keyboard and retains inputs', () => {
+  let dismisses = 0;
+  const people = harness('src/BillPeople.tsx', 'BillPeople', { Keyboard: { dismiss: () => dismisses++ } });
   const child = React.createElement('Input', { value: '700.00' });
   const props = { title: 'Who paid?', icon: 'pay', summary: '2 people', inline: false, disabled: false, children: child };
-  for (const [height, top, bottom] of [[667, 20, 0], [844, 47, 34], [375, 0, 21]]) {
-    Object.assign(viewport, { height }); Object.assign(safe, { top, bottom });
-    assert.equal(nodes(people.render(props)).find(node => node.type === 'PeopleSheet')!.props.maxHeight, height - top - bottom);
-  }
   let tree = people.render(props); people.commit(); nodes(tree).find(node => node.type === 'Button')!.props.onPress();
   tree = people.render(props); people.commit(); nodes(tree).find(node => node.type === 'PeopleSheet')!.props.onDismiss();
   assert.equal(dismisses, 1); assert.equal(nodes(people.render(props)).find(node => node.type === 'Input'), child);
@@ -647,7 +647,7 @@ test('balance sheet hides changed calculations, ignores late closed loads, and s
   const changed = app.render({ ...props, currentKey: 'newer group' }); app.commit();
   assert.ok(!nodes(changed).some(node => typeof node.type === 'function' && node.type.name === 'ExplanationBody'));
   assert.ok(nodes(changed).some(node => node.props.accessibilityRole === 'alert'));
-  find(tree, 'doneAccessibilityLabel', 'Close explanation').props.onDismiss(); assert.equal(closes, 1); assert.equal(restores, 1);
+  nodes(tree).find(node => node.type === 'BottomSheet')!.props.onDismiss(); assert.equal(closes, 1); assert.equal(restores, 1);
   assert.doesNotThrow(() => app.render({ ...props, selection: null }), 'closing renders safely before effects clear the loaded result');
   app.commit();
   const next = { ...selection };
@@ -759,7 +759,7 @@ test('clipboard uses the native write boundary on phones and awaits browser succ
   await assert.rejects(web.render('unsupported@example'));
 });
 
-test('feedback has one field, blocks blank/double submission and keeps its form and reports Sent only after acknowledgment', async () => {
+test('feedback has one field, blocks blank/double submission and keeps its form and offers Done only after acknowledgment', async () => {
   const sent: any[] = [];
   let finish!: () => void, closes = 0;
   const app = harness('src/FeedbackDialog.tsx', 'FeedbackDialog', { DialogFocus: 'DialogFocus', CancelDialogActions: 'CancelDialogActions' });
@@ -771,13 +771,13 @@ test('feedback has one field, blocks blank/double submission and keeps its form 
   tree = app.render(props);
   find(tree, 'title', 'Send feedback').props.onPress(); find(tree, 'title', 'Send feedback').props.onPress();
   assert.equal(sent.length, 1); assert.equal(sent[0].text, 'Make lunch easier');
-  tree = app.render(props); assert.equal(find(tree, 'title', 'Sending').props.disabled, true);
+  tree = app.render(props); assert.equal(find(tree, 'title', 'Sending…').props.disabled, true);
   nodes(tree).find(node => node.type === 'KeyboardDialog')!.props.onDismiss(); assert.equal(closes, 0);
   assert.ok(!nodes(tree).some(node => node.type?.name === 'FeedbackThanks'));
   finish(); await tick(); tree = app.render(props);
-  const sentButton = find(tree, 'title', 'Sent');
-  assert.ok(sentButton.props.disabled); assert.ok(nodes(tree).some(node => node.type === 'TextField'));
-  nodes(tree).find(node => node.type === 'CancelDialogActions')!.props.onCancel(); assert.equal(closes, 1);
+  const done = find(tree, 'title', 'Done');
+  assert.ok(!done.props.disabled); assert.ok(nodes(tree).some(node => node.type === 'TextField'));
+  done.props.onPress(); assert.equal(closes, 1);
   assert.equal(find(app.render(props), 'label', 'Your feedback').props.value, '');
 });
 
@@ -796,7 +796,7 @@ test('uncertain feedback preserves the exact submission through close/reopen and
   app.render({ ...props, visible: false }); tree = app.render(props);
   find(tree, 'title', 'Send feedback').props.onPress(); await tick();
   assert.equal(sent.length, 2); assert.equal(sent[1], sent[0]);
-  assert.ok(find(app.render(props), 'title', 'Sent').props.disabled);
+  assert.ok(find(app.render(props), 'title', 'Done'));
   app.unmount();
 });
 
@@ -832,7 +832,7 @@ test('Payment failed opens frozen-address help without answering or changing the
   help.props.onClose(); assert.equal(nodes(app.render(props)).find(node => node.type === 'PaymentHelpDialog')!.props.visible, false);
   assert.equal(writes, 0);
   const dialog = harness('src/PaymentPanels.tsx', 'PaymentHelpDialog', { DialogFocus: 'DialogFocus' }).render({ visible: true, name: 'Original payee', vpa: 'original@example', onClose() {} });
-  assert.deepEqual(nodes(dialog).filter(node => node.type === 'Button').map(node => node.props.title), ['Close payment help']);
+  assert.deepEqual(nodes(dialog).filter(node => node.type === 'Button').map(node => node.props.title), ['Done']);
   assert.ok(nodes(dialog).some(node => typeof node.type === 'function' && node.type.name === 'PaymentAddress' && node.props.vpa === 'original@example'));
 });
 
@@ -1145,7 +1145,7 @@ test('attachment reveal commits the loaded layout in one animated update and res
   }
 });
 
-for (const section of ['PayerFields','SplitFields']) test(`${section} bulk selection switches only all-selected to Clear All`,()=>{
+for (const section of ['PayerFields','SplitFields']) test(`${section} bulk selection switches only all-selected to Clear all`,()=>{
  const participants=[{id:'a',name:'Asha'},{id:'b',name:'Bharat'},{id:'c',name:'Charu'}];
  let draft:any={amount:'120',payerIds:['a'],multiplePayers:true,payerAmounts:{a:'120'},participantIds:['a'],splitValues:{},mode:'equal'};
  const render=()=>{
@@ -1153,18 +1153,18 @@ for (const section of ['PayerFields','SplitFields']) test(`${section} bulk selec
   const selection=nodes(tree).find(node=>typeof node.type==='function'&&node.type.name==='SelectAllButton')!;
   return selection.type(selection.props);
  };
- let toggle=render();assert.equal(toggle.props.title,'Select All');toggle.props.onPress();
+ let toggle=render();assert.equal(toggle.props.title,'Select all');toggle.props.onPress();
  const key=section==='PayerFields'?'payerIds':'participantIds';assert.deepEqual(draft[key],['a','b','c']);
  if(section==='PayerFields')assert.equal(draft.payerAmounts.a,'120','keep the sole payer contribution before showing multiple payers');
- toggle=render();assert.equal(toggle.props.title,'Clear All');toggle.props.onPress();assert.deepEqual(draft[key],[]);
- toggle=render();assert.equal(toggle.props.title,'Select All');toggle.props.onPress();assert.deepEqual(draft[key],['a','b','c']);
+ toggle=render();assert.equal(toggle.props.title,'Clear all');toggle.props.onPress();assert.deepEqual(draft[key],[]);
+ toggle=render();assert.equal(toggle.props.title,'Select all');toggle.props.onPress();assert.deepEqual(draft[key],['a','b','c']);
 });
 
 test('bulk actions preserve locked removed members and saved amounts',()=>{
  const app=harness('src/BillForm.tsx','SelectAllButton');let selected=['a','b','removed'];
  const props={participants:[{id:'a'},{id:'b'},{id:'removed',removed:true}],selected,disabled:false,label:'payers',onChange:(ids:string[])=>{selected=ids;}};
- let button=app.render(props);assert.equal(button.props.title,'Clear All');button.props.onPress();assert.deepEqual(selected,['removed']);
- button=app.render({...props,selected});assert.equal(button.props.title,'Select All');button.props.onPress();assert.deepEqual(selected,['removed','a','b']);
+ let button=app.render(props);assert.equal(button.props.title,'Clear all');button.props.onPress();assert.deepEqual(selected,['removed']);
+ button=app.render({...props,selected});assert.equal(button.props.title,'Select all');button.props.onPress();assert.deepEqual(selected,['removed','a','b']);
  button=app.render({...props,selected,disabled:true});button.props.onPress();assert.deepEqual(selected,['removed','a','b']);
 });
 
@@ -1176,7 +1176,7 @@ test('sheet triggers and share controls do not start an implicit global layout t
   const env={radii:{pill:999},tapHaptic(){},React:{...React,forwardRef:(render:any)=>render},useState:()=>[false,()=>{}],View:'View',Text:'Text',Pressable:'Pressable',Icon:'Icon',Platform:{OS:'ios'},
     useUI:()=>({palette:{},ui:{},motion:{enabled:true,active:true}}),usePressFeedback:()=>({}),animateLayout:()=>animations++};
   const Button=new Function('env',`with(env){${code};return Button;}`)(env);
-  for(const title of ['Split between','Clear All','Increase shares for Anishk']) {
+  for(const title of ['Split between','Clear all','Increase shares for Anishk']) {
     Button({title,kind:'plain',onPress:()=>presses++}).props.onPress({});
   }
   Button({title:'Done',disabled:true,onPress:()=>presses++}).props.onPress({});

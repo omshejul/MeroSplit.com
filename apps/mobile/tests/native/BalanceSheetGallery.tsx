@@ -11,7 +11,7 @@ import AppStack, { NavigationContainer, useAppNavigation } from '../../src/AppSt
 import BalanceExplanation, { type BalanceSelection } from '../../src/BalanceExplanationDialog';
 import { balanceKey } from '../../src/balanceExplanation';
 import { addExpense, proposeTransfers, directTransfers } from '../../src/accounting';
-import { BillDetail } from '../../src/GroupScreen';
+import BillDetail from '../../src/BillDetail';
 import type { Expense, Group } from '../../src/types';
 const file = new File(Paths.document, 'balance-sheet-state.json');
 const save = (value: unknown) => file.write(JSON.stringify(value));

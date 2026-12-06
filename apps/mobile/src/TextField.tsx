@@ -3,8 +3,11 @@ import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'reac
 import { Text } from 'react-native-paper';
 import { ErrorText } from './ErrorText';
 import FieldLabel from './FieldLabel';
+import { fieldLabelGap } from './fieldSpacing';
 import KeyboardInput from './KeyboardInput';
 import { radii, useUI } from './ui';
+
+const notesMinHeight = 104;
 
 export type TextFieldProps = React.ComponentPropsWithRef<typeof KeyboardInput> & {
   label: string;
@@ -42,9 +45,10 @@ export function TextField({
     feedbackId = `${nativeID}-feedback`;
   const feedback = error || helper;
   const hasAccessories = right !== undefined || left !== undefined;
+  const fullMultiline = multiline && !compactMultiline;
+  const { paddingHorizontal: _horizontal, paddingVertical: _vertical, ...filledField } = ui.field;
   const frame = [
-    ui.field,
-    multiline && !compactMultiline && styles.multiline,
+    fullMultiline ? [filledField, styles.multiline] : ui.field,
     { borderColor: error ? palette.negative : focused ? palette.accent : 'transparent' },
   ];
   const field = (
@@ -66,7 +70,12 @@ export function TextField({
         setFocused(false);
         onBlur?.(event);
       }}
-      style={[hasAccessories ? [ui.field, styles.inner] : frame, Platform.OS === 'web' && styles.web, style]}
+      style={[
+        hasAccessories ? [ui.field, styles.inner] : frame,
+        !fullMultiline && styles.singleLine,
+        Platform.OS === 'web' && styles.web,
+        style,
+      ]}
     />
   );
 
@@ -99,8 +108,9 @@ export function TextField({
 }
 
 const styles = StyleSheet.create({
-  label: { marginBottom: 7 },
-  multiline: { minHeight: 104, borderRadius: radii.multiline, padding: 16, paddingHorizontal: 16, paddingVertical: 16, textAlignVertical: 'top' },
+  label: { marginBottom: fieldLabelGap },
+  singleLine: { textAlignVertical: 'center' },
+  multiline: { minHeight: notesMinHeight, borderRadius: radii.multiline, padding: 16, textAlignVertical: 'top' },
   row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, gap: 8 },
   inner: { flex: 1, minWidth: 0, minHeight: 48, borderWidth: 0, paddingHorizontal: 6, backgroundColor: 'transparent' },
   web: { outlineWidth: 0 },

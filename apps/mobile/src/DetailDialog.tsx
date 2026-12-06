@@ -13,7 +13,7 @@ export default function DetailDialog({ title, children, initialOpen = false, ico
     <KeyboardDialog visible={open} dismissable={!busy} onDismiss={() => { if (!busy) setOpen(false); }}>
       <Dialog.Title icon={icon}>{title}</Dialog.Title>
       <DialogScrollBody gap={12}><View style={{ gap: 12 }}>{children}</View></DialogScrollBody>
-      <CloseDialogActions title="Close details" icon="check" disabled={busy} onClose={() => setOpen(false)} />
+      <CloseDialogActions disabled={busy} onClose={() => setOpen(false)} />
     </KeyboardDialog>
   </>;
 }

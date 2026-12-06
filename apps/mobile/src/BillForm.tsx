@@ -4,7 +4,7 @@ import { descriptionError, usesPayerAmounts, type BillFormProps } from './billFo
 import BillPeople from './BillPeople';
 import { Card } from './Card';
 import { currencySymbol } from './currency';
-import { attachmentDiameter } from './AttachmentTile';
+import AttachmentTile from './AttachmentTile';
 import DraftAttachment from './DraftAttachment';
 import Form from './Form';
 import { AmountField, TextField } from './FormFields';
@@ -14,7 +14,7 @@ import NotesField from './NotesField';
 import { PayerFields } from './PayerFields';
 import { SplitFields } from './SplitFields';
 import { SwitchRow } from './SwitchRow';
-import { Button, DateField, ErrorText, IconButton, useUI } from './ui';
+import { Button, DateField, ErrorText, useUI } from './ui';
 import { useBillDraft } from './useBillDraft';
 import { useBillFormLayout } from './useBillFormLayout';
 
@@ -89,7 +89,7 @@ export default function BillForm(props: BillFormProps & { existingAttachments?: 
                 />
                 {expense ? (
                   (existingAttachments ?? (
-                    <IconButton icon="attachment" diameter={attachmentDiameter} accessibilityLabel="Attachments unavailable" disabled />
+                    <AttachmentTile disabled label="Attachments unavailable" />
                   ))
                 ) : (
                   <DraftAttachment
@@ -146,6 +146,7 @@ export default function BillForm(props: BillFormProps & { existingAttachments?: 
                 <BillPeople
                   total={formattedTotal}
                   count={draft.participantIds.length}
+                  requireSelection
                   icon="people"
                   title="Split between"
                   summary={between}

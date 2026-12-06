@@ -6,8 +6,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDialogRegistration } from './KeyboardDialog';
 import { TextField } from './FormFields';
 import { categoryIcon, manualCategory, expenseIconGroups } from './categoryIcons';
+import { sheetHandle } from './SheetHeader';
 import { useScreenRemovalLock } from './screenRemoval';
-import { Button, ErrorText, Icon, useUI } from './ui';
+import { Button, ErrorText, Icon, IconButton, radii, useUI } from './ui';
 
 export function BillIconButton({ category, reversed = false, disabled = false, onPress }: {
   category?: string | null; reversed?: boolean; disabled?: boolean; onPress?: () => void;
@@ -75,19 +76,34 @@ export default function BillIconPicker({ category, disabled = false, active = tr
           accessibilityState={{ checked: current === item.category }}
           disabled={saving || disabled || !active}
           onPress={() => void choose(item.category)}
-        style={{ width: cell, minHeight: Math.max(96, cell + 24), paddingVertical: 10, paddingHorizontal: 4, gap: 8, borderWidth: 1.5, borderColor: current === item.category ? palette.accent : 'transparent', borderRadius: 14, backgroundColor: current === item.category ? palette.soft : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+          style={{
+            width: cell, minHeight: Math.max(96, cell + 24), paddingVertical: 10, paddingHorizontal: 4, gap: 8,
+            borderWidth: 1.5, borderColor: current === item.category ? palette.accent : 'transparent',
+            borderRadius: radii.badge, backgroundColor: current === item.category ? palette.soft : 'transparent',
+            alignItems: 'center', justifyContent: 'center',
+          }}>
         <Icon name={item.icon} size={28} color={current === item.category ? palette.accent : palette.text} />
         <Text style={[ui.caption, { fontSize: 12, lineHeight: 16, color: palette.text, textAlign: 'center' }]}>{item.label}</Text>
       </Button>)}</View>} />
     <View pointerEvents="box-none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 44, paddingHorizontal: 12, alignItems: 'flex-end' }}>
-      {Platform.OS !== 'ios' && <View accessible={false} pointerEvents="none" style={{ position: 'absolute', top: 8, width: 36, height: 4, backgroundColor: palette.outline, borderRadius: 2, alignSelf: 'center' }} />}
-      <Button iconOnly icon="close" kind="text" accessibilityLabel="Close icon picker" disabled={blocked} onPress={close} style={{ width: 44, height: 44 }} />
+      {Platform.OS !== 'ios' &&
+        <View
+          accessible={false}
+          pointerEvents="none"
+          style={{ position: 'absolute', top: 8, ...sheetHandle, backgroundColor: palette.outline, borderRadius: radii.pill, alignSelf: 'center' }} />}
+      {!blocked && <IconButton icon="close" accessibilityLabel="Cancel" onPress={close} />}
     </View>
     <LoadingOverlay inline />
   </View>;
   if (Platform.OS !== 'web') return content;
   return <Modal visible={active} transparent onRequestClose={close} accessibilityLabel="Choose bill icon"><View style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'center' }}>
-    <Button layout="bare" accessible={false} disabled={blocked} style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.45)' }]} onPress={close} />
-    <View style={{ width: Math.min(width, 560), height: Math.min(height * 0.65, height - insets.top - 12), backgroundColor: palette.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24 }}>{content}</View>
+    {blocked ? <View style={[StyleSheet.absoluteFill, { backgroundColor: palette.scrim }]} /> : (
+      <Button layout="bare" accessible={false} tabIndex={-1} style={[StyleSheet.absoluteFill, { backgroundColor: palette.scrim }]} onPress={close} />
+    )}
+    <View
+      style={{
+        width: Math.min(width, 560), height: Math.min(height * 0.65, height - insets.top - 12), backgroundColor: palette.surface,
+        borderTopLeftRadius: radii.sheet, borderTopRightRadius: radii.sheet,
+      }}>{content}</View>
   </View></Modal>;
 }

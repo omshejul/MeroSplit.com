@@ -47,31 +47,31 @@ export default function NotesField({
   };
   return (
     <View style={{ gap: 8 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-        <Text style={ui.label}>Notes (optional)</Text>
-        <IconButton
-          ref={trigger}
-          icon={() => <MarkdownMark color={palette.accent} height={14 * fontScale} />}
-          accessibilityLabel="Markdown formatting help"
-          accessibilityHint="Shows examples for formatting notes"
-          onPress={() => {
-            Keyboard.dismiss();
-            setHelp(true);
-          }}
-          style={{ marginLeft: 'auto' }}
+      <View>
+        <TextField
+          autoCorrect={false}
+          label="Notes (optional)"
+          value={value}
+          onChangeText={onChange}
+          autoFocus={autoFocus}
+          multiline
+          maxLength={2000}
+          editable={!disabled}
+          style={{ paddingRight: 56 }}
         />
+        <View pointerEvents="box-none" style={{ position: 'absolute', bottom: 52, right: 8 }}>
+          <IconButton
+            ref={trigger}
+            icon={() => <MarkdownMark color={palette.accent} height={14 * fontScale} />}
+            accessibilityLabel="Markdown formatting help"
+            accessibilityHint="Shows examples for formatting notes"
+            onPress={() => {
+              Keyboard.dismiss();
+              setHelp(true);
+            }}
+          />
+        </View>
       </View>
-      <TextField
-        autoCorrect={false}
-        label="Notes (optional)"
-        hideLabel
-        value={value}
-        onChangeText={onChange}
-        autoFocus={autoFocus}
-        multiline
-        maxLength={2000}
-        editable={!disabled}
-      />
       <Text style={[ui.caption, { alignSelf: 'flex-end' }]}>{value.length}/2,000</Text>
       <KeyboardDialog visible={help} label="Markdown formatting help" placement="bottom" onDismiss={closeHelp}>
         <Dialog.Title icon="help">Markdown</Dialog.Title>
@@ -82,7 +82,7 @@ export default function NotesField({
           </Text>
           <Text style={ui.caption}>Formatting appears when you save. Add photos and PDFs using the attachment button.</Text>
         </DialogScrollBody>
-        <CloseDialogActions title="Done" onClose={closeHelp} />
+        <CloseDialogActions onClose={closeHelp} />
       </KeyboardDialog>
     </View>
   );

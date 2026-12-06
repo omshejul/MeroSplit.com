@@ -3,7 +3,6 @@ import { Animated, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import { BillTargetAvatar } from './BillTargetAvatar';
 import { shortPersonName, type BillTarget } from './billTargets';
-import { pressedOpacity } from './Button';
 import { SelectionIndicator } from './SelectionIndicator';
 import { Button, SectionHeading, useUI } from './ui';
 import type { useBillSuggestions } from './useBillSuggestions';
@@ -69,7 +68,7 @@ export function BillTargetRecent({
                 disabled={disabled}
                 {...targetAccessibility(target, checked)}
                 onPress={() => onOpen(target)}
-                style={({ pressed }) => [styles.recentItem, pressed && { opacity: pressedOpacity }]}
+                style={styles.recentItem}
               >
                 <View>
                   <BillTargetAvatar target={target} size={56} />
@@ -92,6 +91,6 @@ const styles = StyleSheet.create({
   recentRow: { minHeight: 80 },
   recentContent: { paddingHorizontal: 12 },
   recentItem: { width: 72, minHeight: 80, alignItems: 'center', gap: 4 },
-  recentLabel: { width: 62, textAlign: 'center', fontSize: 12, lineHeight: 16 },
+  recentLabel: { width: 62, textAlign: 'center' },
   suggestionHeading: { position: 'absolute', top: 0, left: 0, right: 0 },
 });

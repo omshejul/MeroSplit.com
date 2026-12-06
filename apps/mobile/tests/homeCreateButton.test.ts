@@ -8,7 +8,7 @@ const source = readFileSync(new URL('../src/HomeCreateButton.tsx', import.meta.u
   .replace(/^import .*$/mg, '').replace('export default ', '');
 const code = ts.transpile(source, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React });
 
-test('The inline create row keeps the same size while pressed or disabled', () => {
+test('The inline create action delegates sizing and feedback to the shared Button', () => {
   const render = new Function('env', `with(env){${code};return HomeCreateButton;}`)({
     React, Button: 'Button', Icon: 'Icon', Text: 'Text', View: 'View', StyleSheet: { create: (value: unknown) => value },
     radii: { control: 12, button: 8 }, useUI: () => ({ palette: { accent: 'accent', soft: 'soft' }, ui: {} }),
@@ -20,12 +20,11 @@ test('The inline create row keeps the same size while pressed or disabled', () =
     const disabled = render({ direct, disabled: true, onPress });
     const label = direct ? 'Add person' : 'New group';
     assert.equal(normal.type, 'Button');
-    assert.equal(normal.props.accessibilityLabel, label);
-    assert.equal(normal.children[1].children[0], label);
-    assert.equal(normal.children[0].props.style[1].backgroundColor, 'soft');
-    assert.equal(normal.props.style({ pressed: false })[0].minHeight, 44);
-    assert.deepEqual(normal.props.style({ pressed: true })[0], normal.props.style({ pressed: false })[0]);
-    assert.deepEqual(disabled.props.style({ pressed: false })[0], normal.props.style({ pressed: false })[0]);
+    assert.equal(normal.props.title, label);
+    assert.equal(normal.props.kind, 'tonal');
+    assert.equal(normal.props.icon, 'add');
+    assert.equal(normal.props.style, undefined);
+    assert.equal(disabled.props.style, undefined);
     assert.equal(disabled.props.disabled, true);
     normal.props.onPress();
     assert.equal(clicks, 1);

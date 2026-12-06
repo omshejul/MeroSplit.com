@@ -74,14 +74,10 @@ export default function KeyboardDialog({
       accessibilityLabel={label}
       aria-labelledby={label ? undefined : titleId}
     >
-      <Button
-        layout="bare"
-        accessible={false}
-        tabIndex={-1}
-        disabled={!close}
-        onPress={close}
-        style={[StyleSheet.absoluteFill, { backgroundColor: palette.scrim }]}
-      />
+      {close ? (
+        <Button layout="bare" accessible={false} tabIndex={-1} onPress={close}
+          style={[StyleSheet.absoluteFill, { backgroundColor: palette.scrim }]} />
+      ) : <View accessible={false} style={[StyleSheet.absoluteFill, { backgroundColor: palette.scrim }]} />}
       <KeyboardAvoidingView pointerEvents="box-none" behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <View
           pointerEvents="box-none"
@@ -134,9 +130,9 @@ function Title({ children, icon = 'info', ...props }: React.PropsWithChildren<{ 
   const { palette } = useUI(),
     { close, titleId } = useContext(DialogContext);
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 64, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 }}>
       <Icon name={icon} size={20} color={palette.muted} />
-      <SectionHeading {...props} nativeID={titleId} style={{ flex: 1, minHeight: 44, textAlignVertical: 'center' }}>
+      <SectionHeading {...props} nativeID={titleId} style={{ flex: 1 }}>
         {children}
       </SectionHeading>
       {close && <IconButton icon="close" accessibilityLabel="Dismiss dialog" onPress={close} />}
@@ -175,10 +171,8 @@ export function CancelDialogActions({
 }
 export function CloseDialogActions({
   onClose,
-  title: _title,
-  icon: _icon,
   ...button
-}: Omit<React.ComponentProps<typeof Button>, 'onPress'> & { onClose: () => void }) {
+}: Omit<React.ComponentProps<typeof Button>, 'onPress' | 'title' | 'icon' | 'accessibilityLabel'> & { onClose: () => void }) {
   return (
     <Dialog.Actions>
       <Button title="Done" kind="text" {...button} onPress={onClose} />

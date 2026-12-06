@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { Platform, View } from 'react-native';
+import { Platform } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import KeyboardDialog, { Dialog, DialogScrollBody, CancelDialogActions } from './KeyboardDialog';
 import { Button, radii, useUI } from './ui';
-import FieldLabel from './FieldLabel';
+import { PickerField } from './PickerField';
 import { SwitchRow } from './SwitchRow';
 
 const dateText = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -32,7 +32,7 @@ export function DateDialog({ label, value, time, onChange, onDismiss }: Props & 
   const inputStyle = {
     minHeight: 52,
     padding: '0 20px',
-    borderRadius: radii.field,
+    borderRadius: radii.pill,
     border: '2px solid transparent',
     backgroundColor: palette.soft,
     color: palette.text,
@@ -41,7 +41,7 @@ export function DateDialog({ label, value, time, onChange, onDismiss }: Props & 
   };
   return (
     <KeyboardDialog visible onDismiss={onDismiss} label={includeTime ? 'Date and time' : label}>
-      <Dialog.Title>{includeTime ? 'Date and time' : label}</Dialog.Title>
+      <Dialog.Title icon="calendar">{includeTime ? 'Date and time' : label}</Dialog.Title>
       <DialogScrollBody>
         {Platform.OS === 'web' ? (
           React.createElement('input', {
@@ -114,24 +114,13 @@ export function DateDialog({ label, value, time, onChange, onDismiss }: Props & 
 }
 
 export default function DateField({ label, value, time, onChange, disabled = false }: Props) {
-  const { ui, palette } = useUI();
   const [open, setOpen] = useState(false);
   const date = selectedDate(value, time);
   const shown = `${dateLabel(date)}${time ? `, ${timeLabel(date)}` : ''}`;
   return (
-    <View style={{ gap: 7 }}>
-      <FieldLabel style={ui.label}>{label}</FieldLabel>
-      <Button
-        kind="tonal"
-        size="large"
-        accessibilityLabel={`${label}: ${shown}`}
-        disabled={disabled}
-        onPress={() => setOpen(true)}
-        title={shown}
-        style={{ alignItems: 'center', justifyContent: 'flex-start', paddingHorizontal: 20 }}
-        labelStyle={{ fontFamily: ui.field.fontFamily, fontSize: ui.field.fontSize, color: palette.text, fontWeight: '400' }}
-      />
+    <>
+      <PickerField label={label} value={shown} open={open} disabled={disabled} onPress={() => setOpen(true)} />
       {open && !disabled && <DateDialog label={label} value={value} time={time} onChange={onChange} onDismiss={() => setOpen(false)} />}
-    </View>
+    </>
   );
 }

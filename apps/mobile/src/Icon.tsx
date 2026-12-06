@@ -1,3 +1,4 @@
+import Calendar01Icon from '@hugeicons/core-free-icons/Calendar01Icon';
 import Camera01Icon from '@hugeicons/core-free-icons/Camera01Icon';
 import BanknoteIcon from '@hugeicons/core-free-icons/BanknoteIcon';
 import Link01Icon from '@hugeicons/core-free-icons/Link01Icon';
@@ -154,6 +155,7 @@ const icons = {
   external: ArrowUpRight01Icon,
   check: CheckmarkCircle02Icon,
   history: Clock01Icon,
+  calendar: Calendar01Icon,
   settings: Settings01Icon,
   search: Search01Icon,
   me: UserCircleIcon,

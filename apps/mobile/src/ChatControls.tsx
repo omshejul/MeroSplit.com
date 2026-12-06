@@ -1,9 +1,9 @@
 import { EmptyState } from './UIStates';
-import KeyboardDialog, { DialogScrollBody, Dialog } from './KeyboardDialog';
+import KeyboardDialog, { CloseDialogActions, DialogScrollBody, Dialog } from './KeyboardDialog';
 import { ErrorText } from './ui';
 import OverflowMenu from './OverflowMenu';
 import React, { useState } from 'react';
-import { Linking, View, useWindowDimensions } from 'react-native';
+import { Linking, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import type { ChatMessage } from './billChat';
 import { TextField } from './FormFields';
@@ -23,7 +23,7 @@ export default function ChatControls({ report, blocked, policyUrl, busy, error, 
   blocked: { id: string; name: string }[] | null; policyUrl: string; busy: boolean; error: string;
   onClose: () => void; onReport: (reason: string) => void; onUnblock: (id: string) => void;
 }) {
-  const { ui } = useUI(), { height } = useWindowDimensions(), [reason, setReason] = useState('');
+  const { ui } = useUI(), [reason, setReason] = useState('');
   return <KeyboardDialog visible={!!report || blocked !== null} onDismiss={onClose} dismissable={!busy}>
     <Dialog.Title aria-level={2}>{report ? `Report ${report.kind}` : 'Chat settings'}</Dialog.Title>
     <DialogScrollBody>
@@ -36,17 +36,18 @@ export default function ChatControls({ report, blocked, policyUrl, busy, error, 
       </>}
       {!!error && <ErrorText live>{error}</ErrorText>}
     </DialogScrollBody>
-    <Dialog.Actions>{report &&
-      <Button
-        title="Cancel"
-        kind="text"
-        disabled={busy}
-        onPress={onClose} />}
-      <Button
-        title={report ? 'Send report' : 'Close chat settings'}
-        icon={report ? 'feedback' : 'check'}
-        kind={report ? 'primary' : 'tonal'}
-        disabled={busy || !!report && !reason.trim()}
-        onPress={() => report ? onReport(reason) : onClose()} /></Dialog.Actions>
+    {report ? (
+      <Dialog.Actions>
+        <Button title="Cancel" kind="text" disabled={busy} onPress={onClose} />
+        <Button
+          title={busy ? 'Sending…' : 'Send report'}
+          icon="feedback"
+          kind="primary"
+          numberOfLines={1} style={{ width: 148, maxWidth: '60%' }}
+          disabled={busy || !reason.trim()}
+          onPress={() => onReport(reason)}
+        />
+      </Dialog.Actions>
+    ) : <CloseDialogActions disabled={busy} onClose={onClose} />}
   </KeyboardDialog>;
 }

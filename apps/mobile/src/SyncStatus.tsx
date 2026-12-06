@@ -4,7 +4,7 @@ import { Menu, Text } from 'react-native-paper';
 import type { Command } from './types';
 import { syncStatus } from './syncState';
 import { useDialogRegistration } from './KeyboardDialog';
-import { Button, Icon, useUI } from './ui';
+import { Button, Icon, radii, useUI } from './ui';
 
 export default function SyncStatus(props: { commands: Command[]; pendingFiles: number; confirmedAt: string | null; durable: boolean; syncing: boolean; problem: boolean; online?: boolean; reviewRequired?: boolean; updatesAvailable?: boolean; onShowUpdates?: () => void; onRetry?: () => void; onPress: () => void }) {
   const { ui, palette } = useUI(), status = syncStatus(props), [open, setOpen] = useState(false);
@@ -16,7 +16,8 @@ export default function SyncStatus(props: { commands: Command[]; pendingFiles: n
   const show = props.updatesAvailable || !['Synced', 'Online', 'Syncing'].includes(status.label);
   useDialogRegistration(open && show);
   if (!show) return <View aria-hidden style={buttonSize} />;
-  return <Menu visible={open} onDismiss={() => setOpen(false)} anchorPosition="bottom" overlayAccessibilityLabel="Close sync status" contentStyle={{ maxWidth: 288, padding: 16, borderRadius: 12 }} anchor={
+  return <Menu visible={open} onDismiss={() => setOpen(false)} anchorPosition="bottom" overlayAccessibilityLabel="Done"
+    contentStyle={{ maxWidth: 288, padding: 16, borderRadius: radii.surface }} anchor={
     <Button
         layout="bare"
         accessibilityRole="button"

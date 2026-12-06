@@ -1,8 +1,8 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { Animated, FlatList, Keyboard, StyleSheet, View } from 'react-native';
+import { Animated, FlatList, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Text } from 'react-native-paper';
-import { billPersonKey, billTargets, namedMatch, shortPersonName, type BillTarget, type PersonBillTarget } from './billTargets';
+import { EmptyState } from './UIStates';
+import { billTargets, namedMatch, shortPersonName, type BillTarget, type PersonBillTarget } from './billTargets';
 import { usePickerTransition } from './usePickerTransition';
 import { AddBillPersonDialog } from './AddBillPersonDialog';
 import { BillPickerActions } from './BillPickerActions';
@@ -12,8 +12,9 @@ import { BillTargetSuggestion } from './BillTargetSuggestion';
 import { SearchField } from './SearchField';
 import { ScreenHeader } from './ScreenHeader';
 import { useBillSuggestions, topListPadding } from './useBillSuggestions';
+import { useBillTargetSelection } from './useBillTargetSelection';
 import { pageWidthStyle } from './pageLayout';
-import type { CachedGroup, Participant } from './types';
+import type { CachedGroup } from './types';
 import { IconButton, SectionHeading, useUI } from './ui';
 
 type Props = {
@@ -41,16 +42,13 @@ export default function BillTargetPicker({
   initiallySelected,
   listRef,
 }: Props) {
-  const { ui, motion } = useUI();
+  const { motion } = useUI();
   const { bottom } = useSafeAreaInsets();
   const targets = useMemo(() => billTargets(groups, userId), [groups, userId]);
   const [query, setQuery] = useState(initialQuery);
-  const [selected, setSelected] = useState<PersonBillTarget[]>(() =>
-    targets.filter((target): target is PersonBillTarget => target.kind === 'person' && !!initiallySelected?.includes(target.key)),
-  );
-  const [added, setAdded] = useState<PersonBillTarget[]>([]);
+  const { selected, added, adding, setAdding, toggle, openGroup, open, continueWithPeople, addPerson, isSelected,
+    targetAccessibility, dismiss } = useBillTargetSelection({ targets, initiallySelected, onClose, onSelect, onQuickSplit });
   const [panelHeight, setPanelHeight] = useState(0);
-  const [adding, setAdding] = useState(false);
   const hasSelection = selected.length > 0;
   const searching = query.length > 0;
   const normalized = query.trim().toLowerCase();
@@ -70,57 +68,6 @@ export default function BillTargetPicker({
   // Keep clearance after removal so a list already scrolled to the end never clamps upward.
   const listPadding = Math.max(bottom, panelHeight) + 12;
 
-  function toggle(target: PersonBillTarget) {
-    if (selected.some((person) => person.key === target.key)) setSelected(selected.filter((person) => person.key !== target.key));
-    else if (selected.length < 99) setSelected([...selected, target]);
-  }
-  function openGroup(row: CachedGroup, participantIds?: string[]) {
-    Keyboard.dismiss();
-    onSelect(row, participantIds);
-  }
-  function open(target: BillTarget) {
-    if (target.kind === 'person') toggle(target);
-    else openGroup(target.row);
-  }
-  function continueWithPeople() {
-    if (!selected.length) return;
-    if (selected.length === 1 && selected[0].direct) openGroup(selected[0].direct);
-    else {
-      Keyboard.dismiss();
-      onQuickSplit(selected);
-    }
-  }
-  function addPerson(person: Participant) {
-    const contact = person.email;
-    const key = billPersonKey(person);
-    const existing = [...targets, ...added].find(
-      (target): target is PersonBillTarget =>
-        target.kind === 'person' && (target.key === key || (!!contact && target.person.account_email?.toLowerCase() === contact)),
-    );
-    const target: PersonBillTarget = existing ?? { key, kind: 'person', name: person.name, person, added: true, activity: 0, balance: 0n };
-    if (!existing) setAdded((previous) => [...previous, target]);
-    if (!selected.some((value) => value.key === target.key) && selected.length < 99) setSelected([...selected, target]);
-    setAdding(false);
-  }
-
-  function isSelected(target: BillTarget) {
-    return target.kind === 'person' && selected.some((person) => person.key === target.key);
-  }
-  function targetAccessibility(target: BillTarget, checked: boolean, groupLabel = target.name) {
-    if (target.kind === 'group') return { accessibilityLabel: groupLabel };
-    const firstName = shortPersonName(target.name);
-    const label = [...added, ...targets].some(
-      (other) => other.kind === 'person' && other.key !== target.key && shortPersonName(other.name) === firstName,
-    )
-      ? target.name
-      : firstName;
-    return {
-      accessibilityLabel: `${label}, ${checked ? 'selected' : 'not selected'}`,
-      accessibilityHint: checked ? `Removes ${label} from this bill` : `Adds ${label} to this bill`,
-      accessibilityState: { selected: checked },
-    };
-  }
-
   const searchLabel = 'Search groups and people';
 
   return (
@@ -128,15 +75,7 @@ export default function BillTargetPicker({
       <View style={styles.top}>
         <ScreenHeader title="New bill">
           <IconButton icon="personAdd" accessibilityLabel="Add person" disabled={disabled || selected.length >= 99} onPress={() => setAdding(true)} />
-          <IconButton
-            icon="close"
-            accessibilityLabel="Dismiss New bill"
-            onPress={() => {
-              Keyboard.dismiss();
-              setSelected([]);
-              onClose();
-            }}
-          />
+          {!disabled && <IconButton icon="close" accessibilityLabel="Dismiss New bill" onPress={dismiss} />}
         </ScreenHeader>
         <SearchField
           label={searchLabel}
@@ -180,9 +119,7 @@ export default function BillTargetPicker({
             </>
           }
           ListEmptyComponent={
-            <Text accessibilityLiveRegion="polite" style={[ui.caption, styles.empty]}>
-              {normalized ? 'No matching groups or people.' : 'Add a person to get started.'}
-            </Text>
+            <EmptyState style={styles.empty} message={normalized ? 'No matching groups or people.' : 'Add a person to get started.'} />
           }
           renderItem={({ item, index }) => (
             <BillTargetRow

@@ -111,8 +111,8 @@ test('backdrop and Back share dismissal, and the busy sheet still consumes both'
   try {
     const busy = render({ ...props, dismissable: false });
     assert.equal(busy.props.onRequestClose, undefined);
-    assert.equal(one(busy, 'Button').props.disabled, true);
-    assert.equal(one(busy, 'Button').props.onPress, undefined);
+    assert.equal(elements(busy).some(node => node.type === 'Button'), false);
+    assert.equal(busy.children[0].props.accessible, false);
     assert.equal(dismissed, 2);
     assert.equal(busy.props.accessibilityLabel, props.label);
     assert.equal(one(busy, 'DialogOverlays').props.blocksRestart, false);

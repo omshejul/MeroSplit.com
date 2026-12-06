@@ -18,7 +18,14 @@ import { Button, Icon, useUI } from './ui';
 function ConnectedProviderRow({ account, leading, disabled, onDisconnect }: { account: ConnectedProvider; leading: React.ReactNode; disabled: boolean; onDisconnect: () => void }) {
   const { ui, palette } = useUI(), name = account.provider === 'google' ? 'Google' : 'Apple';
   return <ListRow leading={leading} style={{ minHeight: 72, paddingVertical: 14, flexWrap: 'wrap' }} bodyStyle={{ flexBasis: 160 }} trailing={
-    <Button title="Disconnect" accessibilityLabel={`Disconnect ${name}: ${account.email || account.uid}`} kind="text" small style={{ minWidth: 72, minHeight: 48, paddingHorizontal: 4, paddingVertical: 0, flexShrink: 0 }} disabled={disabled || !account.can_disconnect} onPress={onDisconnect}>
+    <Button
+        title="Disconnect"
+        accessibilityLabel={`Disconnect ${name}: ${account.email || account.uid}`}
+        kind="text"
+        size="small"
+        style={{ minWidth: 72, minHeight: 48, paddingHorizontal: 4, paddingVertical: 0, flexShrink: 0 }}
+        disabled={disabled || !account.can_disconnect}
+        onPress={onDisconnect}>
       <View pointerEvents="none" style={{ alignItems: 'center', gap: 4 }}><View accessible={false} aria-hidden><Icon name="unlink" size={26} color={palette.accent} /></View><Text style={[ui.caption, { color: palette.accent, fontSize: 12, lineHeight: 16, fontWeight: '500' }]}>Disconnect</Text></View>
     </Button>}>
     <Text style={ui.body}>{name}</Text><Text selectable style={ui.caption}>{account.email || `${name} ID: ${account.uid}`}</Text>

@@ -115,7 +115,7 @@ export default function SplitwiseImportScreen({ session, busy, onBusyChange, onI
       <Text style={ui.section}>{pending.name}</Text>
       <NoticeBanner tone="warning">Import not confirmed. Your file and choices are saved.</NoticeBanner>
       <Button title={working ? 'Finishing import…' : 'Retry saved import'} kind="primary" disabled={disabled} onPress={() => void run(finishImport)} />
-      <Button title="Close for now" kind="text" disabled={disabled} onPress={onCancel} />
+      <Button title="Done" kind="text" disabled={disabled} onPress={onCancel} />
     </> : <>
       {!preview && <Button title="Choose CSV file" kind="primary" disabled={disabled} onPress={() => void run(pickFile)} />}
       {preview && <>

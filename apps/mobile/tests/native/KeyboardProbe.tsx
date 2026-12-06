@@ -15,7 +15,7 @@ import { LoadingProvider } from '../../src/LoadingOverlay';
 import { FieldDialog } from '../../src/KeyboardDialog';
 import PeopleSheet from '../../src/PeopleSheet';
 import SignInLayout from '../../src/SignInLayout';
-import { ChatComposer } from '../../src/BillChatScreen';
+import { ChatComposer } from '../../src/ChatComposer';
 
 type Input = React.ComponentRef<typeof TextInput>;
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
@@ -78,7 +78,7 @@ function Probe() {
   const longField = <TextField ref={node => { refs.current[phase * 10 + 8] = node; }} testID={checked === phase * 10 + 8 ? `keyboard-probe-checked-${checked}` : undefined} label="Long notes" multiline value={notes} onChangeText={setNotes} style={{ minHeight: 80 }} />;
   const content = <View style={{ gap: 20 }}>{fields}{mode === 'screen' && longField}</View>;
   if (mode === 'dialog') return <FieldDialog title="Keyboard form" visible disabled={false} canSave onClose={() => {}} onSave={() => {}}>{content}</FieldDialog>;
-  if (mode === 'sheet') return <PeopleSheet title="Keyboard sheet" icon="people" visible disabled={false} maxHeight={900} onDismiss={() => {}}>{content}</PeopleSheet>;
+  if (mode === 'sheet') return <PeopleSheet title="Keyboard sheet" icon="people" visible disabled={false} onDismiss={() => {}}>{content}</PeopleSheet>;
   if (mode === 'signin') return <SignInLayout busy={false}>{content}</SignInLayout>;
   if (mode === 'list') return <FlatList renderScrollComponent={props => <KeyboardScrollView {...props} />} data={[1, 2, 3]} renderItem={({ item }) => <Text>Row {item}</Text>} ListHeaderComponent={content} />;
   if (mode === 'chat') return <KeyboardAvoidingView behavior={Platform.OS === 'android' ? 'height' : undefined} keyboardVerticalOffset={insets.top} style={{ flex: 1 }}><View style={{ flex: 1 }} /><ChatComposer text="Synthetic message" disabled={false} onChange={() => {}} onSend={() => {}} /></KeyboardAvoidingView>;

@@ -28,7 +28,7 @@ groups[0].group.group_photo = photo;
 const sources = new Map<string, string>();
 const localFiles = [
   'BillTargetPicker.tsx', 'BillPickerActions.tsx', 'BillTargetAvatar.tsx',
-  'BillTargetRow.tsx', 'AddBillPersonDialog.tsx', 'BillTargetRecent.tsx', 'BillTargetSuggestion.tsx', 'useBillSuggestions.ts',
+  'BillTargetRow.tsx', 'AddBillPersonDialog.tsx', 'BillTargetRecent.tsx', 'BillTargetSuggestion.tsx', 'useBillSuggestions.ts', 'useBillTargetSelection.ts',
 ];
 for (const file of localFiles) {
   sources.set(`./${file.split('.')[0]}`, ts.transpile(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'), {
@@ -97,6 +97,7 @@ function picker(motionEnabled = false) {
     './usePickerTransition': { usePickerTransition: (present: boolean) => ({ present, opacity: 1, translateY: 0 }) },
     './KeyboardDialog': { FieldDialog: 'FieldDialog' },
     './FormFields': { PersonDetailsFields: 'PersonDetailsFields' },
+    './UIStates': { EmptyState: 'EmptyState' },
     './SearchField': { SearchField: 'SearchField' },
     './ScreenHeader': { ScreenHeader: 'ScreenHeader' },
     './SelectionIndicator': { SelectionIndicator: 'SelectionIndicator' },

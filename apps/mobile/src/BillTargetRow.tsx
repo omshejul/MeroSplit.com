@@ -44,7 +44,7 @@ export function BillTargetRow({ target, checked, divider, disabled, targetAccess
         accessibilityValue={target.kind === 'person' ? { text: balance } : undefined}
         leading={<BillTargetAvatar target={target} size={38} />}
         trailing={trailing}
-        style={({ pressed }) => [styles.row, (pressed || checked) && { backgroundColor: `${palette.soft}80` }]}
+        style={[styles.row, checked && { backgroundColor: palette.softPressed }]}
         onPress={() => onOpen(target)}
       >
         <Text numberOfLines={1} style={ui.rowTitle}>
@@ -62,5 +62,5 @@ export function BillTargetRow({ target, checked, divider, disabled, targetAccess
 const styles = StyleSheet.create({
   row: { minHeight: 62, marginHorizontal: 16, paddingHorizontal: 4, borderRadius: radii.surface, gap: 12 },
   divider: { position: 'absolute', left: 16, right: 16, bottom: 0, height: StyleSheet.hairlineWidth },
-  caption: { fontSize: 12, maxWidth: '34%', flexShrink: 1 },
+  caption: { maxWidth: '34%', flexShrink: 1 },
 });

@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { Text, View, useWindowDimensions } from 'react-native';
+import { Text, View } from 'react-native';
 import AttachmentPicker from './AttachmentPicker';
 import AttachmentGallery from './AttachmentGallery';
 import AttachmentTile, { attachmentDiameter } from './AttachmentTile';
@@ -27,7 +27,6 @@ export type BillAttachmentsProps = {
 export default function BillAttachments(props: BillAttachmentsProps) {
   const { session, billTitle = '', readOnly = false, busy } = props;
   const { ui } = useUI();
-  const { height } = useWindowDimensions();
   const trigger = useRef<React.ComponentRef<typeof View>>(null);
   const {
     items,
@@ -119,10 +118,7 @@ export default function BillAttachments(props: BillAttachmentsProps) {
         visible={open}
         title="Photos & documents"
         icon="attachment"
-        closeIconOnly
-        doneAccessibilityLabel="Close attachments"
         disabled={busy || working}
-        maxHeight={height}
         gap={10}
         onDismiss={close}
       >

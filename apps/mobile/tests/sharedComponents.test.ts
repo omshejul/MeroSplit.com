@@ -20,6 +20,15 @@ function fixture(extra: Record<string, any> = {}) {
   return { env, events, render: (name: string, props: any = {}) => env[name](props), find: (tree: any, predicate: (node: Node) => boolean) => nodes(tree).find(predicate)! };
 }
 
+test('a selected chip gives its leading and trailing icons the foreground color', () => {
+  const f = fixture({ useUI: () => ({ ui: {}, palette: { accent: 'accent', onAccent: 'foreground', soft: 'soft' } }) });
+  for (const selected of [false, true]) {
+    const chip = f.render('Chip', { label: 'Equally', selected, leadingIcon: 'equal', trailingIcon: 'check', onPress() {} });
+    const color = selected ? 'foreground' : 'accent';
+    assert.deepEqual(nodes(chip).filter(node => node.type === 'Icon').map(node => node.props.color), [color, color]);
+  }
+});
+
 test('ListRow renders the same content with or without an action and forwards interaction/ref contracts', () => {
   const f = fixture(); let clicked = 0; const ref = { current: null };
   const props = { ref, leading: 'Leading', trailing: 'Trailing', children: 'Name', accessibilityLabel: 'Open name', disabled: true, onPress: () => clicked++ };
@@ -162,7 +171,7 @@ test('FallbackTabLayout renders only the selected screen and forwards tab select
 
 function fields() {
   const f = fixture({ TextInput: 'TextInput', KeyboardInput: 'TextInput', useState: (value: boolean) => [value, () => {}], FieldLabel: 'FieldLabel', useId: () => 'field-id', StyleSheet: { create: (v: any) => v } });
-  const body = componentSource('src/TextField.tsx', 'src/FormFields.tsx');
+  const body = componentSource('src/fieldSpacing.ts', 'src/TextField.tsx', 'src/FormFields.tsx');
   return { ...f, actual: new Function('env', `with(env){${ts.transpile(body, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React })};return {TextField, UPIAddressField, PersonDetailsFields};}`)(f.env) };
 }
 

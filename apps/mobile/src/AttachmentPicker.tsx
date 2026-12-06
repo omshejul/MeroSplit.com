@@ -72,14 +72,12 @@ export default function AttachmentPicker({
       anchor={anchor}
       anchorPosition="bottom"
       onDismiss={onDismiss}
-      overlayAccessibilityLabel="Close attachment picker"
+      overlayAccessibilityLabel="Cancel"
       contentStyle={{
         width: 248,
         padding: 4,
         borderRadius: radii.surface,
         backgroundColor: palette.surface,
-        borderWidth: 1,
-        borderColor: palette.line,
       }}
     >
       <AttachmentOptions

@@ -1,7 +1,6 @@
 import RowGroup from './RowGroup';
 import React, { useRef, useState } from 'react';
-import { Keyboard, useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Keyboard, View } from 'react-native';
 import { PickerRow } from './PickerRow';
 import PeopleSheet from './PeopleSheet';
 import { SectionHeading, Icon, type IconName } from './ui';
@@ -15,6 +14,7 @@ export default function BillPeople({
   disabled,
   total,
   count,
+  requireSelection,
   children,
 }: {
   title: string;
@@ -25,11 +25,10 @@ export default function BillPeople({
   disabled: boolean;
   total?: string;
   count?: number;
+  requireSelection?: boolean;
   children: React.ReactNode | ((close: () => void) => React.ReactNode);
 }) {
   const [open, setOpen] = useState(false);
-  const { height } = useWindowDimensions(),
-    { top, bottom } = useSafeAreaInsets();
   const trigger = useRef<React.ComponentRef<typeof View>>(null);
   const close = () => {
     Keyboard.dismiss();
@@ -67,7 +66,7 @@ export default function BillPeople({
         total={total}
         count={count}
         disabled={disabled}
-        maxHeight={Math.max(0, height - top - bottom)}
+        requireSelection={requireSelection}
       >
         {content}
       </PeopleSheet>

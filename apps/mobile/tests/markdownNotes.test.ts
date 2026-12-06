@@ -43,7 +43,13 @@ test('notes table renders semantic headers, column alignment and horizontal scro
 
 test('notes editor opens Markdown help from the icon chip and preserves editing',()=>{
  const render=component('NotesField.tsx','NotesField');const source='| Item | Amount |\n| --- | ---: |\n| Dinner | ₹500 |';const changed:string[]=[];const props={value:source,disabled:false,onChange:(v:string)=>changed.push(v)};
- let tree=render(props);let input=nodes(tree).find(n=>n.type==='TextField')!;assert.equal(input.props.maxLength,2000);assert.equal(input.props.value,source);assert.equal(input.props.multiline,true);assert.equal(input.props.label,'Notes (optional)');assert.equal(input.props.hideLabel,true);
+ let tree = render(props);
+ let input = nodes(tree).find(node => node.type === 'TextField')!;
+ assert.equal(input.props.maxLength, 2000);
+ assert.equal(input.props.value, source);
+ assert.equal(input.props.multiline, true);
+ assert.equal(input.props.label, 'Notes (optional)');
+ assert.equal(input.props.hideLabel, undefined);
  assert.ok(text(tree).includes(`${source.length}/2,000`));const chip=nodes(tree).find(n=>n.props.accessibilityLabel==='Markdown formatting help')!;assert.equal(typeof chip.props.icon,'function');assert.equal(nodes(tree).find(n=>n.type==='KeyboardDialog')!.props.visible,false);chip.props.onPress();tree=render(props);assert.equal(nodes(tree).find(n=>n.type==='KeyboardDialog')!.props.visible,true);assert.ok(text(tree).includes('| Item | Amount |'));assert.equal(nodes(tree).filter(n=>n.props.title==='Preview'||n.props.title==='Formatting help').length,0);
  input.props.onChangeText('**Updated**');assert.deepEqual(changed,['**Updated**']);
  tree=render({...props,disabled:true});input=nodes(tree).find(n=>n.type==='TextField')!;assert.equal(input.props.value,source);assert.equal(input.props.editable,false);

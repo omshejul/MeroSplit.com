@@ -1,18 +1,15 @@
-import BillHistoryButton, { type BillHistoryCue } from './BillHistoryButton';
-import MarkdownNotes from './MarkdownNotes';
+import RecordSummary, { RecordAttribution } from './RecordSummary';
 import KeyboardScrollView from './KeyboardScrollView';
 import { SearchField } from './SearchField';
 import { IconButton } from './IconButton';
 import { useLoading } from './LoadingOverlay';
-import { BillIconButton } from './BillIconPicker';
 import { useRowDivider } from './rowDividers';
 import RowGroup from './RowGroup';
 import { EmptyState } from './UIStates';
 import { NoticeBanner, StatusSlot } from './UIStates';
 import { animateLayout } from './layoutTransition';
 import PaginationFooter from './PaginationFooter';
-import PersonRow, { PersonAmountRow } from './PersonRow';
-import BillSummary from './BillSummary';
+import PersonRow from './PersonRow';
 import ListRow from './ListRow';
 import StaggerItem, { type ListEntry } from './StaggerItem';
 import DetailDialog from './DetailDialog';
@@ -20,7 +17,6 @@ import TransactionIcon from './TransactionIcon';
 import { categoryIcon, categoryMeaning, expenseCategory } from './categoryIcons';
 import type { ExpenseIcons } from './categoryIcons';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import BillPeople from './BillPeople';
 import BalanceExplanation, { type BalanceSelection } from './BalanceExplanationDialog';
 import { balanceKey } from './balanceExplanation';
 import type { BalanceSource } from './balanceExplanationStorage';
@@ -35,6 +31,7 @@ import { previewPending } from './ledger';
 import { personalSettlements, personalTransfers } from './personalBalances';
 import LoadingSpinner from './LoadingSpinner';
 import { cachedTimeline, orderTimeline } from './groupTimeline';
+import { billImpact, displayDate } from './recordDisplay';
 import { paymentPresentation } from './activityPresentation';
 import { VisibleExpense } from './useExpenseNotices';
 import type { NoticeVisibility } from './useExpenseNotices';
@@ -54,12 +51,6 @@ type Props = {
   onReverse: (settlement: Settlement) => void;
 };
 export const position = (name: string, value: string) => BigInt(value) > 0n ? `${name} ${name === 'You' ? 'are' : 'is'} owed ${formatMoney(value)}` : BigInt(value) < 0n ? `${name} ${name === 'You' ? 'owe' : 'owes'} ${formatMoney((-BigInt(value)).toString())}` : `${name} ${name === 'You' ? 'are' : 'is'} settled up`;
-const displayDate = (value?: string | null) => {
-  if (!value) return 'Date unavailable';
-  const date = new Date(`${value}T12:00:00`);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
-};
-const billImpact = (value: string) => BigInt(value) === 0n ? 'No balance impact' : `Balance ${BigInt(value) > 0n ? '+' : '−'}${formatMoney((BigInt(value) < 0n ? -BigInt(value) : BigInt(value)).toString())}`;
 const participantName = (participants: Participant[], selfId: string, id: string) => id === selfId ? 'You' : participants.find(person => person.id === id)?.name ?? 'Former member';
 
 function GroupBalances({ group, transfers }: { group: Group; transfers: Group['transfers'] }) {
@@ -68,7 +59,7 @@ function GroupBalances({ group, transfers }: { group: Group; transfers: Group['t
   const name = (id: string) => group.participants.find(person => person.id === id)?.name ?? 'Former member';
   return <View>
     <Button layout="bare" accessibilityLabel="Group balances" accessibilityState={{ expanded }}
-      onPress={() => { animateLayout(motion.enabled); setExpanded(value => !value); }} style={({ pressed }) => [s.groupBalanceButton, pressed && s.pressed]}>
+      onPress={() => { animateLayout(motion.enabled); setExpanded(value => !value); }} style={s.groupBalanceButton}>
       <Text style={[ui.caption, s.groupBalanceLabel]}>Group balances</Text>
       <View aria-hidden style={!expanded && s.closedChevron}><Icon name="down" size={16} color={palette.muted} /></View>
     </Button>
@@ -112,7 +103,6 @@ function PersonalTransferRow({ transfer, group, selfId, disabled, onSettle, onEx
         title={canPay ? 'Pay' : 'Settle'}
         kind={canPay ? 'primary' : 'tonal'}
         icon={canPay ? 'pay' : 'payment'}
-        compact
         accessibilityLabel={`${action} ${name}, ${formatMoney(transfer.amount)}`}
         disabled={disabled || !!removed}
         onPress={() => onSettle(transfer)} />
@@ -134,18 +124,16 @@ function LogDate({ date }: { date?: string | null }) {
 function LogRow({ leading, date, label, busy, onPress, onPrefetch, trailing, children, payment = false, highlighted = false }: { highlighted?: boolean; leading?: React.ReactNode; date?: string | null; label: string; busy: boolean; onPress: () => void; onPrefetch?: () => void; trailing?: React.ReactNode; children: React.ReactNode; payment?: boolean }) {
   const { ui, palette } = useUI();
   const { colors } = useTheme();
-  return <ListRow testID="transaction-row" accessibilityRole="button" accessibilityLabel={label} disabled={busy} style={({ pressed }) => [
-    ui.row, s.edgeRow, { borderBottomColor: `${palette.line}80` }, payment && { backgroundColor: palette.soft },
+  return <ListRow testID="transaction-row" accessibilityRole="button" accessibilityLabel={label} disabled={busy} style={[
+    ui.row, s.edgeRow, { borderBottomColor: palette.lineTint }, payment && { backgroundColor: palette.soft },
     highlighted && {
       backgroundColor: colors.elevation.level4,
-      borderRadius: 0,
       borderBottomColor: 'transparent',
       boxShadow: [
-        { inset: true, offsetX: 0, offsetY: 0, spreadDistance: 1, color: `${palette.accent}80` },
-        { offsetX: 0, offsetY: 3, blurRadius: 8, color: '#0000002B' },
+        { inset: true, offsetX: 0, offsetY: 0, spreadDistance: 1, color: palette.accent },
+        { offsetX: 0, offsetY: 3, blurRadius: 8, color: palette.scrim },
       ],
     },
-    pressed && s.pressed,
   ]} onPress={onPress} onHoverIn={onPrefetch} onFocus={onPrefetch} leading={<><LogDate date={date} />{leading}</>} trailing={trailing}>
     {children}
   </ListRow>;
@@ -195,23 +183,14 @@ function BillTimelineRow({ highlighted, addedDate, expense, group, selfId, busy,
   </VisibleExpense>;
 }
 
-function RecordSummary({ title, amount, amountColor, children, category, categoryText = false, reversed, onIconPress, iconDisabled, trailing }: { trailing?: React.ReactNode; onIconPress?: () => void; iconDisabled?: boolean; categoryText?: boolean; reversed?: boolean; category?: string | null; title: string; amount: string; amountColor?: string; children: React.ReactNode }) {
-  const { ui } = useUI();
-  return <BillSummary trailing={trailing} title={title} amount={amount} amountColor={amountColor} prominent={category !== undefined}
-    leading={category !== undefined ? <BillIconButton category={category} reversed={reversed} disabled={iconDisabled} onPress={onIconPress} /> : undefined}
-    heading={<SectionHeading level={category !== undefined ? 1 : 2} style={category !== undefined ? { fontSize: 22, lineHeight: 28, flexShrink: 1, paddingTop: 2 } : undefined} accessibilityLabel={!categoryText && categoryMeaning(category) ? `${title}, ${categoryMeaning(category)}` : title}>{title}</SectionHeading>}>
-    {children}
-  </BillSummary>;
-}
-
 function BillSearch({ value, onChange, onSearch, onClose, showSubmit, autoFocus }: {
   value: string; onChange: (value: string) => void; onSearch: () => void; onClose: () => void;
   showSubmit: boolean; busy: boolean; autoFocus: boolean;
 }) {
   return <View style={s.search}>
     <SearchField label="Search bills" placeholder="Search bills" autoFocus={autoFocus} value={value} onChangeText={onChange}
-      onSubmitEditing={onSearch} submitAction={showSubmit ? onSearch : undefined} containerStyle={s.flex} />
-    <IconButton icon="close" accessibilityLabel="Close search" onPress={onClose} />
+      onSubmitEditing={onSearch} submitAction={showSubmit ? onSearch : undefined} submitAccessibilityLabel="Run bill search" containerStyle={s.flex} />
+    <IconButton icon="close" accessibilityLabel="Cancel search" onPress={onClose} />
   </View>;
 }
 
@@ -384,7 +363,7 @@ export default function GroupScreen({ revealRecord, revealRequest, session = nul
       ? <Text style={ui.caption}>You’re settled up</Text>
       : <Text style={celebrateSettled ? [ui.numeric, s.settled] : ui.caption}>{celebrateSettled ? '🎉 All settled' : 'All settled'}</Text>)}
     {!!transfers.length && <View style={s.balances}>
-      <SectionHeading style={[ui.caption, s.logCaption]}>Your balances</SectionHeading>
+      <SectionHeading>Your balances</SectionHeading>
       {[true, false].map(outgoing => {
         const rows = transfers.filter(transfer => (transfer.sender === selfId) === outgoing);
         if (!rows.length) return null;
@@ -398,8 +377,20 @@ export default function GroupScreen({ revealRecord, revealRequest, session = nul
     </View>}
     {othersTransfers.length > 0 && <GroupBalances key={group.id} group={group} transfers={othersTransfers} />}
     <View style={s.logHeading} onLayout={event => setHeadingWidth(event.nativeEvent.layout.width)}>
-      <SectionHeading style={[ui.caption, s.logCaption, s.flex]}>Bills and payments</SectionHeading>
-      <Menu visible={sortMenu} onDismiss={() => setSortMenu(false)} anchor={<Button kind="text" small compact icon="sort" title={sortTitle} iconOnly={compactSort} accessibilityLabel={`Sort bills and payments by ${sortTitle.toLowerCase()}`} labelStyle={{ color: colors.accent }} style={s.sortAction} onPress={() => setSortMenu(true)} />}>
+      <SectionHeading style={s.flex}>Bills and payments</SectionHeading>
+      <Menu
+          visible={sortMenu}
+          onDismiss={() => setSortMenu(false)}
+          anchor={<Button
+          kind="text"
+          size="small"
+          icon="sort"
+          title={sortTitle}
+          iconOnly={compactSort}
+          accessibilityLabel={`Sort bills and payments by ${sortTitle.toLowerCase()}`}
+          labelStyle={{ color: colors.accent }}
+          style={s.sortAction}
+          onPress={() => setSortMenu(true)} />}>
         {[false, true].map(added =>
           <Button
             layout="menu"
@@ -412,7 +403,16 @@ export default function GroupScreen({ revealRecord, revealRequest, session = nul
           setSortMenu(false); reveal.cancel(); setCancelledReveal(revealId); setByAdded(added);
         }} />)}
       </Menu>
-      {searchable && !showSearch && <Button kind="text" iconOnly={headingWidth / fontScale < 425} style={s.sortAction} title="Search" icon="search" compact small accessibilityLabel="Search bills" onPress={() => { animateLayout(motion.enabled); setSearching(true); }} />}
+      {searchable && !showSearch &&
+        <Button
+          kind="text"
+          iconOnly={headingWidth / fontScale < 425}
+          style={s.sortAction}
+          title="Search"
+          icon="search"
+          size="small"
+          accessibilityLabel="Search bills"
+          onPress={() => { animateLayout(motion.enabled); setSearching(true); }} />}
     </View>
       {showSearch && <BillSearch value={search} onChange={setSearch} onSearch={() => { void runSearch(search.trim()); }} onClose={() => { void closeSearch(); }} showSubmit={group.read_mode === 'summary'} busy={busy} autoFocus={searching} />}
 </View>}
@@ -428,11 +428,6 @@ export default function GroupScreen({ revealRecord, revealRequest, session = nul
     <BalanceExplanation onOpenBill={onExpense} session={session} active={iconsActive} online={online} categoryIcons={categoryIcons} selection={explanation} currentKey={balanceKey(incoming, pending)} onClose={() => setExplanation(null)} />
   </Animated.View>;
 }
-function RecordAttribution({ action, name }: { action: string; name?: string | null }) {
-  const { ui } = useUI();
-  return <Text style={ui.caption}>{name === undefined ? `${action === 'Added' ? 'Creator' : action === 'Marked paid' ? 'Recorder' : 'Reversal'} details not downloaded` : `${action} by ${name || 'unknown'}`}</Text>;
-}
-
 export function PaymentDetail({ onShowInGroup, payment, group, selfId, busy, canReverse, onReverse }: { onShowInGroup?: () => void; payment: Settlement; group: Group; selfId: string; busy: boolean; canReverse: boolean; onReverse: () => void }) {
   const { palette: colors, ui } = useUI();
   const name = (id: string) => participantName(group.participants, selfId, id);
@@ -447,61 +442,13 @@ export function PaymentDetail({ onShowInGroup, payment, group, selfId, busy, can
       : <View style={s.section}>
         <Button
           title="Reverse record"
-          kind="tonal"
-          style={{ borderColor: colors.error }}
-          labelStyle={{ color: colors.error }}
+          kind="destructive"
           disabled={busy || !canReverse || group.archived ||
             [payment.sender, payment.recipient].some(id => group.participants.find(person => person.id === id)?.removed)}
           onPress={onReverse} /></View>}
   </View>;
 }
 
-export function BillDetail({
-  onShowInGroup, categoryIcons = {}, noticeVisibility, expense, group, selfId, busy, canEdit, pending = false,
-  onEdit, onReverse, onHistory, historyCue, attachments, chat, onIconPress,
-}: {
-  onShowInGroup?: () => void; onIconPress?: () => void; categoryIcons?: ExpenseIcons; noticeVisibility?: NoticeVisibility;
-  header?: React.ReactNode; expense: Expense; group: Group; selfId: string; busy: boolean; canEdit: boolean; pending?: boolean;
-  onEdit: () => void; onReverse: () => void; onHistory?: () => void; historyCue?: BillHistoryCue;
-  attachments?: React.ReactNode; chat?: React.ReactNode;
-}) {
-  const { palette: colors, ui } = useUI();
-  const hasCategory = !!expense.category && !['general', 'other'].includes(expense.category);
-  const change = expenseBalanceChange(expense, selfId);
-  const payers = group.participants.filter(person => BigInt(expense.paid[person.id] ?? '0') > 0n);
-  const sharing = group.participants.filter(person => Object.hasOwn(expense.split.values, person.id));
-  return <View role="region" accessibilityLabel={group.name} style={s.content}>
-    <VisibleExpense groupId={group.id} expense={expense} visibility={(group.expenses.find(value => value.id === expense.id) ?? group.focused_expense) === expense ? noticeVisibility : undefined}><RecordSummary trailing={attachments} key={expense.id} onIconPress={onIconPress} iconDisabled={busy || !canEdit || !!expense.deleted} categoryText={hasCategory} category={expense.deleted ? null : expenseCategory({ ...expense, groupId: group.id, title: expense.description }, categoryIcons) ?? null} reversed={!!expense.deleted} title={expense.description} amount={expense.total}>
-      <Text style={[ui.body, { color: balanceColor(change, colors) }]}>{billImpact(change)}</Text>
-      <Text style={ui.caption}>{group.name} · {displayDate(expense.date)}{expense.time ? ` · ${expense.time}` : ''}{onShowInGroup && <> · <Text accessibilityRole="link" onPress={onShowInGroup} style={{ color: colors.accent, textDecorationLine: 'underline' }}>Show in group</Text></>}</Text>
-      {pending ? <Text style={ui.caption}>Saved on device. Pending sync.</Text> : <RecordAttribution action="Added" name={expense.added_by} />}
-      {expense.deleted && <RecordAttribution action="Reversed" name={expense.reversal?.actor_name} />}
-    </RecordSummary></VisibleExpense>
-    {expense.deleted ? <NoticeBanner>Bill record reversed. The original and its reversal are kept in history.</NoticeBanner>
-      : <Button title="Edit bill" icon="bill" kind="primary" disabled={busy || !canEdit} onPress={onEdit} />}
-    {chat}
-    <BillPeople icon="pay" title="Who paid?" summary={`${payers.length} people`} inline={payers.length <= 1} disabled={busy}>
-      {payers.map(person => <PersonAmountRow key={person.id} name={person.name} photo={person.profile_photo} amount={expense.paid[person.id] ?? '0'} />)}
-    </BillPeople>
-    <BillPeople icon="people" title="Split between" summary={`${sharing.length} people`} inline={sharing.length <= 1} disabled={busy}>
-      {sharing.length > 1 && <Text style={ui.caption}>{expense.split.mode === 'equal' ? 'Shared equally' : expense.split.mode === 'exact' ? 'Exact amounts' : expense.split.mode === 'percent' ? 'By percentage' : expense.split.mode === 'adjustment' ? 'By adjustment' : 'By shares'}</Text>}
-      {sharing.map(person => <PersonAmountRow key={person.id} name={person.name} photo={person.profile_photo} amount={expense.shares[person.id] ?? '0'} />)}
-    </BillPeople>
-    {!!expense.notes && <View style={s.section}>
-      <MarkdownNotes source={expense.notes} />
-    </View>}
-    {onHistory && <BillHistoryButton disabled={busy || pending} onPress={onHistory} cue={historyCue} />}
-    {!expense.deleted &&
-      <Button
-        title="Reverse record"
-        kind="tonal"
-        style={{ borderColor: colors.error }}
-        labelStyle={{ color: colors.error }}
-        disabled={busy || !canEdit || pending}
-        onPress={onReverse} />}
-    {!canEdit && <Text style={ui.caption}>{group.archived ? 'Reopen this group in settings before changing a bill.' : 'Send or discard saved changes before changing this bill.'}</Text>}
-  </View>;
-}
 const s = StyleSheet.create({
   highlightedCell: { zIndex: 1 },
   sortAction: { minWidth: 44, minHeight: 44, paddingHorizontal: 5 },
@@ -517,7 +464,7 @@ const s = StyleSheet.create({
   groupBalanceRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8, paddingVertical: 6 },
   groupBalanceAmount: { flexShrink: 0, textAlign: 'right', fontWeight: '600' },
   transferRow: { flexWrap: 'wrap', justifyContent: 'flex-start', alignItems: 'center', columnGap: 8, rowGap: 4, paddingHorizontal: 12, paddingVertical: 6 },
-  transferIdentity: { flex: 1, flexBasis: 160, minWidth: 160, gap: 10, minHeight: 44, borderBottomWidth: 0, paddingVertical: 0, paddingHorizontal: 0 },
+  transferIdentity: { flex: 1, flexBasis: 160, minWidth: 0, gap: 10, minHeight: 44, borderBottomWidth: 0, paddingVertical: 0, paddingHorizontal: 0 },
   transferName: { fontSize: 16, lineHeight: 22 },
   transferAmount: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 0 },
   transferActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', minWidth: 112, marginLeft: 'auto' },
@@ -538,9 +485,7 @@ const s = StyleSheet.create({
   paymentSentence: { flex: 1, minWidth: 0, fontWeight: '400' },
   logHeading: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
   empty: { gap: 10, alignItems: 'center', paddingVertical: 20 },
-  pressed: { opacity: 0.65 },
   settled: { fontSize: 36, lineHeight: 44 },
   search: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingBottom: 12 },
-  searchAction: { minWidth: 44, minHeight: 44, paddingHorizontal: 10, borderRadius: 22 },
   flex: { flex: 1, minWidth: 0 },
 });

@@ -6,10 +6,13 @@ import { Text } from 'react-native-paper';
 import QRCode from 'react-native-qrcode-svg';
 import { formatMoney } from './accounting';
 import type { UPIApp, UPILaunchQuote } from './upi';
-import { Button, Icon, radii, useUI } from './ui';
+import { Button, useUI } from './ui';
 import { copyText } from './clipboard';
 import UPIAppIcon from './UPIAppIcon';
 import { useToast } from './Toast';
+
+// QR scanners need a white quiet zone in both colour modes.
+const qrWhite = '#FFFFFF';
 
 export function PaymentAddress({ name, vpa }: { name: string; vpa: string }) {
   const { ui } = useUI();
@@ -36,7 +39,10 @@ export function WebPaymentQuote({ quote, url, disabled, onCopy, onOpen, onReview
   const { ui } = useUI();
   return <View style={{ gap: 7 }}>
     <Text style={ui.rowTitle}>{quote.recipient} · {formatMoney(quote.amount, quote.currency)}</Text>
-    <View accessibilityRole="image" accessibilityLabel="Scan this UPI payment QR with your payment app" style={{ alignSelf: 'center', padding: 12, backgroundColor: '#FFFFFF' }}><QRCode value={url} size={200} quietZone={12} /></View>
+    <View accessibilityRole="image" accessibilityLabel="Scan this UPI payment QR with your payment app"
+      style={{ alignSelf: 'center', padding: 12, backgroundColor: qrWhite }}>
+      <QRCode value={url} size={200} quietZone={12} />
+    </View>
     <PaymentAddress name={quote.recipient} vpa={quote.vpa} />
     <Button title="Copy payment link" kind="text" disabled={disabled} onPress={() => onCopy(url)} />
     <Button title="Open UPI app on this device" disabled={disabled} onPress={onOpen} />
@@ -48,41 +54,23 @@ export function UPIAppChooser({ apps, recipient, disabled, onChoose, onDismiss }
   apps: UPIApp[] | null; recipient?: { name: string; vpa: string } | null; disabled: boolean; onChoose: (app: UPIApp) => void; onDismiss: () => void;
 }) {
   const [help, setHelp] = useState(false);
-  const { palette } = useUI();
   useEffect(() => { if (!apps) setHelp(false); }, [apps]);
-  return <KeyboardDialog visible={apps !== null} onDismiss={onDismiss}>
-    <Dialog.Title aria-level={2}>Pay with UPI</Dialog.Title>
+  return <KeyboardDialog visible={apps !== null} onDismiss={onDismiss} dismissable={!disabled}>
+    <Dialog.Title aria-level={2} icon="pay">Pay with UPI</Dialog.Title>
     <DialogScrollBody paddingVertical={8} paddingHorizontal={8} gap={8}>
-      {apps?.map(app => app.id === 'google-pay' ?
-        <View
-          key={app.id}
-          style={{
-            flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', backgroundColor: palette.soft,
-            borderRadius: radii.badge, opacity: disabled ? 0.5 : 1,
-          }}>
-        <Button
-            layout="bare"
-            accessibilityRole="button"
-            accessibilityLabel={app.name}
-            disabled={disabled}
-            onPress={() => onChoose(app)}
-            style={{ maxWidth: '100%', borderRadius: radii.badge }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8, paddingVertical: 4, minHeight: 44 }}>
-            <UPIAppIcon app={app.id} /><Text style={{ color: palette.text, fontSize: 14, lineHeight: 20, fontWeight: '500', flexShrink: 1 }}>{app.name}</Text>
+      {apps?.map(app => {
+        const choose = (
+          <Button key={app.id} title={app.name} accessibilityLabel={app.name} icon={() => <UPIAppIcon app={app.id} />}
+            disabled={disabled} onPress={() => onChoose(app)} />
+        );
+        return app.id === 'google-pay' ? (
+          <View key={app.id} style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 }}>
+            {choose}
+            <Button kind="text" title="Might fail" icon="info" accessibilityLabel="Why Google Pay might fail"
+              disabled={disabled} onPress={() => setHelp(true)} />
           </View>
-        </Button>
-        <Button
-            layout="bare"
-            accessibilityRole="button"
-            accessibilityLabel="Why Google Pay might fail"
-            disabled={disabled}
-            onPress={() => setHelp(true)}
-            style={{ justifyContent: 'center', minHeight: 44, paddingHorizontal: 4, maxWidth: '100%', borderRadius: radii.badge }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 6, paddingVertical: 4, borderRadius: 12, backgroundColor: palette.surface }}>
-            <Icon name="info" size={14} color={palette.text} /><Text style={{ color: palette.text, fontSize: 11, lineHeight: 16, fontWeight: '500', flexShrink: 1 }}>Might fail</Text>
-          </View>
-        </Button>
-      </View> : <Button key={app.id} title={app.name} compact icon={() => <UPIAppIcon app={app.id} />} disabled={disabled} onPress={() => onChoose(app)} />)}
+        ) : choose;
+      })}
     </DialogScrollBody>
     <CancelDialogActions disabled={disabled} onCancel={onDismiss} />
     {recipient && <PaymentHelpDialog kind="google-pay" visible={help && apps !== null} name={recipient.name} vpa={recipient.vpa} onClose={() => setHelp(false)} />}
@@ -99,7 +87,7 @@ export function PaymentHelpDialog({ kind = 'failed', visible, name, vpa, onClose
         {kind === 'failed' && <Text style={ui.body}>If the payment failed and no money was debited, copy this UPI ID and try paying inside your UPI app. If it is pending or money was debited, check that payment before trying again.</Text>}
         <PaymentAddress name={name} vpa={vpa} />
       </DialogScrollBody>
-      <CloseDialogActions title="Close payment help" kind="text" onClose={onClose} />
+      <CloseDialogActions kind="text" onClose={onClose} />
 
   </KeyboardDialog>;
 }
