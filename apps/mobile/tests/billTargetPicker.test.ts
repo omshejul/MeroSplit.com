@@ -61,8 +61,8 @@ function picker() {
     'expo-crypto': { randomUUID: () => 'guest' },
     './accounting': accounting,
     './billTargets': targets,
+    './BottomSafeArea': 'BottomSafeArea',
     './FieldDialog': 'FieldDialog',
-    './FloatingActionContainer': 'FloatingActionContainer',
     './FormFields': { PersonDetailsFields: 'PersonDetailsFields' },
     './KeyboardInput': 'KeyboardInput',
     './ListRow': 'ListRow',
@@ -104,8 +104,10 @@ test('people toggle from Recent and the list, stay selected through search, and 
   assert.ok(!all(screen.tree).some(node => ['Select', 'Select several', 'Cancel'].includes(node.props.title)));
   const recentDev = screen.header.find(node => node.props.accessibilityLabel === 'Dev, not selected');
   assert.ok(recentDev);
+  assert.ok(all(recentDev).some(node => node.type === 'Text' && node.props.numberOfLines === 1 && node.children[0] === 'Dev Singh'));
   recentDev.props.onPress();
   screen = app.render();
+  assert.ok(!screen.header.some(node => node.type === 'ScrollView'));
   assert.equal(screen.row('Dev Singh').accessibilityLabel, 'Dev, selected');
   assert.deepEqual(screen.row('Dev Singh').accessibilityState, { selected: true });
   assert.equal(screen.row('Dev Singh').accessibilityHint, 'Adds Dev to this bill');
@@ -118,12 +120,19 @@ test('people toggle from Recent and the list, stay selected through search, and 
   screen = app.render();
   assert.equal(screen.continueButton().title, 'Continue with 2');
   assert.ok(screen.header.some(node => node.props.accessibilityLabel === 'Use Flat 402?'));
-  assert.ok(screen.list.props.ListFooterComponent.props.style.height >= 90);
+  const actionArea = find(screen.tree, node => node.type === 'BottomSafeArea');
+  assert.ok((screen.tree as Element).children.includes(actionArea));
+  assert.ok(actionArea.props.style[0].minHeight + screen.list.props.ListFooterComponent.props.style.height >= 96);
+  screen.byLabel('Search groups and people').onChangeText('');
+  screen = app.render();
+  assert.ok(!screen.header.some(node => node.type === 'ScrollView'));
   screen.byLabel('Remove Dev Singh').onPress();
   screen = app.render();
   assert.equal(screen.continueButton().title, 'Continue with Neha');
   screen.row('Neha Patel').onPress();
-  assert.equal(app.render().continueButton(), undefined);
+  screen = app.render();
+  assert.equal(screen.continueButton(), undefined);
+  assert.ok(screen.header.some(node => node.type === 'ScrollView'));
 });
 
 test('Continue opens a direct ledger or creates a draft for the selected people', () => {
@@ -143,7 +152,9 @@ test('groups remain immediate actions and close discards the selection silently'
   const app = picker();
   app.render().row('Dev Singh').onPress();
   app.render().row('Flat 402').onPress();
-  app.render().row('Dev & Neha').onPress();
+  const quickSplit = app.render().row('Dev & Neha');
+  assert.equal(quickSplit.trailing.children[0], 'Quick split');
+  quickSplit.onPress();
   app.render().row('Neha Patel').onPress();
   const suggestion = app.render().header.find(node => node.props.accessibilityLabel === 'Use Flat 402?');
   assert.ok(suggestion);

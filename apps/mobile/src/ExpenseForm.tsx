@@ -302,6 +302,7 @@ export default function ExpenseForm({ group, groupName = group.name, expense, se
   if (difference !== null) payerStatus = difference === 0n ? 'Adds up to the bill.' : `${formatMoney((difference < 0n ? -difference : difference).toString())} ${difference > 0n ? 'still to add' : 'too much'}.`;
   let formattedTotal: string | undefined;
   try { formattedTotal = formatMoney(rupeesToPaise(draft.amount)); } catch { /* Keep incomplete input editable. */ }
+  const compactAttachment = quickSplit && !draft.attachment;
   return <Form label="Bill" style={styles.form} onSubmit={() => { if (!disabled && !group.archived) void save(); }}>
     <View ref={formFrame} testID="bill-frame" onLayout={event => {
       const width = event.nativeEvent.layout.width;
@@ -320,10 +321,10 @@ export default function ExpenseForm({ group, groupName = group.name, expense, se
           returnKeyType={focusDescription ? "next" : undefined} submitBehavior={focusDescription ? "submit" : undefined} onSubmitEditing={focusDescription}
           style={[quickSplit && ui.filledInput, { fontSize: 32, lineHeight: 40, minHeight: quickSplit ? 56 : 80 }]} />
       </View>
-      {!expense && <View style={{ alignSelf: 'flex-end' }}><DraftAttachment value={draft.attachment} path={`/groups/${group.id}/expenses/${draft.id}/attachments`} disabled={disabled || !!group.archived} onChange={async attachment => { await change({ attachment }); }} onBusy={setFileBusy} onError={setError} /></View>}
+      {!expense && <View style={[styles.attachment, compactAttachment && styles.compactAttachment]}><DraftAttachment value={draft.attachment} compact={compactAttachment} path={`/groups/${group.id}/expenses/${draft.id}/attachments`} disabled={disabled || !!group.archived} onChange={async attachment => { await change({ attachment }); }} onBusy={setFileBusy} onError={setError} /></View>}
     </View>
     <View style={styles.field}>
-      <TextField ref={descriptionInput} autoCorrect={false} label="Description" value={draft.description} onChangeText={description => change({ description })} placeholder="What was it for?" maxLength={200} editable={!disabled} style={quickSplit && ui.filledInput} />
+      <TextField ref={descriptionInput} autoCorrect={false} label="Description" value={draft.description} onChangeText={description => change({ description })} placeholder="What was it for?" maxLength={200} editable={!disabled} style={quickSplit && [ui.filledInput, styles.filledDescription]} />
       {error === descriptionError && <ErrorText live>{error}</ErrorText>}
     </View>
     </View>
@@ -356,6 +357,9 @@ export default function ExpenseForm({ group, groupName = group.name, expense, se
 
 const styles = StyleSheet.create({
   form: { gap: 12 }, field: { gap: 7 }, column: { minWidth: 0, gap: 12 },
+  filledDescription: { minHeight: 44, lineHeight: 23, textAlignVertical: 'center' },
+  attachment: { alignSelf: 'flex-end' },
+  compactAttachment: { marginBottom: 6 },
   methods: { flexDirection: 'row', borderWidth: 1, borderRadius: 12, overflow: 'hidden' },
   method: { flex: 1, minWidth: 0, minHeight: 64, paddingVertical: 8, paddingHorizontal: 2, alignItems: 'center', justifyContent: 'center', gap: 4 },
   reveal: { gap: 8, paddingBottom: 4 },
