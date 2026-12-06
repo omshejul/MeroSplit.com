@@ -147,7 +147,7 @@ function DefaultsEditor({
         ) : !error ? (
           <Text style={ui.caption}>Loading defaults…</Text>
         ) : (
-          <Button title="Try again" kind="text" onPress={() => void load()} />
+          <Button title="Try again" kind="tonal" onPress={() => void load()} />
         )}
         <ErrorText live>{error}</ErrorText>
       </DialogScrollBody>

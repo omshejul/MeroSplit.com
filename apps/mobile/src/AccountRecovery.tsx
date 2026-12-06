@@ -84,7 +84,7 @@ export function SavedChanges({
             />
           ))}
         </RowGroup>
-        {!expired && <Button title="Try again" kind="text" disabled={busy} onPress={onRetry} />}
+        {!expired && <Button title="Try again" kind="tonal" disabled={busy} onPress={onRetry} />}
         {discarding && (
           <ConfirmDialog
             visible

@@ -5,7 +5,7 @@ const titles: Partial<Record<Screen, string>> = {
   savedChanges: 'Saved changes',
   signInMethods: 'Sign-in methods',
   login: 'Sign in',
-  expenseVersions: 'Version history',
+  expenseVersions: 'Versions',
   billChat: 'Chat',
   settle: 'Payment',
   members: 'Group settings',

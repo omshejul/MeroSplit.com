@@ -4,6 +4,7 @@ import { Text } from 'react-native-paper';
 import { adjustmentToPaise, formatMoney, rupeesToPaise, validateExpense, type Split } from './accounting';
 import { paise, type BillSelectionProps } from './billFormModel';
 import { Chip } from './Chip';
+import FieldLabel from './FieldLabel';
 import { ChipRow } from './ChipRow';
 import { animateLayout } from './layoutTransition';
 import RowGroup from './RowGroup';
@@ -58,6 +59,7 @@ export function SplitFields({
   return (
     <RowGroup style={{ gap: 8 }}>
       <View accessibilityRole="radiogroup" accessibilityLabel="Split method">
+        <FieldLabel>Split method</FieldLabel>
         <ChipRow>
           {methods.map(({ mode, label, icon }) => (
             <Chip

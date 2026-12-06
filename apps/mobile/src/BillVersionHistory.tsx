@@ -1,7 +1,7 @@
 import { useLoading } from './LoadingOverlay';
 import ScrollBottomInset from './ScrollBottomInset';
-import { ErrorState } from './UIStates';
-import { EmptyState } from './UIStates';
+import { EmptyState, ErrorState } from './UIStates';
+import { Card } from './Card';
 import PaginationFooter from './PaginationFooter';
 import React, { useEffect, useRef, useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
@@ -24,7 +24,7 @@ export function VersionHistoryRow({ version, change, now }: Row & { now?: number
   const say = change ? historyActions[change.field] || 'changed the bill' : 'created the bill';
   const value = (field: string, raw: unknown) => historyValue(field, raw, version.names, version.currency);
   const old = change && value(change.field, change.before), next = change && value(change.field, change.after);
-  return <View style={[styles.row, { borderBottomColor: palette.line }]}>
+  return <Card style={styles.row}>
     <View style={styles.heading}>
       <Text style={[ui.body, styles.sentence]}><Text style={{ fontWeight: '600' }}>{actor}</Text> {say}</Text>
       {version.via_mcp === true && <Text style={ui.micro}>via assistant</Text>}
@@ -40,7 +40,7 @@ export function VersionHistoryRow({ version, change, now }: Row & { now?: number
         <Text selectable style={ui.body}>{value(field.field, field.after)}</Text>
       </View>)}
     </View>}
-  </View>;
+  </Card>;
 }
 
 export default function BillVersionHistory({ session, groupId, billId, groupVersion, activityEditId, title, active, online, onInvalidated }: {
@@ -79,9 +79,12 @@ export default function BillVersionHistory({ session, groupId, billId, groupVers
       const db = await getDatabase(), cached = await readExpenseHistory(db, owner, groupId, billId, groupVersion);
       if (!valid()) return false;
       if (!before) { setPage(cached ? { ...cached, scope } : null); setCacheScope(scope); }
-      if (!connected.current) { if (!cached) setError('This version history has not downloaded. Reconnect to finish.'); return false; }
+      if (!connected.current) { if (!cached) setError('Versions haven’t downloaded yet. Reconnect to finish.'); return false; }
       const query = before ? `?before=${before}&limit=20` : `?limit=20${editId ? `&change_id=${editId}` : ''}`;
-      const { selected_edit: selected, ...result } = await request(session, path + query, 'GET', undefined, 'json', read.signal) as ExpenseHistoryPage & { selected_edit?: ExpenseVersion };
+      const resultWithSelection = await request<ExpenseHistoryPage & { selected_edit?: ExpenseVersion }>(
+        session, path + query, 'GET', undefined, 'json', read.signal,
+      );
+      const { selected_edit: selected, ...result } = resultWithSelection;
       fetched = true;
       if (!valid()) return false;
       if (result.version !== groupVersion) throw new ApiError(409, 'History changed. Refresh to see the latest.');
@@ -98,7 +101,9 @@ export default function BillVersionHistory({ session, groupId, billId, groupVers
         await forgetExpenseHistory(await getDatabase(), owner, groupId, billId);
         if (!valid()) return false;
       }
-      setError(cause instanceof ApiError && cause.status === 409 ? 'History changed. Refresh to see the latest.' : denied ? 'This history is no longer available.' : 'Could not refresh version history. Downloaded changes are kept.');
+      setError(cause instanceof ApiError && cause.status === 409
+        ? 'History changed. Refresh to see the latest.'
+        : denied ? 'This history is no longer available.' : 'Could not refresh versions. Downloaded changes are kept.');
       if (before) throw cause;
     } finally {
       signal?.removeEventListener('abort', abort);
@@ -110,32 +115,80 @@ export default function BillVersionHistory({ session, groupId, billId, groupVers
     if (active) void load();
     return () => { mounted.current = false; controller.current?.abort(); };
   }, [scope, active, online, retry]);
-  const paging = useScrollPagination({ scope, cursor: shown?.next_before, enabled: active && online, load: signal => load(shown?.next_before ?? undefined, signal).then(Boolean) });
+  const paging = useScrollPagination({
+    scope,
+    cursor: shown?.next_before,
+    enabled: active && online,
+    load: signal => load(shown?.next_before ?? undefined, signal).then(Boolean),
+  });
   if (!active) return null;
-  const selected = shown && editId ? shown.items.find(item => item.id === editId && item.kind === 'edited') ?? (selectedEdit?.scope === scope ? selectedEdit.version : undefined) : undefined;
-  const rows: Row[] = shown?.items.filter(item => item.id !== selected?.id).flatMap(version => version.kind === 'created' ? [{ version }] : version.changes.map(change => ({ version, change }))) ?? [];
-  return <FlatList ref={list} contentInsetAdjustmentBehavior="automatic" scrollEventThrottle={100} onEndReachedThreshold={0.3} data={rows} keyExtractor={({ version, change }) => `${version.id}:${change?.field || 'created'}`}
-    renderItem={({ item }) => <VersionHistoryRow {...item} now={now} />} contentContainerStyle={[pageContentStyle, { gap: 0 }]}
-    ListHeaderComponent={<View style={styles.subtitle}><Text style={ui.body}>{title}</Text>{shown && !online && <Text style={ui.caption}>Downloaded version history. Connect to check for newer changes.</Text>}{shown && !!error && <ErrorState error={error} disabled={busy} onRetry={online && !paging.failed ? () => setRetry(value => value + 1) : undefined} />}
-      {selected && <View style={styles.selected}>
-        <SectionHeading>Selected edit</SectionHeading>
-        {selected.changes.map(change => <VersionHistoryRow key={change.field} version={selected} change={change} now={now} />)}
-      </View>}
-      {editId && shown && !selected && !busy && !error && <Text style={ui.caption}>Details for this edit aren’t available.</Text>}
-    </View>}
-    ListEmptyComponent={error ? <ErrorState error={error} onRetry={online ? () => setRetry(value => value + 1) : undefined} style={styles.status} />
-      : !shown ? (cacheScope === scope ? <LoadingSpinner visible /> : undefined) : selected ? undefined : <EmptyState message={shown.next_before ? 'No recorded changes on this page.' : 'No version history was recorded.'} />}
-    ListFooterComponent={<><PaginationFooter paging={paging} error="Could not load earlier changes." loadingLabel="Loading…" style={styles.status}>
-      {shown?.legacy_gap && rows.length > 0 && <Text style={ui.caption}>Some earlier details weren’t recorded.</Text>}
-      {shown?.next_before != null && !online && <Text style={ui.caption}>Earlier changes have not downloaded. Reconnect to finish.</Text>}
-    </PaginationFooter><ScrollBottomInset /></>} />;
+  const selected = shown && editId
+    ? shown.items.find(item => item.id === editId && item.kind === 'edited')
+      ?? (selectedEdit?.scope === scope ? selectedEdit.version : undefined)
+    : undefined;
+  const rows: Row[] = shown?.items.filter(item => item.id !== selected?.id)
+    .flatMap(version => version.kind === 'created' ? [{ version }] : version.changes.map(change => ({ version, change }))) ?? [];
+  const tryAgain = () => setRetry(value => value + 1);
+  const emptyMessage = shown?.next_before ? 'No recorded changes on this page.' : 'No versions were recorded.';
+  return (
+    <FlatList
+      ref={list}
+      contentInsetAdjustmentBehavior="automatic"
+      scrollEventThrottle={100}
+      onEndReachedThreshold={0.3}
+      data={rows}
+      keyExtractor={({ version, change }) => `${version.id}:${change?.field || 'created'}`}
+      renderItem={({ item }) => <VersionHistoryRow {...item} now={now} />}
+      ItemSeparatorComponent={VersionSeparator}
+      contentContainerStyle={[pageContentStyle, { gap: 0 }]}
+      ListHeaderComponent={
+        <View style={styles.subtitle}>
+          <Text style={ui.body}>{title}</Text>
+          {shown && !online && <Text style={ui.caption}>Downloaded versions. Connect to check for newer changes.</Text>}
+          {shown && !!error && (
+            <ErrorState error={error} retryKind="tonal" disabled={busy} onRetry={online && !paging.failed ? tryAgain : undefined} />
+          )}
+          {selected && (
+            <View style={styles.selected}>
+              <SectionHeading>Selected edit</SectionHeading>
+              {selected.changes.map(change => <VersionHistoryRow key={change.field} version={selected} change={change} now={now} />)}
+            </View>
+          )}
+          {editId && shown && !selected && !busy && !error && <Text style={ui.caption}>Details for this edit aren’t available.</Text>}
+        </View>
+      }
+      ListEmptyComponent={error
+        ? <ErrorState error={error} retryKind="tonal" onRetry={online ? tryAgain : undefined} style={styles.status} />
+        : !shown ? (cacheScope === scope ? <LoadingSpinner visible /> : undefined)
+          : selected ? undefined : <EmptyState message={emptyMessage} />}
+      ListFooterComponent={
+        <>
+          <PaginationFooter paging={paging} actionKind="tonal" error="Could not load earlier changes." loadingLabel="Loading…" style={styles.status}>
+            {shown?.legacy_gap && rows.length > 0 && <Text style={ui.caption}>Some earlier details weren’t recorded.</Text>}
+            {shown?.next_before != null && !online && <Text style={ui.caption}>Earlier changes have not downloaded. Reconnect to finish.</Text>}
+          </PaginationFooter>
+          <ScrollBottomInset />
+        </>
+      }
+    />
+  );
 }
+
+function VersionSeparator() {
+  return <View style={styles.separator} />;
+}
+
 const styles = StyleSheet.create({
-  subtitle: { paddingBottom: 18, gap: 6 }, selected: { marginTop: 8 },
-  row: { paddingVertical: 16, gap: 10, borderBottomWidth: StyleSheet.hairlineWidth },
-  heading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: 8 }, sentence: { flexGrow: 1, flexShrink: 1 },
+  subtitle: { paddingBottom: 18, gap: 6 },
+  selected: { marginTop: 8, gap: 12 },
+  separator: { height: 12 },
+  row: { paddingHorizontal: 16, paddingVertical: 16, gap: 10 },
+  heading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: 8 },
+  sentence: { flexGrow: 1, flexShrink: 1 },
   values: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', columnGap: 10, rowGap: 6 },
-  old: { textDecorationLine: 'line-through', flexShrink: 1 }, value: { flexShrink: 1 },
-  creation: { flexDirection: 'row', flexWrap: 'wrap', gap: 14 }, cell: { flexGrow: 1, flexBasis: '45%', minWidth: 120, gap: 3 },
+  old: { textDecorationLine: 'line-through', flexShrink: 1 },
+  value: { flexShrink: 1 },
+  creation: { flexDirection: 'row', flexWrap: 'wrap', gap: 14 },
+  cell: { flexGrow: 1, flexBasis: '45%', minWidth: 120, gap: 3 },
   status: { gap: 12, paddingVertical: 14 },
 });

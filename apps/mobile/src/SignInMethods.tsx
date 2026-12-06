@@ -15,6 +15,21 @@ import NotificationSwitch from './NotificationSwitch';
 import { ErrorState, NoticeBanner } from './UIStates';
 import { Button, Icon, useUI } from './ui';
 
+function emailDisplay(value: string) {
+  if (Platform.OS !== 'web') return value;
+  // React Native Web only truncates at the end. Keep the suffix visible beside a shrinking prefix.
+  const characters = Array.from(value);
+  const middle = Math.ceil(characters.length / 2);
+  return (
+    <span style={{ display: 'inline-flex', maxWidth: '100%', verticalAlign: 'top', whiteSpace: 'nowrap' }}>
+      <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{characters.slice(0, middle).join('')}</span>
+      <span style={{ display: 'flex', flexShrink: 0, justifyContent: 'flex-end', maxWidth: '50%', overflow: 'hidden' }}>
+        {characters.slice(middle).join('')}
+      </span>
+    </span>
+  );
+}
+
 function ConnectedProviderRow({
   account,
   leading,
@@ -44,8 +59,8 @@ function ConnectedProviderRow({
       }
     >
       <Text style={ui.body}>{name}</Text>
-      <Text selectable style={ui.caption}>
-        {account.email || `${name} ID: ${account.uid}`}
+      <Text selectable numberOfLines={1} ellipsizeMode="middle" style={ui.caption}>
+        {emailDisplay(account.email || `${name} ID: ${account.uid}`)}
       </Text>
       {account.email.endsWith('@privaterelay.appleid.com') && <Text style={ui.caption}>Apple private email</Text>}
       {!account.can_disconnect && <Text style={ui.caption}>Verify your email before disconnecting.</Text>}
@@ -90,8 +105,8 @@ export default function SignInMethods({
       <RowGroup>
         <ListRow leading={<Icon name="mail" />}>
           <Text style={ui.body}>Email</Text>
-          <Text selectable style={ui.caption}>
-            {session.email}
+          <Text selectable numberOfLines={1} ellipsizeMode="middle" style={ui.caption}>
+            {emailDisplay(session.email)}
           </Text>
         </ListRow>
         {linked?.accounts.map((account) => (
@@ -177,6 +192,7 @@ export default function SignInMethods({
       {!!connections.error && (
         <ErrorState
           error={connections.error}
+          retryKind="tonal"
           disabled={busy || connections.working}
           onRetry={connections.status === 'error' ? connections.refresh : undefined}
         />
@@ -196,7 +212,7 @@ export default function SignInMethods({
         />
       )}
       {connections.status === 'unknown' && (
-        <Button title="Try again" kind="text" disabled={busy} onPress={connections.refresh} />
+        <Button title="Try again" kind="tonal" disabled={busy} onPress={connections.refresh} />
       )}
     </View>
   );

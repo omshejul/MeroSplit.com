@@ -66,8 +66,8 @@ export function EmailLinkStatus({
           {canRenew && (
             <Button title={busy ? 'Sending…' : 'Send new link'} kind="primary" disabled={busy} onPress={onRenew} />
           )}
-          <Button title="Try again" kind="text" disabled={busy} onPress={onRetry} />
-          <Button title={canRenew ? 'Open MeroSplit' : 'Sign in'} kind="text" disabled={busy} onPress={onSignIn} />
+          <Button title="Try again" kind="tonal" disabled={busy} onPress={onRetry} />
+          <Button title={canRenew ? 'Open MeroSplit' : 'Sign in'} kind="tonal" disabled={busy} onPress={onSignIn} />
         </>
       )}
     </View>

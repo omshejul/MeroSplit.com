@@ -25,12 +25,12 @@ export default function ResendControls({
     <>
       <Button
         title={sending ? 'Sending…' : resendSeconds > 0 ? `Resend in ${resendSeconds}s` : resendLabel}
-        kind={primary ? 'primary' : 'text'}
+        kind={primary ? 'primary' : 'tonal'}
         disabled={busy || resendSeconds > 0}
         onPress={onResend}
       />
-      {onAlternative && <Button title={alternativeLabel} kind="text" disabled={busy} onPress={onAlternative} />}
-      <Button title="Use another email" kind="text" disabled={busy} onPress={onChangeEmail} />
+      {onAlternative && <Button title={alternativeLabel} kind="tonal" disabled={busy} onPress={onAlternative} />}
+      <Button title="Use another email" kind="tonal" disabled={busy} onPress={onChangeEmail} />
     </>
   );
 }
