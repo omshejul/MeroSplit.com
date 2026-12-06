@@ -469,7 +469,7 @@ test('search opens from the heading line, stays open for an active query, and pa
 });
 
 test('saved bill details expose one guarded reversal action and retain reversed originals', () => {
-  const render = production('ExpenseDetail'), reversed: string[] = [];
+  const render = production('BillDetail'), reversed: string[] = [];
   const expense = { id: 'bill', version: 1, description: 'Lunch', total: '1001', paid: { self: '1001' }, shares: { self: '501', other: '500' }, split: { mode: 'equal', values: { self: '1', other: '1' } }, date: '2026-10-18', deleted: false };
   const base = { expense, group: { ...group, expenses: [expense] }, selfId: 'self', busy: false, canEdit: true, onEdit() {}, onReverse: () => reversed.push(expense.id) };
   const buttons = (tree: Element) => elements(tree).filter(node => node.type === 'Button');
@@ -515,7 +515,7 @@ test('detail attribution is short, truthful about missing actors and absent from
   const tree = production('PaymentDetail')({ payment, group, selfId: 'self', busy: false, canReverse: true });
   assert.deepEqual(elements(tree).filter(node => node.type === 'RecordAttribution').map(node => [node.props.action, node.props.name]), [['Marked paid', 'Actual recorder'], ['Reversed', 'Actual reverser']]);
   const bill = { id: 'b', description: 'Lunch', total: '100', paid: { self: '100' }, shares: { self: '100' }, split: { mode: 'equal', values: { self: '1' } }, deleted: true, added_by: 'Actual creator', reversal: { actor_name: 'Another reverser' } };
-  const detail = production('ExpenseDetail')({ expense: bill, group: { ...group, expenses: [bill] }, selfId: 'self', busy: false, canEdit: true });
+  const detail = production('BillDetail')({ expense: bill, group: { ...group, expenses: [bill] }, selfId: 'self', busy: false, canEdit: true });
   assert.deepEqual(elements(detail).filter(node => node.type === 'RecordAttribution').map(node => [node.props.action, node.props.name]), [['Added', 'Actual creator'], ['Reversed', 'Another reverser']]);
 });
 
@@ -619,7 +619,7 @@ test('category slot announces accepted meaning once, honors manual General and p
 
 
 test('pending and offline detail retain the receipt in the same slot as a ready category', () => {
-  const detail = production('ExpenseDetail'), summary = production('RecordSummary');
+  const detail = production('BillDetail'), summary = production('RecordSummary');
   const expense = billRow({ category: 'general', category_auto: true, split: { mode: 'equal', values: { self: '1' } }, notes: '' });
   const base = { expense, group: { ...group, expenses: [expense] }, selfId: 'self', busy: false, canEdit: false };
   const pending = elements(detail(base)).find(node => node.type === 'RecordSummary')!;
@@ -643,7 +643,7 @@ test('saved local payment is readable with an explicit pending label, never a se
 
 test('pending bill stays editable but cannot request server history or reversal before confirmation', () => {
  const expense=billRow({split:{mode:'equal',values:{self:'1',other:'1'}}});
- const tree=production('ExpenseDetail')({expense,group:{...group,expenses:[expense]},selfId:'self',busy:false,canEdit:true,pending:true,onHistory(){}});
+ const tree=production('BillDetail')({expense,group:{...group,expenses:[expense]},selfId:'self',busy:false,canEdit:true,pending:true,onHistory(){}});
  const buttons=elements(tree).filter(node=>node.type==='Button');
  assert.equal(buttons.find(node=>node.props.title==='Edit bill')?.props.disabled,false);
  assert.equal(buttons.find(node=>node.props.title==='Reverse record')?.props.disabled,true);
@@ -662,7 +662,10 @@ test('inline search has one close X and bottom spacing before results', () => {
     assert.equal(closes[0].props.accessibilityLabel, 'Close search');
     closes[0].props.onPress();
     assert.equal(tree.props.style.paddingBottom, 12);
-    for (const action of actions) { assert.ok(action.props.style.minWidth >= 44); assert.ok(action.props.style.minHeight >= 44); }
+    const field = tree.children[0] as Element;
+    assert.equal(field.type, 'SearchField');
+    assert.equal(field.props.label, 'Search bills');
+    assert.equal(typeof field.props.submitAction, 'function');
     assert.ok(!(tree.children[0] as Element).children.flat().includes(closes[0]), 'close stays outside the field');
   }
   assert.equal(closed, 2);
@@ -722,7 +725,7 @@ test('transaction entrance follows visible batches beyond row eight and never re
 });
 
 test('a bill for one person omits the shared split method caption', () => {
- const render=production('ExpenseDetail');
+ const render=production('BillDetail');
  const expense={id:'single',version:1,description:'Lunch',total:'1000',paid:{self:'1000'},shares:{other:'1000'},split:{mode:'equal',values:{other:'1'}},date:'2026-11-03',deleted:false};
  const props={expense,group:{...group,expenses:[expense]},selfId:'self',busy:false,canEdit:true,onEdit(){},onReverse(){}};
  assert.ok(!text(render(props)).includes('Shared equally'));

@@ -29,7 +29,7 @@ export default function UPISetupDialog({ visible, busy, needsName, afterFirstSpl
   return <KeyboardDialog visible={visible} dismissable={!disabled && !needsName} onDismiss={skip}>
 
       <Dialog.Title aria-level={2}>{needsName ? 'Your name' : afterFirstSplit ? 'Your money needs directions.' : 'Your UPI ID'}</Dialog.Title>
-      <DialogScrollBody maxHeight={280} gap={12}>
+      <DialogScrollBody gap={12}>
         {!needsName && afterFirstSplit && <Text style={ui.body}>Add your UPI ID so friends can pay you without the "UPI bhej na."</Text>}
         {needsName ? <NameOnlyForm busy={disabled} onSave={onSaveName} /> : <UPIAddressField label="UPI ID (optional)" autoFocus={!disabled} placeholder="name@bank" value={vpa} onChangeText={setVpa} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" maxLength={254} editable={!disabled} />}
         {!!error && <ErrorText live>{error}</ErrorText>}

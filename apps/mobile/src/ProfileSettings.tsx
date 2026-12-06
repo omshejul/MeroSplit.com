@@ -1,3 +1,4 @@
+import type { FieldInput } from './TextField';
 import KeyboardDialog, { DialogError, FieldDialog, Dialog, DialogScrollBody } from './KeyboardDialog';
 import AppIconSettings from './AppIconSettings';
 import { syncAppIcon } from './appIcon';
@@ -8,7 +9,7 @@ import ChoiceGroup from './ChoiceGroup';
 import { currencies, type Currency } from './currency';
 import { validUPIAddress } from './upi';
 import React, { useEffect, useRef, useState } from 'react';
-import { Keyboard, Platform, TextInput, useWindowDimensions, View } from 'react-native';
+import { Keyboard, Platform, useWindowDimensions, View } from 'react-native';
 
 import { colorFamilies, isDarkOnly } from './theme';
 import { Button, SettingsRow, useUI, type AppearancePreference, type ColorFamily } from './ui';
@@ -20,7 +21,9 @@ export default function ProfileSettings({ name, vpa, busy, onSaveName, onSaveUPI
   const { ui, inputColors, appearance, colorFamily, currency } = useUI();
   const mode = modes.find(value => value.value === appearance)!.label, family = colorFamilies.find(value => value.value === colorFamily)!.label, darkOnly = isDarkOnly(colorFamily);
   const [editing, setEditing] = useState<'name' | 'upi' | 'appearance' | 'currency' | null>(null), [draft, setDraft] = useState(''), [error, setError] = useState(''), [saving, setSaving] = useState(false);
-  const nameRow = useRef<React.ComponentRef<typeof View>>(null), upiRow = useRef<React.ComponentRef<typeof View>>(null), appearanceRow = useRef<React.ComponentRef<typeof View>>(null), currencyRow = useRef<React.ComponentRef<typeof View>>(null), input = useRef<React.ComponentRef<typeof TextInput>>(null), inFlight = useRef(false);
+  const nameRow = useRef<React.ComponentRef<typeof View>>(null), upiRow = useRef<React.ComponentRef<typeof View>>(null);
+  const appearanceRow = useRef<React.ComponentRef<typeof View>>(null), currencyRow = useRef<React.ComponentRef<typeof View>>(null);
+  const input = useRef<FieldInput>(null), inFlight = useRef(false);
   const initialChoiceFocused = useRef(false);
   const choices = useRef<React.ComponentRef<typeof View>>(null), { height } = useWindowDimensions();
   const disabled = busy || saving, isName = editing === 'name', isAppearance = editing === 'appearance', isCurrency = editing === 'currency', isChoice = isAppearance || isCurrency;
@@ -63,7 +66,7 @@ export default function ProfileSettings({ name, vpa, busy, onSaveName, onSaveUPI
     <AppIconSettings busy={busy} /></RowGroup>
     <KeyboardDialog visible={!!editing && isChoice} onDismiss={() => { if (!disabled) close(); }} dismissable={!disabled}>
       <Dialog.Title aria-level={2}>{isCurrency ? 'Default currency' : 'Appearance'}</Dialog.Title>
-      {isChoice && <><DialogScrollBody maxHeight={Platform.OS === 'web' ? Math.min(560, Math.max(0, height - 224)) : 440} gap={0} paddingVertical={0}><View ref={choices} onLayout={focusInitialChoice}>
+      {isChoice && <><DialogScrollBody longList gap={0} paddingVertical={0}><View ref={choices} onLayout={focusInitialChoice}>
           {isCurrency ? <ChoiceGroup group="currency" options={currencies.map(option => ({ value: option.value, label: `${option.symbol} ${option.name} (${option.value})` }))} selected={currency} disabled={disabled}
             onChoose={value => void save(() => onCurrency(value)).then(() => focusChoice('currency'))} /> : <>
           <ChoiceGroup label="Color" group="color" options={colorFamilies} selected={colorFamily} disabled={disabled} onChoose={value => void save(() => onColorFamily(value)).then(() => focusChoice('color'))} />

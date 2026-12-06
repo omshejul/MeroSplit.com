@@ -33,7 +33,7 @@ export default function ProfilePhotoCrop({ file, onDone }: { file: PickedMedia; 
   }
   return <KeyboardDialog visible onDismiss={() => onDone(null)} dismissable={!working}>
     <Dialog.Title>Crop photo</Dialog.Title>
-    <DialogScrollBody maxHeight={Math.max(120, height - 240)} gap={12}>
+    <DialogScrollBody gap={12}>
       <canvas ref={canvas} width={512} height={512} role="img" tabIndex={0} aria-label="Photo crop preview. Drag to reposition, or use the arrow keys."
         style={{ width: 'min(100%, 300px)', alignSelf: 'center', aspectRatio: '1', objectFit: 'contain', background: palette.soft, touchAction: 'none', borderRadius: '33.333%' }}
         onPointerDown={event => { if (!ready || working) return; pointer.current = { x: event.clientX, y: event.clientY }; event.currentTarget.setPointerCapture(event.pointerId); event.currentTarget.focus(); }}

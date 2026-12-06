@@ -209,7 +209,7 @@ test('App icon picker saves a choice at once and changes the icon only when the 
   tree = app.render();
   assert.equal(nodes(tree).find(node => node.type === 'KeyboardDialog')!.props.visible, true);
   assert.ok(nodes(tree).some(node => node.type === 'Text' && node.children.join('') === 'Follows your Appearance color. Rose uses Rose.'));
-  const tiles = () => nodes(app.render()).filter(node => node.type === 'Pressable');
+  const tiles = () => nodes(app.render()).filter(node => node.type === 'Button' && node.props.role === 'radio');
   assert.deepEqual(tiles().map(node => node.props.accessibilityLabel), appIcons.map(icon => `${icon.label} icon`));
   assert.ok(tiles().every(node => node.props.role === 'radio' && node.props['aria-checked'] === false));
   assert.equal(nodes(app.render()).find(node => node.type === 'RadioChoice')!.props.selected, true);
@@ -237,14 +237,14 @@ test('App icon picker keeps the dialog open with a clear message when iOS refuse
   for (const [cause, message] of [[new Error('NSPOSIXErrorDomain 35'), 'Could not change the app icon. Try again.'], [unsupported, 'This device cannot change the app icon.']] as const) {
     const app = picker({ apply: async () => { throw cause; } }); app.render(); await tick();
     nodes(app.render()).find(node => node.type === 'SettingsRow')!.props.onPress();
-    await nodes(app.render()).find(node => node.type === 'Button')!.props.onPress(); await tick();
+    await nodes(app.render()).find(node => node.type === 'Button' && node.props.title === 'Done')!.props.onPress(); await tick();
     const tree = app.render();
     assert.equal(nodes(tree).find(node => node.type === 'KeyboardDialog')!.props.visible, true);
     assert.deepEqual(nodes(tree).find(node => node.type === 'ErrorText')!.children, [message]);
   }
   const limited = picker({ available: ['default', 'cove'] }); limited.render(); await tick();
   nodes(limited.render()).find(node => node.type === 'SettingsRow')!.props.onPress();
-  assert.deepEqual(nodes(limited.render()).filter(node => node.type === 'Pressable').map(node => node.props.accessibilityLabel), ['Default icon', 'Cove icon']);
+  assert.deepEqual(nodes(limited.render()).filter(node => node.type === 'Button' && node.props.role === 'radio').map(node => node.props.accessibilityLabel), ['Default icon', 'Cove icon']);
   const none = picker({ available: [] }); none.render(); await tick(); assert.equal(none.render(), null, 'Android, web and older builds show no App icon row');
 });
 

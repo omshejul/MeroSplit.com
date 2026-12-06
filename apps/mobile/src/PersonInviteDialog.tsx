@@ -16,7 +16,7 @@ export default function PersonInviteDialog({ person, invites, busy, canInvite, c
   const joined = person?.user_id != null;
   return <KeyboardDialog visible={!!person} dismissable={!busy} onDismiss={() => { if (!busy) onClose(); }}>
     <Dialog.Title icon="personAdd">{person ? `${joined ? 'Manage' : 'Invite'} ${person.name}` : 'Invite person'}</Dialog.Title>
-    <DialogScrollBody maxHeight={480} gap={12} paddingVertical={0}>
+    <DialogScrollBody gap={12} paddingVertical={0}>
       {joined ? <Text style={ui.caption}>{person?.account_email ?? 'Joined this group'}</Text> : <>
         <SettingsRow icon="mail" label="Send email invite" description={person?.email || 'Add email'} disabled={busy || !canInvite} onPress={onEmail} />
         <SettingsRow icon="external" label="Share invite link" disabled={busy || !canInvite} onPress={onShare} />

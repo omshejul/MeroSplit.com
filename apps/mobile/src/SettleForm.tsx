@@ -263,7 +263,7 @@ export default function SettleForm({ group, initial, busy, selfId, onSave, onRem
       {returnReview ? <Button title="Review balance" kind="primary" onPress={onCancel} disabled={disabled} /> : pendingReturn.decision !== null ?
         <Button title={saving ? 'Confirming update…' : 'Try again'} kind="primary" onPress={() => void resolveReturn(pendingReturn.decision === 'paid')} disabled={disabled} /> : needsAnswer ? <>
           <Button title={saving ? 'Recording payment…' : 'Yes, I paid'} kind="primary" onPress={() => void resolveReturn(true)} disabled={disabled} />
-          <Button title="No" kind="secondary" onPress={() => void resolveReturn(false)} disabled={disabled} />
+          <Button title="No" kind="tonal" onPress={() => void resolveReturn(false)} disabled={disabled} />
           <Button title="Payment failed" kind="text" onPress={() => setFailureHelp(true)} disabled={disabled} />
         </> : <Button title="Review payment" kind="primary" disabled={disabled || pendingReturn.launch === 'opening' && Platform.OS !== 'web'} onPress={() => void transitionReturn({ type: 'review' }).catch(() => setReturnError('Could not save this payment reminder. Try again.'))} />}
       <PaymentHelpDialog visible={failureHelp} name={pendingReturn.payeeName} vpa={pendingReturn.vpa} onClose={() => setFailureHelp(false)} />
@@ -283,7 +283,12 @@ export default function SettleForm({ group, initial, busy, selfId, onSave, onRem
     <Text style={ui.caption}>{previousAttempt.state === 'reported' ? 'This payment was reported as paid. Check your UPI app before recording it.' : 'Check your UPI app before starting another payment.'}</Text>
     <StatusSlot error message={error} />
     <Button title={savingAction === 'record' ? 'Recording…' : 'Yes, I paid'} kind="primary" disabled={disabled || group.archived} onPress={() => confirm({ sender: previousAttempt.sender, recipient: previousAttempt.recipient, amount: previousAttempt.amount, attemptId: previousAttempt.id })} />
-    {previousAttempt.state === 'prepared' && <Button title={savingAction === 'cancel' ? 'Preparing…' : 'No, start over'} kind="secondary" disabled={disabled} onPress={() => void cancelAttempt(previousAttempt.id)} />}
+    {previousAttempt.state === 'prepared' &&
+      <Button
+        title={savingAction === 'cancel' ? 'Preparing…' : 'No, start over'}
+        kind="tonal"
+        disabled={disabled}
+        onPress={() => void cancelAttempt(previousAttempt.id)} />}
     <Button title="Not sure" kind="text" disabled={disabled} onPress={() => setNotice('Check your UPI app, then come back.')} />
     <StatusSlot message={notice} />
     <Text style={ui.caption}>Recording a payment only updates your balance. No money will be moved.</Text>
@@ -307,7 +312,9 @@ export default function SettleForm({ group, initial, busy, selfId, onSave, onRem
     <View style={{ gap: 10 }}>
       <NoticeBanner>Recording a payment only updates your balance. No money will be moved.</NoticeBanner>
       <Button title={savingAction === 'record' ? 'Recording…' : 'Record a payment already made'} numberOfLines={1}
-        accessibilityLabel={amountLabel ? `Record ${amountLabel} to ${label(recipient)}` : 'Record payment'} onPress={() => confirm()} disabled={disabled || group.archived || !isPersonalPayment(group, selfId, sender, recipient)} kind={canPay ? 'secondary' : 'primary'} icon="check" />
+        accessibilityLabel={amountLabel ? `Record ${amountLabel} to ${label(recipient)}` : 'Record payment'} onPress={() => confirm()}
+        disabled={disabled || group.archived || !isPersonalPayment(group, selfId, sender, recipient)}
+        kind={canPay ? 'tonal' : 'primary'} icon="check" />
     </View>
     {canPay && <><Text style={ui.caption}>Pay up to {formatMoney(debt!.amount, 'INR')}.</Text>
       <Button title={savingAction === 'pay' ? 'Preparing…' : 'Pay with UPI'} numberOfLines={1} kind="primary" icon="pay" disabled={disabled || !amountLabel} onPress={() => void pay()} /></>}
@@ -316,7 +323,7 @@ export default function SettleForm({ group, initial, busy, selfId, onSave, onRem
     {sender === selfId && debt && !profile && <Text style={ui.caption}>Ask {label(recipient)} to {group.participants.find(person => person.id === recipient)?.user_id != null ? 'add a UPI address' : 'join and add a UPI address'}.</Text>}
     <KeyboardDialog visible={!!webQuote} label="Pay with UPI" dismissable={!saving} onDismiss={() => { if (!saving) setWebQuote(null); }}>
       <Dialog.Title>Pay with UPI</Dialog.Title>
-      <DialogScrollBody maxHeight={430}>{!!error && <DialogError message={error} />}{webQuote && <WebPaymentQuote quote={webQuote.quote} url={webQuote.url} disabled={disabled}
+      <DialogScrollBody>{!!error && <DialogError message={error} />}{webQuote && <WebPaymentQuote quote={webQuote.quote} url={webQuote.url} disabled={disabled}
         onCopy={text => void copy(text)} onOpen={openWebPayment} onReview={() => void reviewWebPayment()} />}</DialogScrollBody>
       <CloseDialogActions onClose={() => setWebQuote(null)} disabled={saving} />
     </KeyboardDialog>

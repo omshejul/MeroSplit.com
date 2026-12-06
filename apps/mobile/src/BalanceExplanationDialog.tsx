@@ -38,7 +38,19 @@ function InlineDetails({ title, expandedTitle, icon = 'history', amount, amountE
   }, [open, height, motion.enabled, progress]);
   const effectLabel = amountEffect === undefined ? '' : groupEffect ? BigInt(amountEffect) > 0n ? ', increases your group balance' : BigInt(amountEffect) < 0n ? ', decreases your group balance' : ', no change to your group balance' : BigInt(amountEffect) > 0n ? ', adds to what you are owed' : BigInt(amountEffect) < 0n ? ', adds to what you owe' : ', no change to your balance';
   return <View style={{ borderTopWidth: StyleSheet.hairlineWidth, borderColor: palette.line }}>
-    <Button kind="plain" accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={`${open ? expandedTitle ?? title : title}${amount === undefined ? '' : `, ${BigInt(amount) < 0n ? 'minus' : 'plus'} ${formatMoney(absolute(amount))}${effectLabel}`}`} onPress={() => { if (!open) setMounted(true); setOpen(value => !value); }} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingVertical: 10, backgroundColor: pressed ? palette.soft : undefined })}>
+    <Button
+        layout="bare"
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        accessibilityLabel={[
+          open ? expandedTitle ?? title : title,
+          ...(amount === undefined ? [] : [`${BigInt(amount) < 0n ? 'minus' : 'plus'} ${formatMoney(absolute(amount))}${effectLabel}`]),
+        ].join(', ')}
+        onPress={() => { if (!open) setMounted(true); setOpen(value => !value); }}
+        style={({ pressed }) => ({
+          flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingVertical: 10,
+          backgroundColor: pressed ? palette.soft : undefined,
+        })}>
       <Icon name={icon} size={20} color={palette.muted} /><Text style={[ui.body, { flex: 1 }]}>{open ? expandedTitle ?? title : title}</Text>{amount !== undefined && <Text style={[ui.body, { color: amountEffect === undefined ? palette.text : balanceColor(amountEffect, palette), fontVariant: ['tabular-nums'], flexShrink: 1 }]}>{BigInt(amount) < 0n ? '−' : '+'}{formatMoney(absolute(amount))}</Text>}<Animated.View style={{ transform: [{ rotate: progress.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '180deg'] }) }] }}><Icon name="down" size={18} color={palette.muted} /></Animated.View>
     </Button>
     {mounted && <Animated.View pointerEvents={open ? 'auto' : 'none'} accessibilityElementsHidden={!open} importantForAccessibility={open ? 'auto' : 'no-hide-descendants'} style={{ overflow: 'hidden', height: motion.enabled ? progress.interpolate({ inputRange: [0, 1], outputRange: [0, height] }) : undefined, opacity: motion.enabled ? progress : 1 }}>

@@ -56,8 +56,8 @@ test('Create footer keeps the existing route, appears on Groups/People only, and
   const calls: string[] = [];
   new Function('navigate', `return ${((press.initializer as ts.JsxExpression).expression!).getText(app)}`)((name: string) => calls.push(name))();
   assert.deepEqual(calls, ['create']);
-  const padding = find(node => ts.isJsxAttribute(node) && node.name.getText(app) === 'contentContainerStyle' && node.getText(app).includes('showAddExpense')) as ts.JsxAttribute;
-  const styles = new Function('showAddExpense', 'pageContentStyle', 'screen', `return ${(padding.initializer as ts.JsxExpression).expression!.getText(app)}`);
+  const padding = find(node => ts.isJsxAttribute(node) && node.name.getText(app) === 'contentContainerStyle' && node.getText(app).includes('showAddBill')) as ts.JsxAttribute;
+  const styles = new Function('showAddBill', 'pageContentStyle', 'screen', `return ${(padding.initializer as ts.JsxExpression).expression!.getText(app)}`);
   assert.equal(styles(false, {}, 'home')[1], false);
   assert.equal(styles(true, {}, 'group')[1].paddingBottom, 120);
 });

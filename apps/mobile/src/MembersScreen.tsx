@@ -86,7 +86,7 @@ function MemberRow({ group, person, selfId, canManage, disabled, onInvite, onAct
 function PreviousMembersDialog({ visible, people, onClose }: { visible: boolean; people: Participant[]; onClose: () => void }) {
   return <KeyboardDialog visible={visible} onDismiss={onClose}>
     <Dialog.Title aria-level={2}>Previous members</Dialog.Title>
-    <DialogScrollBody maxHeight={300} gap={0}>
+    <DialogScrollBody longList gap={0}>
       <RowGroup>{people.filter(person => person.removed).map(person => <PersonRow key={person.id} name={person.name} photo={person.profile_photo} />)}</RowGroup>
     </DialogScrollBody>
     <CancelDialogActions cancelTitle="Close previous members" disabled={false} onCancel={onClose} />
@@ -109,7 +109,14 @@ function AddPersonDialog({ visible, disabled, working, archived, name, email, on
 }
 
 function EditNameDialog({ person, name, disabled, working, unavailable, onName, onClose, onSave, feedback }: { person?: Participant; name: string; disabled: boolean; working: boolean; unavailable: boolean; onName: (value: string) => void; onClose: () => void; onSave: () => void; feedback: Feedback }) {
-  return <FieldDialog visible={!!person} title="Edit name" disabled={disabled} canSave={!unavailable && !!name.trim() && name.trim() !== person?.name} saveLabel={working ? 'Saving name…' : 'Save name'} onClose={onClose} onSave={onSave} maxHeight={200}
+  return <FieldDialog
+      visible={!!person}
+      title="Edit name"
+      disabled={disabled}
+      canSave={!unavailable && !!name.trim() && name.trim() !== person?.name}
+      saveLabel={working ? 'Saving name…' : 'Save name'}
+      onClose={onClose}
+      onSave={onSave}
     error={feedback?.section === 'person-name' && feedback.error ? feedback.text : undefined}>
     <Field label="Name" value={name} onChange={onName} disabled={disabled || unavailable} autoFocus autoCapitalize="words" />
   </FieldDialog>;
@@ -395,7 +402,7 @@ function MemberSettings({ group, owner, session, onPhotoChanged, selfId, busy, a
       onRename={() => { if (managedPerson) editName(managedPerson); }} onRemove={removeManagedPerson}
       onRevoke={revokeInvite}>
       {directPerson && <KeyboardDialog visible={contactOpen} dismissable={!disabled} onDismiss={() => { if (!disabled) setContactOpen(false); }}>
-        <Dialog.Title icon="mail">Contact email</Dialog.Title><DialogScrollBody maxHeight={280} gap={12}>
+        <Dialog.Title icon="mail">Contact email</Dialog.Title><DialogScrollBody gap={12}>
         <Field label="Email (optional)" autoFocus value={email} onChange={value => { setContactEmail(value); setFeedback(null); }} disabled={disabled || !!group.archived} keyboardType="email-address" maxLength={254} />
         <Button title="Save contact" disabled={!emailChanged || disabled || !!group.archived} onPress={() => void perform('contact', async () => {
           await onAction(`/participants/${directPerson.id}/contact`, { email: email.trim() });

@@ -220,10 +220,11 @@ test('Compact composer keeps drafts editable while sending and rejects empty sen
   const raw = new DatabaseSync(':memory:'), app = component(sqliteAdapter(raw), async <T>() => ({}) as T);
   try {
     let tree = app.composer({ text: '   ', disabled: false, onChange: () => {}, onSend: () => {} });
-    assert.equal(find(tree, 'TextInput').props.accessibilityLabel, 'Message');
+    assert.equal(find(tree, 'TextInput').props.label, 'Message');
     assert.equal(tree.props.style.alignItems, 'center');
-    const inputStyle = Object.assign({}, ...find(tree, 'TextInput').props.style);
-    assert.ok(23 + inputStyle.paddingTop + inputStyle.paddingBottom <= 44);
+    const inputStyle = find(tree, 'TextInput').props.style;
+    assert.equal(inputStyle.height, 52);
+    assert.equal(find(tree, 'TextInput').props.hideLabel, true);
     const sendButton = nodes(tree).find(node => node.props.accessibilityLabel === 'Send message')!;
     const glyph = sendButton.props.icon({ color: '#000' });
     assert.equal(glyph.type, 'Icon');
@@ -233,7 +234,7 @@ test('Compact composer keeps drafts editable while sending and rejects empty sen
     tree = app.composer({ text: 'New draft', disabled: false, sendDisabled: true, onChange: () => {}, onSend: () => {} });
     assert.equal(find(tree, 'TextInput').props.editable, true);
     assert.equal(nodes(tree).find(node => node.props.accessibilityLabel === 'Send message')!.props.disabled, true);
-    assert.ok(!nodes(tree).some(node => node.props.label === 'Message' || node.props.title === 'Send'));
+    assert.ok(!nodes(tree).some(node => node.props.title === 'Send'));
   } finally { raw.close(); }
 });
 

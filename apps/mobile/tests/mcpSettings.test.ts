@@ -165,7 +165,7 @@ test('web Escape closes and restores trigger focus while a busy dialog retains i
 test('MCP keeps connection settings in the dialog scroll body', () => {
   const app = harness();
   const tree = app.render();
-  assert.equal(one(tree, 'ScrollBody').props.maxHeight, 440);
+  assert.equal(one(tree, 'ScrollBody').props.maxHeight, undefined);
   app.unmount();
 });
 

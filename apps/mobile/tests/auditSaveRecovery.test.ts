@@ -132,7 +132,7 @@ test('audit: description-only edit preserves removed-person amounts for focused 
   const bill: any = { id: 'historical', version: 3, description: 'Dinner', total: '1000', paid: { a: '500', b: '500' }, shares: { a: '500', b: '500' }, split: { mode: 'equal', values: { a: '1', b: '1' } }, date: '2026-11-01', deleted: false, notes: '' };
   const focused = { ...group, participants: [group.participants[0], { ...group.participants[1], removed: true }], focused_expense: bill };
   const draft = { id: bill.id, expenseVersion: 3, description: 'Corrected description', amount: '10.00', date: bill.date, notes: '', payerIds: ['a', 'b'], payerAmounts: { a: '5.00', b: '5.00' }, participantIds: ['a', 'b'], splitValues: { a: '1', b: '1' }, multiplePayers: true, mode: 'equal' };
-  const source = ts.createSourceFile('ExpenseForm.tsx', readFileSync(new URL('../src/ExpenseForm.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const source = ts.createSourceFile('useBillDraft.ts', readFileSync(new URL('../src/useBillDraft.ts', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   let accepted = '';
   function visit(node: ts.Node) { if (ts.isVariableDeclaration(node) && node.name.getText(source) === 'acceptedExpense') accepted = node.getText(source); ts.forEachChild(node, visit); }
   visit(source); assert.ok(accepted);
@@ -144,11 +144,11 @@ test('audit: description-only edit preserves removed-person amounts for focused 
     paise: accounting.rupeesToPaise,
   };
   Object.assign(env, new Function('env', `with(env){${ts.transpile(`const ${accepted}`, { target: ts.ScriptTarget.ES2022 })};return {acceptedExpense}}`)(env));
-  await bind('../src/ExpenseForm.tsx', ['save'], env).save();
+  await bind('../src/useBillDraft.ts', ['save'], env).save();
   assert.equal(saved, 1, `Description-only edit was rejected: ${error}`);
   env.handedOff.current = false;
   draft.payerAmounts = { a: '6.00', b: '4.00' };
-  await bind('../src/ExpenseForm.tsx', ['save'], env).save();
+  await bind('../src/useBillDraft.ts', ['save'], env).save();
   assert.equal(saved, 1, 'focused historical bills must still preserve removed-person amounts');
   assert.match(error, /Keep removed people/);
 });

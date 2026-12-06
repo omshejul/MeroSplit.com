@@ -10,7 +10,7 @@ import { AppFrame } from '../../src/AppNavigation';
 import AppStack, { NavigationContainer } from '../../src/AppStack';
 import { LoadingProvider } from '../../src/LoadingOverlay';
 import { UIProvider, useUI, Button } from '../../src/ui';
-import ExpenseForm from '../../src/ExpenseForm';
+import BillForm from '../../src/BillForm';
 import type { Group, Expense } from '../../src/types';
 const names=['Anishk','Harshit Dutta','Aryan','Om Shejul','Aditya','om','Anish'];
 const expense:Expense={id:'inline-native-bill',description:'Dinner',total:'120000',date:'2026-11-01',paid:{a:'120000'},split:{mode:'shares',values:{a:'1',b:'1',c:'1',d:'1',e:'1',f:'1',g:'1'}},shares:{a:'17143',b:'17143',c:'17143',d:'17143',e:'17143',f:'17143',g:'17142'},category:'food',notes:'',deleted:false,version:1};
@@ -18,7 +18,7 @@ const group:Group={id:'inline-probe',name:'Weekend trip',version:1,owner_id:1,pa
 function Probe(){
  const writes=useRef(Promise.resolve()), [stage,setStage]=useState(0), {changeColorFamily,motion}=useUI();
  useEffect(()=>{void SplashScreen.hideAsync();void changeColorFamily('obsidian');},[changeColorFamily]);
- const form=ExpenseForm({group,expense,selfId:'d',busy:false,owner:'native-transition-fixture',writes,onSave:async()=>{}});
+ const form=BillForm({group,expense,selfId:'d',busy:false,owner:'native-transition-fixture',writes,onSave:async()=>{}});
  const split=React.Children.toArray(form.props.children).find(child=>React.isValidElement(child)&&child.type===BillPeople&&(child.props as {icon?:string}).icon==='people') as React.ReactElement<React.ComponentProps<typeof BillPeople>>;
  // Drive the real trigger and modal state, including Button's layout transaction.
  const selector=BillPeople(split.props);

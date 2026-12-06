@@ -11,7 +11,7 @@ export default function SwitchAccountDialog({ currentEmail, targetEmail, invitat
   return <KeyboardDialog visible onDismiss={onCancel} dismissable={!busy}>
 
     <Dialog.Title aria-level={2}>Switch account?</Dialog.Title>
-    <DialogScrollBody maxHeight={320} gap={8}>
+    <DialogScrollBody gap={8}>
       <Text style={ui.body}>You're signed in as {currentEmail}. This {invitation ? 'invitation' : 'link'} is for {targetEmail}. Switching will sign you out of {currentEmail} on this device.</Text>
     </DialogScrollBody>
     <CancelDialogActions disabled={busy} onCancel={onCancel}>

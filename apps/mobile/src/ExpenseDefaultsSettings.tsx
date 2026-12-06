@@ -5,7 +5,8 @@ import type { Group } from './types';
 import { Button, ErrorText, SectionHeading, SettingsRow, useUI } from './ui';
 import KeyboardDialog, { Dialog, DialogScrollBody } from './KeyboardDialog';
 import PersonChoice from './PersonChoice';
-import { SplitFields, startingDraft } from './ExpenseForm';
+import { SplitFields } from './SplitFields';
+import { startingDraft } from './billFormModel';
 import { defaultExpenseChoices, readExpenseDefaults, saveExpenseDefaults } from './expenseDefaults';
 import type { ExpenseDefaults } from './expenseDefaults';
 import { getDatabase } from './native';
@@ -42,7 +43,7 @@ function DefaultsEditor({ group, selfId, owner, onClose }: { group: Group; selfI
   }
   return <KeyboardDialog visible dismissable={!saving} onDismiss={() => { if (!saving) onClose(); }}>
     <Dialog.Title icon="settings">Bill defaults</Dialog.Title>
-    <DialogScrollBody maxHeight={560} gap={12}>
+    <DialogScrollBody gap={12}>
       <Text style={ui.caption}>Saved on this device for new bills. Existing bills and drafts stay as they are.</Text>
       {choices ? <>
         <SectionHeading>Who paid?</SectionHeading>

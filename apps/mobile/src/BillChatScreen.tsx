@@ -1,4 +1,4 @@
-import TextInput from './KeyboardInput';
+import { TextField } from './TextField';
 import { useLoading } from './LoadingOverlay';
 import KeyboardDialog, { DialogScrollBody, Dialog } from './KeyboardDialog';
 import { StatusSlot } from './UIStates';
@@ -69,11 +69,12 @@ export function ChatMessageRow({ message, own, showDate, active, onReport, onBlo
   </ChatMessageArrival>;
 }
 export function ChatComposer({ text, disabled, sendDisabled, onChange, onSend }: { text: string; disabled: boolean; sendDisabled?: boolean; onChange: (text: string) => void; onSend: () => void }) {
-  const { ui, palette, inputColors } = useUI(), { fontScale = 1 } = useWindowDimensions();
-  return <ChatComposerSurface style={{ flexDirection: 'row', alignItems: 'center', gap: 4, padding: 4, borderRadius: 28, borderWidth: 1, borderColor: palette.line }}>
-    <TextInput {...inputColors} accessibilityLabel="Message" placeholder="Message…" placeholderTextColor={palette.muted}
-      multiline scrollEnabled maxLength={2000} value={text} onChangeText={onChange} editable={!disabled} underlineColorAndroid="transparent"
-      style={[ui.body, { flex: 1, minWidth: 0, height: Math.max(44, Math.ceil((ui.body?.lineHeight ?? 23) * fontScale + 20)), paddingHorizontal: 14, paddingTop: 10, paddingBottom: 10, backgroundColor: 'transparent', textAlignVertical: 'top' }]} />
+  const { ui } = useUI(), { fontScale = 1 } = useWindowDimensions();
+  return <ChatComposerSurface style={{ flexDirection: 'row', alignItems: 'center', gap: 4, padding: 4 }}>
+    <TextField hideLabel label="Message" placeholder="Message…" multiline compactMultiline
+      scrollEnabled maxLength={2000} value={text} onChangeText={onChange} editable={!disabled}
+      containerStyle={{ flex: 1, minWidth: 0 }}
+      style={{ height: Math.max(52, Math.ceil((ui.body?.lineHeight ?? 23) * fontScale + 20)), paddingVertical: 10 }} />
     <Button iconOnly icon={({ color }) => <Icon name="send" size={22} color={color} />}
       accessibilityLabel="Send message" kind="primary" disabled={disabled || sendDisabled || !text.trim()} onPress={onSend}
       hitSlop={0} style={{ width: 44, height: 44, borderRadius: 22 }} />
@@ -86,7 +87,14 @@ export function ChatEmptyState({ onSuggest, disabled }: { onSuggest: (text: stri
     <Text style={[ui.body, { fontSize: 20, fontWeight: '600', textAlign: 'center' }]}>Talk about this bill</Text>
     <Text style={[ui.caption, { textAlign: 'center' }]}>Ask a question or clarify a split.</Text>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 8 }}>
-      {['Check my share', 'What’s included?'].map(text => <Button key={text} title={text} kind="outlined" disabled={disabled} onPress={() => onSuggest(text === 'Check my share' ? 'Can you confirm my share?' : 'What’s included in this bill?')} style={{ minHeight: 44, borderRadius: 22 }} />)}
+      {['Check my share', 'What’s included?'].map(text =>
+        <Button
+          key={text}
+          title={text}
+          kind="tonal"
+          disabled={disabled}
+          onPress={() => onSuggest(text === 'Check my share' ? 'Can you confirm my share?' : 'What’s included in this bill?')}
+          style={{ minHeight: 44, borderRadius: 22 }} />)}
     </View>
   </View>;
 }
@@ -228,7 +236,14 @@ export default function BillChatScreen({ session, groupId, expenseId, active, on
   const newestFirst = chatMessageRows(messages, work.pending, session.userId);
   const Viewport = Platform.OS === 'android' ? KeyboardAvoidingView : View;
   return <Viewport role="main" {...(Platform.OS === 'android' ? { behavior: 'height' as const, keyboardVerticalOffset: insets.top } : {})} style={{ flex: 1, width: '100%', maxWidth: 760, alignSelf: 'center' }}>
-    <View style={{ flexDirection: 'row', paddingHorizontal: 16, alignItems: 'center' }}><Button kind="plain" accessibilityLabel={`View bill, ${billTitle ?? 'Bill'}${billAmount ? `, ${billAmount}` : ''}`} disabled={!onOpenBill} onPress={onOpenBill} style={{ flex: 1, minWidth: 0, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+    <View
+        style={{ flexDirection: 'row', paddingHorizontal: 16, alignItems: 'center' }}>
+      <Button
+        layout="bare"
+        accessibilityLabel={`View bill, ${billTitle ?? 'Bill'}${billAmount ? `, ${billAmount}` : ''}`}
+        disabled={!onOpenBill}
+        onPress={onOpenBill}
+        style={{ flex: 1, minWidth: 0, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
       <Icon name="bill" size={20} color={palette.muted} /><Text numberOfLines={1} style={[ui.body, { flex: 1, fontWeight: '500' }]}>{billTitle ?? 'Bill'}</Text>{billAmount && <Text style={ui.caption}>{billAmount}</Text>}{onOpenBill && <Icon name="next" size={16} color={palette.muted} />}
     </Button><IconAction name="settings" label="Chat settings" disabled={!active} onPress={() => setSettings(true)} /></View>
     <View style={{ flex: 1 }}>
@@ -245,7 +260,7 @@ export default function BillChatScreen({ session, groupId, expenseId, active, on
           if (item.pending?.rejected) void getDatabase().then(db => editRejectedChat(db, session, path, item.client_id)).then(value => { if (current()) { draft.current = value.draft; setWork(value); } }).catch(cause => setError(cause.message));
           else void retry(item.client_id);
         }} />} />
-    {newMessages && <Button title="New messages" kind="secondary" onPress={showNew}
+    {newMessages && <Button title="New messages" kind="tonal" onPress={showNew}
       style={{ position: 'absolute', bottom: 8, alignSelf: 'center', backgroundColor: palette.surface }} />}
     </View>
     <BottomSafeArea style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 8 }}>
@@ -257,7 +272,17 @@ export default function BillChatScreen({ session, groupId, expenseId, active, on
         sendDisabled={!page?.can_send || !!sending} onChange={typed} onSend={() => void send()} />
     </BottomSafeArea>
     <KeyboardDialog visible={policy} onDismiss={() => setPolicy(false)} dismissable={!working}>
-      <Dialog.Title aria-level={2}>Before your first message</Dialog.Title><DialogScrollBody paddingHorizontal={24} maxHeight={height * 0.65}><Text style={ui.body}>Group members can read this chat. Only people included in this bill get notifications. Keep chat respectful. No harassment, threats, illegal or sexual content. You can report messages and block chat users. Agree to send this message.</Text><Button title="Read chat policy" kind="text" onPress={() => void Linking.openURL(APP_ORIGIN + '/chat-policy')} /></DialogScrollBody>
+      <Dialog.Title aria-level={2}>Before your first message</Dialog.Title><DialogScrollBody paddingHorizontal={24}>
+        <Text
+          style={ui.body}>
+            Group members can read this chat. Only people included in this bill get notifications. Keep chat respectful.
+            No harassment, threats, illegal or sexual content. You can report messages and block chat users.
+            Agree to send this message.
+          </Text>
+        <Button
+          title="Read chat policy"
+          kind="text"
+          onPress={() => void Linking.openURL(APP_ORIGIN + '/chat-policy')} /></DialogScrollBody>
       <Dialog.Actions><View style={{ flex: 1, gap: 8 }}><Button title="Agree" kind="primary" disabled={working || !online} onPress={() => void control(async () => { await request(session, '/me/chat-policy', 'PUT', { version: page?.policy_version ?? 1 }); if (current()) { setPage(previous => previous ? { ...previous, policy_accepted: true } : previous); setPolicy(false); await send(true); } })} /><Button title="Cancel" kind="text" disabled={working} onPress={() => setPolicy(false)} /></View></Dialog.Actions>
     </KeyboardDialog>
     <ChatControls key={report?.message.id ?? 'settings'} report={report} blocked={settings ? page?.blocked_users ?? [] : null} policyUrl={APP_ORIGIN + '/chat-policy'} busy={working} error={error} onClose={() => { setReport(null); setSettings(false); }} onReport={reason => void control(async () => { if (!report) return; await request(session, path + '/report', 'POST', { message_id: report.message.id, kind: report.kind, reason }); if (current()) setReport(null); })} onUnblock={id => void control(() => block(id, false))} />

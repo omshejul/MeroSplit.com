@@ -25,9 +25,16 @@ const groups = [
   ledger('split', 'Dev & Neha', [dev, neha], false, true),
 ];
 groups[0].group.group_photo = photo;
-const source = ts.transpile(readFileSync(new URL('../src/BillTargetPicker.tsx', import.meta.url), 'utf8'), {
-  target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.React, esModuleInterop: true,
-});
+const sources = new Map<string, string>();
+const localFiles = [
+  'BillTargetPicker.tsx', 'BillPickerActions.tsx', 'BillTargetAvatar.tsx',
+  'BillTargetRow.tsx', 'AddBillPersonDialog.tsx', 'BillTargetRecent.tsx', 'BillTargetSuggestion.tsx', 'useBillSuggestions.ts',
+];
+for (const file of localFiles) {
+  sources.set(`./${file.split('.')[0]}`, ts.transpile(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'), {
+    target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.React, esModuleInterop: true,
+  }));
+}
 
 type Element = { type: string; props: any; children: unknown[] };
 
@@ -50,7 +57,12 @@ function picker(motionEnabled = false) {
   const effects: (() => void)[] = [];
   const react = {
     Fragment: 'Fragment',
-    createElement: (type: string, props: any, ...children: unknown[]) => ({ type, props: props ?? {}, children }),
+    createElement: (type: string | Function, props: any, ...children: unknown[]) => {
+      if (typeof type === 'function' && ['BillPickerActions', 'BillTargetRecent', 'BillTargetSuggestion', 'BillTargetRow', 'AddBillPersonDialog'].includes(type.name)) {
+        return type({ ...props, children });
+      }
+      return { type, props: props ?? {}, children };
+    },
     useMemo: (compute: () => unknown) => compute(),
     useLayoutEffect: (effect: () => void, dependencies: unknown[]) => {
       const index = slot++, previous = state[index] as unknown[] | undefined;
@@ -85,17 +97,27 @@ function picker(motionEnabled = false) {
     './usePickerTransition': { usePickerTransition: (present: boolean) => ({ present, opacity: 1, translateY: 0 }) },
     './KeyboardDialog': { FieldDialog: 'FieldDialog' },
     './FormFields': { PersonDetailsFields: 'PersonDetailsFields' },
-    './KeyboardInput': 'KeyboardInput',
+    './SearchField': { SearchField: 'SearchField' },
+    './ScreenHeader': { ScreenHeader: 'ScreenHeader' },
+    './SelectionIndicator': { SelectionIndicator: 'SelectionIndicator' },
+    './Chip': { Chip: 'Chip' },
+    './Card': { Card: 'Card' },
+    './Button': { pressedOpacity: 0.65 },
+    './theme': { surfaceColors: { light: {}, dark: {} } },
     './ListRow': 'ListRow',
     './pageLayout': { pageWidthStyle: {} },
-    './ui': { Avatar: 'Avatar', Button: 'Button', Icon: 'Icon', SectionHeading: 'SectionHeading', balanceColor: () => '',
-      radii: { navigation: 999 }, useUI: () => ({ palette: {}, ui: {}, currency: 'INR', motion: { enabled: motionEnabled } }) },
+    './ui': { Avatar: 'Avatar', Button: 'Button', IconButton: 'IconButton', Icon: 'Icon', SectionHeading: 'SectionHeading', balanceColor: () => '',
+      radii: { pill: 999, surface: 20 }, useUI: () => ({ palette: {}, ui: {}, currency: 'INR', motion: { enabled: motionEnabled } }) },
   };
-  const exports: Record<string, any> = {};
-  new Function('require', 'exports', source)((key: string) => {
-    assert.ok(key in modules, key);
-    return modules[key];
-  }, exports);
+  function load(key: string) {
+    if (key in modules) return modules[key];
+    const source = sources.get(key);
+    assert.ok(source, key);
+    const exports: Record<string, any> = {};
+    new Function('require', 'exports', source)(load, exports);
+    return modules[key] = exports;
+  }
+  const exports = load('./BillTargetPicker') as { default: Function };
 
   function render() {
     slot = 0;
@@ -115,7 +137,7 @@ function picker(motionEnabled = false) {
     const slotRow = header.find(node => node.type === 'AnimatedView' && node.props.onLayout);
     slotRow?.props.onLayout({ nativeEvent: { layout: { y: 30, height: 80 } } });
     const suggestion = () => all(tree).find(node => node.type === 'ListRow' && node.props.accessibilityLabel?.startsWith('Add to '));
-    const byLabel = (label: string) => find(tree, node => node.props.accessibilityLabel === label).props;
+    const byLabel = (label: string) => find(tree, node => (node.props.accessibilityLabel ?? node.props.label) === label).props;
     const continueButton = () => all(tree).find(node => node.props.title?.startsWith('Continue with '))?.props;
     return { tree, list, row, header, suggestion, byLabel, continueButton };
   }
@@ -198,7 +220,7 @@ test('groups remain immediate actions and close discards the selection silently'
   assert.deepEqual(app.durations, []);
   suggestion.props.onPress();
   assert.deepEqual(app.opened, [{ group: 'flat', participantIds: undefined }, { group: 'split', participantIds: undefined }, { group: 'flat', participantIds: ['self', 'dev', 'neha'] }]);
-  app.render().byLabel('Close new bill').onPress();
+  app.render().byLabel('Dismiss New bill').onPress();
   assert.equal(app.closed(), 1);
   assert.equal(app.render().continueButton(), undefined);
   assert.deepEqual(app.drafts, []);

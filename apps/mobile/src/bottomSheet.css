@@ -1,8 +1,31 @@
 /* Snap offset and content compensation follow Base UI's snap-point example. */
-.mero-sheet-overlay { position:fixed; inset:0; z-index:10000; min-height:100dvh; background:rgb(0 0 0 / .45); opacity:max(.5,calc(1 - var(--drawer-swipe-progress,0))); transition:opacity .2s ease; }
+.mero-sheet-overlay {
+  position:fixed;
+  inset:0;
+  z-index:10000;
+  min-height:100dvh;
+  opacity:max(.5,calc(1 - var(--drawer-swipe-progress,0)));
+  transition:opacity .2s ease;
+  }
 .mero-sheet-overlay[data-starting-style], .mero-sheet-overlay[data-ending-style] { opacity:0; }
 .mero-sheet-viewport { position:fixed; inset:0; z-index:10001; display:flex; align-items:flex-end; justify-content:center; touch-action:none; }
-.mero-sheet-popup { box-sizing:border-box; position:relative; display:flex; flex-direction:column; width:100%; max-width:560px; height:calc(100dvh - max(12px,env(safe-area-inset-top,0px))); max-height:calc(100dvh - max(12px,env(safe-area-inset-top,0px))); min-height:0; border-radius:24px 24px 0 0; outline:0; touch-action:none; padding-bottom:max(0px,calc(var(--drawer-snap-point-offset,0px) + var(--drawer-swipe-movement-y,0px))); transform:translateY(calc(var(--drawer-snap-point-offset,0px) + var(--drawer-swipe-movement-y,0px))); transition:transform .2s cubic-bezier(.32,.72,0,1); }
+.mero-sheet-popup {
+  box-sizing:border-box;
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  width:100%;
+  max-width:560px;
+  height:calc(100dvh - max(12px,env(safe-area-inset-top,0px)));
+  max-height:calc(100dvh - max(12px,env(safe-area-inset-top,0px)));
+  min-height:0;
+  border-radius:var(--sheet-radius) var(--sheet-radius) 0 0;
+  outline:0;
+  touch-action:none;
+  padding-bottom:max(0px,calc(var(--drawer-snap-point-offset,0px) + var(--drawer-swipe-movement-y,0px)));
+  transform:translateY(calc(var(--drawer-snap-point-offset,0px) + var(--drawer-swipe-movement-y,0px)));
+  transition:transform .2s cubic-bezier(.32,.72,0,1);
+  }
 .mero-sheet-popup::after { content:''; position:absolute; top:100%; inset-inline:0; height:48px; background:inherit; pointer-events:none; }
 .mero-sheet-popup[data-starting-style], .mero-sheet-popup[data-ending-style] { transform:translateY(calc(100% + 2px)); padding-bottom:0; }
 .mero-sheet-popup[data-swiping], .mero-sheet-overlay[data-swiping] { transition:none; user-select:none; }

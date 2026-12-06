@@ -108,7 +108,7 @@ test('Appearance dialog offers four colors and three modes, applies each at once
   tree = render();
   const dialog = nodes(tree).find(node => node.type === 'KeyboardDialog')!, body = nodes(tree).find(node => node.type === 'DialogScrollBody')!;
   assert.equal(dialog.props.visible, true);
-  assert.equal(body.props.maxHeight, 440); assert.equal(nodes(body).filter(node => node.type === 'RadioChoice').length, 8);
+  assert.equal(body.props.longList, true); assert.equal(nodes(body).filter(node => node.type === 'RadioChoice').length, 8);
   const actions = nodes(tree).find(node => node.type === 'Actions')!;
   assert.ok(!nodes(body).includes(actions) && nodes(actions).some(node => node.type === 'Button' && node.props.title === 'Close appearance'), 'Close appearance stays pinned outside the scroll body');
   const groups = nodes(tree).filter(node => node.props.role === 'radiogroup');
@@ -201,8 +201,8 @@ test('background sync never drives the pull spinner; a user pull shows it until 
 
 test('header keeps action positions unchanged while automatic work is pending', () => {
   const env: Record<string, any> = { React, View: 'View', Text: 'Text', ActivityIndicator: 'ActivityIndicator', IconAction: 'IconAction', useUI: () => ({ palette: { text: 'text' } }) };
-  const header = new Function('env', `with(env){ const StaggerItem = 'StaggerItem';${source('src/AppNavigation.tsx', ['ScreenHeader'])};return ScreenHeader;}`)(withSharedUI(env));
-  const styles = new Function('env', `with(env){ const StaggerItem = 'StaggerItem';const pageWidthStyle={};const radii={};const Platform=env.Platform??{OS:"web"};const StyleSheet={create:v=>v};${source('src/AppNavigation.tsx', ['addBillDiameter', 'addBillOverhang', 'styles'])};return styles;}`)(withSharedUI(env)); env.styles=styles;
+  const header = new Function('env', `with(env){ const StaggerItem = 'StaggerItem';${source('src/ScreenHeader.tsx', ['ScreenHeader'])};return ScreenHeader;}`)(withSharedUI(env));
+  const styles = new Function('env', `with(env){ const StaggerItem = 'StaggerItem';const pageWidthStyle={};const radii={};const Platform=env.Platform??{OS:"web"};const StyleSheet={create:v=>v};${source('src/ScreenHeader.tsx', ['styles'])};return styles;}`)(withSharedUI(env)); env.styles=styles;
   const props={title:'Goa trip',onBack(){},children:React.createElement('IconAction',{name:'add'})};
   const idle=header({...props,busy:false}),busy=header({...props,busy:true});
   const shape=(tree:Element)=>tree.children.flat().filter(Boolean).map((n:Element)=>n.type);

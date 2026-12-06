@@ -11,7 +11,7 @@ export function GroupMembershipActions({ hidden, busy, canLeave, blockedReason, 
   const { ui } = useUI();
   if (hidden) return <Button title="Restore to my list" onPress={onRestore} disabled={busy} />;
   return <View style={{ gap: 8 }}>
-    <Button title="Delete group" icon="remove" onPress={onLeave} disabled={busy || !canLeave} kind="secondary" />
+    <Button title="Delete group" icon="remove" onPress={onLeave} disabled={busy || !canLeave} kind="tonal" />
     {!!blockedReason && <Text style={ui.caption}>{blockedReason}</Text>}
   </View>;
 }

@@ -4,7 +4,7 @@ import { usableFoldRegion } from '../src/foldGeometry.ts';
 import * as newBillGlyph from '../src/newBillGlyph.ts';
 import { accentForeground } from '../src/theme.ts';
 
-const files = ['AttachmentGallery', 'AttachmentTile', 'ListRow', 'PersonRow', 'PersonChoice', 'SplitPersonRow', 'ChoiceGroup', 'UIStates', 'PaginationFooter', 'AttachmentPicker', 'AttachmentRow', 'MediaPreviewFrame', 'OverflowMenu', 'AppLogo', 'ResendControls', 'FallbackTabLayout', 'BillSummary', 'FloatingActionContainer', 'KeyboardDialog'];
+const files = ['AttachmentGallery', 'AttachmentTile', 'ListRow', 'PersonRow', 'PersonChoice', 'SplitPersonRow', 'ChoiceGroup', 'UIStates', 'PaginationFooter', 'AttachmentPicker', 'AttachmentRow', 'MediaPreviewFrame', 'OverflowMenu', 'AppLogo', 'ResendControls', 'FallbackTabLayout', 'BillSummary', 'FloatingActionContainer', 'KeyboardDialog', 'Chip', 'PickerRow', 'SelectionIndicator'];
 const programs = [...files, 'SignInMethods'].map(name => {
   const source = ts.createSourceFile(name + '.tsx', readFileSync(new URL(`../src/${name}.tsx`, import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const statements = source.statements.filter(n => !ts.isImportDeclaration(n) && !ts.isExportDeclaration(n) && (name !== 'KeyboardDialog' || ts.isFunctionDeclaration(n) && n.name?.text === 'FieldDialog') && (name !== 'SignInMethods' || ts.isFunctionDeclaration(n) && n.name?.text === 'ConnectedProviderRow'));
@@ -21,10 +21,22 @@ export function withSharedUI<T extends Record<string, any>>(input: T): T & Recor
   const env: Record<string, any> = input; env.__sharedUI = true;
   Object.assign(env, newBillGlyph);
   env.accentForeground ??= accentForeground;
+  env.pressedOpacity ??= 0.65;
+  env.attachmentDiameter ??= 64;
+  env.hasFocusedInput ??= () => !!env.TextInput?.State?.currentlyFocusedInput?.();
+  env.useLayoutEffect ??= env.useEffect ?? (() => {});
+  const iconButton = env.IconButton ?? ((props: any) => env.React.createElement(env.Button, props,
+    typeof props.icon === 'function' ? props.icon({ color: env.useUI().palette.accent, size: 18 }) : null));
+  env.IconButton = iconButton;
+  env.ConfirmDialog ??= 'ConfirmDialog';
+  env.Card ??= 'View';
+  env.SwitchRow ??= 'SwitchRow';
+  env.SearchField ??= 'SearchField';
+  env.ScreenHeader ??= 'ScreenHeader';
   env.HugeiconsIcon ??= 'HugeiconsIcon';
   env.NoteEditIcon ??= 'NoteEditIcon';
   env.Svg ??= 'Svg'; env.Path ??= 'Path';
-  for (const name of ['GroupIdentity', 'EditableName', 'MarkdownNotes', 'NotesField', 'RowGroup', 'PeopleSheet', 'View', 'ScrollView', 'Text', 'Switch', 'Button', 'ErrorText', 'Avatar', 'Icon', 'TextField', 'EmailField', 'RadioChoice', 'SectionHeading', 'DialogScrollBody', 'CancelDialogActions', 'BottomSafeArea', 'ScrollBottomInset', 'ActivityIndicator', 'Menu']) env[name] ??= name;
+  for (const name of ['GroupIdentity', 'EditableName', 'MarkdownNotes', 'NotesField', 'RowGroup', 'PeopleSheet', 'View', 'ScrollView', 'Text', 'Switch', 'Button', 'ErrorText', 'Avatar', 'Icon', 'IconBadge', 'TextField', 'EmailField', 'RadioChoice', 'SectionHeading', 'DialogScrollBody', 'CancelDialogActions', 'BottomSafeArea', 'ScrollBottomInset', 'ActivityIndicator', 'Menu']) env[name] ??= name;
   if (env.TextField === 'TextField' && input.TextInput) env.TextField = input.TextInput;
   env.Animated ??= { View: 'Animated.View' };
   env.useListAnchor ??= () => ({rowRef: () => () => {}, viewable() {}, scrolled() {}, dragging() {}});
@@ -44,11 +56,13 @@ export function withSharedUI<T extends Record<string, any>>(input: T): T & Recor
   const shared = new Set<Function>(), original = input.React.createElement;
   env.React = { ...input.React, Fragment: input.React.Fragment ?? 'Fragment', createElement(type: any, props: any, ...children: any[]) {
     if (type === env.React.Fragment) return children.flat(Infinity);
+    if (type === env.TextField && (props?.left || props?.right)) children = [props.left, ...children, props.right];
     if (!children.length && props?.children !== undefined) children = [props.children];
     return shared.has(type) ? type({ ...props, children: children.length > 1 ? children : children[0] }) : original(type, type === env.ErrorText ? { accessibilityRole: 'alert', ...props } : props, ...children);
   } };
+  if (typeof iconButton === 'function') shared.add(iconButton);
   const readUI = input.useUI ?? (() => ({}));
-  env.useUI = () => { const value = readUI(); return { ...value, ui: { input: {}, ...value.ui }, palette: { ...value.palette } }; };
+  env.useUI = () => { const value = readUI(); return { ...value, ui: { field: {}, ...value.ui }, palette: { ...value.palette } }; };
   Object.assign(env, { PersonDetailsFields: ({ name, email }: any) => env.React.createElement(env.React.Fragment, {}, env.React.createElement(env.TextField, name), env.React.createElement(env.EmailField, email)), UPIAddressField: (props: any) => env.React.createElement(env.TextField, { autoCorrect: false, autoCapitalize: 'none', autoComplete: 'off', keyboardType: 'email-address', maxLength: 254, ...props }) });
   shared.add(env.PersonDetailsFields); shared.add(env.UPIAddressField);
   if (!env.CloseDialogActions) { env.CloseDialogActions = ({ onClose, title = 'Done', ...props }: any) => env.React.createElement(env.Dialog?.Actions ?? 'Dialog.Actions', {}, env.React.createElement(env.Button, { title, ...props, onPress: onClose })); shared.add(env.CloseDialogActions); }

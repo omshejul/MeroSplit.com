@@ -6,7 +6,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppFrame, ScreenHeader, pageContentStyle } from '../../src/AppNavigation';
 import { UIProvider, useUI } from '../../src/ui';
 import { hasOpenDialogs } from '../../src/KeyboardDialog';
-import ExpenseForm from '../../src/ExpenseForm';
+import BillForm from '../../src/BillForm';
 import BillPeople from '../../src/BillPeople';
 import PersonChoice from '../../src/PersonChoice';
 import { TextField, AmountField } from '../../src/FormFields';
@@ -15,7 +15,7 @@ const group: Group = { id: 'web-sheet-fixture', name: 'Goa Is On', version: 1, p
 function Gallery() {
  const { ui } = useUI(), writes = useRef(Promise.resolve()), [busy, setBusy] = useState(false);
  useEffect(() => { Object.assign(window, { setSheetBusy: setBusy, sheetHasDialogs: hasOpenDialogs }); return () => { delete (window as any).setSheetBusy; delete (window as any).sheetHasDialogs; }; }, []);
- return <AppFrame><ScreenHeader title="Add expense" busy={busy} /><ScrollView contentContainerStyle={pageContentStyle} keyboardShouldPersistTaps="handled"><Text style={ui.caption}>{group.name}</Text>{location.search.includes('isolated') ? <SheetControls busy={busy} /> : <ExpenseForm owner="web-sheet-qa-20261101" group={group} selfId="self" busy={busy} writes={writes} onSave={async () => {}} />}</ScrollView></AppFrame>;
+ return <AppFrame><ScreenHeader title="Add expense" busy={busy} /><ScrollView contentContainerStyle={pageContentStyle} keyboardShouldPersistTaps="handled"><Text style={ui.caption}>{group.name}</Text>{location.search.includes('isolated') ? <SheetControls busy={busy} /> : <BillForm owner="web-sheet-qa-20261101" group={group} selfId="self" busy={busy} writes={writes} onSave={async () => {}} />}</ScrollView></AppFrame>;
 }
 // Isolate shared UI from WebKit's headless persistent-storage capabilities.
 function SheetControls({ busy }: { busy: boolean }) {

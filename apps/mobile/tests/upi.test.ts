@@ -93,5 +93,5 @@ test('payment selection has one scrolling UPI chooser and no separate app direct
   const form = readFileSync(new URL('../src/SettleForm.tsx', import.meta.url), 'utf8');
   assert.ok(!panel.includes('UPIAppDirectory') && !form.includes('UPIAppDirectory'));
   assert.ok(!panel.includes('Find another UPI app') && !form.includes('Find another UPI app'));
-  assert.match(panel, /DialogScrollBody maxHeight=\{360\}/);
+  assert.match(panel, /<DialogScrollBody/);
 });

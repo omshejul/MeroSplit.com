@@ -9,7 +9,7 @@ const React = { createElement: (type: unknown, props: Record<string, any> | null
 const Dialog = Object.assign(() => {}, { Title: 'Title', Content: 'Content', ScrollArea: 'ScrollArea', Actions: 'Actions' });
 let windowWidth = 375, safeBottom = 0;
 let motionEnabled = true;
-const env = { DialogContext: { Provider: 'DialogProvider' }, DialogOverlays: 'DialogOverlays', useLayoutEffect() {}, useContext: () => ({}), useWindowDimensions: () => ({ width: windowWidth, height: 667 }), Platform: { OS: 'ios' }, DialogScrollBody: undefined as any, CancelDialogActions: undefined as any, React, Dialog, useEffect() {}, View: 'View', TouchableRipple: 'TouchableRipple', radii: { button: 8 }, Icon: 'Icon', UPIAppIcon: 'UPIAppIcon', CopyLinkIcon: 'CopyLinkIcon', Pressable: 'Pressable',
+const env = { DialogContext: { Provider: 'DialogProvider' }, DialogOverlays: 'DialogOverlays', useLayoutEffect() {}, useContext: () => ({}), useWindowDimensions: () => ({ width: windowWidth, height: 667 }), Platform: { OS: 'ios' }, DialogScrollBody: undefined as any, CancelDialogActions: undefined as any, React, Dialog, useEffect() {}, View: 'View', TouchableRipple: 'TouchableRipple', radii: { pill: 999, sheet: 24 }, Icon: 'Icon', UPIAppIcon: 'UPIAppIcon', CopyLinkIcon: 'CopyLinkIcon', Pressable: 'Pressable',
   LoadingOverlay: 'LoadingOverlay', useId: () => 'dialog-title', StyleSheet: { absoluteFill: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }, create: (style: unknown) => style }, KeyboardAvoidingView: 'KeyboardAvoidingView', KeyboardDialog: 'KeyboardDialog', ScrollView: 'ScrollView', Button: 'Button', Field: 'Field', FeedbackNote: 'FeedbackNote', Text: 'Text', s: { field: {} }, useUI: () => ({ ui: {}, palette: { surface: '#fff', line: '#ddd' }, motion: { enabled: motionEnabled } }) };
 function production(file: string, name: string) {
   const source = ts.createSourceFile(file, readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
@@ -105,14 +105,14 @@ test('backdrop and Back share dismissal, and the busy sheet still consumes both'
   const props = { visible: true, onDismiss: () => dismissed++, placement: 'bottom', label: 'Restart to update', blocksAppRestart: false };
   const open = render(props);
   open.props.onRequestClose();
-  one(open, 'Pressable').props.onPress();
+  one(open, 'Button').props.onPress();
   assert.equal(dismissed, 2);
   safeBottom = 24;
   try {
     const busy = render({ ...props, dismissable: false });
     assert.equal(busy.props.onRequestClose, undefined);
-    assert.equal(one(busy, 'Pressable').props.disabled, true);
-    assert.equal(one(busy, 'Pressable').props.onPress, undefined);
+    assert.equal(one(busy, 'Button').props.disabled, true);
+    assert.equal(one(busy, 'Button').props.onPress, undefined);
     assert.equal(dismissed, 2);
     assert.equal(busy.props.accessibilityLabel, props.label);
     assert.equal(one(busy, 'DialogOverlays').props.blocksRestart, false);
@@ -135,7 +135,7 @@ test('fold clearance bounds the card while the backdrop covers the modal', () =>
     const left = marginLeft + (windowWidth - marginLeft - marginRight - cardWidth) / 2;
     assert.equal(overflow, 'hidden');
     assert.ok(left >= 410 && left + cardWidth <= windowWidth, 'the entire card fits right of the hinge');
-    assert.equal(one(tree, 'Pressable').props.style[0], env.StyleSheet.absoluteFill);
+    assert.equal(one(tree, 'Button').props.style[0], env.StyleSheet.absoluteFill);
   } finally { delete scope.useFoldRegions; windowWidth = 375; }
 });
 
@@ -144,16 +144,15 @@ test('field dialogs size to their content and add error text only when needed', 
   const props = { visible: true, title: 'Add person', disabled: false, canSave: true, onClose() {}, onSave() {}, children: 'Field content' };
   const renderError = production('KeyboardDialog.tsx', 'DialogError');
   const alert = renderError({ message: 'Enter a valid email.' });
-  assert.equal(alert.type, 'Text');
+  assert.equal(alert.type, 'ErrorText');
   assert.equal(alert.props.accessibilityRole, 'alert');
-  assert.equal(alert.props.numberOfLines, 1);
+  assert.equal(alert.props.numberOfLines, undefined);
   for (const error of ['', 'Enter a valid email.']) {
     const tree = render({ ...props, error });
     const body = one(tree, 'ScrollView');
     assert.equal(body.props.style.height, undefined);
-    assert.equal(body.props.style.maxHeight, 280);
-    assert.ok(!elements(body).some(node => node.type === 'DialogError'));
-    const feedback = elements(tree).find(node => node.type === 'DialogError');
-    assert.equal(feedback?.props.message, error || undefined);
+    assert.equal(body.props.style.maxHeight, undefined);
+    const feedback = elements(body).find(node => node.type === 'DialogError');
+    assert.equal(feedback?.props.message, error);
   }
 });

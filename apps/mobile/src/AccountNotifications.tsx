@@ -19,7 +19,7 @@ export default function AccountNotifications({ session, push, channels, busy }: 
   function close() { setOpen(false); requestAnimationFrame(() => row.current?.focus()); }
   return <><SettingsRow rowRef={row} icon="notifications" label="Notifications" reserveValue value={value ? channelSummary(push.state.configured, value.email_notifications) : undefined} disabled={busy} onPress={() => setOpen(true)} />
     <KeyboardDialog label="Notifications" visible={open} dismissable={!busy} onDismiss={() => { if (!busy) close(); }}><Dialog.Title aria-level={2}>Notifications</Dialog.Title>
-      <DialogScrollBody maxHeight={Platform.OS === 'web' ? Math.min(520, Math.max(0, height - 224)) : 400} gap={8} paddingHorizontal={16} paddingVertical={8}>
+      <DialogScrollBody longList gap={8} paddingHorizontal={16} paddingVertical={8}>
         <View style={{ minHeight: Math.ceil(40 * (fontScale ?? 1)) }}><Text accessibilityLiveRegion="polite" style={[ui.caption, { fontSize: 12 }]}>{localFailure ? error : saving ? 'Saving…' : pending && !localFailure ? error || 'Saved on this device. Syncing…' : 'Changes save automatically'}</Text></View>
         {value && <>
           <View style={{ borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: palette.line }}><PushSettings push={push} busy={busy} /></View>

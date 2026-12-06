@@ -17,7 +17,14 @@ export default function SyncStatus(props: { commands: Command[]; pendingFiles: n
   useDialogRegistration(open && show);
   if (!show) return <View aria-hidden style={buttonSize} />;
   return <Menu visible={open} onDismiss={() => setOpen(false)} anchorPosition="bottom" overlayAccessibilityLabel="Close sync status" contentStyle={{ maxWidth: 288, padding: 16, borderRadius: 12 }} anchor={
-    <Button kind="plain" accessibilityRole="button" accessibilityLabel={`Sync status: ${label}`} accessibilityHint="Show sync details" accessibilityState={{ expanded: open }} onPress={() => setOpen(value => !value)} style={{ ...buttonSize, alignItems: 'center', justifyContent: 'center' }}>
+    <Button
+        layout="bare"
+        accessibilityRole="button"
+        accessibilityLabel={`Sync status: ${label}`}
+        accessibilityHint="Show sync details"
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen(value => !value)}
+        style={{ ...buttonSize, alignItems: 'center', justifyContent: 'center' }}>
       <Icon name={icon} size={22} color={color} />
     </Button>
   }>

@@ -124,16 +124,6 @@ test('tab actions, selected semantics and the highlight update immediately, unti
   tree.props.onPress(); assert.deepEqual(calls, ['Activity']); assert.deepEqual(tree.props.accessibilityState, { selected: true }); assert.ok(!tree.props.disabled); assert.equal(tree.children[0].type, 'View');
   const busy = TabButton({ item: { value: 'Groups' }, selected: false, busy: true, onSelect: (value: string) => calls.push(value) }); assert.ok(busy.props.disabled); assert.deepEqual(busy.props.accessibilityState, { selected: false }); assert.equal(busy.children[0], false); assert.deepEqual(calls, ['Activity']);
 });
-test('shared press feedback releases, clears on disable/background, and works with reduced motion', () => {
-  const h = hooks(); let active = true;
-  const feedback = component('ui.tsx', 'usePressFeedback', { ...h.React, useUI: () => ({ motion: { active, enabled: false } }) });
-  const render = (disabled = false) => h.render(() => feedback(disabled));
-  let value = render(); value.onPressIn(); value = render(); assert.ok(value.pressedStyle.opacity < 1);
-  value.onPressOut(); assert.equal(render().pressedStyle.opacity, 1);
-  render().onPressIn(); render(true); assert.equal(render(true).pressedStyle.opacity, 1);
-  render().onPressIn(); active = false; render(); active = true; assert.equal(render().pressedStyle.opacity, 1);
-});
-
  test('web Framer transitions retarget current progress and settle immediately for reduced motion', () => {
   const h = hooks(), animations: any[] = [];
   class Value { current: number; constructor(value: number) { this.current = value; } setValue(value: number) { this.current = value; } }

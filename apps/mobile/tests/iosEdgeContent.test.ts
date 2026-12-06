@@ -13,8 +13,8 @@ function component(name:string,os:string){
 }
 test('only sticky controls consume the iOS bottom inset, with unchanged Android/web placement',()=>{
  for(const os of ['ios','android','web']){
-  const floating=component('AddExpenseButton',os)({disabled:false,onPress(){}}),tabs=component('AppTabs',os)({selected:'Groups',busy:false,onSelect(){}});
-  assert.equal(floating.children[0].children[0].type,'AddActionButton');assert.equal(floating.children[0].children[0].props.title,'Add expense');
+  const floating=component('AddBillButton',os)({disabled:false,onPress(){}}),tabs=component('AppTabs',os)({selected:'Groups',busy:false,onSelect(){}});
+  assert.equal(floating.children[0].children[0].type,'AddActionButton');assert.equal(floating.children[0].children[0].props.title,'Add bill');
   assert.equal(floating.type,'BottomSafeArea');assert.equal(tabs.type,'BottomSafeArea');
   assert.equal(floating.props.style.bottom,0);assert.equal(floating.props.style.paddingBottom,16);assert.equal(floating.props.pointerEvents,'box-none');
  }

@@ -1,5 +1,6 @@
+import { hasFocusedInput } from './KeyboardInput';
 import React, { useEffect, useRef, useState } from 'react';
-import { AppState, Keyboard, Platform, TextInput } from 'react-native';
+import { AppState, Keyboard, Platform } from 'react-native';
 import { hasOpenDialogs } from './KeyboardDialog';
 import { subscribeReviewActions, successfulReviewAction } from './reviewPolicy';
 import { beginReviewSession, claimReviewRequest, updateReviewPreferences } from './reviewPreferences';
@@ -33,7 +34,7 @@ export default function ReviewRequest({ owner, groupId, foreground, eligible, in
     let stopped = false;
     const activity = interaction?.current;
     const safe = () => !stopped && interaction?.current === activity && current.current.owner === owner && current.current.groupId === groupId && current.current.eligible && current.current.foreground
-      && AppState.currentState === 'active' && Date.now() - sessionStart.current >= 30_000 && !hasOpenDialogs() && !Keyboard.isVisible() && !TextInput.State.currentlyFocusedInput();
+      && AppState.currentState === 'active' && Date.now() - sessionStart.current >= 30_000 && !hasOpenDialogs() && !Keyboard.isVisible() && !hasFocusedInput();
     const timer = setTimeout(() => {
       void (async () => {
         if (!safe()) return;

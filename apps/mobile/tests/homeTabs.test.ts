@@ -34,7 +34,7 @@ function swipeHarness(real = false) {
     useUI: () => ({ motion: { enabled: state.motion } }),
     useMemo: (fn: () => unknown) => fn(), useWindowDimensions: () => ({ width: 390 }),
     Platform: { get OS() { return state.os; } }, I18nManager: { get isRTL() { return state.rtl; } },
-    TextInput: { State: { currentlyFocusedInput: () => { assert.equal(state.os, 'ios'); return state.focused ? {} : null; }, currentlyFocusedField: () => { assert.equal(state.os, 'web'); return state.focused ? {} : null; } } },
+    hasFocusedInput: () => state.focused,
     PanResponder: { create: (value: unknown) => { handlers = value; if (!real) { const start = handlers.onStartShouldSetPanResponderCapture; handlers.onStartShouldSetPanResponderCapture = (event = { nativeEvent: { pageX: 200, touches: [{ pageX: 200 }] } }) => start(event); } const result = real ? actualPanResponder().create(value) : { panHandlers: value }; nativeHandlers = result.panHandlers; return result; } },
   });
   const render = () => { cursor = 0; layout = useSwipe(state.selected, state.busy, (tab: string) => { selected.push(tab); offsetsOnSelect.push(layout.content.style.transform[0].translateX.current); }); };

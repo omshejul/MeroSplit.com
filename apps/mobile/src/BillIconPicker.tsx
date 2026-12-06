@@ -14,7 +14,7 @@ export function BillIconButton({ category, reversed = false, disabled = false, o
 }) {
   const { palette } = useUI();
   const icon = <Icon name={reversed ? 'refresh' : categoryIcon(category)} size={28} color={palette.muted} />;
-  return onPress && !reversed ? <Button kind="plain" accessibilityLabel="Change bill icon" disabled={disabled} onPress={onPress} hitSlop={8}
+  return onPress && !reversed ? <Button layout="bare" accessibilityLabel="Change bill icon" disabled={disabled} onPress={onPress} hitSlop={8}
     style={{ width: 32, height: 32, justifyContent: 'center', alignItems: 'center', flexShrink: 0 }}>{icon}</Button>
     : <View accessible={false} style={{ width: 32, height: 32, justifyContent: 'center', alignItems: 'center' }}>{icon}</View>;
 }
@@ -64,7 +64,17 @@ export default function BillIconPicker({ category, disabled = false, active = tr
       ListEmptyComponent={<Text accessibilityLiveRegion="polite" style={[ui.caption, { paddingVertical: 20 }]}>No matching categories</Text>}
       renderSectionHeader={({ section }) => <Text accessibilityRole="header" style={[ui.section, { paddingTop: 16, paddingBottom: 4 }]}>{section.title}</Text>}
       contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: Math.max(insets.bottom, 16), gap: 10 }}
-      renderItem={({ item: row }) => <View style={{ flexDirection: 'row', gap: 10 }}>{row.map(item => <Button key={item.category} kind="plain" accessibilityRole="radio" accessibilityLabel={item.label} accessibilityState={{ checked: current === item.category }} disabled={saving || disabled || !active} onPress={() => void choose(item.category)}
+      renderItem={({ item: row }) =>
+        <View
+          style={{ flexDirection: 'row', gap: 10 }}>{row.map(item =>
+        <Button
+          key={item.category}
+          layout="bare"
+          accessibilityRole="radio"
+          accessibilityLabel={item.label}
+          accessibilityState={{ checked: current === item.category }}
+          disabled={saving || disabled || !active}
+          onPress={() => void choose(item.category)}
         style={{ width: cell, minHeight: Math.max(96, cell + 24), paddingVertical: 10, paddingHorizontal: 4, gap: 8, borderWidth: 1.5, borderColor: current === item.category ? palette.accent : 'transparent', borderRadius: 14, backgroundColor: current === item.category ? palette.soft : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
         <Icon name={item.icon} size={28} color={current === item.category ? palette.accent : palette.text} />
         <Text style={[ui.caption, { fontSize: 12, lineHeight: 16, color: palette.text, textAlign: 'center' }]}>{item.label}</Text>
@@ -77,7 +87,7 @@ export default function BillIconPicker({ category, disabled = false, active = tr
   </View>;
   if (Platform.OS !== 'web') return content;
   return <Modal visible={active} transparent onRequestClose={close} accessibilityLabel="Choose bill icon"><View style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'center' }}>
-    <Button kind="plain" accessible={false} disabled={blocked} style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.45)' }]} onPress={close} />
+    <Button layout="bare" accessible={false} disabled={blocked} style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.45)' }]} onPress={close} />
     <View style={{ width: Math.min(width, 560), height: Math.min(height * 0.65, height - insets.top - 12), backgroundColor: palette.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24 }}>{content}</View>
   </View></Modal>;
 }

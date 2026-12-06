@@ -1,9 +1,10 @@
+import type { FieldInput } from './TextField';
 import React, { createContext, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Keyboard, Platform, ScrollView, StyleSheet, TextInput } from 'react-native';
+import { Keyboard, Platform, ScrollView, StyleSheet } from 'react-native';
 import { useUI } from './ui';
 import { keyboardScrollDelta } from './keyboardVisibility';
 
-type Input = React.ComponentRef<typeof TextInput>;
+type Input = FieldInput;
 type Visibility = { focus: (input: Input) => void; blur: (input: Input) => void; changed: () => void; inputHeight?: number };
 export const KeyboardVisibility = createContext<Visibility | null>(null);
 

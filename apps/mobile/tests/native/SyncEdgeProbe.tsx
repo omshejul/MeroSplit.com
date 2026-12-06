@@ -9,7 +9,7 @@ import { UIProvider, Button } from '../../src/ui';
 import { LoadingProvider } from '../../src/LoadingOverlay';
 import { AppFrame } from '../../src/AppNavigation';
 import AppStack, { NavigationContainer } from '../../src/AppStack';
-import ExpenseForm from '../../src/ExpenseForm';
+import BillForm from '../../src/BillForm';
 import SettleForm from '../../src/SettleForm';
 import { getDatabase } from '../../src/native';
 import { enqueue, enqueueBill, pendingCommands, saveGroup } from '../../src/storage';
@@ -58,7 +58,7 @@ function Probe() {
       <Button title="Historical bill" onPress={() => { setStatus('Ready'); setMode('expense'); }} />
       <Button title="Payment check" onPress={() => { setStatus('Ready'); setMode('payment'); }} />
     </View>
-    {mode === 'expense' && <ExpenseForm group={{ ...group, focused_expense: expense, participants: [group.participants[0], { ...group.participants[1], removed: true }] }} expense={expense} owner={owner} selfId="a" busy={false} writes={writes}
+    {mode === 'expense' && <BillForm group={{ ...group, focused_expense: expense, participants: [group.participants[0], { ...group.participants[1], removed: true }] }} expense={expense} owner={owner} selfId="a" busy={false} writes={writes}
       onSave={async (value, _attachment, onQueued) => { if (value.paid.b !== '500' || value.shares.b !== '500') throw Error('Historical amounts changed'); onQueued?.(); setStatus('Historical bill saved'); setMode('home'); }} />}
     {mode === 'payment' && <SettleForm group={group} selfId="a" initial={group.transfers[0]} busy={false} returnPayment={null}
       onSave={async (_payment, onQueued) => { setSaved(count => count + 1); onQueued?.(); setStatus('Payment handed off'); throw Error('Synthetic refresh failure after save'); }}

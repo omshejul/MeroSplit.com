@@ -29,7 +29,16 @@ export default function EditableName({ name, displayName = name, title, label, p
     finally { inFlight.current = false; setSaving(false); }
   }
   return <>
-    {editable ? <Button kind="plain" accessibilityLabel={label} disabled={disabled} onPress={() => { initial.current = name; openedVersion.current = version; setValue(name); setError(''); setOpen(true); }} style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', minHeight: 44, paddingBottom: bottomInset, marginBottom: -bottomInset, zIndex: 1, gap: 8, maxWidth: '100%' }}>
+    {editable ?
+      <Button
+        layout="bare"
+        accessibilityLabel={label}
+        disabled={disabled}
+        onPress={() => { initial.current = name; openedVersion.current = version; setValue(name); setError(''); setOpen(true); }}
+        style={{
+          flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', minHeight: 44, gap: 8, maxWidth: '100%',
+          paddingBottom: bottomInset, marginBottom: -bottomInset, zIndex: 1,
+        }}>
       <Text style={[ui.rowTitle, textStyle, { flexShrink: 1 }]} numberOfLines={1}>{buttonTitle ?? displayName}</Text><Icon name="edit" size={16} />
     </Button> : <Text style={[ui.rowTitle, textStyle]} numberOfLines={1}>{displayName}</Text>}
     <FieldDialog visible={open} title={title} disabled={busy || saving} canSave={editable && (allowEmpty || !!value.trim()) && (!!buttonTitle || value.trim() !== initial.current)} saveLabel={saving ? 'Saving…' : 'Save'} onClose={close} onSave={() => void save()} error={error}>

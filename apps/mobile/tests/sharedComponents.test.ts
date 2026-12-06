@@ -1,3 +1,4 @@
+import { componentSource } from './sourceHarness.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -91,7 +92,7 @@ test('PaginationFooter never fetches on render, disables duplicate loads and off
   const f = fixture(); let loads = 0, retries = 0; const paging = { canLoadMore: true, failed: false, loading: false, loadMore: () => loads++, retry: () => retries++ };
   const tree = f.render('PaginationFooter', { paging }); assert.equal(loads, 0); const load = f.find(tree, n => n.props.title === 'Load older'); load.props.onPress(); assert.equal(loads, 1);
   const waiting = f.render('PaginationFooter', { paging: { ...paging, loading: true }, loadingLabel: 'Loading…' }); assert.equal(f.find(waiting, n => n.type === 'Button').props.disabled, true);
-  const failed = f.render('PaginationFooter', { paging: { ...paging, failed: true } }); assert.equal(nodes(failed).some(n => n.props.title === 'Load older'), false); f.find(failed, n => n.props.title === 'Retry').props.onPress(); assert.equal(retries, 1);
+  const failed = f.render('PaginationFooter', { paging: { ...paging, failed: true } }); assert.equal(nodes(failed).some(n => n.props.title === 'Load older'), false); f.find(failed, n => n.props.title === 'Try again').props.onPress(); assert.equal(retries, 1);
   assert.equal(nodes(f.render('PaginationFooter', { paging: { ...paging, canLoadMore: false } })).some(n => n.type === 'Button'), false);
 });
 
@@ -99,7 +100,10 @@ test('attachment choices have icons, dispatch the source once, and respect camer
  for (const supported of [false,true]) {
   const picked:any[]=[];let dismissed=0;const f=fixture({canTakePhoto:()=>supported});
   const options=f.render('AttachmentOptions',{disabled:false,onPick:(v:any)=>picked.push(v)});
-  const buttons=nodes(options).filter(n=>n.type==='Button');assert.deepEqual(buttons.map(n=>n.props.title),supported?['Take photo','Choose photo','Choose file']:['Choose photo','Choose file']);assert.ok(buttons.every(n=>n.props.icon));
+  const buttons = nodes(options).filter(node => node.type === 'Button');
+  assert.deepEqual(buttons.map(node => node.props.accessibilityLabel),
+    supported ? ['Take photo', 'Choose photo', 'Choose file'] : ['Choose photo', 'Choose file']);
+  assert.ok(buttons.every(node => nodes(node).some(part => part.type === 'IconBadge')));
   buttons.forEach(n=>n.props.onPress());assert.deepEqual(picked,supported?['camera',true,false]:[true,false]);
   const disabled=f.render('AttachmentOptions',{disabled:true,onPick:(v:any)=>picked.push(v)});picked.length=0;nodes(disabled).filter(n=>n.type==='Button').forEach(n=>n.props.onPress());assert.deepEqual(picked,[]);
   const menuPicked:any[]=[];const menu=f.render('AttachmentPicker',{visible:true,disabled:false,anchor:'square',onDismiss:()=>dismissed++,onPick:(v:any)=>menuPicked.push(v)});assert.equal(menu.props.anchor,'square');assert.equal(menu.props.anchorPosition,'bottom');assert.equal(menu.props.visible,true);menu.props.onDismiss();assert.equal(dismissed,1);
@@ -121,7 +125,7 @@ test('AttachmentRow keeps the thumbnail, filename, metadata, open callback and i
 
 test('MediaPreviewFrame sizes every fallback and exposes manual retry without retrying on render', () => {
   const f = fixture(); let retried = 0; const preview = f.render('MediaPreviewFrame', { size: 48, borderRadius: 8, label: 'Preview unavailable', text: 'PDF' }); assert.equal(preview.props.style.width, 48); assert.equal(preview.props.style.borderRadius, 8); assert.equal(preview.props.accessibilityRole, 'image');
-  const retry = f.render('MediaPreviewFrame', { label: 'Retry preview', text: 'Retry', onRetry: () => retried++ }); assert.equal(retried, 0); assert.equal(retry.props.accessibilityRole, 'button'); retry.props.onPress(); assert.equal(retried, 1);
+  const retry = f.render('MediaPreviewFrame', { label: 'Retry preview', text: 'Try again', onRetry: () => retried++ }); assert.equal(retried, 0); assert.equal(retry.props.accessibilityRole, 'button'); retry.props.onPress(); assert.equal(retried, 1);
 });
 
 test('OverflowMenu forwards open/dismiss/disabled state and preserves its action content', () => {
@@ -157,9 +161,8 @@ test('FallbackTabLayout renders only the selected screen and forwards tab select
 });
 
 function fields() {
-  const f = fixture({ TextInput: 'TextInput', FieldLabel: 'FieldLabel', useId: () => 'field-id', StyleSheet: { create: (v: any) => v } });
-  const source = ts.createSourceFile('FormFields.tsx', readFileSync(new URL('../src/FormFields.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-  const body = source.statements.filter(n => !ts.isImportDeclaration(n) && !ts.isExportDeclaration(n)).map(n => n.getText(source).replace(/^export /, '')).join('\n');
+  const f = fixture({ TextInput: 'TextInput', KeyboardInput: 'TextInput', useState: (value: boolean) => [value, () => {}], FieldLabel: 'FieldLabel', useId: () => 'field-id', StyleSheet: { create: (v: any) => v } });
+  const body = componentSource('src/TextField.tsx', 'src/FormFields.tsx');
   return { ...f, actual: new Function('env', `with(env){${ts.transpile(body, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React })};return {TextField, UPIAddressField, PersonDetailsFields};}`)(f.env) };
 }
 

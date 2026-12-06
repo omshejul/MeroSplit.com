@@ -41,3 +41,16 @@ These rules keep `apps/mobile` consistent and easy to change. Follow them for ev
 - Put new user-facing copy through the shared components, so labels stay consistent. Call it "bill", never "expense".
 - Before merging: run `npx tsc --noEmit` and the mobile tests with 2 workers, check that the fingerprint is unchanged, and capture simulator screenshots from the final commit for any visual change.
 - For OTA and store rules, see [deployment.md](deployment.md) and the root `AGENTS.md`.
+
+## Labels and feedback
+
+- Use **Cancel** and a specific primary action in editing dialogs. Use **Done** for information and choice dialogs. Dismiss actions do not carry a check icon. Hide the title close X when dismissal is disabled.
+- End busy labels with `…` and keep the button width stable.
+- Use the wrapping `ErrorText` under a field or just above form actions. Animate visible changes with `animateLayout` for 150ms and leave no empty space. Page errors use `ErrorState` with a **Try again** text button.
+- Use **bill** in UI and code. Keep persisted and API names where compatibility requires them. Use **invite** as a noun and a verb, **assistant** for the feature, and **Chat** for bill conversations.
+- Use **Add person**, **New group**, **New bill** for the tab and picker, and **Add bill** for the form.
+- Destructive actions use a destructive pill and the shared confirm dialog.
+- Reuse one `PersonRow`, selection indicator, `SearchField`, `EmptyState`, `DateHeader`, `SwitchRow`, and `StatusChip`. Use the shared section heading size. Show statuses in chips.
+- Use the 64pt `AmountField` and the circular 64pt `AttachmentTile`. Pressed controls use 0.65 opacity.
+- Use `palette.onAccent` and the 40% black `palette.scrim`. Colour literals live in the theme, with named, documented exceptions for Google brand colours and QR white.
+- Dialogs fit their content within the available space. Long lists may use the shared `LONG_LIST_MAX` limit.

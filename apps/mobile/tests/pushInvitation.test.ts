@@ -25,7 +25,7 @@ function harness(options: { os?: string; first?: boolean; failure?: boolean; key
     useState: (initial: any) => { const i = cursor++; if (!(i in slots)) slots[i] = typeof initial === 'function' ? initial() : initial; return [slots[i], (v: any) => { const next = typeof v === 'function' ? v(slots[i]) : v; if (next !== slots[i]) { slots[i] = next; dirty = true; } }]; },
     useRef: (initial: any) => slots[cursor++] ??= { current: initial },
     useEffect: (effect: any, deps: any[]) => { const i = cursor++, old = slots[i]; if (!old || deps.some((x, n) => x !== old.deps[n])) { slots[i] = { deps, cleanup: old?.cleanup }; effects.push(() => { slots[i].cleanup?.(); slots[i].cleanup = effect(); }); } },
-    Platform: { OS: options.os ?? 'ios' }, Keyboard: { isVisible: () => keyboard, addListener: (key: string, fn: () => void) => { listeners[key] = fn; return { remove() { delete listeners[key]; } }; } }, TextInput: { State: { currentlyFocusedInput: () => focused ? {} : null } },
+    Platform: { OS: options.os ?? 'ios' }, Keyboard: { isVisible: () => keyboard, addListener: (key: string, fn: () => void) => { listeners[key] = fn; return { remove() { delete listeners[key]; } }; } }, hasFocusedInput: () => focused,
     request: async (_session: any, path: string) => { assert.equal(path, '/me/notifications/preferences'); if (options.readFailure) throw Error('Offline'); return { expense_updates: options.updates !== false }; },
     claimPushInvitation: async () => { claims++; return options.deferred ?? options.first !== false; },
     setTimeout: (fn: () => void, ms: number) => { assert.equal(ms, 1000); timers.set(++timerId, fn); return timerId; }, clearTimeout: (id: number) => timers.delete(id),

@@ -174,17 +174,17 @@ test('cached-history refresh 503 offers one explicit Retry and retains all 65 do
     const downloaded = await app.cacheHistory(historyBatch(15, 1, null), 16);
     app.render(); await app.commit(); let tree = app.render();
     assert.deepEqual(tree.props.data.map((row: any) => row.version), downloaded.items);
-    const retry = headerButton(tree, 'Retry'); assert.ok(retry, 'downloaded rows must not hide refresh recovery');
-    assert.equal(footerButton(tree, 'Retry'), undefined);
+    const retry = headerButton(tree, 'Try again'); assert.ok(retry, 'downloaded rows must not hide refresh recovery');
+    assert.equal(footerButton(tree, 'Try again'), undefined);
     fail = false; await app.commit(); assert.equal(calls.length, 1, 'recovery never retries automatically');
     retry.props.onPress(); retry.props.onPress(); app.render(); await app.commit(); tree = app.render();
     assert.deepEqual(calls, Array(2).fill('/groups/group/expenses/bill/versions?limit=20'));
-    assert.equal(headerButton(tree, 'Retry'), undefined, 'the cached header cannot retry again while its request is pending');
-    assert.equal(footerButton(tree, 'Retry'), undefined, 'older-page Retry is absent during a first-page refresh');
+    assert.equal(headerButton(tree, 'Try again'), undefined, 'the cached header cannot retry again while its request is pending');
+    assert.equal(footerButton(tree, 'Try again'), undefined, 'older-page Retry is absent during a first-page refresh');
     assert.deepEqual(tree.props.data.map((row: any) => row.version), downloaded.items);
     finish!(historyBatch(65, 46, 46)); await tick(); tree = app.render();
     assert.deepEqual(tree.props.data.map((row: any) => row.version), downloaded.items);
-    assert.equal(headerButton(tree, 'Retry'), undefined);
+    assert.equal(headerButton(tree, 'Try again'), undefined);
     assert.equal(tree.props.data.length, 65);
   } finally { app.unmount(); }
 });
@@ -204,8 +204,8 @@ test('older-page 503 Retry requests the same cursor once and retains all 65 orde
     assert.equal(firstBodies.length, 50);
     footerButton(tree, 'Load older').props.onPress(); await tick(); tree = app.render(); await app.commit();
     assert.deepEqual(tree.props.data.map((row: any) => row.version), firstBodies);
-    const retry = footerButton(tree, 'Retry'); assert.ok(retry);
-    assert.equal(headerButton(tree, 'Retry'), undefined, 'older-page failures keep only their cursor-aware Retry');
+    const retry = footerButton(tree, 'Try again'); assert.ok(retry);
+    assert.equal(headerButton(tree, 'Try again'), undefined, 'older-page failures keep only their cursor-aware Retry');
     tailFails = false; await app.commit(); assert.equal(calls.length, 2, 'recovery does not automatically retry');
     retry.props.onPress(); retry.props.onPress(); await tick(); tree = app.render(); await app.commit();
     assert.equal(calls.length, 3, 'one request from explicit Retry, double tap deduplicated');
@@ -213,14 +213,14 @@ test('older-page 503 Retry requests the same cursor once and retains all 65 orde
     assert.deepEqual(tree.props.data.slice(0,50).map((row: any) => row.version), firstBodies);
     assert.equal(new Set(tree.props.data.map((row: any)=>row.version.id)).size,65);
     assert.deepEqual(tree.props.data.map((row: any)=>row.change.after),Array.from({length:65},(_,i)=>`Body ${65-i}`));
-    assert.equal(footerButton(tree, 'Retry'), undefined); assert.equal(footerButton(tree,'Load older'), undefined);
+    assert.equal(footerButton(tree, 'Try again'), undefined); assert.equal(footerButton(tree,'Load older'), undefined);
     retry.props.onPress(); await tick(); assert.equal(calls.length,3,'exhausted cursor cannot replay');
   } finally { app.unmount(); }
 });
 
 test('initial-load Retry remains available and makes only its explicit request', async () => {
   let fail=true,calls=0;const app=component(async()=>{calls++;if(fail)throw new ApiError(503,'Temporary');return page();});
-  try { app.render();await app.commit();let tree=app.render();const retry=tree.props.ListEmptyComponent.children.find((node:any)=>node?.props?.title==='Retry');assert.ok(retry);
+  try { app.render();await app.commit();let tree=app.render();const retry=tree.props.ListEmptyComponent.children.find((node:any)=>node?.props?.title==='Try again');assert.ok(retry);
     fail=false;retry.props.onPress();app.render();await app.commit();tree=app.render();assert.equal(calls,2);assert.equal(tree.props.data.length,1);
   }finally{app.unmount();}
 });
@@ -229,7 +229,7 @@ test('older Retry callbacks cannot request after offline, account/session switch
   for (const change of ['offline','account','session','unmount']) {
     let calls=0;const app=component(async (_session,path)=>{calls++;if(path.includes('?before='))throw new ApiError(503,'Temporary');return historyBatch(65,16,16);});
     let closed=false;
-    try { app.render();await app.commit();let tree=app.render();footerButton(tree,'Load older').props.onPress();await tick();tree=app.render();await app.commit();const retry=footerButton(tree,'Retry');assert.ok(retry);
+    try { app.render();await app.commit();let tree=app.render();footerButton(tree,'Load older').props.onPress();await tick();tree=app.render();await app.commit();const retry=footerButton(tree,'Try again');assert.ok(retry);
       if(change==='unmount'){app.unmount();closed=true;}else{app.render(change==='offline'?{online:false}:{session:{...session,userId:change==='account'?'2':'1',token:'changed'}});await app.commit();}
       const before=calls;retry.props.onPress();await tick();assert.equal(calls,before,change+' stale Retry must not request');
     }finally{if(!closed)app.unmount();}

@@ -1,3 +1,4 @@
+import { componentSource, billFormSources } from './sourceHarness.ts';
 import { currencySymbol } from '../src/currency.ts';
 import test from 'node:test';
 import { withSharedUI } from './componentHarness.ts';
@@ -27,13 +28,12 @@ function form(db: any, options: any = {}) {
     useRef:(initial:any)=>{const id=cursor++;return state[id]??={current:initial}},
     useContext:()=>discard, useId:()=> 'amount-accessory', Platform:{OS:'ios'}, InputAccessoryView:'InputAccessoryView', ScreenDraftDiscard:{},
     useEffect:(fn:()=>any, values:any[])=>{const id=cursor++;if(!deps[id]||values.some((v,i)=>v!==deps[id][i])){effects.push(()=>{cleanup[id]?.();cleanup[id]=fn()});deps[id]=values}},
-    useWindowDimensions:()=>options.window??({fontScale:1,height:667}),useFoldRegions:()=>options.regions??[],usableFoldRegion,StyleSheet:{create:(v:any)=>v},View:'View',Text:'Text',Form:'Form',AmountField:'AmountField',TextField:'TextField',DateField:'DateField',Button:'Button',ErrorText:'ErrorText',BillPeople:'BillPeople',DraftAttachment:'DraftAttachment',NotesField:'NotesField',Checkbox:{Item:'Checkbox'},RadioChoice:'RadioChoice',
+    useWindowDimensions:()=>options.window??({fontScale:1,height:667}),useFoldRegions:()=>options.regions??[],usableFoldRegion,StyleSheet:{create:(v:any)=>v},View:'View',Text:'Text',Form:'Form',PayerFields:'PayerFields',SplitFields:'SplitFields',AmountField:'AmountField',TextField:'TextField',DateField:'DateField',Button:'Button',ErrorText:'ErrorText',BillPeople:'BillPeople',DraftAttachment:'DraftAttachment',NotesField:'NotesField',Checkbox:{Item:'Checkbox'},RadioChoice:'RadioChoice',
     useUI:()=>({ui:{},palette:{}}),Crypto:{randomUUID:()=> 'draft-fixed-id'},useScreenRemovalLock:()=>{}, getDatabase:async()=>db,readDraft,saveDraft,
     clearStagedMedia:async(f:any)=>{media.push(f)},
   };
-  const source=ts.createSourceFile('ExpenseForm.tsx',readFileSync(new URL('../src/ExpenseForm.tsx',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
-  const body=source.statements.filter(n=>!ts.isImportDeclaration(n)).map(n=>n.getText(source).replace(/^export (?:default )?/, '')).join('\n');
-  const component=new Function('env',`with(env){ const useLoading = env.useLoading ?? (() => {}), LoadingOverlay = env.LoadingOverlay ?? 'LoadingOverlay';${ts.transpile(body,{target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.React})};return ExpenseForm;}`)(withSharedUI(env));
+  const body = componentSource(...billFormSources);
+  const component=new Function('env',`with(env){ const useLoading = env.useLoading ?? (() => {}), LoadingOverlay = env.LoadingOverlay ?? 'LoadingOverlay';${ts.transpile(body,{target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.React})};return BillForm;}`)(withSharedUI(env));
   const props={group,selfId:'self',owner:'account-a',writes,busy:false,onSave:async(...args:any[])=>{saves.push(args);args[2]?.()},...options};
   const render=()=>{cursor=0;return component(props)};
   const settle=async()=>{for(let i=0;i<5;i++){render();effects.splice(0).forEach(fn=>fn());await tick()}return render()};
@@ -43,7 +43,7 @@ function field(tree:any,type:string,label:string|null):any {if(tree?.type===type
 
 test('actual new bill field callbacks survive background/unmount and real SQLite cold remount',async()=>{
   const dir=mkdtempSync(join(tmpdir(),'merosplit-draft-')),file=join(dir,'draft.sqlite');let raw=new DatabaseSync(file);let db=sqliteAdapter(raw);await migrate(db);
-  const app=form(db);let tree=await app.settle();field(tree,'AmountField','Amount (₹)').props.onChangeText('31');tree=app.render();field(tree,'TextField','Description').props.onChangeText('Cold launch draft');tree=app.render();field(tree,'DateField','Date').props.onChange('2026-11-01','14:09');tree=app.render();field(tree,'NotesField',null).props.onChange('**Raw notes**\n\n| Item | Amount |\n| --- | ---: |\n| Dinner | ₹500 |');await app.writes.current;
+  const app=form(db);let tree=await app.settle();field(tree,'AmountField','Amount (₹)').props.onChangeText('31');tree=app.render();field(tree,'TextField','Description').props.onChangeText('Cold launch draft');tree=app.render();field(tree,'DateField','Date').props.onChange('2026-11-01','14:09');tree=app.render();allNodes(tree).find(n => n.props.title === 'Add note').props.onPress(); tree=app.render();field(tree,'NotesField',null).props.onChange('**Raw notes**\n\n| Item | Amount |\n| --- | ---: |\n| Dinner | ₹500 |');await app.writes.current;
   const stored=await readDraft<any>(db,'account-a','group-one');assert.equal(stored?.amount,'31','unsaved bill must reach SQLite before background or process death');assert.equal(stored?.description,'Cold launch draft');assert.equal(stored?.time,'14:09');app.unmount();raw.close();
   raw=new DatabaseSync(file);db=sqliteAdapter(raw);const cold=form(db);tree=await cold.settle();assert.equal(field(tree,'AmountField','Amount (₹)').props.value,'31');assert.equal(field(tree,'TextField','Description').props.value,'Cold launch draft');assert.equal(field(tree,'DateField','Date').props.time,'14:09');assert.equal(field(tree,'NotesField',null).props.value,'**Raw notes**\n\n| Item | Amount |\n| --- | ---: |\n| Dinner | ₹500 |');assert.equal(cold.saves.length,0,'restoring must not enqueue financial writes');cold.unmount();raw.close();rmSync(dir,{recursive:true,force:true});
 });
@@ -52,6 +52,7 @@ test('actual new bill field callbacks survive background/unmount and real SQLite
 const seed = (db:any,owner:string,key:string,value:any) => saveDraft(db,owner,key,{...value,savedAt:Date.now()});
 const snapshot = (changes:any={}) => ({schemaVersion:1,groupId:group.id,expenseId:null,id:'draft-fixed-id',expenseVersion:0,description:'Draft',amount:'31',date:'2026-10-27',notes:'Keep these notes',payerIds:['self'],payerAmounts:{self:'31'},mode:'shares',participantIds:['self','other'],splitValues:{self:'2',other:'1'},...changes});
 const memory = async () => {const raw=new DatabaseSync(':memory:'),db=sqliteAdapter(raw);await migrate(db);return{raw,db}};
+const flatStyle = (node: any) => ({ flexDirection: 'column', ...Object.assign({}, ...[node.props.style].flat(Infinity)) });
 const allNodes = (tree:any):any[] => Array.isArray(tree) ? tree.flatMap(allNodes) : tree?.children ? [tree,...tree.children.flatMap(allNodes)] : [];
 
 test('folding and resizing the live bill form retains the same durable draft and adapts editors to usable space',async()=>{
@@ -61,12 +62,12 @@ test('folding and resizing the live bill form retains the same durable draft and
  const columns=()=>allNodes(tree).find(n=>n.props.testID==='bill-columns');
  field(tree,'AmountField','Amount (₹)').props.onChangeText('31.25');tree=app.render();
  field(tree,'TextField','Description').props.onChangeText('Folded draft');tree=app.render();
- measure(320);assert.equal(columns().props.style.flexDirection,'column');
- measure(728);assert.equal(columns().props.style.flexDirection,'row');
+ measure(320);assert.equal(flatStyle(columns()).flexDirection,'column');
+ measure(728);assert.equal(flatStyle(columns()).flexDirection,'row');
  assert.ok(allNodes(tree).filter(n=>n.type==='BillPeople').every(n=>n.props.inline));
- window.fontScale=1.5;tree=app.render();assert.equal(columns().props.style.flexDirection,'column');
- window.fontScale=1;window.height=400;tree=app.render();assert.equal(columns().props.style.flexDirection,'column');
- window.height=700;measure(320);assert.equal(columns().props.style.flexDirection,'column');
+ window.fontScale=1.5;tree=app.render();assert.equal(flatStyle(columns()).flexDirection,'column');
+ window.fontScale=1;window.height=400;tree=app.render();assert.equal(flatStyle(columns()).flexDirection,'column');
+ window.height=700;measure(320);assert.equal(flatStyle(columns()).flexDirection,'column');
  assert.equal(field(tree,'AmountField','Amount (₹)').props.value,'31.25');assert.equal(field(tree,'TextField','Description').props.value,'Folded draft');
  await app.writes.current;const saved=await readDraft<any>(db,'account-a',group.id);assert.equal(saved.id,'draft-fixed-id');assert.equal(saved.amount,'31.25');assert.equal(app.saves.length,0,'layout changes must not submit or duplicate a bill');
  app.unmount();raw.close();
@@ -77,15 +78,15 @@ test('an active vertical fold separates wide bill editors and a narrow fold pane
  const measure=()=>{const frame=allNodes(tree).find(n=>n.props.testID==='bill-frame');frame.props.ref.current={measureInWindow:(done:any)=>done(100)};frame.props.onLayout({nativeEvent:{layout:{width:728}}});tree=app.render();};
  field(tree,'TextField','Description').props.onChangeText('Across the fold');tree=app.render();measure();
  let columns=allNodes(tree).find(n=>n.props.testID==='bill-columns');
- assert.equal(columns.props.style.flexDirection,'row');
+ assert.equal(flatStyle(columns).flexDirection,'row');
  assert.ok(100+columns.children[0].props.style[1].width<=450);
- assert.ok(100+columns.children[0].props.style[1].width+columns.props.style.gap>=470);
+ assert.ok(100+columns.children[0].props.style[1].width+flatStyle(columns).gap>=470);
  regions[0].frame.x=350;tree=app.render();measure();columns=allNodes(tree).find(n=>n.props.testID==='bill-columns');
- assert.equal(columns.props.style.flexDirection,'column');
+ assert.equal(flatStyle(columns).flexDirection,'column');
  const container=allNodes(tree).find(n=>Array.isArray(n.props.style)&&n.props.style[1]?.marginLeft!==undefined);
  assert.equal(100+container.props.style[1].marginLeft,370);
  regions[0].frame.x=90;tree=app.render();measure();columns=allNodes(tree).find(n=>n.props.testID==='bill-columns');
- assert.equal(columns.props.style.flexDirection,'column','a fold overlapping the form edge must constrain the whole form');
+ assert.equal(flatStyle(columns).flexDirection,'column','a fold overlapping the form edge must constrain the whole form');
  const edge=allNodes(tree).find(n=>Array.isArray(n.props.style)&&n.props.style[1]?.marginLeft!==undefined);
  assert.equal(100+edge.props.style[1].marginLeft,110);
  assert.equal(field(tree,'TextField','Description').props.value,'Across the fold');
@@ -157,7 +158,7 @@ test('save clears only after durable handoff and duplicate taps cannot enqueue t
  const app=form(db);const tree=await app.settle();const save=button(tree,'Save bill');save.props.onPress();save.props.onPress();await tick();await app.writes.current;assert.equal(app.saves.length,1);assert.equal(await readDraft(db,'account-a',group.id),null);app.unmount();raw.close();
 });
 
-test('invalid Save shows a reserved Description error without moving focus, preserves the draft and saves after correction',async()=>{
+test('invalid Save shows an inline Description error without moving focus, preserves the draft and saves after correction',async()=>{
  const {raw,db}=await memory(),saved=snapshot({description:'',mode:'equal',splitValues:{}});
  await seed(db,'account-a',group.id,saved);
  const app=form(db);let tree=await app.settle();let focused=0;
@@ -168,10 +169,10 @@ test('invalid Save shows a reserved Description error without moving focus, pres
  assert.deepEqual({...await readDraft<any>(db,'account-a',group.id),savedAt:undefined},{...saved,savedAt:undefined});
  assert.equal(field(tree,'AmountField','Amount (₹)').props.value,'31');
  const input=field(tree,'TextField','Description'),siblings=allNodes(tree);
- const descriptionGroup=siblings.find((node:any)=>node?.children?.includes(input));assert.ok(descriptionGroup,'Description and its feedback share a field group');
- assert.equal(field(descriptionGroup,'ErrorText',null).children.join(''),'Enter a description of up to 200 characters.');
- assert.equal(siblings.filter((node:any)=>node?.type==='ErrorText').length,1,'description validation must not repeat at the Save footer');
- input.props.onChangeText('Dinner');await app.writes.current;tree=app.render();assert.equal(field(tree,'ErrorText',null),null);
+ assert.equal(input.props.error, 'Enter a description of up to 200 characters.');
+ assert.ok(!siblings.some(node => node?.type === 'ErrorText' && node.children.some(Boolean)), 'description error appears once, beside the field');
+ input.props.onChangeText('Dinner');await app.writes.current;tree=app.render();
+ assert.equal(field(tree,'TextField','Description').props.error,undefined);
  button(tree,'Save bill').props.onPress();await tick();await app.writes.current;
  assert.equal(app.saves.length,1);assert.equal(app.saves[0][0].description,'Dinner');assert.equal(app.saves[0][0].total,'3100');assert.equal(focused,0);
  assert.equal(await readDraft(db,'account-a',group.id),null);app.unmount();raw.close();
@@ -180,7 +181,11 @@ test('invalid Save shows a reserved Description error without moving focus, pres
 test('a failed bill save preserves draft and attachment for the next cold mount',async()=>{
  const {raw,db}=await memory();await seed(db,'account-a',group.id,snapshot({mode:'equal',splitValues:{}}));const app=form(db,{onSave:async()=>{throw Error('Synthetic queue failure')}});const tree=await app.settle();button(tree,'Save bill').props.onPress();await tick();await app.writes.current;
  assert.equal((await readDraft<any>(db,'account-a',group.id))?.amount,'31');
- const failed=app.render(),error=field(failed,'ErrorText',null);assert.equal(error.children.join(''),'Synthetic queue failure');const slot=allNodes(failed).find(node=>node.type==='ScrollView'&&allNodes(node).includes(error)&&!allNodes(node).includes(button(failed,'Save bill')));assert.ok(slot);
+ const failed = app.render();
+ const error = allNodes(failed).find(node => node.type === 'ErrorText' && node.children.includes('Synthetic queue failure'));
+ const save = button(failed, 'Save bill');
+ const actionGroup = allNodes(failed).find(node => node.children.includes(error) && node.children.includes(save));
+ assert.ok(actionGroup && actionGroup.children.indexOf(error) < actionGroup.children.indexOf(save));
  app.unmount();assert.equal(app.media.length,0);raw.close();
 });
 

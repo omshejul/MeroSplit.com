@@ -1,3 +1,4 @@
+import { componentSource, billSelectionSources } from './sourceHarness.ts';
 import { withSharedUI } from './componentHarness.ts';
 import { currencySymbol } from '../src/currency.ts';
 import test from 'node:test';
@@ -6,8 +7,7 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import * as accounting from '../src/accounting.ts';
 
-const source = ts.createSourceFile('ExpenseForm.tsx', readFileSync(new URL('../src/ExpenseForm.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-const body = source.statements.filter(n => !ts.isImportDeclaration(n) && !ts.isExportDeclaration(n)).map(n => n.getText(source).replace(/^export (?:default )?/, '')).join('\n');
+const body = componentSource(...billSelectionSources);
 const env: any = { animateLayout() {}, Icon: 'Icon', currencySymbol, ...accounting, React: { createElement: (type: any, props: any, ...children: any[]) => ({ type, props: props ?? {}, children }) },
   StyleSheet: { create: (value: any) => value, hairlineWidth: 1 }, View: 'View', Text: 'Text', Button: 'Button', SettingsRow: 'SettingsRow', Avatar: 'Avatar', TextField: 'TextField',
   useUI: () => ({ ui: {}, palette: { line: '#ddd', accent: '#639', outline: '#888' }, dark: false }) };

@@ -33,7 +33,7 @@ export default function FeedbackDialog({ visible, onClose, onSubmit }: {
   return <KeyboardDialog visible={visible} dismissable={!busy} onDismiss={close}>
 
       <Dialog.Title aria-level={2}>Feedback</Dialog.Title>
-      <DialogScrollBody maxHeight={320} gap={12}>
+      <DialogScrollBody gap={12}>
         <>
           <TextField label="Your feedback" autoFocus={!sent && !busy} value={text} onChangeText={setText} multiline maxLength={2000} editable={!sent && !busy && !pending.current} style={{ minHeight: 120, textAlignVertical: 'top' }} />
           {!!error && <DialogError message={error} />}

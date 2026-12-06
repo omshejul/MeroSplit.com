@@ -18,3 +18,5 @@ export default function KeyboardInput({ ref, onFocus, onBlur, onLayout, onConten
     onContentSizeChange={event => { onContentSizeChange?.(event); if (input.current?.isFocused()) visibility?.changed(); }}
     onSelectionChange={event => { onSelectionChange?.(event); if (input.current?.isFocused()) visibility?.changed(); }} />;
 }
+
+export const hasFocusedInput = () => !!TextInput.State.currentlyFocusedInput();

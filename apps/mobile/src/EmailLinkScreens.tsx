@@ -21,7 +21,7 @@ export function EmailLinkDialog({ title, children }: { title: string; children: 
   return <KeyboardDialog visible dismissable={false} onDismiss={() => {}}>
 
     <Dialog.Title aria-level={2}>{title}</Dialog.Title>
-    <DialogScrollBody maxHeight={400} gap={12}>{children}</DialogScrollBody>
+    <DialogScrollBody gap={12}>{children}</DialogScrollBody>
 
   </KeyboardDialog>;
 }
