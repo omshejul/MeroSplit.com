@@ -36,7 +36,7 @@ test('failed nickname retains input, reports error and retries the same command'
   const f = fixture(), calls: any[] = []; f.props.allowEmpty = true; f.props.path = '/participants/person/nickname';
   f.props.onAction = async (...args: any[]) => { calls.push(args); if (calls.length === 1) throw Error('Connection interrupted'); return {}; };
   open(f); field(f.render()).props.onChangeText('Harry'); button(f.render(), 'Save').props.onPress(); await tick();
-  assert.equal(field(f.render()).props.value, 'Harry'); assert.ok(nodes(f.render()).some(n => n.children.includes('Connection interrupted')));
+  assert.equal(field(f.render()).props.value, 'Harry'); assert.ok(nodes(f.render()).some(n => n.type === 'DialogError' && n.props.message === 'Connection interrupted'));
   f.props.version = 8; button(f.render(), 'Save').props.onPress(); await tick(); assert.deepEqual(calls[1], calls[0]);
 });
 

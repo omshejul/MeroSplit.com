@@ -9,7 +9,11 @@ const React = { createElement: (type: unknown, props: Record<string, any> | null
 const Dialog = Object.assign(() => {}, { Title: 'Title', Content: 'Content', ScrollArea: 'ScrollArea', Actions: 'Actions' });
 let windowWidth = 375, safeBottom = 0;
 const registrations: boolean[][] = [];
-const env = { DialogContext: { Provider: 'DialogProvider' }, DialogFocus: 'DialogFocus', useContext: () => ({}), useWindowDimensions: () => ({ width: windowWidth, height: 667 }), Platform: { OS: 'ios' }, DialogScrollBody: undefined as any, CancelDialogActions: undefined as any, React, Dialog, useEffect() {}, View: 'View', TouchableRipple: 'TouchableRipple', radii: { button: 8 }, Icon: 'Icon', UPIAppIcon: 'UPIAppIcon', CopyLinkIcon: 'CopyLinkIcon', Pressable: 'Pressable',
+const env = { DialogContext: { Provider: 'DialogProvider' }, DialogInputs: { Provider: 'DialogInputs' },
+  useCallback: (callback: Function) => callback, useLayoutEffect() {}, Animated: { View: 'Animated.View' },
+  useDialogPresentation: (visible: boolean, _motion: boolean, _sheet: boolean, focus: () => void) => ({
+    presented: visible, entrance: { interpolate: (options: unknown) => options }, backdrop: 'backdrop-fade', opacity: 1, onShow: focus,
+  }), useContext: () => ({}), useWindowDimensions: () => ({ width: windowWidth, height: 667 }), Platform: { OS: 'ios' }, DialogScrollBody: undefined as any, CancelDialogActions: undefined as any, React, Dialog, useEffect() {}, View: 'View', TouchableRipple: 'TouchableRipple', radii: { button: 8 }, Icon: 'Icon', UPIAppIcon: 'UPIAppIcon', CopyLinkIcon: 'CopyLinkIcon', Pressable: 'Pressable',
   LoadingOverlay: 'LoadingOverlay', useId: () => 'dialog-title', StyleSheet: { absoluteFill: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }, create: (style: unknown) => style }, useDialogRegistration: (...values: boolean[]) => registrations.push(values), KeyboardAvoidingView: 'KeyboardAvoidingView', KeyboardDialog: 'KeyboardDialog', ScrollView: 'ScrollView', Button: 'Button', Field: 'Field', FeedbackNote: 'FeedbackNote', Text: 'Text', s: { field: {} }, useUI: () => ({ ui: {}, palette: { surface: '#fff', line: '#ddd' }, motion: { enabled: true } }) };
 function production(file: string, name: string) {
   const source = ts.createSourceFile(file, readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
@@ -34,7 +38,7 @@ function elements(value: unknown): Element[] {
 }
 function one(tree: unknown, type: unknown) { const matches = elements(tree).filter(node => node.type === type); assert.equal(matches.length, 1); return matches[0]; }
 
-test('Members Add person preserves field values, manual focus and action guards', () => {
+test('Members Add person preserves field values and action guards', () => {
   const render = production('MembersScreen.tsx', 'AddPersonDialog');
   let closed = 0, saved = 0, email = '';
   const onSave = () => saved++, onClose = () => closed++, onEmail = (value: string) => { email = value; };
@@ -46,7 +50,7 @@ test('Members Add person preserves field values, manual focus and action guards'
     assert.equal(scroll.props.keyboardShouldPersistTaps, 'handled');
     assert.equal(elements(scroll).includes(actions), false, 'actions must remain outside the scrolling input body');
     const field = elements(tree).find(node => node.type === 'EmailField' && node.props.label === 'Email (optional)')!;
-    assert.ok(!one(tree, 'TextField').props.autoFocus, 'opening Add person must wait for the user to focus a field');
+    assert.ok(!one(tree, 'TextField').props.autoFocus, 'the modal owns autofocus');
     assert.equal(field.props.value, base.email); assert.equal(field.props.onChangeText, onEmail); field.props.onChangeText('edited@example.invalid');
     const buttons = elements(actions).filter(node => node.type === 'Button');
     assert.equal(buttons[0].props.onPress, onClose); assert.equal(buttons[1].props.onPress, onSave);
@@ -81,19 +85,26 @@ test('the native modal presents the card before asking the input to focus on eac
   const render = production('KeyboardDialog.tsx', 'KeyboardDialog');
   let focused = 0;
   for (const visible of [false, true, false, true]) {
-    const tree = render({ visible, onDismiss() {}, onShow: () => focused++, children: 'Fields' });
+    const tree = render({ visible, onDismiss() {}, children: 'Fields' });
     assert.equal(tree.type, 'Modal');
     assert.equal(tree.props.visible, visible);
     assert.equal(tree.props.transparent, true);
-    assert.equal(tree.props.animationType, 'fade');
+    assert.equal(tree.props.animationType, 'none');
+    assert.equal(elements(tree).find(node => node.props.style?.flex === 1 && node.type === 'Animated.View')?.props.style.opacity, 1);
     assert.deepEqual(tree.props.supportedOrientations, ['portrait', 'portrait-upside-down', 'landscape-left', 'landscape-right']);
     const keyboard = one(tree, 'KeyboardAvoidingView');
     assert.equal(keyboard.props.behavior, 'padding');
     assert.equal(keyboard.props.onLayout, undefined);
     assert.equal(elements(keyboard).find(node => node.props.accessibilityViewIsModal)?.props.style.maxWidth, 480);
     assert.equal(Boolean(tree.props.onShow), visible);
-    if (visible) assert.equal(one(tree, 'ToastOverlay').props.inline, true);
-    tree.props.onShow?.();
+    if (visible) {
+      assert.equal(one(tree, 'ToastOverlay').props.inline, true);
+      const registered = one(tree, 'DialogInputs').props.value;
+      registered.add(() => focused++);
+      registered.add(() => assert.fail('only the first field receives focus'));
+      tree.props.onShow();
+      registered.clear();
+    }
   }
   assert.equal(focused, 2);
 });
@@ -130,7 +141,7 @@ test('fold clearance bounds the card while the backdrop covers the modal', () =>
     const panel = elements(tree).find(node => node.props.style?.justifyContent === 'center');
     assert.equal(panel?.props.style.marginLeft, 410);
     assert.equal(panel?.props.style.marginRight, 0);
-    assert.equal(one(tree, 'Pressable').props.style[0], env.StyleSheet.absoluteFill);
+    assert.equal(one(tree, 'Pressable').props.style, env.StyleSheet.absoluteFill);
   } finally { delete scope.useFoldRegions; windowWidth = 375; }
 });
 
@@ -138,10 +149,12 @@ test('field dialogs size to their content and add error text only when needed', 
   const render = production('FieldDialog.tsx', 'FieldDialog');
   const props = { visible: true, title: 'Add person', disabled: false, canSave: true, onClose() {}, onSave() {}, children: 'Field content' };
   for (const error of ['', 'Enter a valid email.']) {
-    const body = one(render({ ...props, error }), 'ScrollView');
+    const tree = render({ ...props, error });
+    const body = one(tree, 'ScrollView');
     assert.equal(body.props.style.height, undefined);
     assert.equal(body.props.style.maxHeight, 280);
-    const feedback = elements(body).find(node => node.type === 'ErrorText');
-    assert.equal(feedback?.children[0], error || undefined);
+    assert.ok(!elements(body).some(node => node.type === 'DialogError'));
+    const feedback = elements(tree).find(node => node.type === 'DialogError');
+    assert.equal(feedback?.props.message, error || undefined);
   }
 });

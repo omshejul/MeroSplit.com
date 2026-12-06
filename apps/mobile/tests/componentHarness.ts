@@ -28,7 +28,7 @@ export function withSharedUI<T extends Record<string, any>>(input: T): T & Recor
   env.useEffect ??= () => {};
   env.useDialogRegistration ??= () => {};
   env.canTakePhoto ??= () => false;
-  env.useLoading ??= () => () => {}; env.startLoading ??= () => () => {}; env.LoadingOverlay ??= 'LoadingOverlay'; env.ToastOverlay ??= 'ToastOverlay';
+  env.useLoading ??= () => () => {}; env.startLoading ??= () => () => {}; env.LoadingOverlay ??= 'LoadingOverlay'; env.ToastOverlay ??= 'ToastOverlay'; env.DialogError ??= 'DialogError';
   env.useRowDivider ??= (divider?: boolean) => divider ?? true; env.animateLayout ??= () => {};
   env.StyleSheet ??= { hairlineWidth: 1, create: (value: any) => value };
   env.StyleSheet.create ??= (value: any) => value;

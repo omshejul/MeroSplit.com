@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Platform, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import Constants from 'expo-constants';
@@ -32,10 +32,12 @@ export default function AppUpdates({ update }: { update: AppUpdateState }) {
 
 export function AppUpdatePrompt({ update }: { update: AppUpdateState }) {
   const { ui } = useUI();
+  const [restartRequested, setRestartRequested] = useState(false);
   const store = update.storeAvailable;
   const title = store ? 'Update your app' : 'Restart to update';
   const busy = update.applying || update.openingStore;
-  return <KeyboardDialog visible={update.promptVisible} label={title} placement={store ? 'center' : 'bottom'} onDismiss={update.later} dismissable={!busy} blocksAppRestart={false}>
+  return <KeyboardDialog visible={update.promptVisible && !restartRequested && !update.applying}
+    onDismissed={() => { if (restartRequested) void update.restart().finally(() => setRestartRequested(false)); }} label={title} placement={store ? 'center' : 'bottom'} onDismiss={update.later} dismissable={!busy} blocksAppRestart={false}>
     <Dialog.Title icon="refresh">{title}</Dialog.Title>
     <DialogScrollBody gap={8}>
       <Text style={ui.body}>{store ? 'A newer version of MeroSplit is ready.' : 'MeroSplit will reopen with the update.'}</Text>
@@ -44,6 +46,6 @@ export function AppUpdatePrompt({ update }: { update: AppUpdateState }) {
     </DialogScrollBody>
     <Dialog.Actions style={{ flexWrap: 'wrap' }}><Button title="Later" icon="history" kind="text" disabled={busy} onPress={update.later} />
       {store ? <Button title={update.openingStore ? 'Opening store…' : `Open ${update.storeName}`} icon="external" kind="primary" disabled={busy} onPress={update.openStore} />
-        : <Button title={update.applying ? 'Restarting…' : 'Restart now'} icon="refresh" kind="primary" disabled={busy} onPress={update.restart} />}</Dialog.Actions>
+        : <Button title={update.applying ? 'Restarting…' : 'Restart now'} icon="refresh" kind="primary" disabled={busy} onPress={() => setRestartRequested(true)} />}</Dialog.Actions>
   </KeyboardDialog>;
 }

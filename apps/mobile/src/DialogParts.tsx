@@ -10,7 +10,7 @@ export const DialogContext = createContext<{ close?: () => void; titleId?: strin
 function Title({ children, icon, style, ...props }: Omit<React.ComponentProps<typeof PaperDialog.Title>, 'ref'> & { icon?: IconName }) {
   const { ui, palette } = useUI(), { close, titleId } = useContext(DialogContext);
   return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 }}>
-    {icon && <Icon name={icon} size={20} color={palette.muted} />}
+    <Icon name={icon ?? 'info'} size={20} color={palette.muted} />
     <Text {...props} nativeID={titleId} accessibilityRole="header" style={[ui.section, { flex: 1, fontSize: 18 }, style]}>{children}</Text>
     <Button kind="text" iconOnly icon="close" accessibilityLabel="Close dialog" disabled={!close} onPress={close} style={{ width: 44, height: 44, minWidth: 44 }} />
   </View>;

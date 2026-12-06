@@ -1,3 +1,4 @@
+import DialogError from './DialogError';
 import AttachmentPicker, { AttachmentOptions } from './AttachmentPicker';
 import AttachmentTile from './AttachmentTile';
 import KeyboardDialog from './KeyboardDialog';
@@ -9,7 +10,7 @@ import * as Crypto from 'expo-crypto';
 import { clearPickedMedia, clearStagedMedia, pickMedia, stageMediaUpload } from './media';
 import type { PendingMediaUpload, MediaSource } from './media';
 import LocalAttachment from './LocalAttachment';
-import { Button, ErrorText, useUI } from './ui';
+import { Button, useUI } from './ui';
 
 export default function DraftAttachment({ value, path, disabled, onChange, onBusy, onError, compact = false }: {
   value?: PendingMediaUpload; path: string; disabled: boolean; compact?: boolean;
@@ -43,7 +44,7 @@ export default function DraftAttachment({ value, path, disabled, onChange, onBus
         {value ? <><LocalAttachment file={value.file} disabled={disabled || working} onError={fail} /><Text style={ui.caption}>This file will be added when you save the bill.</Text>
           <Button title="Remove file" icon="remove" kind="text" disabled={disabled || working} onPress={() => void run(async () => { await onChange(undefined); await clearStagedMedia(value.file); })} /></>
           : <AttachmentOptions disabled={disabled || working} onPick={photo => void run(() => add(photo))} />}
-        {!!error && <ErrorText live>{error}</ErrorText>}
+        {!!error && <DialogError message={error} />}
       </DialogScrollBody><CloseDialogActions title="Done" disabled={disabled || working} onClose={close} />
     </KeyboardDialog>
   </>;

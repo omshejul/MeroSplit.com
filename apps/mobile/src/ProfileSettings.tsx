@@ -1,3 +1,4 @@
+import DialogError from './DialogError';
 import AppIconSettings from './AppIconSettings';
 import { syncAppIcon } from './appIcon';
 import { useLoading } from './LoadingOverlay';
@@ -14,7 +15,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Keyboard, Platform, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { colorFamilies, isDarkOnly } from './theme';
-import { Button, ErrorText, SettingsRow, useUI, type AppearancePreference, type ColorFamily } from './ui';
+import { Button, SettingsRow, useUI, type AppearancePreference, type ColorFamily } from './ui';
 
 const modes = [{ value: 'system', label: 'System' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }] as const;
 export default function ProfileSettings({ name, vpa, busy, onSaveName, onSaveUPI, onAppearance, onColorFamily, onCurrency }: {
@@ -91,7 +92,7 @@ export default function ProfileSettings({ name, vpa, busy, onSaveName, onSaveUPI
           <ChoiceGroup label="Color" group="color" options={colorFamilies} selected={colorFamily} disabled={disabled} onChoose={value => void save(() => onColorFamily(value)).then(() => focusChoice('color'))} />
           <ChoiceGroup label="Mode" group="mode" options={modes} selected={appearance} disabled={disabled || darkOnly} note={darkOnly ? 'Obsidian is always dark. Other colors use this mode.' : undefined} onChoose={value => void save(() => onAppearance(value)).then(() => focusChoice('mode'))} />
           </>}
-          {!!error && <ErrorText live>{error}</ErrorText>}
+          {!!error && <DialogError message={error} />}
         </View></DialogScrollBody>
         <Dialog.Actions><View ref={doneArea}><Button title={editing === 'currency' ? 'Close currency settings' : 'Close appearance'} kind="text" disabled={disabled} onPress={close} /></View></Dialog.Actions></>}
     </KeyboardDialog>

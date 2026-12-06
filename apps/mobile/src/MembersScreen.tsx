@@ -103,14 +103,14 @@ function AddPersonDialog({ visible, disabled, working, archived, name, email, on
   onName: (value: string) => void; onEmail: (value: string) => void; onClose: () => void; onDismissed?: () => void; onSave: () => void; onLink: () => void; feedback: Feedback;
 }) {
   return <KeyboardDialog visible={visible} onDismissed={onDismissed} dismissable={!disabled} onDismiss={() => { if (!disabled) onClose(); }}>
-    <Dialog.Title aria-level={2}>Add person</Dialog.Title>
+    <Dialog.Title icon="personAdd" aria-level={2}>Add person</Dialog.Title>
     <DialogScrollBody maxHeight={280} gap={8}>
       <PersonDetailsFields name={{ label: 'Name', value: name, onChangeText: onName, editable: !disabled, maxLength: 120 }} email={{ label: 'Email (optional)', value: email, onChangeText: onEmail, editable: !disabled, maxLength: 254 }} />
       <Button title={feedback?.section === 'group-link' && !feedback.error ? 'Copied' : 'Copy link'} icon={feedback?.section === 'group-link' && !feedback.error ? 'check' : 'copy'} kind="text" disabled={disabled || archived} onPress={onLink} />
       <FeedbackNote section="add-person" feedback={feedback} />
     </DialogScrollBody>
     <CancelDialogActions disabled={disabled} onCancel={onClose}>
-      <Button title={working ? 'Adding…' : 'Add person'} kind="primary" disabled={disabled || !name.trim() || archived} onPress={onSave} /></CancelDialogActions>
+      <Button title={working ? 'Adding…' : 'Add person'} kind="primary" numberOfLines={1} style={{ width: 120, maxWidth: '50%' }} disabled={disabled || !name.trim() || archived} onPress={onSave} /></CancelDialogActions>
   </KeyboardDialog>;
 }
 

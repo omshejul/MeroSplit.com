@@ -207,17 +207,17 @@ test('the group card animates between Recent and All only when its visibility ch
   assert.deepEqual(app.layoutAnimations, [true, true]);
 });
 
-test('Add person waits for the modal to show before focusing Name', () => {
+test('Add person places an invalid email error under the email field', () => {
   const app = picker();
+  const dialog = () => find(app.render().tree, node => node.type === 'FieldDialog');
+  const fields = () => find(dialog(), node => node.type === 'PersonDetailsFields').props;
   app.render().byLabel('Add person').onPress();
-  const tree = app.render().tree;
-  const dialog = find(tree, node => node.type === 'FieldDialog');
-  const fields = find(dialog, node => node.type === 'PersonDetailsFields');
-  let focused = 0;
-  fields.props.name.ref.current = { focus: () => focused++ };
-  assert.equal(dialog.props.visible, true);
-  assert.equal(fields.props.name.autoFocus, undefined);
-  assert.equal(focused, 0);
-  dialog.props.onShow();
-  assert.equal(focused, 1);
+  assert.equal(dialog().props.visible, true);
+  fields().name.onChangeText('Noor');
+  fields().email.onChangeText('invalid');
+  dialog().props.onSave();
+  assert.equal(fields().name.error, undefined);
+  assert.equal(fields().email.error, 'Enter a valid email.');
+  fields().email.onChangeText('noor@example.invalid');
+  assert.equal(fields().email.error, undefined);
 });
