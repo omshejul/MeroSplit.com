@@ -12,7 +12,7 @@ function elements(value: unknown): Element[] {
   return [node, ...node.children.flatMap(elements)];
 }
 
-// Execute the production Me expression from AppContent's rendered ScrollView.
+// Execute the production Profile expression from AppContent's rendered ScrollView.
 // Importing or testing MCPSettings alone cannot satisfy this host-level check.
 const source = ts.createSourceFile('App.tsx', readFileSync(new URL('../App.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const app = source.statements.find((node): node is ts.FunctionDeclaration => ts.isFunctionDeclaration(node) && node.name?.text === 'AppContent')!;
@@ -26,14 +26,14 @@ function pageScroll(node: ts.Node): ts.JsxElement | undefined {
   return ts.forEachChild(node, pageScroll);
 }
 const scroll = pageScroll(main)!;
-const me = scroll.children.find((node): node is ts.JsxExpression => ts.isJsxExpression(node) && !!node.expression && node.expression.getText(source).startsWith("screen === 'home' && tab === 'Account' && session &&"))!;
-assert.ok(me?.expression, 'exercise the actual Me host inside the rendered app');
-const code = ts.transpile(`return (${me.expression.getText(source)});`, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React });
+const profile = scroll.children.find((node): node is ts.JsxExpression => ts.isJsxExpression(node) && !!node.expression && node.expression.getText(source).startsWith("screen === 'profile' && session &&"))!;
+assert.ok(profile?.expression, 'exercise the actual Profile host inside the rendered app');
+const code = ts.transpile(`return (${profile.expression.getText(source)});`, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React });
 const render = new Function('env', `with(env) { ${code} }`);
 
-test('Me mounts Connect MCP on native and web, with current account key, session and shared busy lock', () => {
+test('Profile mounts Connect MCP on native and web, with current account key, session and shared busy lock', () => {
   const MCPSettings = Symbol('Connect MCP');
-  const env: Record<string, any> = { React, MCPSettings, savedChangesView: null, focused: true, methodsRow: { current: null }, navigate() {}, screen: 'home', tab: 'Account', owner: 'account-one',
+  const env: Record<string, any> = { React, MCPSettings, savedChangesView: null, focused: true, methodsRow: { current: null }, navigate() {}, screen: 'profile', owner: 'account-one',
     session: { email: 'one@example.invalid', token: 'synthetic-one' }, busy: false, lock: { current: false },
     myName: 'One', vpa: '', push: {}, notificationChannels: {}, unavailable: [], commands: [], groups: [], expired: false,
     legacy: [], legacySelf: {}, recoveries: [], ui: {}, saveName() {}, saveUPI() {}, exportData() {},
@@ -46,7 +46,7 @@ test('Me mounts Connect MCP on native and web, with current account key, session
     for (const busy of [false, true]) {
       env.busy = busy;
       const mounted = elements(render(env)).filter(node => node.type === MCPSettings);
-      assert.equal(mounted.length, 1, `${os} Me must mount Connect MCP, not merely import it`);
+      assert.equal(mounted.length, 1, `${os} Profile must mount Connect MCP, not merely import it`);
       const updates = elements(render(env)).filter(node => node.type === 'AppUpdates');
       assert.equal(updates.length, 1); assert.equal(updates[0].props.key, `app-updates|${env.owner}`); assert.equal(updates[0].props.update, env.appUpdates);
       const exports = elements(render(env)).filter(node => node.type === 'ExportData');
@@ -66,7 +66,7 @@ test('Me mounts Connect MCP on native and web, with current account key, session
   const changed = elements(render(next)).find(node => node.type === MCPSettings)!;
   assert.equal(changed.props.key, `mcp-settings|${next.owner}`);
   assert.equal(changed.props.session, next.session);
-  for (const away of [{ screen: 'group' }, { tab: 'Groups' }, { session: null }]) {
+  for (const away of [{ screen: 'group' }, { screen: 'home' }, { session: null }]) {
     assert.equal(elements(render({ ...env, ...away })).some(node => node.type === MCPSettings || node.type === 'ExportData'), false);
   }
 });
@@ -105,7 +105,7 @@ test('Chat empty verification is scoped to the current account and session and c
   change({ owner: 'one', token: 'fresh' }, false); assert.equal(verified, '');
 });
 
-test('Me mounts the shared update control and App owns the live restart gate and durable-write checkpoint', async () => {
+test('Profile mounts the shared update control and App owns the live restart gate and durable-write checkpoint', async () => {
  const declaration=app.body!.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==='restartUpdate')!;
  const {restartForUpdate}=await import('../src/appUpdate.ts');
  const calls:string[]=[], active={token:'current',baseUrl:'https://example.invalid',userId:'1'};

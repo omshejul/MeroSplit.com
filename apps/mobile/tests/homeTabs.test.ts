@@ -46,7 +46,7 @@ test('home swipes move to adjacent tabs without wrapping; taps remain an equival
   const app = swipeHarness(), h = app.handlers(); h.onStartShouldSetPanResponderCapture();
   assert.equal(h.onMoveShouldSetPanResponderCapture(null, app.gesture()), true);
   h.onPanResponderRelease(null, app.gesture()); assert.deepEqual(app.selected, ['Friends']);
-  app.state.selected = 'Account'; app.render();
+  app.state.selected = 'Activity'; app.render();
   assert.equal(app.handlers().onMoveShouldSetPanResponderCapture(null, app.gesture()), false);
   app.state.selected = 'Groups'; app.render();
   assert.equal(app.handlers().onMoveShouldSetPanResponderCapture(null, app.gesture({ dx: 120 })), false);
@@ -87,21 +87,27 @@ test('native tab taps select immediately without waiting for React, including un
   const React = { createElement: (type: unknown, props: any, ...children: any[]) => ({ type, props, children }) };
   const file = ts.createSourceFile('HomeTabs.ios.tsx', readFileSync(new URL('../src/HomeTabs.ios.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const body = file.statements.filter(node => !ts.isImportDeclaration(node)).map(node => node.getText(file).replace(/^export (?:default )?/, '')).join('\n');
-  const refs = { current: 0 }, visited = { current: new Set<string>() }, selected: string[] = [], rendered: string[] = [];
-  const render = new Function('env', `with(env){${ts.transpile(body, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React })};return HomeTabs;}`)({
-    React, require: (path: string) => path, SafeAreaProvider:'SafeAreaProvider', SafeAreaView:'SafeAreaView', Platform: { Version: '27' }, Tabs: { Host: 'NativeTabs', Screen: 'NativeTab' }, Animated: { View: 'AnimatedView' },
+  const refs = { current: 0 }, visited = { current: new Set<string>() }, selected: string[] = [], rendered: string[] = [], actions: string[] = [];
+  const platform = { Version: '27.0' };
+  const context = {
+    React, require: (path: string) => path, SafeAreaProvider:'SafeAreaProvider', SafeAreaView:'SafeAreaView', Platform: platform, FallbackTabLayout: 'FallbackTabs', Tabs: { Host: 'NativeTabs', Screen: 'NativeTab' }, Animated: { View: 'AnimatedView' },
     useRef: (initial:any) => initial instanceof Set ? visited : refs, useUI: () => ({ palette: { accent: 'accent', background: 'background' }, dark: true }), useHomeTabSwipe: (_selected: string, _busy: boolean, selectTab: Function) => ({ content: {}, selectTab }),
-  });
-  const props = { selected: 'Groups', busy: false, onSelect: (value: string) => selected.push(value), render: (value: string) => { rendered.push(value); return value; } };
+  };
+  const loadTabs = new Function('env', `with(env){${ts.transpile(body, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React })};return HomeTabs;}`);
+  const render = loadTabs(context);
+  const props = { selected: 'Groups', busy: false, onAddBill: () => actions.push('Add bill'), onSelect: (value: string) => selected.push(value), render: (value: string) => { rendered.push(value); return value; } };
   const tree = render(props); assert.equal(tree.type, 'NativeTabs'); assert.deepEqual(rendered, ['Groups']);
+  assert.equal(tree.props.ios.prominentScreenKey, 'AddBill');
+  assert.equal(tree.children[1].props.preventNativeSelection, true);
+  assert.equal(tree.children[1].props.ios.role, undefined);
   for(const screen of tree.children[0]){const provider=screen.children[0];assert.equal(provider?.type,'SafeAreaProvider','native tab owns its safe-area context from first mount');assert.equal(provider.children[0]?.type,screen.props.screenKey==='Groups'?'AnimatedView':undefined,'viewport stays full height inside the local provider');assert.equal(screen.props.ios.overrideScrollViewContentInsetAdjustmentBehavior,false,'manual clearance must not be doubled by automatic insets');}
-  assert.deepEqual(tree.children[0].map((screen: any) => screen.props.preventNativeSelection), [false, false, false, false], 'UIKit must be able to select before a JS event or destination render');
+  assert.deepEqual(tree.children[0].map((screen: any) => screen.props.preventNativeSelection), [false, false, false], 'UIKit must be able to select before a JS event or destination render');
   tree.props.onTabSelected({ nativeEvent: { provenance: 4, selectedScreenKey: 'Friends', actionOrigin: 'user' } });
   assert.deepEqual(selected, ['Friends']); assert.equal(refs.current, 4);
   tree.props.onTabSelected({ nativeEvent: { provenance: 5, selectedScreenKey: 'Activity', actionOrigin: 'programmatic-js' } });
   assert.deepEqual(selected, ['Friends']);
-  tree.props.onTabSelected({ nativeEvent: { provenance: 6, selectedScreenKey: 'Account', actionOrigin: 'user' } });
-  assert.deepEqual(selected, ['Friends', 'Account'], 'another native tap is acknowledged before React commits the previous route');
+  tree.props.onTabSelected({ nativeEvent: { provenance: 6, selectedScreenKey: 'Activity', actionOrigin: 'user' } });
+  assert.deepEqual(selected, ['Friends', 'Activity'], 'another native tap is acknowledged before React commits the previous route');
   assert.equal(refs.current, 6);
   const people = render({ ...props, selected: 'Friends' });
   const [groups, friends] = people.children[0];
@@ -109,13 +115,31 @@ test('native tab taps select immediately without waiting for React, including un
   assert.deepEqual(groups.children[0].children[0].props.style, { flex: 1 });
   assert.equal(friends.props.preventNativeSelection, false);
   people.props.onTabSelected({ nativeEvent: { provenance: 7, selectedScreenKey: 'Groups', actionOrigin: 'user' } });
-  assert.deepEqual(selected, ['Friends', 'Account', 'Groups']);
+  assert.deepEqual(selected, ['Friends', 'Activity', 'Groups']);
   const busy = render({ ...props, busy: true }); assert.ok(busy.children[0].every((node: any) => node.props.preventNativeSelection));
-  busy.props.onTabSelectionPrevented({ nativeEvent: { provenance: 7, selectedScreenKey: 'Groups', preventedScreenKey: 'Account' } });
-  assert.deepEqual(selected, ['Friends', 'Account', 'Groups']);
-  busy.props.onTabSelected({ nativeEvent: { provenance: 8, selectedScreenKey: 'Account', actionOrigin: 'user' } });
-  assert.deepEqual(selected, ['Friends', 'Account', 'Groups'], 'account isolation remains a navigation boundary');
-  assert.ok(render(props).children[0].every((node: any) => node.props.preventNativeSelection === false));
+  busy.props.onTabSelectionPrevented({ nativeEvent: { provenance: 7, selectedScreenKey: 'Groups', preventedScreenKey: 'AddBill' } });
+  assert.deepEqual(selected, ['Friends', 'Activity', 'Groups']);
+  busy.props.onTabSelected({ nativeEvent: { provenance: 8, selectedScreenKey: 'Activity', actionOrigin: 'user' } });
+  assert.deepEqual(selected, ['Friends', 'Activity', 'Groups'], 'account isolation remains a navigation boundary');
+  assert.deepEqual(actions, []);
+  const unlocked = render(props);
+  unlocked.props.onTabSelectionPrevented({ nativeEvent: { provenance: 8, selectedScreenKey: 'Groups', preventedScreenKey: 'AddBill' } });
+  assert.deepEqual(actions, ['Add bill']);
+  assert.deepEqual(selected, ['Friends', 'Activity', 'Groups'], 'Add bill must leave the selected tab unchanged');
+
+  // Reload the platform module because the native tab role is fixed at mount.
+  for (const version of ['26.0', '26.1', '18.7']) {
+    platform.Version = version;
+    const fallback = loadTabs(context)(props);
+    if (version === '18.7') {
+      assert.equal(fallback.type, 'FallbackTabs');
+      assert.equal(fallback.props.onAddBill, props.onAddBill);
+    } else {
+      assert.equal(fallback.props.ios.prominentScreenKey, undefined);
+      assert.equal(fallback.children[1].props.ios.role, version === '26.1' ? 'search' : undefined);
+      assert.equal(fallback.children[1].props.ios.systemItem, version === '26.0' ? 'search' : undefined);
+    }
+  }
 });
 
 test('home tab navigation stays synchronous while activity data is missing on both platforms', () => {
@@ -139,7 +163,7 @@ test('home tab navigation stays synchronous while activity data is missing on bo
       navigate: (_screen: string, params: { tab: string }) => actions.push(params.tab),
       fetch: () => { throw new Error('Tab navigation must not await HTTP'); },
     });
-    for (const tab of ['Friends', 'Activity', 'Account', 'Groups']) {
+    for (const tab of ['Friends', 'Activity', 'Groups']) {
       select(tab); assert.equal(actions.at(-1), tab, platform + ' selects in the same call');
     }
     assert.equal(owner.current, '', 'uncached activity can load after selection');
@@ -182,9 +206,9 @@ test('swipes slide either way on release, while taps and reduced motion stay ins
   app.state.selected = 'Groups'; app.render();
   assert.deepEqual(app.slides, [-64]);
 
-  app.layout().selectTab('Account');
+  app.layout().selectTab('Activity');
   assert.equal(app.offsetsOnSelect.at(-1), 0, 'tap clears the running slide before requesting the destination');
-  app.state.selected = 'Account'; app.render();
+  app.state.selected = 'Activity'; app.render();
   assert.equal(app.layout().content.style.transform[0].translateX.current, 0);
   app.state.selected = 'Groups'; app.render();
   app.handlers().onStartShouldSetPanResponderCapture();
@@ -195,6 +219,6 @@ test('swipes slide either way on release, while taps and reduced motion stay ins
   app.handlers().onStartShouldSetPanResponderCapture();
   app.handlers().onPanResponderRelease(null, right);
   app.state.selected = 'Groups'; app.render();
-  assert.deepEqual(app.selected, ['Groups', 'Account', 'Friends', 'Groups']);
+  assert.deepEqual(app.selected, ['Groups', 'Activity', 'Friends', 'Groups']);
   assert.deepEqual(app.slides, [-64, 64]);
 });

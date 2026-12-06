@@ -36,7 +36,7 @@ export type ExpenseFormDraft = {
   attachment?: PendingMediaUpload; participantIds: string[]; splitValues: Record<string, string>;
 };
 type Props = {
-  group: Group; expense?: Expense; selfId: string; busy: boolean; autoFocusAmount?: boolean;
+  group: Group; groupName?: string; expense?: Expense; selfId: string; busy: boolean; autoFocusAmount?: boolean;
   owner: string; writes: { current: Promise<void> };
   onSave: (expense: Expense, attachment?: PendingMediaUpload, onQueued?: () => void) => Promise<void>;
 };
@@ -161,7 +161,7 @@ export function SplitFields({ participants, draft, disabled, preserveRemoved, la
   </RowGroup>;
 }
 
-export default function ExpenseForm({ group, expense, selfId, busy, autoFocusAmount, onSave, owner, writes }: Props) {
+export default function ExpenseForm({ group, groupName = group.name, expense, selfId, busy, autoFocusAmount, onSave, owner, writes }: Props) {
   const { ui } = useUI();
   const [draft, setDraft] = useState(() => startingDraft(group, expense, selfId)), [error, setError] = useState(''), [saving, setSaving] = useState(false);
   const [fileBusy, setFileBusy] = useState(false);
@@ -306,7 +306,7 @@ export default function ExpenseForm({ group, expense, selfId, busy, autoFocusAmo
       formFrame.current?.measureInWindow(x => setContentFrame(previous => previous.x === x ? previous : { ...previous, x }));
     }}>
     <View style={[styles.form, constrained && { width: panel.width, marginLeft: panel.x - contentFrame.x }]}>
-    <Text style={ui.caption}>{group.name}</Text>
+    <Text style={ui.caption}>{groupName}</Text>
     {group.archived && <NoticeBanner>Reopen this group in settings before saving a bill.</NoticeBanner>}
     {expense && expense.version !== draft.expenseVersion && <NoticeBanner>A newer edit exists. Review it before saving this older draft.</NoticeBanner>}
     <View testID="bill-columns" style={{ flexDirection: expanded ? 'row' : 'column', alignItems: 'stretch', gap: expanded ? foldGap : 12 }}>

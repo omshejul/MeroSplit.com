@@ -3,7 +3,7 @@ import { Animated, I18nManager, PanResponder, Platform, TextInput, useWindowDime
 
 import { useUI } from './ui';
 
-const tabs = ['Groups', 'Friends', 'Activity', 'Account'];
+const tabs = ['Groups', 'Friends', 'Activity'];
 
 // Only HomeTabs installs these handlers. Detail screens keep native back gestures.
 export function useHomeTabSwipe(selected: string, busy: boolean, onSelect: (tab: string) => void) {

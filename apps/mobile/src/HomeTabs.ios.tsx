@@ -9,26 +9,27 @@ import { useUI } from './ui';
 import { useHomeTabSwipe } from './useHomeTabSwipe';
 
 // Older iOS keeps the rounded app bar. iOS 26+ owns the entire glass control.
-export const usesNativeHomeTabs = Number.parseInt(String(Platform.Version), 10) >= 26;
+const [iosMajor, iosMinor = 0] = String(Platform.Version).split('.').map(Number);
+export const usesNativeHomeTabs = iosMajor >= 26;
+const addBillKey = 'AddBill';
 // The app's own Hugeicons, pre-rendered by scripts/generate-tab-icons.mjs and tinted by iOS.
 const tabs = [
   { value: 'Groups', label: 'Groups', icon: require('../assets/tab-icons/groups.png'), selectedIcon: require('../assets/tab-icons/groups-selected.png') },
   { value: 'Friends', label: 'People', icon: require('../assets/tab-icons/people.png'), selectedIcon: require('../assets/tab-icons/people-selected.png') },
   { value: 'Activity', label: 'Activity', icon: require('../assets/tab-icons/activity.png'), selectedIcon: require('../assets/tab-icons/activity-selected.png') },
-  { value: 'Account', label: 'Me', icon: require('../assets/tab-icons/me.png'), selectedIcon: require('../assets/tab-icons/me-selected.png') },
 ] as const;
 
-export default function HomeTabs({ selected, busy, onSelect, render }: HomeTabsProps) {
+export default function HomeTabs({ selected, busy, onSelect, onAddBill, render }: HomeTabsProps) {
   const { palette, dark } = useUI();
   const provenance = useRef(0);
   const visited = useRef(new Set<string>()); visited.current.add(selected);
   const { content, selectTab } = useHomeTabSwipe(selected, busy, onSelect);
-  if (!usesNativeHomeTabs) return <FallbackTabLayout selected={selected} busy={busy} onSelect={onSelect} render={render} />;
+  if (!usesNativeHomeTabs) return <FallbackTabLayout selected={selected} busy={busy} onSelect={onSelect} onAddBill={onAddBill} render={render} />;
   return <Tabs.Host
     colorScheme={dark ? 'dark' : 'light'}
     nativeContainerStyle={{ backgroundColor: palette.background }}
     navStateRequest={{ selectedScreenKey: selected, baseProvenance: provenance.current }}
-    ios={{ tabBarTintColor: palette.accent, tabBarMinimizeBehavior: 'never', tabBarControllerMode: 'tabBar' }}
+    ios={{ tabBarTintColor: palette.accent, tabBarMinimizeBehavior: 'never', tabBarControllerMode: 'tabBar', prominentScreenKey: iosMajor >= 27 ? addBillKey : undefined }}
     onTabSelected={({ nativeEvent }) => {
       provenance.current = nativeEvent.provenance;
       if (!busy && (nativeEvent.actionOrigin === 'user' || nativeEvent.actionOrigin === 'implicit')) selectTab(nativeEvent.selectedScreenKey);
@@ -36,7 +37,9 @@ export default function HomeTabs({ selected, busy, onSelect, render }: HomeTabsP
     onTabSelectionPrevented={({ nativeEvent }) => {
       // A tap can arrive while the account lock is being released.
       provenance.current = nativeEvent.provenance;
-      if (!busy) selectTab(nativeEvent.preventedScreenKey);
+      if (busy) return;
+      if (nativeEvent.preventedScreenKey === addBillKey) onAddBill();
+      else selectTab(nativeEvent.preventedScreenKey);
     }}>
     {tabs.map(tab => <Tabs.Screen key={tab.value} screenKey={tab.value} title={tab.label}
       tabBarItemAccessibilityLabel={tab.label} tabBarItemTestID={`tab-${tab.value}`}
@@ -48,5 +51,12 @@ export default function HomeTabs({ selected, busy, onSelect, render }: HomeTabsP
         {visited.current.has(tab.value) ? <Animated.View pointerEvents={selected === tab.value ? 'auto' : 'none'} aria-hidden={selected === tab.value ? undefined : true} accessibilityElementsHidden={selected !== tab.value} importantForAccessibility={selected === tab.value ? 'auto' : 'no-hide-descendants'} {...(selected === tab.value ? content : { style: { flex: 1 } })}>{render(tab.value)}</Animated.View> : null}
       </SafeAreaProvider>
     </Tabs.Screen>)}
+    <Tabs.Screen screenKey={addBillKey} title="Add bill" tabBarItemAccessibilityLabel="Add bill" tabBarItemTestID="add-bill" preventNativeSelection
+      ios={{
+        // UIKit's detached search item predates the prominent tab API.
+        role: iosMajor === 26 && iosMinor >= 1 ? 'search' : undefined,
+        systemItem: iosMajor === 26 && iosMinor === 0 ? 'search' : undefined,
+        icon: { type: 'imageSource', imageSource: require('../assets/tab-icons/add.png'), renderingMode: 'template' },
+      }} />
   </Tabs.Host>;
 }

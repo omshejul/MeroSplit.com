@@ -25,8 +25,12 @@ export const webLinking = {
   getStateFromPath(path: string, options: Parameters<typeof getStateFromPath>[1]) {
     const parsed = getStateFromPath<Routes>(path, options);
     if (!parsed) return parsed;
-    const route = parsed.routes[parsed.index ?? parsed.routes.length - 1] as AppRoute;
-    return { ...parsed, routes: [...routeParents(route), route], index: routeParents(route).length };
+    const entry = parsed.routes[parsed.index ?? parsed.routes.length - 1] as AppRoute;
+    const route: AppRoute = entry.params?.tab === 'Account'
+      ? { ...entry, name: entry.name === 'home' ? 'profile' : entry.name, params: { ...entry.params, tab: 'Groups' } }
+      : entry;
+    const parents = routeParents(route);
+    return { ...parsed, routes: [...parents, route], index: parents.length };
   },
 };
 
@@ -156,7 +160,7 @@ export default function AppStack({ render, blocked, initialScreen, scope }: { re
   const sheetOptions = { presentation: Platform.OS === 'web' ? 'transparentModal' as const : 'formSheet' as const, sheetAllowedDetents: [0.65, 0.9], sheetGrabberVisible: true, sheetCornerRadius: 24, contentStyle: { backgroundColor: Platform.OS === 'web' ? 'transparent' : palette.surface } };
   return <NativeSheetProvider><SceneContext.Provider value={{ render, blocked }}><Stack.Navigator screenOptions={{
     headerShown: false, contentStyle: { backgroundColor: palette.background }, animation: motion.enabled ? 'default' : 'none', gestureEnabled: !blocked,
-  }}><Stack.Group navigationKey={scope}>{[initialScreen, ...screenNames.filter(name => name !== initialScreen && name !== 'sheet')].map(name => <Stack.Screen key={name} name={name} initialParams={{ tab: initialScreen === 'signInMethods' ? 'Account' : 'Groups' }} component={RouteScene} options={name === 'expenseIcon' ? sheetOptions : undefined} />)}<Stack.Screen name="sheet" component={SheetScene} options={sheetOptions} /></Stack.Group></Stack.Navigator></SceneContext.Provider></NativeSheetProvider>;
+  }}><Stack.Group navigationKey={scope}>{[initialScreen, ...screenNames.filter(name => name !== initialScreen && name !== 'sheet')].map(name => <Stack.Screen key={name} name={name} initialParams={{ tab: 'Groups' }} component={RouteScene} options={name === 'expenseIcon' ? sheetOptions : undefined} />)}<Stack.Screen name="sheet" component={SheetScene} options={sheetOptions} /></Stack.Group></Stack.Navigator></SceneContext.Provider></NativeSheetProvider>;
 }
 
 function SheetScene(props: NativeStackScreenProps<Routes, 'sheet'>) {
