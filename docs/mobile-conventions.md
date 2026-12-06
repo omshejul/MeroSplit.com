@@ -70,3 +70,11 @@ These rules keep `apps/mobile` consistent and easy to change. Follow them for ev
 - Sheets fit their content up to the available height. Longer lists scroll above the footer, where the **Done** button sits.
 - The split count and bulk action share a row. Single-choice sheets omit the count. Keep **Done** enabled for required selections.
   Reserve the validation line above it and fade the error in and out. Reduce Motion shows or hides the error immediately.
+
+## Groups actions
+
+- Put the actions after the list card and **New group**. Leave 24pt after **New group** if at least one action applies.
+- Group applicable actions in one 20pt `Card` with a 16pt gutter. Use 52pt `SettingsRow`s with icon tiles, primary-weight left labels, chevrons, and row dividers.
+- Use the archive icon for **Archived groups** and the hidden icon for **Removed from my list**. Keep **Review saved work** in the same card when it applies.
+- Add actions below visible content without changing the list or scroll offset. Fade them in over 150ms and show them immediately with Reduce Motion.
+- Keep bottom clearance equal to the tab bar height plus its bottom inset plus 16pt.

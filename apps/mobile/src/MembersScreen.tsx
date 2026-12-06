@@ -28,7 +28,9 @@ export default function MembersScreen(props: MemberSettingsProps) {
 function MemberSettings(props: MemberSettingsProps) {
   const { group, owner, session, onPhotoChanged, selfId, onAction, onMembership } = props;
   const [showPrevious, setShowPrevious] = useState(false);
-  const [confirmation, setConfirmation] = useState<{ title: string; message: string; action: () => void; label: string; kind: 'primary' | 'destructive' } | null>(null);
+  const [confirmation, setConfirmation] = useState<{
+    title: string; message: string; action: () => void; label: string; kind: 'primary' | 'destructive';
+  } | null>(null);
   const confirm = (title: string, message: string, action: () => void, label: string, kind: 'primary' | 'destructive' = 'destructive') =>
     setConfirmation({ title, message, action, label, kind });
   const {
