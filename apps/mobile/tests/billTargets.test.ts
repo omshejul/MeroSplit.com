@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { CachedGroup, Group } from '../src/types';
-import { billTargets, namedMatch, quickSplitDraft, reusableQuickSplit } from '../src/billTargets.ts';
+import { billTargets, namedMatch, quickSplitDraft, reusableQuickSplit, suggestionSubtitle } from '../src/billTargets.ts';
 
 const self = { id: 'self', name: 'Asha', user_id: 1 };
 const other = { id: 'other', name: 'Priya Shah', user_id: 2 };
@@ -30,7 +30,7 @@ test('cached activity orders a mixed list and people from shared groups can seed
   ], '1');
   const people = targets.filter(value => value.kind === 'person');
   assert.deepEqual(people.map(value => [value.name, value.balance]), [['Dev Singh', 500n], ['Priya Shah', 0n]]);
-  assert.equal(namedMatch(targets, people, '1')?.row.group.id, 'Flat 402');
+  assert.equal(namedMatch(targets, people, '1')?.target.row.group.id, 'Flat 402');
   assert.equal(namedMatch(targets, people.slice(0, 1), '1'), undefined);
   let id = 0;
   const draft = quickSplitDraft(people, '1', 'Asha', () => String(++id));
@@ -62,7 +62,7 @@ test('an email-less guest and their quick-split copies appear once and match eit
   const targets = billTargets(rows, '1');
   const people = targets.filter(value => value.kind === 'person');
   assert.deepEqual(people.map(value => value.key), ['person:original', 'person:different']);
-  assert.equal(namedMatch(targets, people.slice(0, 1), '1')?.row.group.id, 'Original group');
+  assert.equal(namedMatch(targets, people.slice(0, 1), '1')?.target.row.group.id, 'Original group');
   assert.equal(reusableQuickSplit(rows, people.slice(0, 1), '1')?.row.group.id, 'Quick split');
   const [reference] = quickSplitDraft(people.slice(0, 1), '1', 'Asha', () => 'tmp').people;
   assert.equal('participant_id' in reference && reference.participant_id, 'copy');
@@ -73,5 +73,48 @@ test('older responses without canonical IDs keep distinct guests with the same n
   const targets = billTargets(rows, '1');
   const people = targets.filter(value => value.kind === 'person');
   assert.deepEqual(people.map(person => person.key), ['person:guest', 'person:other-guest']);
-  assert.equal(namedMatch(targets, people, '1')?.row.group.id, 'Old API');
+  assert.equal(namedMatch(targets, people, '1')?.target.row.group.id, 'Old API');
+});
+
+const guests = [
+  { id: 'bismay', name: 'Bismay Das', user_id: 3 }, { id: 'saswat', name: 'Saswat Roy', user_id: 4 },
+  { id: 'ravi', name: 'Ravi Shah', user_id: 5 }, { id: 'ada', name: 'Ada Bell', user_id: 6 },
+];
+
+test('suggestions prefer exact membership, then fewer active members, then recent activity', () => {
+  const [bismay, saswat, ravi, ada] = guests;
+  const targets = billTargets([
+    row('Single exact', { participants: [self, bismay], last_activity_at: '2026-12-01' }),
+    row('Exact', { participants: [self, { ...bismay, id: 'bismay-local' }, saswat, { ...ravi, removed: true }] }),
+    row('Older subset', { participants: [self, bismay, saswat, ada], last_activity_at: '2026-12-05' }),
+    row('Recent subset', { participants: [self, bismay, saswat, ravi], last_activity_at: '2026-12-06' }),
+    row('Large subset', { participants: [self, ...guests], last_activity_at: '2026-12-07' }),
+    row('Quick split', { participants: [self, bismay, saswat], quick_split: true, last_activity_at: '2026-12-08' }),
+    row('Removed member', { participants: [self, bismay, { ...saswat, removed: true }] }),
+  ], '1');
+  const people = targets.filter(target => target.kind === 'person').filter(target => ['Bismay Das', 'Saswat Roy'].includes(target.name));
+  const one = people.slice(0, 1);
+  assert.equal(namedMatch(targets, [], '1'), undefined);
+  assert.equal(namedMatch(targets, one, '1')?.target.name, 'Single exact');
+  const exact = namedMatch(targets, people, '1');
+  assert.equal(exact?.target.name, 'Exact');
+  assert.equal(exact?.exact, true);
+  assert.deepEqual(exact?.participantIds, ['self', 'bismay-local', 'saswat']);
+  const remaining = targets.filter(target => !['Exact', 'Single exact', 'Removed member'].includes(target.name));
+  const subset = namedMatch(remaining, people, '1');
+  assert.equal(subset?.target.name, 'Recent subset');
+  assert.equal(subset?.exact, false);
+  assert.deepEqual(subset?.participantIds, ['self', 'bismay', 'saswat']);
+  assert.equal(namedMatch(remaining, one, '1'), undefined);
+  assert.equal(namedMatch(targets.filter(target => target.name === 'Quick split'), people, '1'), undefined);
+  assert.equal(namedMatch(targets.filter(target => target.name === 'Removed member'), people, '1'), undefined);
+});
+
+test('the suggestion subtitle uses first names in selection order and counts the remaining people', () => {
+  const targets = billTargets([row('Trip', { participants: [self, ...guests] })], '1');
+  const people = guests.map(guest => targets.filter(target => target.kind === 'person').find(target => target.person.id === guest.id)!);
+  assert.equal(suggestionSubtitle(true, people.slice(0, 1)), 'Split with everyone in this group');
+  assert.equal(suggestionSubtitle(false, people.slice(0, 2)), 'Split with Bismay and Saswat only');
+  assert.equal(suggestionSubtitle(false, people.slice(0, 3)), 'Split with Bismay, Saswat and Ravi only');
+  assert.equal(suggestionSubtitle(false, people), 'Split with Bismay, Saswat +2 only');
 });

@@ -3,7 +3,7 @@ import { Dialog } from './DialogParts';
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
-import { NavigationContainer, StackActions, getStateFromPath, useIsFocused, useNavigationContainerRef, usePreventRemove, type NavigationAction } from '@react-navigation/native';
+import { NavigationContainer, StackActions, getPathFromState, getStateFromPath, useIsFocused, useNavigationContainerRef, usePreventRemove, type NavigationAction } from '@react-navigation/native';
 import { createNativeStackNavigator, type NativeStackScreenProps } from '@react-navigation/native-stack';
 import KeyboardDialog from './KeyboardDialog';
 
@@ -22,6 +22,14 @@ const SceneContext = createContext<{ render: RenderScreen; blocked: boolean }>({
 
 export const webLinking = {
   enabled: Platform.OS === 'web', prefixes: [], config: { screens: routePaths },
+  getPathFromState(state: Parameters<typeof getPathFromState>[0], options: Parameters<typeof getPathFromState>[1]) {
+    const routes = state.routes.map(route => {
+      if (!route.params || !('initialParticipantIds' in route.params)) return route;
+      const { initialParticipantIds, ...params } = route.params;
+      return { ...route, params };
+    });
+    return getPathFromState({ ...state, routes } as typeof state, options);
+  },
   getStateFromPath(path: string, options: Parameters<typeof getStateFromPath>[1]) {
     const parsed = getStateFromPath<Routes>(path, options);
     if (!parsed) return parsed;

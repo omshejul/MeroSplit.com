@@ -1,16 +1,15 @@
-import React, { useMemo, useRef, useState } from 'react';
-import { Animated, FlatList, Keyboard, ScrollView, StyleSheet, View, type ScrollViewProps } from 'react-native';
+import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Animated, FlatList, Keyboard, Platform, ScrollView, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from 'react-native-paper';
 import * as Crypto from 'expo-crypto';
 import { formatMoney } from './accounting';
-import { billPersonKey, billTargets, namedMatch, shortPersonName, type BillTarget, type PersonBillTarget } from './billTargets';
+import { billPersonKey, billTargets, namedMatch, shortPersonName, suggestionSubtitle, type BillTarget, type PersonBillTarget } from './billTargets';
 import BottomSafeArea from './BottomSafeArea';
 import { usePickerTransition } from './usePickerTransition';
 import FieldDialog from './FieldDialog';
 import { PersonDetailsFields } from './FormFields';
 import KeyboardInput from './KeyboardInput';
-import { animateLayout } from './layoutTransition';
 import ListRow from './ListRow';
 import { pageWidthStyle } from './pageLayout';
 import type { CachedGroup } from './types';
@@ -18,7 +17,7 @@ import { Avatar, balanceColor, Button, Icon, radii, SectionHeading, useUI } from
 
 type Props = {
   groups: CachedGroup[]; userId: string; disabled: boolean;
-  onClose: () => void; onSelect: (row: CachedGroup) => void; onQuickSplit: (people: PersonBillTarget[]) => void;
+  onClose: () => void; onSelect: (row: CachedGroup, participantIds?: string[]) => void; onQuickSplit: (people: PersonBillTarget[]) => void;
   initialQuery?: string; initiallySelected?: string[]; listRef?: React.Ref<FlatList<BillTarget>>;
 };
 
@@ -48,10 +47,7 @@ function balanceLabel(balance: bigint, currency: string) {
   return balance > 0n ? `You are owed ${amount}` : `You owe ${amount}`;
 }
 
-function renderPickerScroll(props: ScrollViewProps) {
-  // FlatList skips its header when anchoring. Keep Recent in place while the card changes the header height.
-  return <ScrollView {...props} maintainVisibleContentPosition={props.maintainVisibleContentPosition && { minIndexForVisible: 0 }} />;
-}
+const nativeDriver = Platform.OS !== 'web';
 
 export default function BillTargetPicker({ groups, userId, disabled, onClose, onSelect, onQuickSplit, initialQuery = '', initiallySelected, listRef }: Props) {
   const { palette, ui, inputColors, currency, motion, dark } = useUI();
@@ -64,10 +60,47 @@ export default function BillTargetPicker({ groups, userId, disabled, onClose, on
   const [adding, setAdding] = useState(false), [name, setName] = useState(''), [email, setEmail] = useState('');
   const [error, setError] = useState<{ name?: string; email?: string }>({});
   const hasSelection = selected.length > 0;
+  const searching = query.length > 0;
   const normalized = query.trim().toLowerCase();
   const visible = [...targets, ...added].filter(target => target.name.toLowerCase().includes(normalized));
-  const recent = normalized ? [] : targets.filter(target => target.activity > 0).slice(0, 8);
-  const suggested = normalized ? undefined : namedMatch(targets, selected, userId);
+  const recent = searching ? [] : targets.filter(target => target.activity > 0).slice(0, 8);
+  const suggestion = searching ? undefined : namedMatch(targets, selected, userId);
+  const [suggestionPresent, setSuggestionPresent] = useState(false);
+  const lastSuggestion = useRef<{ match: NonNullable<typeof suggestion>; subtitle: string } | null>(null);
+  if (suggestion) lastSuggestion.current = { match: suggestion, subtitle: suggestionSubtitle(suggestion.exact, selected) };
+  const card = !searching && (suggestion || (motion.enabled && suggestionPresent)) ? lastSuggestion.current : null;
+  const [{ y: cardTop, height: cardHeight }, setCardFrame] = useState({ y: 0, height: 0 });
+  const scrollY = useRef(new Animated.Value(0)).current, scrollOffset = useRef(0);
+  const fade = useRef(new Animated.Value(0)).current, slide = useRef(new Animated.Value(0)).current;
+  const onScroll = useMemo(() => Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
+    useNativeDriver: nativeDriver,
+    listener: (event: NativeSyntheticEvent<NativeScrollEvent>) => { scrollOffset.current = event.nativeEvent.contentOffset.y; },
+  }), [scrollY]);
+  const hasSuggestion = !!suggestion;
+  useLayoutEffect(() => {
+    if (!motion.enabled || searching) {
+      fade.setValue(hasSuggestion ? 1 : 0);
+      slide.setValue(0);
+      setSuggestionPresent(hasSuggestion);
+      return;
+    }
+    if (!hasSuggestion && !suggestionPresent) return;
+    const pinned = cardHeight > 0 && scrollOffset.current >= cardTop;
+    const duration = !hasSuggestion && pinned ? 150 : 200;
+    if (hasSuggestion && !suggestionPresent) {
+      slide.setValue(pinned ? -cardHeight : 0);
+      if (pinned) fade.setValue(1);
+      setSuggestionPresent(true);
+    }
+    const config = { duration, useNativeDriver: nativeDriver, isInteraction: false };
+    const animation = Animated.parallel([
+      Animated.timing(fade, { ...config, toValue: hasSuggestion ? 1 : 0 }),
+      Animated.timing(slide, { ...config, toValue: !hasSuggestion && pinned ? -cardHeight : 0 }),
+    ]);
+    animation.start(({ finished }) => { if (finished && !hasSuggestion) setSuggestionPresent(false); });
+    return () => animation.stop();
+  }, [hasSuggestion, motion.enabled, searching]);
+  const suggestionOpacity = motion.enabled ? fade : Number(hasSuggestion);
   const continueTitle = selected.length === 1 ? `Continue with ${shortPersonName(selected[0].name)}` : `Continue with ${selected.length}`;
   const panel = usePickerTransition(hasSelection, motion.enabled);
   const panelContent = useRef({ people: selected, title: continueTitle });
@@ -75,19 +108,13 @@ export default function BillTargetPicker({ groups, userId, disabled, onClose, on
   // Keep clearance after removal so a list already scrolled to the end never clamps upward.
   const listPadding = Math.max(bottom, panelHeight) + 12;
 
-  function updateSelection(people: PersonBillTarget[]) {
-    if (!normalized && !!suggested !== !!namedMatch(targets, people, userId)) {
-      animateLayout(motion.enabled);
-    }
-    setSelected(people);
-  }
   function toggle(target: PersonBillTarget) {
-    if (selected.some(person => person.key === target.key)) updateSelection(selected.filter(person => person.key !== target.key));
-    else if (selected.length < 99) updateSelection([...selected, target]);
+    if (selected.some(person => person.key === target.key)) setSelected(selected.filter(person => person.key !== target.key));
+    else if (selected.length < 99) setSelected([...selected, target]);
   }
-  function openGroup(row: CachedGroup) {
+  function openGroup(row: CachedGroup, participantIds?: string[]) {
     Keyboard.dismiss();
-    onSelect(row);
+    onSelect(row, participantIds);
   }
   function open(target: BillTarget) {
     if (target.kind === 'person') toggle(target);
@@ -111,7 +138,7 @@ export default function BillTargetPicker({ groups, userId, disabled, onClose, on
       && (target.key === key || (!!contact && target.person.account_email?.toLowerCase() === contact)));
     const target: PersonBillTarget = existing ?? { key, kind: 'person', name: person.name, person, added: true, activity: 0, balance: 0n };
     if (!existing) setAdded(previous => [...previous, target]);
-    if (!selected.some(value => value.key === target.key) && selected.length < 99) updateSelection([...selected, target]);
+    if (!selected.some(value => value.key === target.key) && selected.length < 99) setSelected([...selected, target]);
     Keyboard.dismiss();
     setAdding(false);
   }
@@ -154,36 +181,33 @@ export default function BillTargetPicker({ groups, userId, disabled, onClose, on
         </View>
       </View>
     </View>
-    <View style={styles.list}>
-      <FlatList ref={listRef} data={visible} renderScrollComponent={renderPickerScroll} maintainVisibleContentPosition={normalized ? undefined : { minIndexForVisible: 1 }} style={styles.list} keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" keyExtractor={target => target.key}
+    <View style={styles.listViewport}>
+      <Animated.FlatList ref={listRef} data={visible} maintainVisibleContentPosition={searching ? undefined : { minIndexForVisible: 1 }} style={styles.list} keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" keyExtractor={target => target.key}
+        onScroll={onScroll} scrollEventThrottle={16}
         contentInsetAdjustmentBehavior="never" automaticallyAdjustsScrollIndicatorInsets={false} scrollIndicatorInsets={{ bottom: listPadding }}
         ListFooterComponent={<View style={{ height: listPadding }} />}
         ListHeaderComponent={<>
-          {recent.length > 0 && <View style={styles.recent}>
-            <SectionHeading style={[headingStyle, styles.sectionMargin]}>Recent</SectionHeading>
-            <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} contentContainerStyle={styles.recentContent}>
-              {recent.map(target => {
-                const checked = isSelected(target);
-                return <Button key={target.key} kind="plain" disabled={disabled} {...targetAccessibility(target, checked)}
-                  onPress={() => open(target)} style={({ pressed }) => [styles.recentItem, pressed && { opacity: 0.65 }]}>
-                  <View><TargetAvatar target={target} size={56} />{checked && <SelectionCircle checked badge />}</View>
-                  <Text numberOfLines={1} ellipsizeMode="tail" style={[ui.caption, styles.recentLabel]}>{target.kind === 'person' ? shortPersonName(target.name) : target.name}</Text>
-                </Button>;
-              })}
-            </ScrollView>
+          {(recent.length > 0 || !!card) && <View style={styles.recent}>
+            <Animated.View pointerEvents="none" aria-hidden={hasSuggestion || !recent.length} style={{ opacity: recent.length ? Animated.subtract(1, suggestionOpacity) : 0 }}>
+              <SectionHeading style={[headingStyle, styles.sectionMargin]}>Recent</SectionHeading>
+            </Animated.View>
+            {!!card && <Animated.View pointerEvents="none" aria-hidden={!hasSuggestion} style={[styles.suggestionHeading, { opacity: suggestionOpacity }]}>
+              <SectionHeading style={[headingStyle, styles.sectionMargin]}>Suggested</SectionHeading>
+            </Animated.View>}
+            <Animated.View pointerEvents={hasSuggestion ? 'none' : 'auto'} aria-hidden={hasSuggestion} style={[styles.recentRow, { opacity: Animated.subtract(1, suggestionOpacity) }]}
+              onLayout={event => { const { y, height } = event.nativeEvent.layout; setCardFrame(frame => frame.y === y && frame.height === height ? frame : { y, height }); }}>
+              <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} contentContainerStyle={styles.recentContent}>
+                {recent.map(target => {
+                  const checked = isSelected(target);
+                  return <Button key={target.key} kind="plain" disabled={disabled} {...targetAccessibility(target, checked)}
+                    onPress={() => open(target)} style={({ pressed }) => [styles.recentItem, pressed && { opacity: 0.65 }]}>
+                    <View><TargetAvatar target={target} size={56} />{checked && <SelectionCircle checked badge />}</View>
+                    <Text numberOfLines={1} ellipsizeMode="tail" style={[ui.caption, styles.recentLabel]}>{target.kind === 'person' ? shortPersonName(target.name) : target.name}</Text>
+                  </Button>;
+                })}
+              </ScrollView>
+            </Animated.View>
           </View>}
-          <View collapsable={false} style={styles.suggestionSlot}>
-            {suggested && <ListRow accessibilityRole="button"
-              accessibilityLabel={`Use group ${suggested.name.replace(/[\p{Extended_Pictographic}\uFE0F]+$/u, '').trim() || suggested.name}`}
-              disabled={disabled} divider={false}
-              leading={<TargetAvatar target={suggested} size={38} />}
-              trailing={<Icon name="next" size={18} color={palette.accent} />}
-              style={({ pressed }) => [styles.suggestion, { backgroundColor: `${palette.accent}${pressed ? '33' : '24'}`, opacity: disabled ? 0.4 : 1 }]}
-              onPress={() => openGroup(suggested.row)}>
-              <Text numberOfLines={1} style={ui.rowTitle}>{`Use ${suggested.name}`}</Text>
-              <Text style={ui.rowSub}>Everyone selected is in this group</Text>
-            </ListRow>}
-          </View>
           <SectionHeading style={[headingStyle, styles.all, styles.sectionMargin]}>All</SectionHeading>
         </>}
         ListEmptyComponent={<Text accessibilityLiveRegion="polite" style={[ui.caption, styles.empty]}>
@@ -205,6 +229,22 @@ export default function BillTargetPicker({ groups, userId, disabled, onClose, on
           </View>;
         }}
       />
+      {/* The same card follows the list until it reaches the top of the viewport. */}
+      {!!card && cardTop > 0 && <Animated.View pointerEvents={hasSuggestion ? 'box-none' : 'none'} aria-hidden={!hasSuggestion}
+        style={[styles.suggestionOverlay, { height: cardHeight, opacity: suggestionOpacity, transform: [{ translateY: Animated.add(slide, scrollY.interpolate({
+          inputRange: [0, cardTop], outputRange: [cardTop, 0], extrapolateRight: 'clamp',
+        })) }] }]}>
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: palette.background, borderBottomWidth: StyleSheet.hairlineWidth,
+          borderBottomColor: palette.line, opacity: scrollY.interpolate({ inputRange: [cardTop - 1, cardTop], outputRange: [0, 1], extrapolate: 'clamp' }) }]} />
+        <ListRow key={card.match.target.key} accessibilityRole="button" accessibilityLabel={`Add to ${card.match.target.name}, ${card.subtitle}`}
+          disabled={disabled || !hasSuggestion} divider={false} leading={<TargetAvatar target={card.match.target} size={44} />}
+          trailing={<Icon name="next" size={18} color={palette.accent} />}
+          style={({ pressed }) => [styles.suggestion, { backgroundColor: `${palette.accent}${pressed ? '33' : '24'}` }]}
+          onPress={() => openGroup(card.match.target.row, card.match.participantIds)}>
+          <Text numberOfLines={1} style={ui.rowTitle}>{`Add to ${card.match.target.name}`}</Text>
+          <Text numberOfLines={2} style={ui.rowSub}>{card.subtitle}</Text>
+        </ListRow>
+      </Animated.View>}
       {panel.present && <Animated.View pointerEvents={hasSelection ? 'box-none' : 'none'} aria-hidden={!hasSelection}
         style={[styles.overlay, { opacity: panel.opacity, transform: [{ translateY: panel.translateY }] }]}>
         <View pointerEvents="none" style={[styles.backdrop, { backgroundColor: dark ? '#00000028' : '#00000010' }]} />
@@ -246,6 +286,7 @@ const styles = StyleSheet.create({
   heading: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
   sectionMargin: { marginHorizontal: 20 },
   recent: { gap: 8, marginBottom: 10 },
+  recentRow: { minHeight: 80 },
   recentContent: { paddingHorizontal: 12 },
   recentItem: { width: 72, minHeight: 80, alignItems: 'center', gap: 4 },
   recentLabel: { width: 62, textAlign: 'center', fontSize: 12, lineHeight: 16 },
@@ -258,11 +299,13 @@ const styles = StyleSheet.create({
   chipName: { maxWidth: 128, fontSize: 14, lineHeight: 20 },
   all: { marginTop: 4, marginBottom: 4 },
   list: { flex: 1 },
+  listViewport: { flex: 1, overflow: 'hidden' },
   row: { minHeight: 62, marginHorizontal: 16, paddingHorizontal: 4, borderRadius: 12, gap: 12 },
   divider: { position: 'absolute', left: 16, right: 16, bottom: 0, height: StyleSheet.hairlineWidth },
   rowCaption: { fontSize: 12, maxWidth: '34%', flexShrink: 1 },
-  suggestionSlot: { overflow: 'hidden' },
-  suggestion: { marginHorizontal: 20, marginBottom: 8, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 13, gap: 10 },
+  suggestionHeading: { position: 'absolute', top: 0, left: 0, right: 0 },
+  suggestionOverlay: { position: 'absolute', top: 0, left: 0, right: 0 },
+  suggestion: { flex: 1, marginHorizontal: 20, paddingHorizontal: 10, borderRadius: 14, gap: 10 },
   empty: { paddingHorizontal: 20, paddingVertical: 18 },
   overlay: { position: 'absolute', bottom: 0, left: 0, right: 0 },
   backdrop: { position: 'absolute', top: -8, height: 8, left: 0, right: 0 },

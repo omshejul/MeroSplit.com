@@ -10,6 +10,7 @@ const me = { id: 'self', name: 'You', user_id: 1 };
 const dev = { id: 'dev', name: 'Dev Singh', user_id: 2 };
 const neha = { id: 'neha', name: 'Neha Patel', user_id: 3 };
 const ravi = { id: 'ravi', name: 'Ravi Shah', user_id: 4 };
+const photo = { id: 'group-photo', name: 'house.jpg', content_type: 'image/jpeg', size: 100 };
 
 function ledger(id: string, name: string, people: Participant[], direct = false, quick = false): CachedGroup {
   return { kind: 'shared', group: { id, name, is_direct: direct, quick_split: quick, owner_id: 1,
@@ -18,11 +19,12 @@ function ledger(id: string, name: string, people: Participant[], direct = false,
 }
 
 const groups = [
-  ledger('flat', 'Flat 402 ☀️', [dev, neha]),
+  ledger('flat', 'Flat 402 ☀️', [dev, neha, ravi]),
   ledger('direct', 'Dev Singh', [dev], true),
   ledger('ravi', 'Ravi Shah', [ravi], true),
   ledger('split', 'Dev & Neha', [dev, neha], false, true),
 ];
+groups[0].group.group_photo = photo;
 const source = ts.transpile(readFileSync(new URL('../src/BillTargetPicker.tsx', import.meta.url), 'utf8'), {
   target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.React, esModuleInterop: true,
 });
@@ -44,11 +46,17 @@ function find(tree: unknown, predicate: (node: Element) => boolean) {
 function picker(motionEnabled = false) {
   const state: unknown[] = [];
   let slot = 0, closed = 0;
-  const opened: string[] = [], drafts: string[][] = [], layoutAnimations: boolean[] = [];
+  const opened: { group: string; participantIds?: string[] }[] = [], drafts: string[][] = [], durations: number[] = [];
+  const effects: (() => void)[] = [];
   const react = {
     Fragment: 'Fragment',
     createElement: (type: string, props: any, ...children: unknown[]) => ({ type, props: props ?? {}, children }),
     useMemo: (compute: () => unknown) => compute(),
+    useLayoutEffect: (effect: () => void, dependencies: unknown[]) => {
+      const index = slot++, previous = state[index] as unknown[] | undefined;
+      if (!previous || dependencies.some((value, i) => value !== previous[i])) effects.push(effect);
+      state[index] = dependencies;
+    },
     useRef: (initial: unknown) => {
       const index = slot++;
       return state[index] ??= { current: initial };
@@ -61,7 +69,13 @@ function picker(motionEnabled = false) {
   };
   const modules: Record<string, unknown> = {
     react,
-    'react-native': { Animated: { View: 'AnimatedView' }, FlatList: 'FlatList', Keyboard: { dismiss() {} }, ScrollView: 'ScrollView', StyleSheet: { create: (value: unknown) => value }, View: 'View' },
+    'react-native': { Animated: {
+      View: 'AnimatedView', FlatList: 'FlatList', Value: class { setValue() {} interpolate() { return 0; } },
+      add: () => 0, subtract: () => 1,
+      event: (_mapping: unknown, config: { listener: () => void }) => config.listener,
+      timing: (_value: unknown, config: { duration: number }) => config.duration,
+      parallel: ([duration]: number[]) => ({ start: (done: (result: { finished: boolean }) => void) => { durations.push(duration); done({ finished: true }); } }),
+    }, Platform: { OS: 'ios' }, Keyboard: { dismiss() {} }, ScrollView: 'ScrollView', StyleSheet: { create: (value: unknown) => value }, View: 'View' },
     'react-native-safe-area-context': { useSafeAreaInsets: () => ({ bottom: 34 }) },
     'react-native-paper': { Text: 'Text' },
     'expo-crypto': { randomUUID: () => 'guest' },
@@ -72,7 +86,6 @@ function picker(motionEnabled = false) {
     './FieldDialog': 'FieldDialog',
     './FormFields': { PersonDetailsFields: 'PersonDetailsFields' },
     './KeyboardInput': 'KeyboardInput',
-    './layoutTransition': { animateLayout: (enabled: boolean) => layoutAnimations.push(enabled) },
     './ListRow': 'ListRow',
     './pageLayout': { pageWidthStyle: {} },
     './ui': { Avatar: 'Avatar', Button: 'Button', Icon: 'Icon', SectionHeading: 'SectionHeading', balanceColor: () => '',
@@ -88,9 +101,10 @@ function picker(motionEnabled = false) {
     slot = 0;
     const tree = exports.default({ groups, userId: '1', disabled: false,
       onClose: () => closed++,
-      onSelect: (row: CachedGroup) => opened.push(row.group.id),
+      onSelect: (row: CachedGroup, participantIds?: string[]) => opened.push({ group: row.group.id, participantIds }),
       onQuickSplit: (people: targets.PersonBillTarget[]) => drafts.push(people.map(person => person.person.id)),
     });
+    effects.splice(0).forEach(effect => effect());
     const list = find(tree, node => node.type === 'FlatList');
     const row = (name: string) => {
       const index = list.props.data.findIndex((item: targets.BillTarget) => item.name === name);
@@ -98,11 +112,14 @@ function picker(motionEnabled = false) {
       return find(list.props.renderItem({ item: list.props.data[index], index }), node => node.type === 'ListRow').props;
     };
     const header = all(list.props.ListHeaderComponent);
+    const slotRow = header.find(node => node.type === 'AnimatedView' && node.props.onLayout);
+    slotRow?.props.onLayout({ nativeEvent: { layout: { y: 30, height: 80 } } });
+    const suggestion = () => all(tree).find(node => node.type === 'ListRow' && node.props.accessibilityLabel?.startsWith('Add to '));
     const byLabel = (label: string) => find(tree, node => node.props.accessibilityLabel === label).props;
     const continueButton = () => all(tree).find(node => node.props.title?.startsWith('Continue with '))?.props;
-    return { tree, list, row, header, byLabel, continueButton };
+    return { tree, list, row, header, suggestion, byLabel, continueButton };
   }
-  return { render, opened, drafts, layoutAnimations, closed: () => closed };
+  return { render, opened, drafts, durations, closed: () => closed };
 }
 
 test('people toggle from Recent and the list, stay selected through search, and can be removed by chip', () => {
@@ -130,12 +147,11 @@ test('people toggle from Recent and the list, stay selected through search, and 
   screen.row('Neha Patel').onPress();
   screen = app.render();
   assert.equal(screen.continueButton().title, 'Continue with 2');
-  assert.ok(!screen.header.some(node => node.props.accessibilityLabel === 'Use group Flat 402'));
+  assert.equal(screen.suggestion(), undefined);
   const overlay = find(screen.tree, node => node.type === 'AnimatedView');
   const actionArea = find(overlay, node => node.type === 'BottomSafeArea');
   const chipRow = find(actionArea, node => node.type === 'ScrollView');
   assert.ok(all(chipRow).some(node => node.props.accessibilityLabel === 'Remove Dev Singh'));
-  assert.ok(!all(actionArea).some(node => node.props.accessibilityLabel === 'Use group Flat 402'));
   assert.ok(overlay.props.style.some((style: any) => style.position === 'absolute'));
   assert.equal(overlay.props.pointerEvents, 'box-none');
   actionArea.props.onLayout({ nativeEvent: { layout: { height: 134 } } });
@@ -144,7 +160,8 @@ test('people toggle from Recent and the list, stay selected through search, and 
   screen.byLabel('Search groups and people').onChangeText('');
   screen = app.render();
   assert.ok(screen.header.some(node => node.type === 'ScrollView'));
-  assert.ok(screen.header.some(node => node.props.accessibilityLabel === 'Use group Flat 402'));
+  assert.ok(screen.header.some(node => node.type === 'SectionHeading' && node.children.includes('Suggested')));
+  assert.ok(screen.suggestion());
   screen.byLabel('Remove Dev Singh').onPress();
   screen = app.render();
   assert.equal(screen.continueButton().title, 'Continue with Neha');
@@ -159,7 +176,7 @@ test('Continue opens a direct ledger or creates a draft for the selected people'
   const app = picker();
   app.render().row('Dev Singh').onPress();
   app.render().continueButton().onPress();
-  assert.deepEqual(app.opened, ['direct']);
+  assert.deepEqual(app.opened, [{ group: 'direct', participantIds: undefined }]);
   app.render().byLabel('Remove Dev Singh').onPress();
   app.render().row('Neha Patel').onPress();
   app.render().continueButton().onPress();
@@ -176,35 +193,44 @@ test('groups remain immediate actions and close discards the selection silently'
   assert.equal(quickSplit.trailing.children[0], 'Quick split');
   quickSplit.onPress();
   app.render().row('Neha Patel').onPress();
-  const suggestion = app.render().header.find(node => node.props.accessibilityLabel === 'Use group Flat 402');
+  const suggestion = app.render().suggestion();
   assert.ok(suggestion);
-  assert.deepEqual(app.layoutAnimations, [false]);
+  assert.deepEqual(app.durations, []);
   suggestion.props.onPress();
-  assert.deepEqual(app.opened, ['flat', 'split', 'flat']);
+  assert.deepEqual(app.opened, [{ group: 'flat', participantIds: undefined }, { group: 'split', participantIds: undefined }, { group: 'flat', participantIds: ['self', 'dev', 'neha'] }]);
   app.render().byLabel('Close new bill').onPress();
   assert.equal(app.closed(), 1);
   assert.equal(app.render().continueButton(), undefined);
   assert.deepEqual(app.drafts, []);
 });
 
-test('the group card animates between Recent and All only when its visibility changes', () => {
+test('the suggestion shares the Recent slot and keeps its key as the split changes', () => {
   const app = picker(true);
   app.render().row('Dev Singh').onPress();
-  assert.deepEqual(app.layoutAnimations, []);
+  assert.deepEqual(app.durations, []);
   app.render().row('Neha Patel').onPress();
   const screen = app.render();
-  const scroll = screen.list.props.renderScrollComponent({ maintainVisibleContentPosition: { minIndexForVisible: 2 } });
-  assert.equal(scroll.props.maintainVisibleContentPosition.minIndexForVisible, 0);
   const header = screen.list.props.ListHeaderComponent.children.filter(Boolean) as Element[];
-  assert.equal((header[0].children[0] as Element).children[0], 'Recent');
-  const card = header[1].children[0] as Element;
-  assert.equal(card.props.accessibilityLabel, 'Use group Flat 402');
+  assert.deepEqual(all(header[0]).filter(node => node.type === 'SectionHeading').map(node => node.children[0]), ['Recent', 'Suggested']);
+  assert.equal(header[1].children[0], 'All');
+  const card = screen.suggestion();
+  assert.ok(card);
+  assert.equal(card.props.accessibilityLabel, 'Add to Flat 402 ☀️, Split with Dev and Neha only');
   assert.equal(card.props.accessibilityRole, 'button');
-  assert.deepEqual(card.children.map(node => (node as Element).children[0]), ['Use Flat 402 ☀️', 'Everyone selected is in this group']);
-  assert.equal(header[2].children[0], 'All');
+  assert.deepEqual(card.children.map(node => (node as Element).children[0]), ['Add to Flat 402 ☀️', 'Split with Dev and Neha only']);
+  const avatar = card.props.leading.type(card.props.leading.props);
+  assert.equal(avatar.type, 'Avatar');
+  assert.equal(avatar.props.photo, photo);
+  assert.equal(avatar.props.size, 44);
   screen.row('Ravi Shah').onPress();
-  assert.ok(!app.render().header.some(node => node.props.accessibilityLabel === 'Use group Flat 402'));
-  assert.deepEqual(app.layoutAnimations, [true, true]);
+  assert.equal(app.render().suggestion()?.props.key, card.props.key);
+  assert.deepEqual(app.durations, [200]);
+  screen.list.props.onScroll({ nativeEvent: { contentOffset: { y: 180 } } });
+  app.render().byLabel('Remove Dev Singh').onPress();
+  app.render().byLabel('Remove Ravi Shah').onPress();
+  app.render();
+  assert.equal(app.render().suggestion(), undefined);
+  assert.deepEqual(app.durations, [200, 150]);
 });
 
 test('Add person places an invalid email error under the email field', () => {

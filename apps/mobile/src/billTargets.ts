@@ -55,24 +55,42 @@ export function billTargets(rows: CachedGroup[], userId: string): BillTarget[] {
   return [...groups, ...people.values()].sort((a, b) => b.activity - a.activity || a.name.localeCompare(b.name) || a.key.localeCompare(b.key));
 }
 
-function matchingGroup(targets: BillTarget[], selected: PersonBillTarget[], userId: string, matches: (group: Group) => boolean): GroupBillTarget | undefined {
+type GroupMatch = { target: GroupBillTarget; exact: boolean; participantIds: string[]; memberCount: number };
+
+function matchingGroup(targets: BillTarget[], selected: PersonBillTarget[], userId: string, matches: (group: Group) => boolean, allowSubset = false): GroupMatch | undefined {
   if (!selected.length) return;
   const keys = new Set(selected.map(person => person.key));
-  return targets.find((target): target is GroupBillTarget => {
-    if (target.kind !== 'group' || !matches(target.row.group)) return false;
+  let best: GroupMatch | undefined;
+  for (const target of targets) {
+    if (target.kind !== 'group' || !matches(target.row.group)) continue;
     const { group } = target.row, self = selfParticipant(group, userId);
-    const members = group.participants.filter(person => !person.removed && person.id !== self?.id);
-    const membership = new Set(members.map(billPersonKey));
-    return members.length === selected.length && membership.size === keys.size && [...membership].every(key => keys.has(key));
-  });
+    if (!self) continue;
+    const members = group.participants.filter(person => !person.removed && person.id !== self.id);
+    const included = members.filter(person => keys.has(billPersonKey(person)));
+    if (included.length !== keys.size || new Set(included.map(billPersonKey)).size !== keys.size) continue;
+    const exact = members.length === keys.size;
+    if (!exact && (!allowSubset || keys.size < 2)) continue;
+    // For a fixed selection an exact match always has fewer members than a subset match.
+    if (!best || members.length < best.memberCount || (members.length === best.memberCount && target.activity > best.target.activity)) {
+      best = { target, exact, participantIds: [self.id, ...included.map(person => person.id)], memberCount: members.length };
+    }
+  }
+  return best;
 }
 
 export function namedMatch(targets: BillTarget[], selected: PersonBillTarget[], userId: string) {
-  return matchingGroup(targets, selected, userId, group => !group.quick_split);
+  return matchingGroup(targets, selected, userId, group => !group.quick_split, true);
+}
+
+export function suggestionSubtitle(exact: boolean, selected: PersonBillTarget[]) {
+  if (exact) return 'Split with everyone in this group';
+  const names = selected.map(person => shortPersonName(person.name));
+  const people = names.length >= 4 ? `${names[0]}, ${names[1]} +${names.length - 2}` : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+  return `Split with ${people} only`;
 }
 
 export function reusableQuickSplit(rows: CachedGroup[], selected: PersonBillTarget[], userId: string) {
-  return matchingGroup(billTargets(rows, userId), selected, userId, group => !!group.quick_split && String(group.owner_id) === userId);
+  return matchingGroup(billTargets(rows, userId), selected, userId, group => !!group.quick_split && String(group.owner_id) === userId)?.target;
 }
 
 export type QuickSplitPerson = { id: string; participant_id: string } | { id: string; name: string; email?: string };
