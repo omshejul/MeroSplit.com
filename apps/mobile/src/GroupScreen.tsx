@@ -60,22 +60,22 @@ const displayDate = (value?: string | null) => {
 const billImpact = (value: string) => BigInt(value) === 0n ? 'No balance impact' : `Balance ${BigInt(value) > 0n ? '+' : '−'}${formatMoney((BigInt(value) < 0n ? -BigInt(value) : BigInt(value)).toString())}`;
 const participantName = (participants: Participant[], selfId: string, id: string) => id === selfId ? 'You' : participants.find(person => person.id === id)?.name ?? 'Former member';
 
-function GroupBalances({ group, selfId }: { group: Group; selfId: string }) {
+function GroupBalances({ group, transfers }: { group: Group; transfers: Group['transfers'] }) {
   const { palette, ui } = useUI();
   const [expanded, setExpanded] = useState(false);
-  const name = (id: string) => participantName(group.participants, selfId, id);
+  const name = (id: string) => group.participants.find(person => person.id === id)?.name ?? 'Former member';
   return <View>
     <Button kind="plain" accessibilityLabel="Group balances" accessibilityState={{ expanded }}
       onPress={() => setExpanded(value => !value)} style={({ pressed }) => [s.groupBalanceButton, pressed && s.pressed]}>
       <Text style={[ui.caption, s.groupBalanceLabel]}>Group balances</Text>
       <View aria-hidden style={!expanded && s.closedChevron}><Icon name="down" size={16} color={palette.muted} /></View>
     </Button>
-    {expanded && (group.transfers.length ? group.transfers.map(({ sender, recipient, amount }) =>
+    {expanded && transfers.map(({ sender, recipient, amount }) =>
       <View key={`${sender}:${recipient}`} style={s.groupBalanceRow}>
-        <Text style={[ui.body, s.flex]}>{name(sender)} {sender === selfId ? 'owe' : 'owes'} {recipient === selfId ? 'you' : name(recipient)}</Text>
+        <Text style={[ui.body, s.flex]}>{name(sender)} owes {name(recipient)}</Text>
         <AmountText amount={amount} style={[ui.body, s.groupBalanceAmount]} />
       </View>
-    ) : <Text style={ui.caption}>Everyone’s settled up</Text>)}
+    )}
   </View>;
 }
 
@@ -269,7 +269,9 @@ export default function GroupScreen({ revealRecord, revealRequest, session = nul
   const [search, setSearch] = useState(revealRecord ? '' : group.history?.[historyResource]?.query ?? ''), [searching, setSearching] = useState(!revealRecord && !!group.history?.[historyResource]?.query);
   const historyWindow = group.history?.[historyResource];
   const transfers = personalTransfers(group, selfId);
-  const othersStillOwe = !group.is_direct && group.transfers.length > 0 && transfers.length === 0;
+  // Your own debts are already listed under Your balances; this only covers what others owe each other.
+  const othersTransfers = group.is_direct ? [] : group.transfers.filter(({ sender, recipient }) => sender !== selfId && recipient !== selfId);
+  const othersStillOwe = othersTransfers.length > 0 && transfers.length === 0;
   const celebrateSettled = pending.length === 0 && accepted.balances?.[selfId] === '0';
   const rows = React.useMemo<GroupTransaction[]>(() => {
     if (group.read_mode !== 'summary') return cachedTimeline(group, search, byAdded);
@@ -385,7 +387,7 @@ export default function GroupScreen({ revealRecord, revealRequest, session = nul
         </View>;
       })}
     </View>}
-    {!group.is_direct && <GroupBalances key={group.id} group={group} selfId={selfId} />}
+    {othersTransfers.length > 0 && <GroupBalances key={group.id} group={group} transfers={othersTransfers} />}
     <View style={s.logHeading} onLayout={event => setHeadingWidth(event.nativeEvent.layout.width)}>
       <SectionHeading style={[ui.caption, s.logCaption, s.flex]}>Bills and payments</SectionHeading>
       <Menu visible={sortMenu} onDismiss={() => setSortMenu(false)} anchor={<Button kind="text" small compact icon="sort" title={sortTitle} iconOnly={compactSort} accessibilityLabel={`Sort bills and payments by ${sortTitle.toLowerCase()}`} labelStyle={{ color: colors.accent }} style={s.sortAction} onPress={() => setSortMenu(true)} />}>
