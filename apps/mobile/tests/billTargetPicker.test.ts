@@ -1,0 +1,156 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import ts from 'typescript';
+import * as accounting from '../src/accounting.ts';
+import * as targets from '../src/billTargets.ts';
+import type { CachedGroup, Participant } from '../src/types';
+
+const me = { id: 'self', name: 'You', user_id: 1 };
+const dev = { id: 'dev', name: 'Dev Singh', user_id: 2 };
+const neha = { id: 'neha', name: 'Neha Patel', user_id: 3 };
+
+function ledger(id: string, name: string, people: Participant[], direct = false, quick = false): CachedGroup {
+  return { kind: 'shared', group: { id, name, is_direct: direct, quick_split: quick, owner_id: 1,
+    version: 1, participants: [me, ...people], balances: { self: '128000' }, expenses: [], settlements: [], transfers: [],
+    activity: [{ created_at: '2026-12-06T10:00:00Z' }] } };
+}
+
+const groups = [
+  ledger('flat', 'Flat 402', [dev, neha]),
+  ledger('direct', 'Dev Singh', [dev], true),
+  ledger('split', 'Dev & Neha', [dev, neha], false, true),
+];
+const source = ts.transpile(readFileSync(new URL('../src/BillTargetPicker.tsx', import.meta.url), 'utf8'), {
+  target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.React, esModuleInterop: true,
+});
+
+type Element = { type: string; props: any; children: unknown[] };
+
+function all(value: unknown): Element[] {
+  if (Array.isArray(value)) return value.flatMap(all);
+  if (!value || typeof value !== 'object') return [];
+  const node = value as Element;
+  return [node, ...node.children.flatMap(all)];
+}
+function find(tree: unknown, predicate: (node: Element) => boolean) {
+  const found = all(tree).find(predicate);
+  assert.ok(found);
+  return found;
+}
+
+function picker() {
+  const state: unknown[] = [];
+  let slot = 0, closed = 0;
+  const opened: string[] = [], drafts: string[][] = [];
+  const react = {
+    Fragment: 'Fragment',
+    createElement: (type: string, props: any, ...children: unknown[]) => ({ type, props: props ?? {}, children }),
+    useMemo: (compute: () => unknown) => compute(),
+    useState: (initial: any) => {
+      const index = slot++;
+      if (!(index in state)) state[index] = typeof initial === 'function' ? initial() : initial;
+      return [state[index], (next: any) => { state[index] = typeof next === 'function' ? next(state[index]) : next; }];
+    },
+  };
+  const modules: Record<string, unknown> = {
+    react,
+    'react-native': { FlatList: 'FlatList', Keyboard: { dismiss() {} }, ScrollView: 'ScrollView', StyleSheet: { create: (value: unknown) => value }, View: 'View' },
+    'react-native-safe-area-context': { useSafeAreaInsets: () => ({ bottom: 34 }) },
+    'react-native-paper': { Text: 'Text' },
+    'expo-crypto': { randomUUID: () => 'guest' },
+    './accounting': accounting,
+    './billTargets': targets,
+    './FieldDialog': 'FieldDialog',
+    './FloatingActionContainer': 'FloatingActionContainer',
+    './FormFields': { PersonDetailsFields: 'PersonDetailsFields' },
+    './KeyboardInput': 'KeyboardInput',
+    './ListRow': 'ListRow',
+    './pageLayout': { pageWidthStyle: {} },
+    './ui': { Avatar: 'Avatar', Button: 'Button', Icon: 'Icon', SectionHeading: 'SectionHeading', balanceColor: () => '',
+      radii: { navigation: 999 }, useUI: () => ({ palette: {}, ui: {}, currency: 'INR' }) },
+  };
+  const exports: Record<string, any> = {};
+  new Function('require', 'exports', source)((key: string) => {
+    assert.ok(key in modules, key);
+    return modules[key];
+  }, exports);
+
+  function render() {
+    slot = 0;
+    const tree = exports.default({ groups, userId: '1', disabled: false,
+      onClose: () => closed++,
+      onSelect: (row: CachedGroup) => opened.push(row.group.id),
+      onQuickSplit: (people: targets.PersonBillTarget[]) => drafts.push(people.map(person => person.person.id)),
+    });
+    const list = find(tree, node => node.type === 'FlatList');
+    const row = (name: string) => {
+      const index = list.props.data.findIndex((item: targets.BillTarget) => item.name === name);
+      assert.ok(index >= 0, name);
+      return find(list.props.renderItem({ item: list.props.data[index], index }), node => node.type === 'ListRow').props;
+    };
+    const header = all(list.props.ListHeaderComponent);
+    const byLabel = (label: string) => find(tree, node => node.props.accessibilityLabel === label).props;
+    const continueButton = () => all(tree).find(node => node.props.title?.startsWith('Continue with '))?.props;
+    return { tree, list, row, header, byLabel, continueButton };
+  }
+  return { render, opened, drafts, closed: () => closed };
+}
+
+test('people toggle from Recent and the list, stay selected through search, and can be removed by chip', () => {
+  const app = picker();
+  let screen = app.render();
+  assert.equal(screen.continueButton(), undefined);
+  assert.ok(!all(screen.tree).some(node => ['Select', 'Select several', 'Cancel'].includes(node.props.title)));
+  const recentDev = screen.header.find(node => node.props.accessibilityLabel === 'Dev, not selected');
+  assert.ok(recentDev);
+  recentDev.props.onPress();
+  screen = app.render();
+  assert.equal(screen.row('Dev Singh').accessibilityLabel, 'Dev, selected');
+  assert.deepEqual(screen.row('Dev Singh').accessibilityState, { selected: true });
+  assert.equal(screen.row('Dev Singh').accessibilityHint, 'Adds Dev to this bill');
+  assert.equal(screen.continueButton().title, 'Continue with Dev');
+  screen.byLabel('Search groups and people').onChangeText('Neha');
+  screen = app.render();
+  assert.equal(screen.header.filter(node => node.type === 'ScrollView').length, 0);
+  assert.equal(screen.continueButton().title, 'Continue with Dev');
+  screen.row('Neha Patel').onPress();
+  screen = app.render();
+  assert.equal(screen.continueButton().title, 'Continue with 2');
+  assert.ok(screen.header.some(node => node.props.accessibilityLabel === 'Use Flat 402?'));
+  assert.ok(screen.list.props.ListFooterComponent.props.style.height >= 90);
+  screen.byLabel('Remove Dev Singh').onPress();
+  screen = app.render();
+  assert.equal(screen.continueButton().title, 'Continue with Neha');
+  screen.row('Neha Patel').onPress();
+  assert.equal(app.render().continueButton(), undefined);
+});
+
+test('Continue opens a direct ledger or creates a draft for the selected people', () => {
+  const app = picker();
+  app.render().row('Dev Singh').onPress();
+  app.render().continueButton().onPress();
+  assert.deepEqual(app.opened, ['direct']);
+  app.render().byLabel('Remove Dev Singh').onPress();
+  app.render().row('Neha Patel').onPress();
+  app.render().continueButton().onPress();
+  app.render().row('Dev Singh').onPress();
+  app.render().continueButton().onPress();
+  assert.deepEqual(app.drafts, [['neha'], ['neha', 'dev']]);
+});
+
+test('groups remain immediate actions and close discards the selection silently', () => {
+  const app = picker();
+  app.render().row('Dev Singh').onPress();
+  app.render().row('Flat 402').onPress();
+  app.render().row('Dev & Neha').onPress();
+  app.render().row('Neha Patel').onPress();
+  const suggestion = app.render().header.find(node => node.props.accessibilityLabel === 'Use Flat 402?');
+  assert.ok(suggestion);
+  suggestion.props.onPress();
+  assert.deepEqual(app.opened, ['flat', 'split', 'flat']);
+  app.render().byLabel('Close new bill').onPress();
+  assert.equal(app.closed(), 1);
+  assert.equal(app.render().continueButton(), undefined);
+  assert.deepEqual(app.drafts, []);
+});

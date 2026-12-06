@@ -8,6 +8,7 @@ export type BillTarget = GroupBillTarget | PersonBillTarget;
 
 export const billPersonKey = (person: Participant) => person.user_id != null ? `account:${person.user_id}`
   : person.email?.trim() ? `email:${person.email.trim().toLowerCase()}` : `person:${person.id}`;
+export const shortPersonName = (name: string) => name.trim().split(/\s+/)[0];
 
 const stamp = (value?: string | null) => (value ? Date.parse(value) || 0 : 0);
 function latestActivity(group: Group) {
@@ -54,16 +55,24 @@ export function billTargets(rows: CachedGroup[], userId: string): BillTarget[] {
   return [...groups, ...people.values()].sort((a, b) => b.activity - a.activity || a.name.localeCompare(b.name) || a.key.localeCompare(b.key));
 }
 
-export function namedMatch(targets: BillTarget[], selected: PersonBillTarget[], userId: string): GroupBillTarget | undefined {
+function matchingGroup(targets: BillTarget[], selected: PersonBillTarget[], userId: string, matches: (group: Group) => boolean): GroupBillTarget | undefined {
   if (!selected.length) return;
   const keys = new Set(selected.map(person => person.key));
   return targets.find((target): target is GroupBillTarget => {
-    if (target.kind !== 'group' || target.row.group.quick_split) return false;
+    if (target.kind !== 'group' || !matches(target.row.group)) return false;
     const { group } = target.row, self = selfParticipant(group, userId);
     const members = group.participants.filter(person => !person.removed && person.id !== self?.id);
     const membership = new Set(members.map(billPersonKey));
     return members.length === selected.length && membership.size === keys.size && [...membership].every(key => keys.has(key));
   });
+}
+
+export function namedMatch(targets: BillTarget[], selected: PersonBillTarget[], userId: string) {
+  return matchingGroup(targets, selected, userId, group => !group.quick_split);
+}
+
+export function reusableQuickSplit(rows: CachedGroup[], selected: PersonBillTarget[], userId: string) {
+  return matchingGroup(billTargets(rows, userId), selected, userId, group => !!group.quick_split && String(group.owner_id) === userId);
 }
 
 export type QuickSplitPerson = { id: string; participant_id: string } | { id: string; name: string; email?: string };
@@ -74,7 +83,7 @@ export function quickSplitDraft(targets: PersonBillTarget[], userId: string, myN
   const people = targets.map(({ person, added }): QuickSplitPerson => added
     ? { id: person.id, name: person.name, ...(person.email ? { email: person.email } : {}) }
     : { id: uuid(), participant_id: person.id });
-  const names = targets.map(person => person.name.trim().split(/\s+/)[0]);
+  const names = targets.map(person => shortPersonName(person.name));
   return {
     selfId, people,
     group: {

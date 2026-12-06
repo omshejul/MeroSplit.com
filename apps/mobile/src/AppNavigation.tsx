@@ -27,8 +27,16 @@ export function AppFrame({ children, onTouchStart, windowOnly = false }: { child
 export { pageWidthStyle } from './pageLayout';
 export const pageContentStyle = { padding: 16, gap: 12, paddingBottom: 24, ...pageWidthStyle };
 
-export function ScreenHeader({ title, busy, onBack, onFeedback, onProfile, brand = false, children, status, showTitle = true }: { showTitle?: boolean; brand?: boolean; title: string; busy: boolean; onProfile?: () => void; onFeedback?: () => void; onBack?: () => void; children?: React.ReactNode; status?: React.ReactNode }) {
-  const { palette } = useUI();
+export function ScreenHeader({ title, subtitle, busy, onBack, onFeedback, onProfile, brand = false, children, status, showTitle = true }: { showTitle?: boolean; brand?: boolean; title: string; subtitle?: string; busy: boolean; onProfile?: () => void; onFeedback?: () => void; onBack?: () => void; children?: React.ReactNode; status?: React.ReactNode }) {
+  const { palette, ui } = useUI();
+  if (subtitle) return <View role="banner" style={styles.header}>
+    <Button kind="plain" accessibilityLabel="Back" onPress={onBack} style={styles.headerSide}><Icon name="back" size={22} /></Button>
+    <View style={[styles.titleArea, styles.centeredTitleArea]}>
+      <Text accessibilityRole="header" aria-level={1} style={[ui.rowTitle, styles.centeredTitle]}>{title}</Text>
+      <Text numberOfLines={2} style={[ui.label, styles.subtitle, { color: palette.accent, backgroundColor: palette.soft }]}>{subtitle}</Text>
+    </View>
+    <View style={styles.headerSide}>{status}</View>
+  </View>;
   return <View role="banner" style={styles.header}>
     {brand && <AppLogo />}
     {onBack && <IconAction name="back" label="Back" onPress={onBack} />}
@@ -78,6 +86,10 @@ const styles = StyleSheet.create({
   profile: { width: 44, height: 44 },
   titleArea: { flex: 1, minWidth: 0, overflow: 'hidden', justifyContent: 'center' },
   title: { fontSize: 24, lineHeight: 30, fontWeight: '600' },
+  headerSide: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  centeredTitleArea: { alignItems: 'center', gap: 3 },
+  centeredTitle: { fontWeight: '600', textAlign: 'center' },
+  subtitle: { textAlign: 'center', borderRadius: radii.navigation, overflow: 'hidden', paddingHorizontal: 10, paddingVertical: 2 },
   navigation: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 16, marginBottom: 8, gap: 8 },
   tabs: { flex: 1, flexDirection: 'row', borderRadius: radii.navigation, padding: 4, gap: 4 },
   addBill: { width: 56, minHeight: 56, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', borderRadius: radii.navigation },

@@ -39,7 +39,7 @@ import { storageRevision, discardCommand, enqueue, enqueueBill, confirmedSync, c
 import GroupScreen, { ExpenseDetail, PaymentDetail } from './src/GroupScreen';
 import ExpenseForm from './src/ExpenseForm';
 import BillTargetPicker from './src/BillTargetPicker';
-import { quickSplitDraft, type PersonBillTarget, type QuickSplitDraft } from './src/billTargets';
+import { quickSplitDraft, reusableQuickSplit, type PersonBillTarget, type QuickSplitDraft } from './src/billTargets';
 import EditableName from './src/EditableName';
 import BillIconPicker from './src/BillIconPicker';
 import ExpenseVersionHistory from './src/ExpenseVersionHistory';
@@ -196,7 +196,7 @@ function AppContent() {
   }, [authHeld, !!session]);
   const authPending = !nativeLinksReady || checkingCookie || emailEntry?.phase === 'opening' || emailEntry?.phase === 'switch' || emailEntry?.phase === 'error';
   const [myName, setMyName] = useState('You');
-  const [quickDraft, setQuickDraft] = useState<{ owner: string; value: QuickSplitDraft } | null>(null);
+  const [quickDraft, setQuickDraft] = useState<{ owner: string; value: QuickSplitDraft; reusable: boolean } | null>(null);
   const [addPersonRequest, setAddPersonRequest] = useState(0);
   const [newPersonInvite, setNewPersonInvite] = useState<{ owner: string; groupId: string; personId: string; email: string; id: string } | null>(null), [newPersonInviteError, setNewPersonInviteError] = useState('');
   const [foreground, setForeground] = useState(AppState.currentState === 'active' && (Platform.OS !== 'web' || document.visibilityState === 'visible'));
@@ -1025,7 +1025,7 @@ function AppContent() {
   function openQuickSplit(people: PersonBillTarget[]) {
     if (!session || !people.length) return;
     const value = quickSplitDraft(people, session.userId, myName, uuid);
-    setQuickDraft({ owner, value });
+    setQuickDraft({ owner, value, reusable: !!reusableQuickSplit(groups, people, session.userId) });
     setReviewCommand(null); setReviewInput(undefined);
     navigate('expense', { groupId: value.group.id, expenseId: null, fromAddBill: true });
   }
@@ -1562,7 +1562,7 @@ function AppContent() {
         <Button title="Need help signing in?" kind="text" style={{ minHeight: 48 }} onPress={() => launch(() => Linking.openURL(`${APP_ORIGIN}/support`))} />
   </SignInLayout>;
     return <>
-    {screen !== 'login' && screen !== 'addBill' && <ScreenHeader title={title} onProfile={session && !authHeld && screen === 'home' ? openProfile : undefined} showTitle={screen !== 'expenseDetail'} brand={!session} busy={busyRoutes.length > 0 || reading > 0} onFeedback={session && !authHeld && !expired && screen === 'home' ? () => setFeedbackOpen(true) : undefined} onBack={screen === 'home' && tab === 'Groups' && (showArchived || showHidden) || screen !== 'home' ? back : undefined} status={session ? <SyncStatus key={owner} confirmedAt={lastConfirmed} commands={commands} pendingFiles={pendingFiles} durable={storageIsDurable()} syncing={syncing} problem={syncProblem} online={online} reviewRequired={expired || authHeld || !!unavailable.length} updatesAvailable={screen === 'group' && ledgerUpdates} onShowUpdates={() => setLedgerRevision(value => value + 1)} onRetry={() => launch(sync)} onPress={() => navigate('savedChanges')} /> : undefined}>
+    {screen !== 'login' && screen !== 'addBill' && <ScreenHeader title={title} subtitle={screen === 'expense' && splitDraft ? `Quick split with ${splitDraft.group.name}` : undefined} onProfile={session && !authHeld && screen === 'home' ? openProfile : undefined} showTitle={screen !== 'expenseDetail'} brand={!session} busy={busyRoutes.length > 0 || reading > 0} onFeedback={session && !authHeld && !expired && screen === 'home' ? () => setFeedbackOpen(true) : undefined} onBack={screen === 'home' && tab === 'Groups' && (showArchived || showHidden) || screen !== 'home' ? back : undefined} status={session ? <SyncStatus key={owner} confirmedAt={lastConfirmed} commands={commands} pendingFiles={pendingFiles} durable={storageIsDurable()} syncing={syncing} problem={syncProblem} online={online} reviewRequired={expired || authHeld || !!unavailable.length} updatesAvailable={screen === 'group' && ledgerUpdates} onShowUpdates={() => setLedgerRevision(value => value + 1)} onRetry={() => launch(sync)} onPress={() => navigate('savedChanges')} /> : undefined}>
 
       {screen === 'group' && selected && <IconAction name="settings" label="Group settings" disabled={busy} onPress={() => open(() => browse(`members:${selected.group.id}`, async current => {
         if (session && isOnline()) {
@@ -1596,8 +1596,8 @@ function AppContent() {
           onBusyChange={value => setSubmission(value, `${route.key}|attachments`)} onChanged={async () => { if (!session) return; const scope = accountOwner(session); const updated = await fetchGroup(session, selected.group.id); if (await saveReadGroup(session, updated, () => ownerRef.current === scope, false)) await load(scope); }} />} />
       </>}
       {screen === 'expense' && selected && (!expenseId || expense || reviewInput) && <ExpenseForm key={`${owner}|${groupId}|${expenseId ?? 'new'}`} group={preview ?? selected.group} groupName={fromAddBill ? groupDisplayName(selected.group, session?.userId) : undefined} expense={reviewInput ?? expense} selfId={selfId} busy={busy} autoFocusAmount={focused && !expenseId && !reviewInput} owner={owner} writes={draftWrites} onSave={(value, attachment, onQueued) => saveExpense(value, attachment, () => { onQueued?.(); billQueued(); })} />}
-      {screen === 'expense' && splitDraft && <ExpenseForm key={splitDraft.group.id} group={splitDraft.group} quickSplit selfId={splitDraft.selfId}
-        busy={busy} autoFocusAmount={focused} owner={owner} writes={draftWrites}
+      {screen === 'expense' && splitDraft && <ExpenseForm key={splitDraft.group.id} group={splitDraft.group} quickSplit reusableSplit={quickDraft?.reusable} selfId={splitDraft.selfId}
+        busy={busy} owner={owner} writes={draftWrites}
         onSave={(value, attachment, onQueued, startNew) => saveQuickSplit(splitDraft, value, attachment, () => { onQueued?.(); billQueued(); }, startNew)} />}
       {screen === 'expense' && fromAddBill && !selected && !splitDraft && <ErrorText live>This group or person is unavailable. Go back to choose another.</ErrorText>}
       {screen === 'review' && selected && reviewCommand && <SavedChangeScreen command={reviewCommand} group={selected.group} busy={busy} onApplySetting={() => void resolveSavedSetting(true)} onDiscard={() => groupSettingReview(reviewCommand, selected.group) ? confirm('Keep the current setting?', 'Only this unsent setting change will be removed. Your saved bills will stay and continue syncing.', () => resolveSavedSetting(false), 'Keep current setting') : confirm('Discard this unsent change?', 'Accepted records remain. Your saved change will be removed from this phone.', async () => { await discardCommand(await getDatabase(), owner, reviewCommand.command_id); setReviewCommand(null); navigate('group'); }, 'Discard change')} onEditSaved={value => { setReviewInput(value); navigate('expense', { expenseId: reviewCommand.method === 'PUT' ? value.id : null }); }} />}

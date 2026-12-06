@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { CachedGroup, Group } from '../src/types';
-import { billTargets, namedMatch, quickSplitDraft } from '../src/billTargets.ts';
+import { billTargets, namedMatch, quickSplitDraft, reusableQuickSplit } from '../src/billTargets.ts';
 
 const self = { id: 'self', name: 'Asha', user_id: 1 };
 const other = { id: 'other', name: 'Priya Shah', user_id: 2 };
@@ -37,4 +37,15 @@ test('cached activity orders a mixed list and people from shared groups can seed
   assert.equal(draft.group.name, 'Dev & Priya');
   assert.deepEqual(draft.people.map(person => 'participant_id' in person && person.participant_id), ['guest', 'other']);
   assert.deepEqual(draft.group.participants.map(person => person.id), ['1', '2', '3']);
+});
+
+test('only a visible quick split owned by the current user can be reused', () => {
+  const own = row('Own', { quick_split: true, owner_id: 1 });
+  const elsewhere = row('Other owner', { quick_split: true, owner_id: 3 });
+  const archived = row('Archived', { quick_split: true, owner_id: 1, archived: true });
+  const hidden = row('Hidden', { quick_split: true, owner_id: 1, hidden: true });
+  const rows = [elsewhere, archived, hidden, row('Named group'), own];
+  const people = billTargets(rows, '1').filter(target => target.kind === 'person');
+  assert.equal(reusableQuickSplit(rows, people, '1')?.row.group.id, 'Own');
+  assert.equal(reusableQuickSplit(rows.slice(0, -1), people, '1'), undefined);
 });
