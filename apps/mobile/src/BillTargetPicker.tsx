@@ -48,6 +48,9 @@ function balanceLabel(balance: bigint, currency: string) {
 }
 
 const nativeDriver = Platform.OS !== 'web';
+const topListPadding = 10;
+const pinnedGap = 8;
+const searchInset = 20;
 
 export default function BillTargetPicker({ groups, userId, disabled, onClose, onSelect, onQuickSplit, initialQuery = '', initiallySelected, listRef }: Props) {
   const { palette, ui, inputColors, currency, motion, dark } = useUI();
@@ -70,6 +73,7 @@ export default function BillTargetPicker({ groups, userId, disabled, onClose, on
   if (suggestion) lastSuggestion.current = { match: suggestion, subtitle: suggestionSubtitle(suggestion.exact, selected) };
   const card = !searching && (suggestion || (motion.enabled && suggestionPresent)) ? lastSuggestion.current : null;
   const [{ y: cardTop, height: cardHeight }, setCardFrame] = useState({ y: 0, height: 0 });
+  const pinOffset = topListPadding + cardTop - pinnedGap;
   const scrollY = useRef(new Animated.Value(0)).current, scrollOffset = useRef(0);
   const fade = useRef(new Animated.Value(0)).current, slide = useRef(new Animated.Value(0)).current;
   const onScroll = useMemo(() => Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
@@ -85,17 +89,18 @@ export default function BillTargetPicker({ groups, userId, disabled, onClose, on
       return;
     }
     if (!hasSuggestion && !suggestionPresent) return;
-    const pinned = cardHeight > 0 && scrollOffset.current >= cardTop;
+    const pinned = cardHeight > 0 && scrollOffset.current >= pinOffset;
     const duration = !hasSuggestion && pinned ? 150 : 200;
+    const hiddenY = -cardHeight - pinnedGap;
     if (hasSuggestion && !suggestionPresent) {
-      slide.setValue(pinned ? -cardHeight : 0);
+      slide.setValue(pinned ? hiddenY : 0);
       if (pinned) fade.setValue(1);
       setSuggestionPresent(true);
     }
     const config = { duration, useNativeDriver: nativeDriver, isInteraction: false };
     const animation = Animated.parallel([
       Animated.timing(fade, { ...config, toValue: hasSuggestion ? 1 : 0 }),
-      Animated.timing(slide, { ...config, toValue: !hasSuggestion && pinned ? -cardHeight : 0 }),
+      Animated.timing(slide, { ...config, toValue: !hasSuggestion && pinned ? hiddenY : 0 }),
     ]);
     animation.start(({ finished }) => { if (finished && !hasSuggestion) setSuggestionPresent(false); });
     return () => animation.stop();
@@ -183,8 +188,8 @@ export default function BillTargetPicker({ groups, userId, disabled, onClose, on
     </View>
     <View style={styles.listViewport}>
       <Animated.FlatList ref={listRef} data={visible} maintainVisibleContentPosition={searching ? undefined : { minIndexForVisible: 1 }} style={styles.list} keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" keyExtractor={target => target.key}
-        onScroll={onScroll} scrollEventThrottle={16}
-        contentInsetAdjustmentBehavior="never" automaticallyAdjustsScrollIndicatorInsets={false} scrollIndicatorInsets={{ bottom: listPadding }}
+        onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={styles.listContent}
+        contentInsetAdjustmentBehavior="never" automaticallyAdjustsScrollIndicatorInsets={false} scrollIndicatorInsets={{ top: topListPadding, bottom: listPadding }}
         ListFooterComponent={<View style={{ height: listPadding }} />}
         ListHeaderComponent={<>
           {(recent.length > 0 || !!card) && <View style={styles.recent}>
@@ -229,17 +234,21 @@ export default function BillTargetPicker({ groups, userId, disabled, onClose, on
           </View>;
         }}
       />
-      {/* The same card follows the list until it reaches the top of the viewport. */}
+      {/* The same card follows the list until it reaches the pinned gap. */}
       {!!card && cardTop > 0 && <Animated.View pointerEvents={hasSuggestion ? 'box-none' : 'none'} aria-hidden={!hasSuggestion}
         style={[styles.suggestionOverlay, { height: cardHeight, opacity: suggestionOpacity, transform: [{ translateY: Animated.add(slide, scrollY.interpolate({
-          inputRange: [0, cardTop], outputRange: [cardTop, 0], extrapolateRight: 'clamp',
+          inputRange: [0, pinOffset], outputRange: [pinOffset, 0], extrapolateRight: 'clamp',
         })) }] }]}>
-        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: palette.background, borderBottomWidth: StyleSheet.hairlineWidth,
-          borderBottomColor: palette.line, opacity: scrollY.interpolate({ inputRange: [cardTop - 1, cardTop], outputRange: [0, 1], extrapolate: 'clamp' }) }]} />
+        {/* Composite the existing tint over an opaque backing once the card pins. */}
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.suggestionShape, {
+          backgroundColor: palette.background,
+          boxShadow: `0 4px 12px rgba(0, 0, 0, ${dark ? 0.35 : 0.12})`,
+          opacity: scrollY.interpolate({ inputRange: [pinOffset - 1, pinOffset], outputRange: [0, 1], extrapolate: 'clamp' }),
+        }]} />
         <ListRow key={card.match.target.key} accessibilityRole="button" accessibilityLabel={`Add to ${card.match.target.name}, ${card.subtitle}`}
           disabled={disabled || !hasSuggestion} divider={false} leading={<TargetAvatar target={card.match.target} size={44} />}
           trailing={<Icon name="next" size={18} color={palette.accent} />}
-          style={({ pressed }) => [styles.suggestion, { backgroundColor: `${palette.accent}${pressed ? '33' : '24'}` }]}
+          style={({ pressed }) => [styles.suggestionShape, styles.suggestion, { backgroundColor: `${palette.accent}${pressed ? '33' : '24'}` }]}
           onPress={() => openGroup(card.match.target.row, card.match.participantIds)}>
           <Text numberOfLines={1} style={ui.rowTitle}>{`Add to ${card.match.target.name}`}</Text>
           <Text numberOfLines={2} style={ui.rowSub}>{card.subtitle}</Text>
@@ -275,7 +284,7 @@ export default function BillTargetPicker({ groups, userId, disabled, onClose, on
 
 const styles = StyleSheet.create({
   page: { flex: 1 },
-  top: { paddingHorizontal: 20, paddingBottom: 10, gap: 8 },
+  top: { paddingHorizontal: searchInset, gap: 8 },
   header: { minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   headerActions: { flexDirection: 'row', marginRight: -10 },
   headerAction: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
@@ -299,13 +308,15 @@ const styles = StyleSheet.create({
   chipName: { maxWidth: 128, fontSize: 14, lineHeight: 20 },
   all: { marginTop: 4, marginBottom: 4 },
   list: { flex: 1 },
+  listContent: { paddingTop: topListPadding },
   listViewport: { flex: 1, overflow: 'hidden' },
   row: { minHeight: 62, marginHorizontal: 16, paddingHorizontal: 4, borderRadius: 12, gap: 12 },
   divider: { position: 'absolute', left: 16, right: 16, bottom: 0, height: StyleSheet.hairlineWidth },
   rowCaption: { fontSize: 12, maxWidth: '34%', flexShrink: 1 },
   suggestionHeading: { position: 'absolute', top: 0, left: 0, right: 0 },
-  suggestionOverlay: { position: 'absolute', top: 0, left: 0, right: 0 },
-  suggestion: { flex: 1, marginHorizontal: 20, paddingHorizontal: 10, borderRadius: 14, gap: 10 },
+  suggestionOverlay: { position: 'absolute', top: pinnedGap, left: 0, right: 0 },
+  suggestionShape: { marginHorizontal: searchInset, borderRadius: 14 },
+  suggestion: { flex: 1, paddingHorizontal: 10, gap: 10 },
   empty: { paddingHorizontal: 20, paddingVertical: 18 },
   overlay: { position: 'absolute', bottom: 0, left: 0, right: 0 },
   backdrop: { position: 'absolute', top: -8, height: 8, left: 0, right: 0 },
