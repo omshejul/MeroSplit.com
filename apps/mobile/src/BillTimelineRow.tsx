@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from 'react-native-paper';
 import { Card } from './Card';
+import { StatusChip } from './StatusChip';
 import ListRow, { standardRowHeight } from './ListRow';
 import TransactionIcon from './TransactionIcon';
 import { expenseBalanceChange, formatMoney } from './accounting';
@@ -141,9 +142,9 @@ export function PaymentRow({
           <Text style={{ color: presentation.cashflow === '0' ? colors.text : balanceColor(presentation.cashflow, colors) }}>
             {formatMoney(payment.amount)}
           </Text>
-          {!!status && <Text style={ui.rowSub}> · {status}</Text>}
           {addedDate && ` · Added ${addedDate}`}
         </Text>
+        {!!status && <StatusChip label={status} />}
       </View>
     </LogRow>
   );

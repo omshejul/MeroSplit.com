@@ -9,7 +9,9 @@ import { canTakePhoto } from './cameraSupport';
 import type { MediaSource } from './media';
 
 const menuInset = 4;
-const rowShape = { borderRadius: concentricRadius(radii.surface, menuInset) };
+const rowRadius = concentricRadius(radii.surface, menuInset);
+const rowInset = 8;
+const rowShape = { borderRadius: rowRadius, minHeight: 52, paddingHorizontal: rowInset };
 
 export function AttachmentOptions({ disabled, onPick, inMenu = false }: {
   disabled: boolean; onPick: (source: MediaSource) => void; inMenu?: boolean;

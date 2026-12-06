@@ -72,7 +72,7 @@ These rules keep `apps/mobile` consistent and easy to change. Follow them for ev
 - On web, keyboard focus uses a shared 2pt accent outline. The attachment tile uses an inset outline.
 - End busy labels with `…` and keep the button width stable.
 - Use the wrapping `ErrorText` under a field or just above form actions. Animate visible changes with `animateLayout` for 150ms and leave no empty space. Page
-  errors use `ErrorState` with a **Try again** text button.
+  errors use `ErrorState` with a **Try again** tonal pill.
 - Use **bill** in UI and code. Keep persisted and API names where compatibility requires them. Use **invite** as a noun and a verb, **assistant** for the
   feature, and **Chat** for bill conversations.
 - Use **Add person**, **New group**, **New bill** for the tab and picker, and **Add bill** for the form.

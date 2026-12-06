@@ -3,6 +3,7 @@ import { EmptyState, ErrorState } from './UIStates';
 import { StatusChip } from './StatusChip';
 import DateHeader from './DateHeader';
 import { Card } from './Card';
+import { concentricRadius, radii } from './theme';
 import PaginationFooter from './PaginationFooter';
 import ListRow from './ListRow';
 import { categoryIcon, categoryMeaning, expenseCategory } from './categoryIcons';
@@ -18,6 +19,8 @@ import { formatMoney } from './accounting';
 import { activityDay, activityPresentation, activityTime } from './activityPresentation';
 import type { ActivityItem, ActivityTarget } from './types';
 import { AmountText, balanceColor, Icon, IconBadge, useUI } from './ui';
+
+const activityIconRadius = concentricRadius(radii.surface, 12);
 
 type Props = {
   categoryIcons?: ExpenseIcons;
@@ -117,7 +120,7 @@ export default function ActivityScreen({
           <View ref={anchor.rowRef(item.id)} collapsable={false}>
             {first && <DateHeader>{day}</DateHeader>}
             <StaggerItem entry={arrivals.current.entries.get(item.id)}>
-              <Card segment={{ first, last }} style={s.dateCard}>
+              <Card segment={{ first, last }}>
                 <ActivityRow categoryIcons={categoryIcons} item={item} busy={busy} onOpen={onOpen} />
               </Card>
             </StaggerItem>
@@ -179,6 +182,7 @@ function ActivityRow({
             item.bill && !item.bill.deleted && !['bill_reversed', 'bill_deleted'].includes(item.kind) ? categoryIcon(category) : row.icon
           }
           size={21}
+          radius={activityIconRadius}
         />
       }
       trailing={
@@ -206,8 +210,7 @@ function ActivityRow({
 
 const s = StyleSheet.create({
   listContent: { gap: 0 },
-  dateCard: { paddingHorizontal: 8 },
-  activityRow: { paddingHorizontal: 0 },
+  activityRow: { paddingHorizontal: 0, minHeight: 60 },
   status: { alignSelf: 'flex-start' },
   trailing: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 },
   empty: { alignItems: 'center', gap: 10, paddingVertical: 24 },
