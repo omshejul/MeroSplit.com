@@ -101,7 +101,7 @@ export function DateDialog({ label, value, time, onChange, onDismiss }: Props & 
       </DialogScrollBody>
       <CancelDialogActions disabled={false} onCancel={onDismiss}>
         <Button
-          title="Save"
+          title="Save date"
           kind="primary"
           onPress={() => {
             onChange(dateText(draft), includeTime ? timeText(draft) : null);

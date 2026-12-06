@@ -4,6 +4,7 @@ import { descriptionError, usesPayerAmounts, type BillFormProps } from './billFo
 import BillPeople from './BillPeople';
 import { Card } from './Card';
 import { currencySymbol } from './currency';
+import { attachmentDiameter } from './AttachmentTile';
 import DraftAttachment from './DraftAttachment';
 import Form from './Form';
 import { AmountField, TextField } from './FormFields';
@@ -13,12 +14,12 @@ import NotesField from './NotesField';
 import { PayerFields } from './PayerFields';
 import { SplitFields } from './SplitFields';
 import { SwitchRow } from './SwitchRow';
-import { Button, DateField, ErrorText, useUI } from './ui';
+import { Button, DateField, ErrorText, IconButton, useUI } from './ui';
 import { useBillDraft } from './useBillDraft';
 import { useBillFormLayout } from './useBillFormLayout';
 
-export default function BillForm(props: BillFormProps) {
-  const { group, expense, autoFocusAmount, reusableSplit } = props;
+export default function BillForm(props: BillFormProps & { existingAttachments?: React.ReactNode }) {
+  const { group, expense, autoFocusAmount, reusableSplit, existingAttachments } = props;
   const { motion } = useUI();
   const {
     draft,
@@ -86,16 +87,22 @@ export default function BillForm(props: BillFormProps) {
                   submitBehavior={focusDescription ? 'submit' : undefined}
                   onSubmitEditing={focusDescription}
                 />
-                <DraftAttachment
-                  value={draft.attachment}
-                  path={`/groups/${group.id}/expenses/${draft.id}/attachments`}
-                  disabled={disabled || !!group.archived}
-                  onChange={async (attachment) => {
-                    await change({ attachment });
-                  }}
-                  onBusy={setFileBusy}
-                  onError={setError}
-                />
+                {expense ? (
+                  (existingAttachments ?? (
+                    <IconButton icon="attachment" diameter={attachmentDiameter} accessibilityLabel="Attachments unavailable" disabled />
+                  ))
+                ) : (
+                  <DraftAttachment
+                    value={draft.attachment}
+                    path={`/groups/${group.id}/expenses/${draft.id}/attachments`}
+                    disabled={disabled || !!group.archived}
+                    onChange={async (attachment) => {
+                      await change({ attachment });
+                    }}
+                    onBusy={setFileBusy}
+                    onError={setError}
+                  />
+                )}
               </View>
               <TextField
                 ref={descriptionInput}

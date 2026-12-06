@@ -1612,6 +1612,25 @@ function AppContent() {
     : screen === 'paymentDetail' ? 'Payment record'
     : screen === 'import' ? 'Import from Splitwise'
     : selected ? groupDisplayName(selected.group, session?.userId) : 'Group';
+  const existingBillAttachments = selected && expense && !expense.deleted &&
+    (selected.group.expenses.some(value => value.id === expense.id) || selected.group.focused_expense?.id === expense.id)
+    ? <BillAttachments
+        key={`${owner}|${groupId}|${expense.id}`}
+        session={session}
+        groupId={selected.group.id}
+        expenseId={expense.id}
+        billTitle={expense.description}
+        revision={selected.group.version}
+        readOnly={selected.group.archived || !!pending.length}
+        busy={busy}
+        onBusyChange={value => setSubmission(value, `${route.key}|attachments`)}
+        onChanged={async () => {
+          if (!session) return;
+          const scope = accountOwner(session), updated = await fetchGroup(session, selected.group.id);
+          if (await saveReadGroup(session, updated, () => ownerRef.current === scope, false)) await load(scope);
+        }}
+      />
+    : undefined;
   const savedChangesView = <SavedChanges expanded={screen === 'savedChanges'} commands={commands} groups={groups} busy={busy} expired={expired} onOpen={row => open(() => openGroup(row))} onReview={value => open(() => reviewChange(value))} onDiscard={value => confirm('Discard saved change?', 'Export first if needed. This removes only your unsent change. A request already accepted by the server is kept there.', async () => {
     const db = await getDatabase();
     if (session && value.path === '/quick-splits/expenses') await discardQuickSplit(db, session, value);
@@ -1768,15 +1787,14 @@ function AppContent() {
             'Reverse bill record?', 'Creates a reversal record and updates balances. The original bill stays in history.',
             () => reverseExpense(expense), 'Reverse bill',
           )}
-          attachments={
-        !expense.deleted && (selected.group.expenses.some(value => value.id === expense.id) || selected.group.focused_expense?.id === expense.id) && <BillAttachments key={`${owner}|${groupId}|${expense.id}`} session={session} groupId={selected.group.id} expenseId={expense.id} billTitle={expense.description} revision={selected.group.version} readOnly={selected.group.archived || !!pending.length} busy={busy}
-          onBusyChange={value => setSubmission(value, `${route.key}|attachments`)} onChanged={async () => { if (!session) return; const scope = accountOwner(session); const updated = await fetchGroup(session, selected.group.id); if (await saveReadGroup(session, updated, () => ownerRef.current === scope, false)) await load(scope); }} />} />
+          attachments={existingBillAttachments} />
       </>}
       {screen === 'expense' && selected && (!expenseId || expense || reviewInput) &&
         <BillForm
           key={`${owner}|${groupId}|${expenseId ?? 'new'}`}
           group={preview ?? selected.group}
           expense={reviewInput ?? expense}
+          existingAttachments={expense?.id === (reviewInput ?? expense)?.id ? existingBillAttachments : undefined}
           selfId={selfId}
           initialParticipantIds={Array.isArray(initialParticipantIds) ? initialParticipantIds : undefined}
           busy={busy}

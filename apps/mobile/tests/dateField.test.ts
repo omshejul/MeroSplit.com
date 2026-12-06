@@ -23,16 +23,16 @@ test('optional time defaults to current local time and saves with the chosen dat
  const app=harness();let tree=app.render();assert.equal(tree.type,'Dialog');assert.equal(find(tree,n=>n.type==='Switch').props.value,false);
  find(tree,n=>n.type==='Switch').props.onValueChange(true);tree=app.render();assert.equal(find(tree,n=>n.props.accessibilityLabel==='Choose time').props.title.includes('2:09')||find(tree,n=>n.props.accessibilityLabel==='Choose time').props.title.includes('14:09'),true);
  find(tree,n=>n.type==='Picker').props.onChange({type:'set'},new Date(2026,9,25,19,30));tree=app.render();assert.deepEqual(app.saved,[]);
- button(tree,'Save').props.onPress();assert.deepEqual(app.saved,[['2026-10-25','14:09']]);assert.equal(app.dismissed(),1);
+ button(tree,'Save date').props.onPress();assert.deepEqual(app.saved,[['2026-10-25','14:09']]);assert.equal(app.dismissed(),1);
 });
 test('saved time can be edited, removed, or cancelled without changing the bill',()=>{
- const app=harness();let tree=app.render({time:'08:30'});find(tree,n=>n.props.accessibilityLabel==='Choose time').props.onPress();tree=app.render({time:'08:30'});find(tree,n=>n.type==='Picker').props.onChange({type:'set'},new Date(2026,9,25,22,45));tree=app.render({time:'08:30'});button(tree,'Save').props.onPress();assert.deepEqual(app.saved,[['2026-10-20','22:45']]);
+ const app=harness();let tree=app.render({time:'08:30'});find(tree,n=>n.props.accessibilityLabel==='Choose time').props.onPress();tree=app.render({time:'08:30'});find(tree,n=>n.type==='Picker').props.onChange({type:'set'},new Date(2026,9,25,22,45));tree=app.render({time:'08:30'});button(tree,'Save date').props.onPress();assert.deepEqual(app.saved,[['2026-10-20','22:45']]);
  const cancel=harness();tree=cancel.render({time:'08:30'});find(tree,n=>n.type==='Switch').props.onValueChange(false);tree=cancel.render({time:'08:30'});find(tree,n=>n.type==='Actions').props.onCancel();assert.deepEqual(cancel.saved,[]);
- button(tree,'Save').props.onPress();assert.deepEqual(cancel.saved,[['2026-10-20',null]]);
+ button(tree,'Save date').props.onPress();assert.deepEqual(cancel.saved,[['2026-10-20',null]]);
 });
 test('Android picker dismissal leaves draft unchanged and time remains optional',()=>{
- const app=harness('DateDialog','android');let tree=app.render();assert.ok(!nodes(tree).some(n=>n.type==='Picker'));find(tree,n=>n.props.accessibilityLabel==='Choose date').props.onPress();tree=app.render();find(tree,n=>n.type==='Picker').props.onChange({type:'dismissed'},undefined);tree=app.render();assert.ok(!nodes(tree).some(n=>n.type==='Picker'));button(tree,'Save').props.onPress();assert.deepEqual(app.saved,[['2026-10-20',null]]);
+ const app=harness('DateDialog','android');let tree=app.render();assert.ok(!nodes(tree).some(n=>n.type==='Picker'));find(tree,n=>n.props.accessibilityLabel==='Choose date').props.onPress();tree=app.render();find(tree,n=>n.type==='Picker').props.onChange({type:'dismissed'},undefined);tree=app.render();assert.ok(!nodes(tree).some(n=>n.type==='Picker'));button(tree,'Save date').props.onPress();assert.deepEqual(app.saved,[['2026-10-20',null]]);
 });
 test('web date and time inputs stay inside the dialog and apply together',()=>{
- const app=harness('DateDialog','web');let tree=app.render({time:'08:30'});find(tree,n=>n.type==='input'&&n.props.type==='date').props.onChange({target:{value:'2026-11-02'}});tree=app.render({time:'08:30'});find(tree,n=>n.type==='input'&&n.props.type==='time').props.onChange({target:{value:'17:15'}});tree=app.render({time:'08:30'});button(tree,'Save').props.onPress();assert.deepEqual(app.saved,[['2026-11-02','17:15']]);
+ const app=harness('DateDialog','web');let tree=app.render({time:'08:30'});find(tree,n=>n.type==='input'&&n.props.type==='date').props.onChange({target:{value:'2026-11-02'}});tree=app.render({time:'08:30'});find(tree,n=>n.type==='input'&&n.props.type==='time').props.onChange({target:{value:'17:15'}});tree=app.render({time:'08:30'});button(tree,'Save date').props.onPress();assert.deepEqual(app.saved,[['2026-11-02','17:15']]);
 });

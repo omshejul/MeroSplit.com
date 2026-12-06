@@ -357,3 +357,26 @@ test('expired and queued quick splits leave no recoverable draft context', async
     assert.equal(await persistence.readQuickSplitDraft('a', id, writes, async () => db), null);
   } finally { raw.close(); }
 });
+
+test('editing a saved bill uses its attachment gallery and never stages a file through the create form', async () => {
+  const { raw, db } = await memory();
+  const expense = {
+    id: 'saved-bill', version: 1, description: 'Dinner', total: '2000', date: '2026-11-01', notes: '',
+    paid: { self: '2000' }, split: { mode: 'equal', values: { self: '1', other: '1' } },
+  };
+  const gallery = { type: 'BillAttachments', props: {}, children: [] };
+  const app = form(db, { expense, existingAttachments: gallery });
+  try {
+    const tree = await app.settle();
+    assert.ok(allNodes(tree).includes(gallery));
+    assert.equal(field(tree, 'DraftAttachment', null), null);
+    button(tree, 'Save bill').props.onPress();
+    await tick();
+    assert.equal(app.saves.length, 1);
+    assert.equal(app.saves[0][0].id, expense.id);
+    assert.equal(app.saves[0][1], undefined);
+  } finally {
+    app.unmount();
+    raw.close();
+  }
+});
