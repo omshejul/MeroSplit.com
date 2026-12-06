@@ -18,6 +18,7 @@ test('shared home tabs keep previously visited content mounted', () => {
  const React = { createElement: (type: any, props: any, ...children: any[]) => ({ type, props, children }) };
  const env = {
   React, View: 'View', Animated: { View: 'Animated' }, AppTabs: 'AppTabs',
+  StyleSheet: { create: (styles: unknown) => styles, absoluteFill: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 } },
   useHomeTabSwipe: () => ({ content: { style: { flex: 1 } } }),
   useRef: (value: any) => slots[cursor++] ??= { current: value },
  };

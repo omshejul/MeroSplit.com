@@ -19,17 +19,23 @@ const sourceFile = (name: string) => ts.createSourceFile(
   name, readFileSync(new URL(`../src/${name}`, import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX,
 );
 const groupSource = sourceFile('GroupScreen.tsx');
-const billSource = sourceFile('BillDetail.tsx');
-const summarySource = sourceFile('RecordSummary.tsx');
+const componentFiles = {
+  BillDetail: 'BillDetail', RecordAttribution: 'RecordSummary', RecordSummary: 'RecordSummary',
+  LogRow: 'BillTimelineRow', LogDate: 'BillTimelineRow', BillEffect: 'BillTimelineRow',
+  PaymentRow: 'BillTimelineRow', PersonalTransferRow: 'PersonalTransferRow', BillSearch: 'BillSearch',
+  GroupBalances: 'GroupBalances', PaymentDetail: 'PaymentDetail', LegacyPayments: 'LegacyPayments',
+};
 function production(name: string, overrides: Record<string, any> = {}) {
-  const source = name === 'BillDetail' ? billSource : ['RecordAttribution', 'RecordSummary'].includes(name) ? summarySource : groupSource;
-  const helpers = groupSource.statements.filter(node => ts.isVariableStatement(node) &&
-    node.declarationList.declarations.some(declaration => ['participantName', 's'].includes(declaration.name.getText(groupSource))))
-    .map(node => node.getText(groupSource)).join('\n');
+  const file = componentFiles[name as keyof typeof componentFiles] ?? name;
+  const source = file === 'GroupScreen' ? groupSource : sourceFile(file + '.tsx');
+  const helpers = source.statements.filter(node => ts.isVariableStatement(node) &&
+    node.declarationList.declarations.some(declaration => declaration.name.getText(source) === 's') ||
+    ts.isFunctionDeclaration(node) && node.name?.text === 'transactionKey').map(node => node.getText(source)).join('\n');
   const node = source.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === name); assert.ok(node);
   const code = ts.transpile(`${helpers}\n${node.getText(source).replace(/^export (?:default )?/, '')}\nreturn ${name};`, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React });
   return new Function('env', `with(env) { const StaggerItem = 'StaggerItem'; ${code} }`)(withSharedUI({
-    React, Animated, billImpact, displayDate,
+    React, Animated, billImpact, displayDate, GroupTimelineSort: 'GroupTimelineSort',
+    participantName: (people: any[], self: string, id: string) => id === self ? 'You' : people.find(person => person.id === id)?.name ?? 'Former member',
     useTheme: () => ({ colors: { elevation: { level4: '#F3EEF7' } } }),
     Keyboard: { dismiss() {} }, TextInput: 'TextInput', Platform: { OS: 'web' }, useLayoutEffect: () => {}, useEffect: () => {}, categoryIcon,
     categoryMeaning, expenseCategory, TransactionIcon: 'TransactionIcon', BillIconButton: 'BillIconButton', BillHistoryButton: 'BillHistoryButton',
@@ -47,7 +53,7 @@ function production(name: string, overrides: Record<string, any> = {}) {
     PersonalTransferRow: 'PersonalTransferRow', PendingChangeRow: 'PendingChangeRow', StyleSheet: { create: (styles: unknown) => styles },
     radii: { surface: 16 }, balanceColor: (amount: string) => BigInt(amount) < 0n ? 'negative' : 'positive',
     useUI: () => ({ motion: { enabled: false }, ui: { numeric: { fontSize: 32, fontWeight: '600' }, caption: { fontSize: 14 }, row: { minHeight: 52,
-    paddingVertical: 6 } }, palette: { muted: 'muted', line: '#334455', surface: 'surface', text: 'text' } }), ...overrides }));
+    paddingVertical: 6 } }, palette: { muted: 'muted', line: '#334455', surface: 'surface', text: 'text', accentTint: 'accent tint' } }), ...overrides }));
 }
 function elements(tree: unknown): Element[] {
   if (Array.isArray(tree)) return tree.flatMap(elements);
@@ -130,7 +136,8 @@ test('responsive bill rows retain one exact balance effect, spoken facts and det
 });
 
 test('log row keeps a 44px+ button target with a date column and the full spoken label', () => {
-  const tree = production('LogRow')({ date: '2026-10-18', label: 'Bill, Lunch', busy: false, onPress() {}, trailing: 'Effect', children: 'Body' });
+  const card = production('LogRow')({ date: '2026-10-18', label: 'Bill, Lunch', busy: false, onPress() {}, trailing: 'Effect', children: 'Body' });
+  const tree = elements(card).find(node => node.props.testID === 'transaction-row')!;
   assert.equal(tree.type, 'Button'); assert.equal(tree.props.testID, 'transaction-row'); assert.equal(tree.props.accessibilityRole, 'button'); assert.equal(tree.props.accessibilityLabel, 'Bill, Lunch');
   const styles = Object.assign({}, ...tree.props.style({ pressed: false }).filter(Boolean));
   assert.ok(styles.minHeight >= 44);
@@ -203,7 +210,7 @@ test('virtualized timeline and legacy bill/payment lists preserve server order',
   const props = { group: value, accepted: value, selfId: 'self', pending: [], busy: true, onPayment() {}, onExpense() {} };
   const list = elements(render(props)).find(node => node.type === 'FlatList')!;
   assert.deepEqual(list.props.data.map((row: any) => row.bill?.id ?? row.payment.id), ['bill', 'first', 'second']);
-  const rows = list.props.data.map((item: any) => list.props.renderItem({ item }).children[0].children[0]);
+  const rows = list.props.data.map((item: any, index: number) => list.props.renderItem({ item, index }).children[0].children[0]);
   assert.ok(rows.every((row: any) => row.props.busy));
   assert.ok(rows.filter((row: any) => row.type === 'PaymentRow').every((row: any) => row.props.accepted === value && row.props.onPayment === props.onPayment));
   const fallback = { ...value, read_mode: 'summary', transactions: undefined };
@@ -484,7 +491,11 @@ test('search opens from the heading line, stays open for an active query, and pa
   const queried = view({ ...base, history: { transactions: { query: 'rent', next_cursor: null } } });
   const field = queried.find(node => node.type === 'BillSearch')!;
   assert.equal(field.props.value, 'rent'); assert.equal(field.props.showSubmit, true); assert.equal(field.props.autoFocus, true);
-  assert.ok(!queried.some(node => node.type === 'Button' && node.props.title === 'Search'));
+  const expanded = queried.find(node => node.type === 'Button' && node.props.title === 'Search')!;
+  const collapsed = closed.find(node => node.type === 'Button' && node.props.title === 'Search')!;
+  assert.equal(expanded.props.accessibilityState.expanded, true);
+  assert.equal(expanded.props.iconOnly, collapsed.props.iconOnly);
+  assert.equal(expanded.props.size, collapsed.props.size);
   const partial = view({ ...base, expenses: bills.slice(0, 1), transactions: base.transactions.slice(0, 1), history: { transactions: { next_cursor: 'older' } } });
   assert.ok(partial.some(node => node.type === 'Button' && node.props.title === 'Search'));
   assert.ok(!partial.some(node => node.props.title === 'Load older'));
@@ -516,12 +527,11 @@ test('saved bill details expose one guarded reversal action and retain reversed 
 });
 
 
-test('settled presentation celebrates only a known accepted zero without pending work', () => {
+test('settled presentation uses the shared empty state when there are no personal transfers', () => {
   const render = production('GroupScreen');
   const value = { ...group, balances: { self: '0', other: '0' }, expenses: [], settlements: [], transfers: [], activity: [] };
   const base = { group: value, accepted: value, selfId: 'self', pending: [], busy: false };
-  const heading = elements(render(base)).find(node => node.type === 'Text' && text(node) === '🎉 All settled')!;
-  assert.equal(Object.assign({}, ...heading.props.style).fontSize, 36); assert.equal(heading.props.numberOfLines, undefined);
+  assert.ok(elements(render(base)).some(node => node.type === 'Text' && text(node) === 'All settled'));
   for (const props of [
     { pending: [{ state: 'pending' }] },
     { accepted: { ...value, balances: {} } },
@@ -574,7 +584,8 @@ test('balance explanation target and Record remain independent siblings with unc
   const render = production('PersonalTransferRow'), transfer = { sender: 'other', recipient: 'self', amount: '501' };
   let explanations = 0, records = 0;
   const props = { transfer, group, selfId: 'self', disabled: false, onSettle: (row: unknown) => { assert.equal(row, transfer); records++; }, onExplain: (row: unknown, focus: unknown) => { assert.equal(row, transfer); assert.equal(typeof focus, 'function'); explanations++; } };
-  const tree = render(props), direct = tree.children.filter(Boolean) as Element[];
+  const tree = render(props), content = elements(tree).find(node => node.props.style?.flexWrap === 'wrap')!;
+  const direct = content.children.filter(Boolean) as Element[];
   assert.deepEqual(direct.map(node => node.type), ['Button', 'View']);
   const record = (tree: unknown) => elements(tree).find(node => node.props.title === 'Settle')!;
   direct[0].props.onPress(); assert.equal(explanations, 1); assert.equal(records, 0);
@@ -774,13 +785,13 @@ test('the settled reveal styles only its bill or payment without changing row di
       const highlighted = row.type === rowType;
       assert.equal(row.props.highlighted, highlighted);
       const log = elements(production(String(row.type))(row.props)).find(node => node.type === 'LogRow')!;
-      const style = (highlighted: boolean) => Object.assign({}, ...renderLogRow({ ...log.props, highlighted }).props.style({ pressed: false }).flat(Infinity).filter(Boolean));
-      const normal = style(false), shown = style(highlighted);
-      assert.equal(shown.minHeight, normal.minHeight);
-      assert.equal(shown.paddingHorizontal, normal.paddingHorizontal);
-      assert.equal(shown.borderRadius, normal.borderRadius);
-      assert.equal(Boolean(shown.boxShadow), highlighted);
-      if (highlighted) assert.equal(shown.backgroundColor, '#F3EEF7');
+      const normal = renderLogRow({ ...log.props, highlighted: false });
+      const shown = renderLogRow({ ...log.props, highlighted });
+      const rowStyle = (card: any) => elements(card).find(node => node.props.testID === 'transaction-row')!.props.style({ pressed: false });
+      assert.deepEqual(rowStyle(shown), rowStyle(normal));
+      assert.deepEqual(shown.props.segment, normal.props.segment);
+      assert.equal(Boolean(shown.props.style?.boxShadow), highlighted);
+      if (highlighted) assert.equal(shown.props.style.backgroundColor, 'accent tint');
     }
   }
 });

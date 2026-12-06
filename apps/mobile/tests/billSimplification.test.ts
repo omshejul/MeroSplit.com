@@ -1,5 +1,6 @@
 import { componentSource, billFormSources, billSelectionSources } from './sourceHarness.ts';
 import { withSharedUI } from './componentHarness.ts';
+import { mobileText } from '../src/theme.ts';
 import { currencySymbol } from '../src/currency.ts';
 import { categoryIcon, expenseCategory, categoryKey } from '../src/categoryIcons.ts';
 import { directTransfers } from '../src/accounting.ts';
@@ -41,6 +42,8 @@ function harness(file: string, name: string, extra: Record<string, any> = {}) {
     useRef: (initial: any) => { const id = cursor++; return states[id] ??= { current: initial }; },
     useEffect: (fn: () => any, values: any[]) => { const id = cursor++; if (!deps[id] || values.some((value, i) => value !== deps[id][i])) { effects.push(() => { cleanups[id]?.(); cleanups[id] = fn(); }); deps[id] = values; } },
   };
+  env.useRowBoundary ??= () => ({});
+  env.DateHeader ??= 'DateHeader';
   env.PreviousMembersDialog ??= 'PreviousMembersDialog';
   env.PaymentPersonChoices ??= 'PaymentPersonChoices';
   env.SettlePeople ??= 'SettlePeople';
@@ -52,7 +55,11 @@ function harness(file: string, name: string, extra: Record<string, any> = {}) {
   const readUI = env.useUI; env.useUI = () => ({ motion: { enabled: false }, palette: {}, ...readUI() });
   const body = file === 'src/BillForm.tsx'
     ? componentSource(...(name === 'BillForm' ? billFormSources : billSelectionSources))
-    : file === 'src/BillAttachments.tsx' ? componentSource('src/useBillAttachments.ts',file)
+    : file === 'src/BalanceExplanationDialog.tsx' ? componentSource(
+      'src/balanceExplanationDisplay.ts', 'src/BalanceInlineDetails.tsx', 'src/BalanceHistoryRecords.tsx',
+      'src/BalanceExplanationBody.tsx', file,
+    )
+    : file === 'src/BillAttachments.tsx' ? componentSource('src/useBillAttachments.ts', file)
     : file === 'src/SettleForm.tsx' ? componentSource('src/useSettleReturn.ts', 'src/useAppConfirmation.tsx', file) : componentSource(file);
   const code = ts.transpile(body, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React });
   const render = new Function('env', `with(env){ const StaggerItem = 'StaggerItem';${code}; return ${name};}`)(withSharedUI(env));
@@ -542,11 +549,12 @@ test('Person dialog keeps invite permissions and nonzero removal guard with the 
 
 function statementPanel() {
   let saved = { enabled: false, frequency: 'monthly', next_at: null, delivery: null } as any;
-  const writes: any[] = [], busy: boolean[] = [], timers = new Map<number, () => void>();
+  const writes: any[] = [], busy: boolean[] = [], feedback: string[] = [], timers = new Map<number, () => void>();
   let reads = 0, nextTimer = 0;
   let failSend = false;
   const app = harness('src/BalanceStatements.tsx', 'BalanceStatements', {
     setInterval: (fn: () => void) => { timers.set(++nextTimer, fn); return nextTimer; }, clearInterval(id: number) { timers.delete(id); },
+    useToast: () => (message: string) => feedback.push(message),
     AppState: { currentState: 'active' }, accountOwner: () => 'owner', getDatabase: async () => ({}),
     sendStatementRequest: async (_db: any, _owner: string, createId: () => string, send: (id: string) => Promise<any>) => send(createId()),
     request: async (_session: any, path: string, method = 'GET', value?: any) => {
@@ -561,7 +569,7 @@ function statementPanel() {
   });
   const channels:any={state:{value:{email_notifications:true,statement_enabled:false,statement_frequency:'monthly'},pending:false,saving:false,error:''},change:async(patch:any)=>{channels.state.value={...channels.state.value,...patch,statement_enabled:true}},retry:async()=>true};
   const props = { session: { token: 'session' }, visible: true, channels, busy: false, onBusyChange: (value: boolean) => busy.push(value) };
-  return { app, props, writes, busy, timers, reads: () => reads, fail: (value: boolean) => { failSend = value; } };
+  return { app, props, writes, busy, feedback, timers, reads: () => reads, fail: (value: boolean) => { failSend = value; } };
 }
 
 test('uncertain statement send retries the same command and blocks double taps', async () => {
@@ -569,7 +577,7 @@ test('uncertain statement send retries the same command and blocks double taps',
   app.render(props); app.commit(); await tick(); let tree = app.render(props);
   panel.fail(true); const send = find(tree, 'title', 'Email statement now'); send.props.onPress(); send.props.onPress();
   await tick(); assert.equal(panel.writes.length, 1); tree = app.render(props);
-  assert.ok(nodes(tree).some(node => node.type === 'ErrorText'));
+  assert.equal(panel.feedback.at(-1), 'Unknown response. Try again.');
   panel.fail(false); find(tree, 'title', 'Email statement now').props.onPress(); await tick();
   assert.equal(panel.writes.length, 2); assert.deepEqual(panel.writes[0], panel.writes[1]);
   assert.deepEqual(panel.busy, []);
@@ -577,12 +585,11 @@ test('uncertain statement send retries the same command and blocks double taps',
 });
 
 test('statement feedback uses plain language for scheduled, sent and failed email', () => {
-  const app = harness('src/BalanceStatements.tsx', 'StatementDelivery');
-  const text = (tree: any): string => nodes(tree).flatMap(node => node.children).filter(child => typeof child === 'string').join(' ');
-  assert.match(text(app.render({ delivery: { state: 'pending', error: '' } })), /will be emailed/);
-  assert.match(text(app.render({ delivery: { state: 'accepted', error: '' } })), /has been emailed/);
-  assert.match(text(app.render({ delivery: { state: 'failed', error: 'too_big' } })), /too large/);
-  assert.match(text(app.render({ delivery: { state: 'held', error: 'delivery_unknown' } })), /Check your inbox/);
+  const app = harness('src/BalanceStatements.tsx', 'statementMessage');
+  assert.match(app.render({ state: 'pending', error: '' }), /will be emailed/);
+  assert.match(app.render({ state: 'accepted', error: '' }), /has been emailed/);
+  assert.match(app.render({ state: 'failed', error: 'too_big' }), /too large/);
+  assert.match(app.render({ state: 'held', error: 'delivery_unknown' }), /Check your inbox/);
 });
 
 
@@ -808,7 +815,10 @@ test('uncertain feedback preserves the exact submission through close/reopen and
 
 test('header keeps Feedback rightmost without a global spinner or empty slot', () => {
   let opens = 0;
-  const env = { IconAction: 'IconAction', ActivityIndicator: 'ActivityIndicator', radii: { navigation: 20, surface: 16 }, pageWidthStyle: {}, useUI: () => ({ palette: {} }) };
+  const env = {
+    mobileText, IconAction: 'IconAction', ActivityIndicator: 'ActivityIndicator', radii: { navigation: 20, surface: 16 },
+    pageWidthStyle: {}, useUI: () => ({ palette: {} }),
+  };
   const app = harness('src/ScreenHeader.tsx', 'ScreenHeader', env), props = { title: 'Groups', busy: false, onFeedback: () => opens++ };
   let tree = app.render(props);
   find(tree, 'label', 'Feedback').props.onPress(); assert.equal(opens, 1);
