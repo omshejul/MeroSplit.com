@@ -8,12 +8,13 @@ type Props = {
   title: string;
   message?: string;
   action: string;
+  kind?: 'primary' | 'destructive';
   disabled?: boolean;
   onCancel: () => void;
   onConfirm: () => void;
 };
 
-export function ConfirmDialog({ visible, title, message, action, disabled = false, onCancel, onConfirm }: Props) {
+export function ConfirmDialog({ visible, title, message, action, kind = 'destructive', disabled = false, onCancel, onConfirm }: Props) {
   const { ui } = useUI();
   return (
     <KeyboardDialog visible={visible} dismissable={!disabled} onDismiss={onCancel} label={title}>
@@ -24,7 +25,7 @@ export function ConfirmDialog({ visible, title, message, action, disabled = fals
         </DialogScrollBody>
       )}
       <CancelDialogActions disabled={disabled} onCancel={onCancel}>
-        <Button title={action} kind="destructive" disabled={disabled} onPress={onConfirm} />
+        <Button title={action} kind={kind} disabled={disabled} onPress={onConfirm} />
       </CancelDialogActions>
     </KeyboardDialog>
   );

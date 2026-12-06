@@ -4,6 +4,7 @@ import { groupSettingReview, resolveGroupSetting } from './src/groupSettingRevie
 import { useSentryUser } from './src/sentry';
 import ScrollView from './src/KeyboardScrollView';
 import { hasOpenDialogs } from './src/KeyboardDialog';
+import { useAppConfirmation } from './src/useAppConfirmation';
 import { NoticeBanner } from './src/UIStates';
 import { animateLayout } from './src/layoutTransition';
 import ListRow from './src/ListRow';
@@ -25,8 +26,6 @@ import { quickSplitRouteId, type AppRoute, type RouteParams, type Screen } from 
 import { loadBalanceSource } from './src/balanceExplanationStorage';
 import React, { useEffect, useRef, useState } from 'react';
 import { AppState, BackHandler, Linking, Platform, RefreshControl, StyleSheet, View } from 'react-native';
-import type { AlertButton } from 'react-native';
-import { Alert } from './src/alerts';
 import { SafeAreaProvider, SafeAreaView, initialWindowMetrics } from 'react-native-safe-area-context';
 import { FoldProvider } from './src/FoldRegions';
 import * as Crypto from 'expo-crypto';
@@ -209,7 +208,9 @@ function AppContent() {
   const homeGroupOffset = useRef({ owner: '', y: 0 });
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null), suppressPush = useRef<(data: unknown) => boolean>(() => false);
   const [viewport, setViewport] = useState<WindowFrame | null>(null), [scrollEpoch, setScrollEpoch] = useState(0);
-  const [alertOpen, setAlertOpen] = useState(false);
+  const { confirm, confirmation, alertOpen } = useAppConfirmation(
+    `${navigationScope}|${navigation.route.key}`, !!session && !authHeld && !expired, busy, action => launch(action),
+  );
   const [vpa, setVpa] = useState(''), [upiSetup, setUpiSetup] = useState(false), [upiAfterSplit, setUpiAfterSplit] = useState(false);
   const upiPrompts = useRef(new Set<string>());
   const profileRevision = useRef(0);
@@ -420,14 +421,6 @@ function AppContent() {
     void refresh.then(() => { if (`${ownerRef.current}|${activeGroupRef.current}` === scope) setLedgerRevision(value => value + 1); }).catch(() => {}).finally(() => setPulling(false));
   }
   usePullToRefresh(!!session && !expired && !authHeld && !busy && (screen === 'home' || screen === 'group'), pullToRefresh);
-  function showAlert(title: string, message: string, buttons: AlertButton[]) {
-    setAlertOpen(true);
-    const close = () => setAlertOpen(false);
-    Alert.alert(title, message, buttons.map(button => ({ ...button, onPress: () => { close(); button.onPress?.(); } })), { cancelable: true, onDismiss: close });
-  }
-  function confirm(title: string, message: string, action: () => Promise<unknown>, actionLabel: string) {
-    showAlert(title, message, [{ text: 'Cancel', style: 'cancel' }, { text: actionLabel, onPress: () => launch(action) }]);
-  }
   // Only an explicit profile save rewrites native credentials under its write lock.
   async function rememberName(active: Session, displayName: string, persist = true) {
     const current = () => ownerRef.current === accountOwner(active) && activeSessionRef.current?.token === active.token;
@@ -1694,7 +1687,7 @@ function AppContent() {
             await load();
             if (result.status === 'conflict') { setNotice('These records need review. Their original copy is saved for export; server balances were not changed.', 'warning'); return; }
             await syncAccount(session); navigate('group', { groupId: group.id }); setNotice('Records recovered.', 'success');
-          }, 'Recover records')}
+          }, 'Recover records', 'primary')}
           />
         <View><SettingsRow label="Feedback" icon="feedback" disabled={busy || expired} onPress={() => setFeedbackOpen(true)} /><RateMeroSplit disabled={busy || expired} /><SettingsRow external label="Privacy" icon="privacy" disabled={busy} onPress={() => launch(() => Linking.openURL(`${APP_ORIGIN}/privacy`))} /><SettingsRow external label="Help and support" icon="help" disabled={busy} onPress={() => launch(() => Linking.openURL(`${APP_ORIGIN}/support`))} /></View>
         <View>
@@ -1731,6 +1724,7 @@ function AppContent() {
     </View>}
   </AppFrame>
     <AppUpdatePrompt update={appUpdates} />
+    {confirmation}
     {session && !authHeld && !expired && <UPISetupDialog key={`upi-setup|${owner}|${session.token}`} afterFirstSplit={upiAfterSplit} visible={upiSetup && !(appLink && 'groupInviteToken' in appLink) && !feedbackOpen && screen !== 'settle' && screen !== 'expense' && screen !== 'billChat' && screen !== 'expenseVersions'} busy={busy} needsName={!session.displayName?.trim()} onSaveName={value => saveName(value, true)} onSave={saveUPI} onSkip={() => setUpiSetup(false)} />}
     {session && !authHeld && !expired && <FeedbackDialog key={`feedback|${owner}|${session.token}`} visible={feedbackOpen} onClose={() => setFeedbackOpen(false)} onSubmit={async body => {
       const active = session;
