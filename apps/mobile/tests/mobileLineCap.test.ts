@@ -9,7 +9,6 @@ const ceilings: Partial<Record<string, number>> = {
   'App.tsx': 1768, // Existing application routing and session code.
   'src/GroupScreen.tsx': 510, // Existing group timeline and balances.
   'src/MembersScreen.tsx': 459, // Existing members and group settings.
-  'src/SettleForm.tsx': 336, // Existing settlement and UPI flows.
   'src/storage.ts': 390, // Existing database and sync operations.
 };
 

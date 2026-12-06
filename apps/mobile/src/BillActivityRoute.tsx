@@ -1,7 +1,7 @@
 import React from 'react';
 import { formatMoney } from './accounting';
 import BillChatScreen from './BillChatScreen';
-import ExpenseVersionHistory from './ExpenseVersionHistory';
+import BillVersionHistory from './BillVersionHistory';
 import type { Expense, Group, Session } from './types';
 
 export default function BillActivityRoute({
@@ -46,11 +46,11 @@ export default function BillActivityRoute({
     );
   }
   return (
-    <ExpenseVersionHistory
+    <BillVersionHistory
       key={`${owner}|${session.token}|${expense.id}`}
       session={session}
       groupId={group.id}
-      expenseId={expense.id}
+      billId={expense.id}
       groupVersion={group.version}
       activityEditId={activityEditId}
       title={expense.description}

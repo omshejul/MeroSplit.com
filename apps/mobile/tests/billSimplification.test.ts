@@ -43,6 +43,7 @@ function harness(file: string, name: string, extra: Record<string, any> = {}) {
   };
   env.PreviousMembersDialog ??= 'PreviousMembersDialog';
   env.PaymentPersonChoices ??= 'PaymentPersonChoices';
+  env.AppState ??= { currentState: 'active', addEventListener: () => ({ remove() {} }) };
   if (name === 'BillForm') {
     env.PayerFields ??= 'PayerFields';
     env.SplitFields ??= 'SplitFields';
@@ -50,7 +51,8 @@ function harness(file: string, name: string, extra: Record<string, any> = {}) {
   const readUI = env.useUI; env.useUI = () => ({ motion: { enabled: false }, palette: {}, ...readUI() });
   const body = file === 'src/BillForm.tsx'
     ? componentSource(...(name === 'BillForm' ? billFormSources : billSelectionSources))
-    : file === 'src/BillAttachments.tsx' ? componentSource('src/useBillAttachments.ts',file) : componentSource(file);
+    : file === 'src/BillAttachments.tsx' ? componentSource('src/useBillAttachments.ts',file)
+    : file === 'src/SettleForm.tsx' ? componentSource('src/useSettleReturn.ts', file) : componentSource(file);
   const code = ts.transpile(body, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React });
   const render = new Function('env', `with(env){ const StaggerItem = 'StaggerItem';${code}; return ${name};}`)(withSharedUI(env));
   return { render: (props: any) => {
@@ -737,7 +739,10 @@ test('payment page shows the other person’s address in both directions and the
 
 test('QR payment page uses the same address row and retains a separate copy-payment-link action', () => {
   const links: string[] = [], quote = { recipient: 'Asha', vpa: 'frozen@example', amount: '500' };
-  const tree = harness('src/PaymentPanels.tsx', 'WebPaymentQuote', { PaymentAddress: 'PaymentAddress', QRCode: 'QRCode' }).render({ quote, url: 'upi://pay?synthetic', disabled: false, onCopy: (value: string) => links.push(value) });
+  const app = harness('src/PaymentPanels.tsx', 'WebPaymentQuote', { PaymentAddress: 'PaymentAddress', QRCode: 'QRCode',
+    useUI: () => ({ ui: {}, palette: { qrBackground: '#FFFFFF' } }) });
+  const tree = app.render({ quote, url: 'upi://pay?synthetic', disabled: false, onCopy: (value: string) => links.push(value) });
+  assert.equal(nodes(tree).find(node => node.type === 'QRCode')!.props.backgroundColor, '#FFFFFF');
   const address = nodes(tree).find(node => typeof node.type === 'function' && node.type.name === 'PaymentAddress')!;
   assert.equal(address.props.name, quote.recipient); assert.equal(address.props.vpa, quote.vpa);
   find(tree, 'title', 'Copy payment link').props.onPress(); assert.deepEqual(links, ['upi://pay?synthetic']);
@@ -845,6 +850,10 @@ test('Google Pay info pill opens address help without selecting an app or prepar
   assert.ok(pill); pill.props.onPress(); tree = app.render(props);
   const help = nodes(tree).find(node => node.type?.name === 'PaymentHelpDialog')!;
   assert.equal(help.props.visible, true); assert.equal(help.props.kind, 'google-pay'); assert.equal(help.props.vpa, props.recipient.vpa); assert.equal(chosen, 0);
+  const content = harness('src/PaymentPanels.tsx', 'PaymentHelpDialog').render(help.props);
+  assert.equal(nodes(content).find(node => node.type === 'DialogScrollBody')!.props.paddingVertical, 0);
+  const address = nodes(content).find(node => node.type?.name === 'PaymentAddress')!;
+  assert.equal(address.props.tonalCopy, true);
   help.props.onClose(); tree = app.render(props);
   const launch = find(tree, 'accessibilityLabel', 'Google Pay');
   const row = nodes(tree).find(node => node.children.includes(launch) && node.children.some((child: any) => child?.props?.accessibilityLabel === 'Why Google Pay might fail'))!;
@@ -864,7 +873,9 @@ test('UPI setup follows name, can be skipped, validates format and waits for sav
   let tree = app.render({ ...props, needsName: true }); app.commit();
   assert.ok(nodes(tree).some(node => node.type === 'NameOnlyForm'));
   assert.ok(!nodes(tree).some(node => node.type === 'TextField'));
-  tree = app.render(props); find(tree, 'title', 'Skip UPI setup').props.onPress(); assert.equal(skips, 1); assert.equal(saves, 0);
+  tree = app.render(props);
+  nodes(tree).find(node => node.type === 'CancelDialogActions')!.props.onCancel();
+  assert.equal(skips, 1); assert.equal(saves, 0);
   assert.equal(find(tree, 'title', 'Save UPI ID').props.disabled, true);
   find(tree, 'label', 'UPI ID (optional)').props.onChangeText(' name@example ');
   tree = app.render(props); find(tree, 'title', 'Save UPI ID').props.onPress(); find(tree, 'title', 'Save UPI ID').props.onPress();
@@ -889,13 +900,16 @@ test('profile read prompts once only when missing UPI, never overwrites another 
 
 test('Failed optional UPI save retains the address and never dismisses as saved', async () => {
   let skips = 0;
-  const app = harness('src/UPISetupDialog.tsx', 'UPISetupDialog', { DialogFocus: 'DialogFocus', NameOnlyForm: 'NameOnlyForm' });
+  const notices: string[] = [];
+  const app = harness('src/UPISetupDialog.tsx', 'UPISetupDialog', {
+    DialogFocus: 'DialogFocus', NameOnlyForm: 'NameOnlyForm', useToast: () => (message: string) => notices.push(message),
+  });
   const props = { visible: true, busy: false, needsName: false, onSaveName: async () => {}, onSkip: () => skips++, onSave: async () => { throw Error('Offline'); } };
   let tree = app.render(props); app.commit();
   find(tree, 'label', 'UPI ID (optional)').props.onChangeText('name@example');
   tree = app.render(props); find(tree, 'title', 'Save UPI ID').props.onPress(); await tick(); tree = app.render(props);
   assert.equal(skips, 0); assert.equal(find(tree, 'label', 'UPI ID (optional)').props.value, 'name@example');
-  assert.ok(nodes(tree).some(node => node.type === 'ErrorText'));
+  assert.deepEqual(notices, ['Could not save your UPI ID. Try again.']);
   app.unmount();
 });
 
@@ -1064,14 +1078,16 @@ test('first-split UPI copy stays optional and saves only a valid address', async
   const app = harness('src/UPISetupDialog.tsx', 'UPISetupDialog', { DialogFocus: 'DialogFocus', NameOnlyForm: 'NameOnlyForm' });
   const props = { visible: true, busy: false, needsName: false, afterFirstSplit: true, onSaveName: async () => {}, onSave: async (value: string) => { saved = value; }, onSkip: () => dismissed++ };
   let tree = app.render(props); app.commit();
-  assert.ok(JSON.stringify(tree).includes('Your money needs directions.'));
-  assert.ok(JSON.stringify(tree).includes('UPI bhej na.'));
-  assert.equal(find(tree, 'title', 'Add UPI ID').props.disabled, true);
-  find(tree, 'title', 'Set up later').props.onPress(); assert.equal(dismissed, 1); assert.equal(saved, '');
+  assert.ok(JSON.stringify(tree).includes('Add your UPI ID so friends can pay you.'));
+  assert.equal(find(tree, 'title', 'Save UPI ID').props.disabled, true);
+  nodes(tree).find(node => node.type === 'CancelDialogActions')!.props.onCancel();
+  assert.equal(dismissed, 1); assert.equal(saved, '');
   find(tree, 'label', 'UPI ID (optional)').props.onChangeText('friend@bank');
-  tree = app.render(props); find(tree, 'title', 'Add UPI ID').props.onPress(); await tick();
+  tree = app.render(props); find(tree, 'title', 'Save UPI ID').props.onPress(); await tick();
   assert.equal(saved, 'friend@bank'); assert.equal(dismissed, 2);
-  const name = app.render({ ...props, needsName: true }); assert.ok(JSON.stringify(name).includes('Your name')); assert.ok(!JSON.stringify(name).includes('Your money needs directions.'));
+  const name = app.render({ ...props, needsName: true });
+  assert.ok(JSON.stringify(name).includes('Your name'));
+  assert.ok(!JSON.stringify(name).includes('Add your UPI ID so friends can pay you.'));
   app.unmount();
 });
 

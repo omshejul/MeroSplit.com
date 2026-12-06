@@ -9,7 +9,7 @@ import { Text } from 'react-native-paper';
 import { accountOwner, ApiError, request } from './api';
 import { getDatabase } from './native';
 import { readExpenseHistory, saveExpenseHistory, forgetExpenseHistory } from './storage';
-import { useUI } from './ui';
+import { SectionHeading, useUI } from './ui';
 import LoadingSpinner from './LoadingSpinner';
 import { pageContentStyle } from './AppNavigation';
 import { useScrollPagination } from './useScrollPagination';
@@ -21,13 +21,13 @@ type Row = { version: ExpenseVersion; change?: VersionChange };
 export function VersionHistoryRow({ version, change, now }: Row & { now?: number }) {
   const { ui, palette } = useUI();
   const actor = version.actor_name || 'Unknown person', time = historyTime(version.created_at, now);
-  const say = change ? historyActions[change.field] || 'changed the expense' : 'created the expense';
+  const say = change ? historyActions[change.field] || 'changed the bill' : 'created the bill';
   const value = (field: string, raw: unknown) => historyValue(field, raw, version.names, version.currency);
   const old = change && value(change.field, change.before), next = change && value(change.field, change.after);
   return <View style={[styles.row, { borderBottomColor: palette.line }]}>
     <View style={styles.heading}>
       <Text style={[ui.body, styles.sentence]}><Text style={{ fontWeight: '600' }}>{actor}</Text> {say}</Text>
-      {version.via_mcp === true && <Text style={[ui.caption, { fontSize: 12, lineHeight: 17 }]}>via MCP</Text>}
+      {version.via_mcp === true && <Text style={ui.micro}>via assistant</Text>}
       <Text accessibilityLabel={new Date(version.created_at).toLocaleString()} style={ui.caption}>{time}</Text>
     </View>
     {change ? <View accessible accessibilityLabel={`From ${old}. To ${next}.`} style={styles.values}>
@@ -43,10 +43,11 @@ export function VersionHistoryRow({ version, change, now }: Row & { now?: number
   </View>;
 }
 
-export default function ExpenseVersionHistory({ session, groupId, expenseId, groupVersion, activityEditId, title, active, online, onInvalidated }: {
-  session: Session; groupId: string; expenseId: string; groupVersion: number; activityEditId?: string; title: string; active: boolean; online: boolean; onInvalidated: () => void;
+export default function BillVersionHistory({ session, groupId, billId, groupVersion, activityEditId, title, active, online, onInvalidated }: {
+  session: Session; groupId: string; billId: string; groupVersion: number; activityEditId?: string;
+  title: string; active: boolean; online: boolean; onInvalidated: () => void;
 }) {
-  const { ui } = useUI(), path = `/groups/${groupId}/expenses/${expenseId}/versions`, owner = accountOwner(session);
+  const { ui } = useUI(), path = `/groups/${groupId}/expenses/${billId}/versions`, owner = accountOwner(session);
   const editId = typeof activityEditId === 'string' && /^\d{1,19}$/.test(activityEditId) ? activityEditId : undefined;
   const scope = `${owner}|${session.token}|${path}|${groupVersion}|${editId ?? ''}`;
   const current = useRef(scope); current.current = scope;
@@ -75,7 +76,7 @@ export default function ExpenseVersionHistory({ session, groupId, expenseId, gro
     const abort = () => read.abort(); signal?.addEventListener('abort', abort, { once: true });
     let fetched = false;
     try {
-      const db = await getDatabase(), cached = await readExpenseHistory(db, owner, groupId, expenseId, groupVersion);
+      const db = await getDatabase(), cached = await readExpenseHistory(db, owner, groupId, billId, groupVersion);
       if (!valid()) return false;
       if (!before) { setPage(cached ? { ...cached, scope } : null); setCacheScope(scope); }
       if (!connected.current) { if (!cached) setError('This version history has not downloaded. Reconnect to finish.'); return false; }
@@ -84,7 +85,7 @@ export default function ExpenseVersionHistory({ session, groupId, expenseId, gro
       fetched = true;
       if (!valid()) return false;
       if (result.version !== groupVersion) throw new ApiError(409, 'History changed. Refresh to see the latest.');
-      const saved = await saveExpenseHistory(db, owner, groupId, expenseId, result, before, valid);
+      const saved = await saveExpenseHistory(db, owner, groupId, billId, result, before, valid);
       if (!valid()) return false;
       setPage({ ...saved, scope });
       if (!before) setSelectedEdit(selected?.id === editId && selected?.kind === 'edited' ? { scope, version: selected } : null);
@@ -94,7 +95,7 @@ export default function ExpenseVersionHistory({ session, groupId, expenseId, gro
       const denied = cause instanceof ApiError && [401, 403, 404, 409].includes(cause.status);
       if (denied || fetched) {
         setPage(null); setSelectedEdit(null); onInvalidated();
-        await forgetExpenseHistory(await getDatabase(), owner, groupId, expenseId);
+        await forgetExpenseHistory(await getDatabase(), owner, groupId, billId);
         if (!valid()) return false;
       }
       setError(cause instanceof ApiError && cause.status === 409 ? 'History changed. Refresh to see the latest.' : denied ? 'This history is no longer available.' : 'Could not refresh version history. Downloaded changes are kept.');
@@ -116,7 +117,10 @@ export default function ExpenseVersionHistory({ session, groupId, expenseId, gro
   return <FlatList ref={list} contentInsetAdjustmentBehavior="automatic" scrollEventThrottle={100} onEndReachedThreshold={0.3} data={rows} keyExtractor={({ version, change }) => `${version.id}:${change?.field || 'created'}`}
     renderItem={({ item }) => <VersionHistoryRow {...item} now={now} />} contentContainerStyle={[pageContentStyle, { gap: 0 }]}
     ListHeaderComponent={<View style={styles.subtitle}><Text style={ui.body}>{title}</Text>{shown && !online && <Text style={ui.caption}>Downloaded version history. Connect to check for newer changes.</Text>}{shown && !!error && <ErrorState error={error} disabled={busy} onRetry={online && !paging.failed ? () => setRetry(value => value + 1) : undefined} />}
-      {selected && <View style={styles.selected}><Text accessibilityRole="header" aria-level={2} style={ui.section}>Selected edit</Text>{selected.changes.map(change => <VersionHistoryRow key={change.field} version={selected} change={change} now={now} />)}</View>}
+      {selected && <View style={styles.selected}>
+        <SectionHeading>Selected edit</SectionHeading>
+        {selected.changes.map(change => <VersionHistoryRow key={change.field} version={selected} change={change} now={now} />)}
+      </View>}
       {editId && shown && !selected && !busy && !error && <Text style={ui.caption}>Details for this edit aren’t available.</Text>}
     </View>}
     ListEmptyComponent={error ? <ErrorState error={error} onRetry={online ? () => setRetry(value => value + 1) : undefined} style={styles.status} />

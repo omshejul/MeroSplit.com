@@ -26,7 +26,7 @@ export default function AttachmentTile({
   onPress?: () => void;
   triggerRef?: React.Ref<React.ComponentRef<typeof View>>;
 }) {
-  const { palette } = useUI();
+  const { palette, ui } = useUI();
   return (
     <View style={{ width: attachmentDiameter, height: attachmentDiameter }}>
       <IconButton
@@ -60,7 +60,7 @@ export default function AttachmentTile({
           }}
         >
           {warning || count ? (
-            <Text maxFontSizeMultiplier={1.2} style={{ fontSize: 12, lineHeight: 16, fontWeight: '600', color: palette.background }}>
+            <Text maxFontSizeMultiplier={1.2} style={[ui.micro, { fontWeight: '600', color: palette.background }]}>
               {warning ? '!' : count}
             </Text>
           ) : (
