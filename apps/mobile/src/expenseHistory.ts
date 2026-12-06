@@ -24,8 +24,13 @@ export function historyValue(field: string, value: unknown, names: Record<string
     amount]) => `${name(id)} ${money(amount)}`).join('\n') || 'None';
   if (field === 'split') {
     const split = object(object(value).definition), shares = object(object(value).shares), weights = object(split.values);
-    return [modes[split.mode] || 'Split not recorded', ...Object.entries(shares).filter(([id]) => Object.hasOwn(weights, id)).map(([id, amount]) =>
-      `${name(id)} ${money(amount)}${split.mode === 'percent' ? ` (${weights[id]}%)` : split.mode === 'shares' ? ` (${weights[id]} shares)` : ''}`)].join('\n');
+    const allocations = Object.entries(shares).filter(([id]) => Object.hasOwn(weights, id)).map(([id, amount]) => {
+      const weight = weights[id];
+      const portion = split.mode === 'percent' ? ` (${weight}%)` :
+        split.mode === 'shares' ? ` (${weight} ${Number(weight) === 1 ? 'share' : 'shares'})` : '';
+      return `${name(id)} ${money(amount)}${portion}`;
+    });
+    return [modes[split.mode] || 'Split not recorded', ...allocations].join('\n');
   }
   if (field === 'deleted') return value ? 'Reversed' : 'Active';
   return typeof value === 'string' ? value || 'Empty' : 'Not recorded';

@@ -1,3 +1,4 @@
+import { countLabel } from './countLabel';
 import RowGroup from './RowGroup';
 import ListRow from './ListRow';
 import PersonSelectionList from './PersonSelectionList';
@@ -149,7 +150,7 @@ export function LegacyGroupRecovery({
   const [confirming, setConfirming] = useState(false);
   return (
     <DetailDialog busy={busy} icon="groups" title={group.name}>
-      <Text style={ui.caption}>{group.expenses.length} bills · Who are you?</Text>
+      <Text style={ui.caption}>{countLabel(group.expenses.length, 'bill')} · Who are you?</Text>
       <PersonSelectionList people={group.participants} selected={selected} disabled={busy} onSelect={onSelect} />
       <Button title="Recover these records" kind="primary" disabled={busy || !selected} onPress={() => setConfirming(true)} />
       <ConfirmDialog

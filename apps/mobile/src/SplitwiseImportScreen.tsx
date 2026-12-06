@@ -1,3 +1,4 @@
+import { countLabel } from './countLabel';
 import { useLoading } from './LoadingOverlay';
 import { LoadingState } from './UIStates';
 import { NoticeBanner } from './UIStates';
@@ -164,8 +165,8 @@ export default function SplitwiseImportScreen({
           {preview && (
             <>
               <Text style={ui.caption}>
-                {preview.expense_count} bills · {preview.payment_count} payments · {preview.members.length} people ·{' '}
-                {preview.currency}
+                {countLabel(preview.expense_count, 'bill')} · {countLabel(preview.payment_count, 'payment')} ·{' '}
+                {countLabel(preview.members.length, 'person', 'people')} · {preview.currency}
               </Text>
               {preview.duplicate_group ? (
                 <>

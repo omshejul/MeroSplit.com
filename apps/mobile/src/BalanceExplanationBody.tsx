@@ -238,7 +238,10 @@ export default function ExplanationBody({
             />
           ))}
           {history.recent.length > 3 && (
-            <Text style={ui.caption}>All {history.recent.length} changes are in the running balance below.</Text>
+            <Text style={ui.caption}>
+              {history.recent.length === 1 ? 'The change is in the running balance below.' :
+                `All ${history.recent.length} changes are in the running balance below.`}
+            </Text>
           )}
           {!history.recent.length && <Text style={ui.body}>{netText('You', own.opening)} from the agreed starting balance.</Text>}
         </View>

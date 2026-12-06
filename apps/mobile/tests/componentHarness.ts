@@ -1,3 +1,4 @@
+import { countLabel } from '../src/countLabel.ts';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { usableFoldRegion } from '../src/foldGeometry.ts';
@@ -52,6 +53,7 @@ export function withSharedUI<T extends Record<string, any>>(input: T): T & Recor
   env.__sharedUI = true;
   Object.assign(env, newBillGlyph);
   env.accentForeground ??= accentForeground;
+  env.countLabel ??= countLabel;
   env.avatarCorner ??= avatarCorner;
   env.homeTab ??= homeTab;
   env.concentricRadius ??= concentricRadius;
