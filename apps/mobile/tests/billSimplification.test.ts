@@ -48,9 +48,14 @@ function harness(file: string, name: string, extra: Record<string, any> = {}) {
     env.SplitFields ??= 'SplitFields';
   }
   const readUI = env.useUI; env.useUI = () => ({ motion: { enabled: false }, palette: {}, ...readUI() });
+  if (name === 'MemberSettings') {
+    for (const dialog of ['AddPersonDialog', 'EditNameDialog', 'PersonEmailDialog', 'ContactEmailDialog', 'PreviousBalances']) env[dialog] = dialog;
+    env.MemberRow = 'MemberRow';
+  }
   const body = file === 'src/BillForm.tsx'
     ? componentSource(...(name === 'BillForm' ? billFormSources : billSelectionSources))
-    : file === 'src/BillAttachments.tsx' ? componentSource('src/useBillAttachments.ts',file) : componentSource(file);
+    : file === 'src/BillAttachments.tsx' ? componentSource('src/useBillAttachments.ts',file)
+    : name === 'MemberSettings' ? componentSource('src/useMemberActions.ts', file) : componentSource(file);
   const code = ts.transpile(body, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React });
   const render = new Function('env', `with(env){ const StaggerItem = 'StaggerItem';${code}; return ${name};}`)(withSharedUI(env));
   return { render: (props: any) => {
@@ -628,7 +633,7 @@ test('One member action opens name, email and removal controls inside a dialog',
   let edits = 0, invitations = 0;
   const tree = app.render({ person: { id: 'other', name: 'Asha' }, invites: [], busy: false, canInvite: true, canRename: true, canRemove: true, removeReason: 'Settle their balance before removing them.', onRename() { edits++; }, onEmail() { invitations++; } });
   find(tree, 'label', 'Edit name').props.onPress(); find(tree, 'label', 'Send email invite').props.onPress();
-  assert.equal(edits, 1); assert.equal(invitations, 1); assert.equal(find(tree, 'label', 'Remove person').props.disabled, true);
+  assert.equal(edits, 1); assert.equal(invitations, 1); assert.equal(find(tree, 'title', 'Remove person').props.disabled, true);
 });
 
 

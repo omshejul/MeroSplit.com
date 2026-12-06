@@ -17,11 +17,15 @@ const tick = async () => { for (let i = 0; i < 30; i++) await Promise.resolve();
 
 function production(file: string, extra: Record<string, any> = {}) {
   let cursor = 0, nextId = 0;
+  const toasts: string[] = [];
   const states: any[] = [], dependencies: Record<number, any[]> = {}, cleanups: Record<number, any> = {}, timers = new Map<number, () => void>();
   let effects: (() => void)[] = [];
   const env: Record<string, any> = {
     ...members, confirmedGroupInvite, copyText: async (value: string | Promise<string>) => { await value; }, React: { Fragment: 'Fragment', createElement: (type: any, props: any, ...children: any[]) => ({ type, props: props ?? {}, children }) },
-    useToast: () => () => {}, PersonInviteDialog: 'PersonInviteDialog', DetailDialog: 'DetailDialog', __DEV__: false, SettingsRow: 'SettingsRow', Platform: { OS: 'native' }, View: 'View', Text: 'Text', Switch: 'Switch', Pressable: 'Pressable', Button: 'Button', Avatar: 'Avatar', Icon: 'Icon', IconAction: 'IconAction',
+    useToast: () => (message: string) => toasts.push(message),
+    PersonInviteDialog: 'PersonInviteDialog', DetailDialog: 'DetailDialog', __DEV__: false, SettingsRow: 'SettingsRow',
+    Platform: { OS: 'native' }, View: 'View', Text: 'Text', Switch: 'Switch', Pressable: 'Pressable',
+    Button: 'Button', Avatar: 'Avatar', Icon: 'Icon', IconAction: 'IconAction',
     Constants: { platform: { ios: { buildNumber: '27' }, android: { versionCode: 26 } } }, requireOptionalNativeModule: () => ({ nativeApplicationVersion: '1.2', nativeBuildVersion: '27' }),
     EmailField: 'EmailField', TextField: 'TextField', GroupMembershipActions: 'GroupMembershipActions', KeyboardDialog: 'KeyboardDialog', SendInviteDialog: 'SendInviteDialog',
     Modal: 'Modal', SafeAreaProvider: 'SafeAreaProvider', ScrollView: 'ScrollView', AppFrame: 'AppFrame', ScreenHeader: 'ScreenHeader', pageContentStyle: {},
@@ -34,10 +38,13 @@ function production(file: string, extra: Record<string, any> = {}) {
     useState: (initial: any) => { const id = cursor++; if (!(id in states)) states[id] = initial; return [states[id], (value: any) => { states[id] = typeof value === 'function' ? value(states[id]) : value; }]; },
     useRef: (initial: any) => { const id = cursor++; return states[id] ??= { current: initial }; },
     useEffect: (fn: () => any, values: any[]) => { const id = cursor++; if (!dependencies[id] || values.some((value, i) => value !== dependencies[id][i])) { effects.push(() => { cleanups[id]?.(); cleanups[id] = fn(); }); dependencies[id] = values; } },
-    cachedRead: () => undefined,
+    cachedRead: () => undefined, PreviousBalances: 'PreviousBalances',
     ...extra,
   };
-  const files = file === 'MembersScreen.tsx' ? [file, 'PreviousMembersDialog.tsx'] : [file];
+  const files = file === 'MembersScreen.tsx' ? [
+    file, 'useMemberActions.ts', 'MemberRow.tsx', 'PreviousMembersDialog.tsx',
+    'AddPersonDialog.tsx', 'EditNameDialog.tsx', 'PersonEmailDialog.tsx', 'ContactEmailDialog.tsx',
+  ] : [file];
   const sources = files.map(name => ts.createSourceFile(
     name, readFileSync(new URL(`../src/${name}`, import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX,
   ));
@@ -48,6 +55,7 @@ function production(file: string, extra: Record<string, any> = {}) {
   const code = ts.transpile(body, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React });
   const functions = new Function('env', `with(env){ const StaggerItem = 'StaggerItem';${code}; return {${names.join(',')}};}`)(withSharedUI(env));
   return {
+    toasts,
     invoke(name: string, argument: any): any { return functions[name](argument); },
     render(name: string, props: any): Element { cursor = 0; return functions[name](props); },
     async commit() { const pending = effects; effects = []; pending.forEach(fn => fn()); await tick(); },
@@ -249,14 +257,14 @@ test('guest name save is blocked when the person joins or is removed while the d
 
 
 test('shared group creation starts solo and keeps optional person emails aligned', () => {
-  const output:any[]=[];const app=production('CreateGroupForm.tsx',{Form:'Form'});
+  const output:any[]=[];const app=production('CreateGroupForm.tsx',{Form:'Form', useUI: () => ({ ui: {}, motion: { enabled: false } })});
   const render=()=>app.render('CreateGroupForm',{direct:false,busy:false,onCreate:(v:any)=>output.push(v)});
   let tree=render();assert.equal(nodes(tree).filter(n=>n.type==='EmailField').length,0);
   nodes(tree).find(n=>n.props.label==='Group name')!.props.onChangeText('Trip');
   tree=render();button(tree,'Create group').props.onPress();assert.deepEqual(output[0].people,[]);
   button(tree,'Add person (optional)').props.onPress();tree=render();
   nodes(tree).find(n=>n.props.label==='Person 1')!.props.onChangeText('Noor');
-  nodes(tree).find(n=>n.props.label==='Person 1 email (optional)')!.props.onChangeText('noor@example.invalid');
+  nodes(tree).find(n=>n.props.label==='Email (optional)')!.props.onChangeText('noor@example.invalid');
   tree=render();button(tree,'Create group').props.onPress();assert.deepEqual(output[1].emails,['noor@example.invalid']);
   button(tree,'Remove person 1').props.onPress();tree=render();button(tree,'Create group').props.onPress();assert.deepEqual(output[2].people,[]);app.unmount();
 });
@@ -266,7 +274,9 @@ test('group invite preview never joins automatically; explicit duplicate presses
   const app=production('GroupJoinDialog.tsx',{request:async(_s:any,path:string,_m:string,body:any)=>{calls.push({path,body});if(path.endsWith('preview'))return{name:'Trip',already_member:false,version:2,people:[]};return new Promise(r=>{finish=r;});}});
   const props={session:{token:'account-A',email:'a@example.invalid'},token:'synthetic-capability',onJoined:async(id:string)=>{joined.push(id);},onCancel(){}};
   const render=()=>app.render('GroupJoinDialog',props);render();await app.commit();let tree=render();
-  assert.equal(calls.length,1);assert.ok(component(tree,'TextField'));assert.equal(button(tree,'Add myself to the group'),undefined,'an empty person list goes directly to entering a name');
+  assert.equal(calls.length, 1);
+  assert.ok(component(tree, 'TextField'));
+  assert.equal(button(tree, 'Add myself'), undefined, 'an empty person list goes directly to entering a name');
   prepareJoin(app, props); tree=render();button(tree,'Join group').props.onPress();button(tree,'Join group').props.onPress();await tick();assert.equal(calls.length,2);
   finish({id:'group'});await tick();assert.deepEqual(joined,['group']);app.unmount();
 });
@@ -285,7 +295,7 @@ test('uncertain group link receipt is not shareable and retries the same command
  assert.equal(nodes(tree).some(n=>n.props.title==='Share link'),false);
  accepted=true;button(tree,'Copy group link').props.onPress();await tick();
  assert.equal(nodes(panel.render()).some(n=>n.props.title==='Share link'),false);
- assert.equal(component(panel.render(),'FeedbackNote').props.feedback.text,'Link copied');
+ assert.equal(panel.toasts.at(-1), 'Link copied');
  const calls=panel.calls.filter(c=>c.path==='/invite-link');assert.equal(calls.length,2);assert.equal(calls[0].body.command_id,calls[1].body.command_id);
  panel.unmount();
 });
@@ -322,11 +332,11 @@ test('Copy link uses the platform helper, exposes no URL and reports clipboard f
   const props={group,selfId:'self',busy:false,onMembership(){},onAction:async(_path:string,body:any)=>{commands.push(body.command_id);return{id:'group',version:2,url};}};
   button(app.render('MemberSettings',props),'Copy group link').props.onPress();await tick();
   let tree=app.render('MemberSettings',props);
-  assert.equal(component(tree,'FeedbackNote').props.feedback.text,'Could not copy link. Try again.');
+  assert.equal(app.toasts.at(-1),'Could not copy link. Try again.');
   assert.ok(!JSON.stringify(tree).includes(url));
   fail=false;button(tree,'Copy group link').props.onPress();await tick();tree=app.render('MemberSettings',props);
   assert.deepEqual(copied,[url,url]);assert.equal(commands[0],commands[1]);
-  assert.equal(component(tree,'FeedbackNote').props.feedback.text,'Link copied');
+  assert.equal(app.toasts.at(-1),'Link copied');
   assert.ok(!JSON.stringify(tree).includes(url));assert.equal(nodes(tree).some(n=>n.props.title==='Share link'),false);
   app.unmount();
  }
@@ -419,7 +429,7 @@ test('group link starts the real browser clipboard write inside the click, befor
   try {
     assert.equal(initiatedBeforeResponse, true, 'clipboard.write must start before the API resolves and the click gesture expires');
     assert.deepEqual(events, ['api', 'write']); assert.deepEqual(copied, [url]);
-    assert.equal(component(app.render('MemberSettings', props), 'FeedbackNote').props.feedback.text, 'Link copied');
+    assert.equal(app.toasts.at(-1), 'Link copied');
   } finally { app.unmount(); }
 });
 
@@ -471,7 +481,7 @@ test('deferred clipboard data never resolves for a rejected receipt or removed m
     if (condition === 'api') reject(Error('API unavailable'));
     else resolve({ id: 'group', version: 2, url: condition === 'receipt' ? 'https://untrusted.invalid/j/secret' : 'https://merosplit.com/j/' + 'd'.repeat(32) });
     await tick(); assert.deepEqual(copied, [], condition);
-    if (condition === 'api') assert.equal(component(app.render('MemberSettings', props), 'FeedbackNote').props.feedback.text, 'API unavailable');
+    if (condition === 'api') assert.equal(app.toasts.at(-1), 'API unavailable');
     app.unmount();
   }
 });
@@ -485,10 +495,10 @@ test('existing-person choice waits for explicit identity confirmation, then subm
   const props={session:{token:'A',email:'a@example.invalid'},token:'capability',onJoined:async()=>{done++;},onCancel(){}};
   app.render('GroupJoinDialog',props);await app.commit();
   const picker = app.render('GroupJoinDialog', props);
-  assert.ok(button(picker, 'Add myself to the group'));
-  assert.equal(button(component(picker, 'ScrollView'), 'Add myself to the group'), undefined, 'the add action stays outside the scrolling list');
+  assert.ok(button(picker, 'Add myself'));
+  assert.equal(button(component(picker, 'ScrollView'), 'Add myself'), undefined, 'the add action stays outside the scrolling list');
   let tree=prepareJoin(app,props,'This is me');
-  button(tree, 'Go back').props.onPress();
+  button(tree, 'Cancel').props.onPress();
   tree=prepareJoin(app,props,'This is me');
   assert.equal(calls.length,1,'selection does not join');
   assert.ok(nodes(tree).some(n=>n.children.includes("Bills and payments under this name will be linked to your account.")));
@@ -506,7 +516,7 @@ test('a stale selected person requires refreshed choices and never silently join
   const props={session:{token:'A',email:'a@example.invalid'},token:'capability',onJoined:async()=>assert.fail('not joined'),onCancel(){}};
   app.render('GroupJoinDialog',props);await app.commit();button(prepareJoin(app,props,'This is me','John'),'Yes, I’m John').props.onPress();await tick();
   let tree=app.render('GroupJoinDialog',props);assert.equal(writes.length,1);assert.equal(writes[0].participant_id,'old-person');
-  button(tree,'Refresh invitation').props.onPress();tree=app.render('GroupJoinDialog',props);await app.commit();tree=app.render('GroupJoinDialog',props);
+  button(tree,'Refresh invite').props.onPress();tree=app.render('GroupJoinDialog',props);await app.commit();tree=app.render('GroupJoinDialog',props);
   assert.equal(button(tree,'This is me'),undefined);assert.ok(component(tree,'TextField'));assert.equal(button(tree,'Join group').props.disabled,true,'refresh requires a new name');assert.equal(writes.length,1);app.unmount();
 });
 
@@ -524,7 +534,7 @@ test('full-screen join keeps its header inside a modal-local safe area through c
   states.push(['confirmation', app.render('GroupJoinDialog', props)]);
   button(states.at(-1)![1], 'Yes, I’m John').props.onPress(); await tick();
   states.push(['rejected409', app.render('GroupJoinDialog', props)]);
-  button(states.at(-1)![1], 'Refresh invitation').props.onPress();
+  button(states.at(-1)![1], 'Refresh invite').props.onPress();
   app.render('GroupJoinDialog', props); await app.commit();
   states.push(['refreshed', app.render('GroupJoinDialog', props)]);
   const navigation = production('AppNavigation.tsx', { SafeAreaView: 'SafeAreaView', StatusBar: 'StatusBar', KeyboardAvoidingView: 'KeyboardAvoidingView', radii: {} });
@@ -767,10 +777,10 @@ test('unavailable group invitations show a useful exit without retrying permanen
     const app = production('GroupJoinDialog.tsx', { request: async () => { requests++; throw new ApiError(status, status === 403 ? 'Ask the organizer to add you again' : 'This invite link is unavailable'); } });
     const props = { session: { token: 'A', email: 'a@example.invalid' }, token: 'capability', onJoined: async () => assert.fail('not joined'), onCancel() { cancelled++; } };
     app.render('GroupJoinDialog', props); await app.commit(); const tree = app.render('GroupJoinDialog', props);
-    assert.equal(button(tree, 'Refresh invitation'), undefined);
+    assert.equal(button(tree, 'Refresh invite'), undefined);
     const message = component(tree, 'ErrorText').children.join('');
     assert.match(message, status === 404 ? /ask.*new link/i : /organizer/i);
-    button(tree, 'Back to MeroSplit').props.onPress(); assert.equal(cancelled, 1); assert.equal(requests, 1); app.unmount();
+    button(tree, 'Cancel').props.onPress(); assert.equal(cancelled, 1); assert.equal(requests, 1); app.unmount();
   }
 });
 
@@ -783,7 +793,7 @@ test('temporary group invite preview failures retry, and existing members open w
   } });
   const props = { session: { token: 'A', email: 'a@example.invalid' }, token: 'capability', onJoined: async (id: string) => { joined.push(id); }, onCancel() {} };
   app.render('GroupJoinDialog', props); await app.commit();
-  button(app.render('GroupJoinDialog', props), 'Refresh invitation').props.onPress(); app.render('GroupJoinDialog', props); await app.commit();
+  button(app.render('GroupJoinDialog', props), 'Refresh invite').props.onPress(); app.render('GroupJoinDialog', props); await app.commit();
   const tree = app.render('GroupJoinDialog', props); assert.equal(component(tree, 'TextField'), undefined); assert.equal(calls.length, 2);
   button(tree, 'Open group').props.onPress(); await tick(); assert.deepEqual(calls[2].body, { token: 'capability', command_id: 'id-1' }); assert.deepEqual(joined, ['group']); app.unmount();
 });
@@ -804,20 +814,20 @@ test('Simplify is group-wide, available to active members and disabled only for 
   app.group.can_change_simplify=true;
   app.group.balances={a:"-50000",b:"50000"};
   app.group.transfers=[{sender:"a",recipient:"b",amount:"50000"}];
-  let control=component(app.render(),'Switch');
+  let control=component(app.render(),'SwitchRow');
   assert.equal(control.props.value,true); assert.equal(control.props.disabled,false);
   control.props.onValueChange(false); await tick();
   assert.deepEqual(app.calls.at(-1),{path:'/simplify',body:{simplify_debts:false,version:1}});
   app.group.can_change_simplify=false;
-  assert.equal(component(app.render(),'Switch').props.disabled,true);
+  assert.equal(component(app.render(),'SwitchRow').props.disabled,true);
   app.group.can_change_simplify=true; app.group.owner_id=2;
-  control=component(app.render(),'Switch'); assert.equal(control.props.disabled,false);
+  control=component(app.render(),'SwitchRow'); assert.equal(control.props.disabled,false);
   control.props.onValueChange(true); await tick();
   assert.equal(app.calls.at(-1)?.path,'/simplify');
   app.group.participants[0].removed=true;
-  assert.equal(component(app.render(),'Switch').props.disabled,true);
+  assert.equal(component(app.render(),'SwitchRow').props.disabled,true);
   app.group.participants[0].removed=false; app.group.participants[0].user_id=null;
-  assert.equal(component(app.render(),'Switch').props.disabled,true);
+  assert.equal(component(app.render(),'SwitchRow').props.disabled,true);
   app.unmount();
 });
 
@@ -832,7 +842,7 @@ test('personal shared-link invitations have no approval step, including old pend
   assert.equal(component(tree, 'Dialog.Title').children[0], 'Invite Harshit');
   assert.equal(button(tree, 'Approve request'), undefined);
   assert.ok(nodes(tree).some(node => node.type === 'SettingsRow' && node.props.label === 'Share invite link'));
-  button(tree, 'Revoke invitation').props.onPress(); assert.equal(revoked, true);
+  button(tree, 'Revoke invite').props.onPress(); assert.equal(revoked, true);
   const joined = app.render('PersonInviteDialog', { ...props, person: { ...props.person, user_id: 2 }, invites: [{ ...invitation, approved: true }] });
   assert.equal(component(joined, 'Dialog.Title').children[0], 'Manage Harshit');
   assert.equal(button(joined, 'Approve request'), undefined);
@@ -918,4 +928,24 @@ test('a late store check never opens an external app after background, sign-out 
   if(change!=='unmount')assert.equal(app.render().promptVisible,false);
   app.unmount();
  }
+});
+
+test('Archive uses the destructive dialog and writes only after confirmation', async () => {
+  const app = settings();
+  try {
+    button(app.render(), 'Archive group').props.onPress();
+    let dialog = component(app.render(), 'ConfirmDialog');
+    assert.equal(dialog.props.visible, true);
+    assert.equal(dialog.props.action, 'Archive group');
+    assert.equal(app.calls.length, 0);
+    dialog.props.onCancel();
+    assert.equal(component(app.render(), 'ConfirmDialog').props.visible, false);
+    button(app.render(), 'Archive group').props.onPress();
+    dialog = component(app.render(), 'ConfirmDialog');
+    dialog.props.onConfirm();
+    await tick();
+    assert.deepEqual(app.calls, [{ path: '/archive', body: { archived: true } }]);
+  } finally {
+    app.unmount();
+  }
 });

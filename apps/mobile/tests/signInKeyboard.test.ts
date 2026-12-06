@@ -18,7 +18,8 @@ function chatViewport(os: string, top: number) {
   const host = keyboardBoundary(os);
   const source = ts.createSourceFile('BillChatScreen.tsx', readFileSync(new URL('../src/BillChatScreen.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const screen = source.statements.find(n => ts.isFunctionDeclaration(n) && n.name?.text === 'BillChatScreen') as ts.FunctionDeclaration;
-  const returned = screen.body!.statements.find(ts.isReturnStatement)!.expression as ts.JsxElement;
+  const expression = screen.body!.statements.find(ts.isReturnStatement)!.expression!;
+  const returned = (ts.isParenthesizedExpression(expression) ? expression.expression : expression) as ts.JsxElement;
   const root = ts.factory.createJsxSelfClosingElement(returned.openingElement.tagName, undefined, returned.openingElement.attributes);
   const viewport = screen.body!.statements.find(n => ts.isVariableStatement(n) && n.declarationList.declarations.some(d => d.name.getText(source) === 'Viewport'));
   const code = `${viewport?.getText(source) ?? ''}\nconst tree=${ts.createPrinter().printNode(ts.EmitHint.Unspecified, root, source)};return tree;`;
@@ -47,7 +48,12 @@ test('chat composer stays above Android IME, restores on hide and avoids double 
 });
 
 test('chat keeps the existing iOS/web viewport without a second keyboard boundary',()=>{
-  for(const os of ['ios','web']){const {tree}=chatViewport(os,35);assert.equal(tree.type,'View');assert.equal(tree.props.behavior,undefined);assert.equal(tree.props.style.flex,1);}
+  for (const os of ['ios', 'web']) {
+    const { tree } = chatViewport(os, 35);
+    assert.equal(tree.type, 'View');
+    assert.equal(tree.props.behavior, undefined);
+    assert.equal(flat(tree.props.style).flex, 1);
+  }
 });
 const nodes = (value: any): Node[] => Array.isArray(value) ? value.flatMap(nodes) : value && typeof value === 'object' && 'children' in value ? [value, ...nodes(value.children)] : [];
 const one = (tree: Node, id: string) => { const found = nodes(tree).filter(n => n.props.testID === id); assert.equal(found.length, 1); return found[0]; };

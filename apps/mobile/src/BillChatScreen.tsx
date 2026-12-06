@@ -1,220 +1,278 @@
-import { useLoading } from './LoadingOverlay';
-import KeyboardDialog, { DialogScrollBody, Dialog } from './KeyboardDialog';
+import KeyboardDialog, { CancelDialogActions, DialogScrollBody, Dialog } from './KeyboardDialog';
 import { StatusSlot } from './UIStates';
 
 import PaginationFooter from './PaginationFooter';
 import ChatLoadingState from './ChatLoadingState';
 import BottomSafeArea from './BottomSafeArea';
-import { useScrollPagination } from './useScrollPagination';
 import { APP_ORIGIN } from './appLinks';
-import React, { useEffect, useRef, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Linking, Platform, Text, View, useWindowDimensions } from 'react-native';
+import React, { useState } from 'react';
+import { FlatList, KeyboardAvoidingView, Linking, Platform, View } from 'react-native';
+import { Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import * as Crypto from 'expo-crypto';
-import { accountOwner, ApiError, request } from './api';
-import { changeChatWork, chatMessageRows, chatPath, editRejectedChat, mergeChatMessages, queueChatMessage, readChatWork, sendChatMessage, startChatReads, visibleChatTokens } from './billChat';
-import type { ChatDisplayMessage, ChatMessage, ChatPage, ChatWork } from './billChat';
+import type { ChatMessage } from './billChat';
 import ChatControls from './ChatControls';
+import ListRow from './ListRow';
+import { ConfirmDialog } from './ConfirmDialog';
+import { pageGutter, pageWidthStyle } from './pageLayout';
 import { ChatComposer } from './ChatComposer';
 import { ChatEmptyState } from './ChatEmptyState';
 import { ChatMessageRow } from './ChatMessageRow';
-import { getDatabase, storageIsDurable } from './native';
-import type { Session } from './types';
 import { Button, Icon, IconAction, useUI } from './ui';
 
-export default function BillChatScreen({ session, groupId, expenseId, active, online, onRead, onUnsentChange, billTitle, billAmount, onOpenBill }: { billTitle?: string; billAmount?: string; onOpenBill?: () => void; session: Session; groupId: string; expenseId: string; active: boolean; online: boolean; onRead?: () => void; onUnsentChange?: (unsent: boolean) => void }) {
-  const { ui, palette, motion } = useUI(), { height } = useWindowDimensions(), path = chatPath(groupId, expenseId), insets = useSafeAreaInsets();
-  const [messages, setMessages] = useState<ChatMessage[]>([]), [page, setPage] = useState<ChatPage | null>(null), [work, setWork] = useState<ChatWork>({ draft: '', pending: [] });
-  const [reconnected, setReconnected] = useState(0), [ready, setReady] = useState(false), [error, setError] = useState(''), [sending, setSending] = useState('');
-  const [visible, setVisible] = useState<string[]>([]), [policy, setPolicy] = useState(false), [working, setWorking] = useState(false);
-  const [report, setReport] = useState<{ message: ChatMessage; kind: 'message' | 'user' } | null>(null), [settings, setSettings] = useState(false), [newMessages, setNewMessages] = useState(false), [denied, setDenied] = useState(false);
-  const list = useRef<FlatList<ChatDisplayMessage>>(null), rows = useRef(messages), viewable = useRef(visible), follow = useRef(true), incoming = useRef<ChatMessage[]>([]), forceFollow = useRef(false), alive = useRef(true), draft = useRef(''), laidOutMessages = useRef(false);
-  const scope = `${accountOwner(session)}|${session.token}|${path}`, currentScope = useRef(scope); currentScope.current = scope;
-  rows.current = messages; viewable.current = visible;
-  const ackVisible = useRef<() => void>(() => {}), readFailed = useRef(false), reads = useRef<ReturnType<typeof startChatReads> | null>(null), sendingLock = useRef(false), composingLock = useRef(false), controlLock = useRef(false), acked = useRef(new Set<string>());
-  const current = () => alive.current && currentScope.current === scope;
-  const enabled = active && online && !denied, durable = storageIsDurable();
-  const hasUnsent = !!work.draft || work.pending.length > 0, temporaryUnsent = !durable && hasUnsent;
-  const unsentHandler = useRef(onUnsentChange); unsentHandler.current = onUnsentChange;
-  useEffect(() => { if (ready) unsentHandler.current?.(hasUnsent); }, [ready, hasUnsent]);
-  useEffect(() => {
-    if (Platform.OS !== 'web' || !temporaryUnsent) return;
-    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ''; };
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [temporaryUnsent]);
-  const viewability = useRef({ minimumViewTime: 500, viewAreaCoveragePercentThreshold: 50 });
-  const onViewable = useRef(({ viewableItems }: { viewableItems: { isViewable: boolean; item: ChatDisplayMessage }[] }) => setVisible(viewableItems.filter(row => row.isViewable && !row.item.pending).map(row => row.item.id)));
-  useEffect(() => {
-    alive.current = true;
-    void getDatabase().then(db => readChatWork(db, session, path)).then(value => { if (current()) { draft.current = value.draft; setWork(value); setReady(true); } }).catch(() => { if (current()) setError('Could not load saved messages. Reopen this chat to retry.'); });
-    return () => { alive.current = false; };
-  }, []);
-  useEffect(() => {
-    if (!enabled) return;
-    reads.current = startChatReads(session, path, () => [...viewable.current, ...incoming.current.map(row => row.id)].slice(0, 50), (value, older) => {
-      if (readFailed.current) { readFailed.current = false; setReconnected(value => value + 1); }
-      ackVisible.current();
-      setError(''); setPage(previous => older && previous ? { ...value, after_cursor: previous.after_cursor } : value);
-      const unseen = value.messages.some(row => !rows.current.some(old => old.id === row.id));
-      if (!older && unseen && rows.current.length && !follow.current) {
-        incoming.current = mergeChatMessages(incoming.current, value.messages.filter(row => !rows.current.some(old => old.id === row.id)), value.removed_ids);
-        setNewMessages(true);
-        setMessages(previous => mergeChatMessages(previous, value.messages.filter(row => previous.some(old => old.id === row.id)), value.removed_ids));
-      } else {
-        const waiting = incoming.current; incoming.current = [];
-        setMessages(previous => mergeChatMessages(previous, [...waiting, ...value.messages], value.removed_ids));
-      }
-    }, cause => {
-      readFailed.current = true;
-      setError(cause instanceof Error ? cause.message : 'Could not refresh messages.');
-      if (cause instanceof ApiError && [401, 403, 404].includes(cause.status)) { setDenied(true); setMessages([]); setPage(null); }
-    });
-    return () => { reads.current?.stop(); reads.current = null; };
-  }, [enabled, session.token, path]);
-  useEffect(() => {
-    if (!enabled) return;
-    let controller: AbortController | undefined, running = false, cancelled = false;
-    function acknowledge() {
-      if (cancelled || running || !current()) return;
-      const unseen = viewable.current.filter(id => !acked.current.has(id));
-      const tokens = visibleChatTokens(rows.current, unseen, active);
-      if (!tokens.length) return;
-      controller = new AbortController(); running = true;
-      void request(session, path + '/seen', 'POST', { tokens }, 'json', controller.signal).then(() => {
-        if (cancelled || !current()) return;
-        unseen.forEach(id => acked.current.add(id)); onRead?.();
-      }).catch(() => { /* The next successful foreground read retries current visible IDs. */ }).finally(() => { running = false; });
-    }
-    ackVisible.current = acknowledge; acknowledge();
-    return () => { cancelled = true; controller?.abort(); if (ackVisible.current === acknowledge) ackVisible.current = () => {}; };
-  }, [enabled, visible.join(',')]);
-  function typed(text: string) {
-    draft.current = text; setWork(previous => ({ ...previous, draft: text }));
-    void getDatabase().then(db => changeChatWork(db, session, path, value => ({ ...value, draft: text }))).catch(() => { if (current()) setError('Could not save this draft. Keep this chat open and retry.'); });
-  }
-  async function reloadWork() { const value = await readChatWork(await getDatabase(), session, path); if (current()) setWork({ ...value, draft: draft.current }); }
-  async function retry(id: string) {
-    if (sendingLock.current || !enabled || !page?.can_send) return;
-    sendingLock.current = true; setSending(id); setError('');
-    try {
-      const row = await sendChatMessage(await getDatabase(), session, path, id);
-      if (current()) { const waiting = incoming.current; incoming.current = []; forceFollow.current = true; follow.current = true; setNewMessages(false); setMessages(previous => mergeChatMessages(previous, [...waiting, row])); reads.current?.refresh(); }
-    } catch (cause) { if (current()) setError(cause instanceof Error ? cause.message : 'Could not confirm the message. Retry it.'); }
-    finally { sendingLock.current = false; if (current()) { setSending(''); await reloadWork(); } }
-  }
-  async function send(policyAccepted = false) {
-    if (!ready || composingLock.current || sendingLock.current || !page?.can_send || !active) return;
-    if (!policyAccepted && !page.policy_accepted) { setPolicy(true); return; }
-    composingLock.current = true;
-    const text = draft.current, id = Crypto.randomUUID();
-    try {
-      await queueChatMessage(await getDatabase(), session, path, id, text);
-      if (!current()) return;
-      if (draft.current === text) draft.current = '';
-      follow.current = true; forceFollow.current = true; setNewMessages(false); await reloadWork();
-      await retry(id);
-    } catch (cause) { if (current()) setError(cause instanceof Error ? cause.message : 'Could not save the message.'); }
-    finally { composingLock.current = false; }
-  }
-  async function control(action: () => Promise<void>) {
-    if (controlLock.current || !enabled) return;
-    controlLock.current = true; setWorking(true); setError('');
-    try { await action(); reads.current?.refresh(); }
-    catch (cause) { if (current()) setError(cause instanceof Error ? cause.message : 'Could not update chat.'); }
-    finally { controlLock.current = false; if (current()) setWorking(false); }
-  }
-  async function block(id: string, blocked: boolean) {
-    await request(session, path + '/block', 'PUT', { user_id: Number(id), blocked });
-    reads.current?.refresh(true);
-    if (blocked) incoming.current = incoming.current.filter(row => row.sender_id !== id);
-    if (blocked && current()) setMessages(previous => previous.filter(row => row.sender_id !== id));
-    if (current()) setPage(previous => previous ? { ...previous, blocked_users: blocked ? [...previous.blocked_users, { id, name: rows.current.find(row => row.sender_id === id)?.sender ?? 'Participant' }] : previous.blocked_users.filter(row => row.id !== id) } : previous);
-  }
-  // Retry durable pending work on foreground/reconnect, never on every poll.
-  useEffect(() => {
-    let cancelled = false;
-    if (ready && enabled && page?.can_send) void (async () => {
-      const saved = await readChatWork(await getDatabase(), session, path);
-      for (const row of saved.pending) {
-        if (cancelled || !current() || row.rejected) break;
-        await retry(row.id);
-        const updated = await readChatWork(await getDatabase(), session, path);
-        if (updated.pending.some(value => value.id === row.id)) break;
-      }
-    })().catch(() => {});
-    return () => { cancelled = true; };
-  }, [ready, enabled, page?.can_send, reconnected]);
-  function showNew() {
-    const waiting = incoming.current; incoming.current = []; follow.current = true; forceFollow.current = true; setNewMessages(false);
-    setMessages(previous => mergeChatMessages(previous, waiting)); list.current?.scrollToOffset({ offset: 0, animated: motion.enabled });
-  }
-  useLoading(working || enabled && !page && !messages.length && !error);
-  const paging = useScrollPagination({ scope, cursor: page?.older_cursor, enabled, load: async signal => {
-    follow.current = false; forceFollow.current = false;
-    const before = new Set(rows.current.map(row => row.id));
-    const value = await reads.current?.older(signal);
-    return value ? value.messages.some(row => !before.has(row.id)) : null;
-  } });
-  const newestFirst = chatMessageRows(messages, work.pending, session.userId);
+import { request } from './api';
+import { editRejectedChat } from './billChat';
+import { getDatabase } from './native';
+import { useBillChat, type BillChatProps } from './useBillChat';
+
+export default function BillChatScreen(props: BillChatProps) {
+  const { session, active, online, billTitle, billAmount, onOpenBill } = props;
+  const { ui, palette, motion } = useUI();
+  const insets = useSafeAreaInsets();
+  const [blockTarget, setBlockTarget] = useState<ChatMessage | null>(null);
+  const {
+    path,
+    page,
+    work,
+    error,
+    setError,
+    ready,
+    sending,
+    policy,
+    setPolicy,
+    working,
+    report,
+    setReport,
+    settings,
+    setSettings,
+    newMessages,
+    setNewMessages,
+    denied,
+    list,
+    viewability,
+    onViewable,
+    follow,
+    forceFollow,
+    incoming,
+    laidOutMessages,
+    draft,
+    enabled,
+    durable,
+    temporaryUnsent,
+    messages,
+    newestFirst,
+    paging,
+    current,
+    typed,
+    retry,
+    send,
+    control,
+    block,
+    showNew,
+    setPage,
+    setWork,
+  } = useBillChat(props);
   const Viewport = Platform.OS === 'android' ? KeyboardAvoidingView : View;
-  return <Viewport role="main" {...(Platform.OS === 'android' ? { behavior: 'height' as const, keyboardVerticalOffset: insets.top } : {})} style={{ flex: 1, width: '100%', maxWidth: 760, alignSelf: 'center' }}>
-    <View
-        style={{ flexDirection: 'row', paddingHorizontal: 16, alignItems: 'center' }}>
-      <Button
-        layout="bare"
-        accessibilityLabel={`View bill, ${billTitle ?? 'Bill'}${billAmount ? `, ${billAmount}` : ''}`}
-        disabled={!onOpenBill}
-        onPress={onOpenBill}
-        style={{ flex: 1, minWidth: 0, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-      <Icon name="bill" size={20} color={palette.muted} /><Text numberOfLines={1} style={[ui.body, { flex: 1, fontWeight: '500' }]}>{billTitle ?? 'Bill'}</Text>{billAmount && <Text style={ui.caption}>{billAmount}</Text>}{onOpenBill && <Icon name="next" size={16} color={palette.muted} />}
-    </Button><IconAction name="settings" label="Chat settings" disabled={!active} onPress={() => setSettings(true)} /></View>
-    <View style={{ flex: 1 }}>
-    <FlatList ref={list} inverted={newestFirst.length > 0} data={newestFirst} keyExtractor={row => row.sender_id === session.userId ? `own:${row.client_id}` : row.id} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 12, ...(!newestFirst.length ? { flexGrow: 1 } : {}) }}
-      maintainVisibleContentPosition={{ minIndexForVisible: 0 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
-      onViewableItemsChanged={onViewable.current} viewabilityConfig={viewability.current}
-      onScrollBeginDrag={() => { forceFollow.current = false; follow.current = false; }}
-      onScroll={event => { const { contentOffset } = event.nativeEvent; const atBottom = contentOffset.y < 80; if (atBottom) { forceFollow.current = false; follow.current = true; setNewMessages(false); if (incoming.current.length) showNew(); } else if (!forceFollow.current) follow.current = false; }} scrollEventThrottle={100}
-      onContentSizeChange={(width, height) => { if ((follow.current || forceFollow.current) && !paging.loading) { forceFollow.current = true; list.current?.scrollToOffset({ offset: 0, animated: motion.enabled && laidOutMessages.current }); } if (newestFirst.length) laidOutMessages.current = true; }}
-      ListFooterComponent={messages.length ? <PaginationFooter paging={paging} loadingLabel="Loading…" error="" disabled={!enabled} /> : undefined}
-      ListEmptyComponent={
-        <View style={{ flex: 1 }}>
-          {!page && !error && enabled ? <ChatLoadingState /> : page && (
-            <ChatEmptyState disabled={!ready || !active || denied || !page.can_send} showSuggestions={!work.draft} onSuggest={typed} />
-          )}
-        </View>
-      }
-      renderItem={({ item, index }) => <ChatMessageRow message={item} own={item.sender_id === session.userId} active={item.pending?.rejected ? active : enabled} showDate={index === newestFirst.length - 1 || new Date(newestFirst[index + 1].created_at).toDateString() !== new Date(item.created_at).toDateString()} onReport={kind => setReport({ message: item, kind })} onBlock={() => void control(() => block(item.sender_id, true))}
-        sending={sending === item.client_id} online={online} onRetry={() => {
-          if (item.pending?.rejected) void getDatabase().then(db => editRejectedChat(db, session, path, item.client_id)).then(value => { if (current()) { draft.current = value.draft; setWork(value); } }).catch(cause => setError(cause.message));
-          else void retry(item.client_id);
-        }} />} />
-    {newMessages && <Button title="New messages" kind="tonal" onPress={showNew}
-      style={{ position: 'absolute', bottom: 8, alignSelf: 'center', backgroundColor: palette.surface }} />}
-    </View>
-    <BottomSafeArea style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 8 }}>
-      <StatusSlot lines={1} error={!!error && !work.pending.some(row => row.error === error)}
-        message={error && !work.pending.some(row => row.error === error) ? error : denied ? 'This conversation is unavailable. Your unsent text is saved.'
-          : page && !page.can_send ? 'This conversation is read-only.' : temporaryUnsent ? 'Unsent text lasts only in this tab.'
-          : !online ? durable ? 'Offline. Your draft stays here.' : 'Offline. Retry when connected.' : undefined} />
-      <ChatComposer text={work.draft} disabled={!ready || !active || denied || page?.can_send === false}
-        sendDisabled={!page?.can_send || !!sending} onChange={typed} onSend={() => void send()} />
-    </BottomSafeArea>
-    <KeyboardDialog visible={policy} onDismiss={() => setPolicy(false)} dismissable={!working}>
-      <Dialog.Title aria-level={2}>Before your first message</Dialog.Title><DialogScrollBody paddingHorizontal={24}>
-        <Text
-          style={ui.body}>
-            Group members can read this chat. Only people included in this bill get notifications. Keep chat respectful.
-            No harassment, threats, illegal or sexual content. You can report messages and block chat users.
-            Agree to send this message.
+  return (
+    <Viewport
+      role="main"
+      {...(Platform.OS === 'android' ? { behavior: 'height' as const, keyboardVerticalOffset: insets.top } : {})}
+      style={[pageWidthStyle, { flex: 1 }]}
+    >
+      <View style={{ flexDirection: 'row', paddingHorizontal: pageGutter, alignItems: 'center' }}>
+        <ListRow
+          accessibilityLabel={`View bill, ${billTitle ?? 'Bill'}${billAmount ? `, ${billAmount}` : ''}`}
+          disabled={!onOpenBill}
+          onPress={onOpenBill}
+          style={{ flex: 1, minWidth: 0 }}
+          leading={<Icon name="bill" color={palette.muted} />}
+          trailing={
+            <>
+              {billAmount && <Text style={ui.caption}>{billAmount}</Text>}
+              {onOpenBill && <Icon name="next" color={palette.muted} />}
+            </>
+          }
+        >
+          <Text numberOfLines={1} style={ui.rowTitle}>
+            {billTitle ?? 'Bill'}
           </Text>
-        <Button
-          title="Read chat policy"
-          kind="text"
-          onPress={() => void Linking.openURL(APP_ORIGIN + '/chat-policy')} /></DialogScrollBody>
-      <Dialog.Actions><View style={{ flex: 1, gap: 8 }}><Button title="Agree" kind="primary" disabled={working || !online} onPress={() => void control(async () => { await request(session, '/me/chat-policy', 'PUT', { version: page?.policy_version ?? 1 }); if (current()) { setPage(previous => previous ? { ...previous, policy_accepted: true } : previous); setPolicy(false); await send(true); } })} /><Button title="Cancel" kind="text" disabled={working} onPress={() => setPolicy(false)} /></View></Dialog.Actions>
-    </KeyboardDialog>
-    <ChatControls key={report?.message.id ?? 'settings'} report={report} blocked={settings ? page?.blocked_users ?? [] : null} policyUrl={APP_ORIGIN + '/chat-policy'} busy={working} error={error} onClose={() => { setReport(null); setSettings(false); }} onReport={reason => void control(async () => { if (!report) return; await request(session, path + '/report', 'POST', { message_id: report.message.id, kind: report.kind, reason }); if (current()) setReport(null); })} onUnblock={id => void control(() => block(id, false))} />
-  </Viewport>;
+        </ListRow>
+        <IconAction name="settings" label="Chat settings" disabled={!active} onPress={() => setSettings(true)} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <FlatList
+          ref={list}
+          inverted={newestFirst.length > 0}
+          data={newestFirst}
+          keyExtractor={(row) => (row.sender_id === session.userId ? `own:${row.client_id}` : row.id)}
+          style={{ flex: 1 }}
+          contentContainerStyle={{ paddingHorizontal: pageGutter, paddingBottom: 12, ...(!newestFirst.length ? { flexGrow: 1 } : {}) }}
+          maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          onViewableItemsChanged={onViewable.current}
+          viewabilityConfig={viewability.current}
+          onScrollBeginDrag={() => {
+            forceFollow.current = false;
+            follow.current = false;
+          }}
+          onScroll={(event) => {
+            const { contentOffset } = event.nativeEvent;
+            const atBottom = contentOffset.y < 80;
+            if (atBottom) {
+              forceFollow.current = false;
+              follow.current = true;
+              setNewMessages(false);
+              if (incoming.current.length) showNew();
+            } else if (!forceFollow.current) follow.current = false;
+          }}
+          scrollEventThrottle={100}
+          onContentSizeChange={(width, height) => {
+            if ((follow.current || forceFollow.current) && !paging.loading) {
+              forceFollow.current = true;
+              list.current?.scrollToOffset({ offset: 0, animated: motion.enabled && laidOutMessages.current });
+            }
+            if (newestFirst.length) laidOutMessages.current = true;
+          }}
+          ListFooterComponent={
+            messages.length ? <PaginationFooter paging={paging} loadingLabel="Loading…" error="" disabled={!enabled} /> : undefined
+          }
+          ListEmptyComponent={
+            <View style={{ flex: 1 }}>
+              {!page && !error && enabled ? (
+                <ChatLoadingState />
+              ) : (
+                page && (
+                  <ChatEmptyState disabled={!ready || !active || denied || !page.can_send} showSuggestions={!work.draft} onSuggest={typed} />
+                )
+              )}
+            </View>
+          }
+          renderItem={({ item, index }) => (
+            <ChatMessageRow
+              message={item}
+              own={item.sender_id === session.userId}
+              active={item.pending?.rejected ? active : enabled}
+              showDate={
+                index === newestFirst.length - 1 ||
+                new Date(newestFirst[index + 1].created_at).toDateString() !== new Date(item.created_at).toDateString()
+              }
+              onReport={(kind) => setReport({ message: item, kind })}
+              onBlock={() => setBlockTarget(item)}
+              sending={sending === item.client_id}
+              online={online}
+              onRetry={() => {
+                if (item.pending?.rejected)
+                  void getDatabase()
+                    .then((db) => editRejectedChat(db, session, path, item.client_id))
+                    .then((value) => {
+                      if (current()) {
+                        draft.current = value.draft;
+                        setWork(value);
+                      }
+                    })
+                    .catch((cause) => setError(cause.message));
+                else void retry(item.client_id);
+              }}
+            />
+          )}
+        />
+        {newMessages && (
+          <Button
+            title="New messages"
+            kind="tonal"
+            onPress={showNew}
+            style={{ position: 'absolute', bottom: 8, alignSelf: 'center', backgroundColor: palette.surface }}
+          />
+        )}
+      </View>
+      <BottomSafeArea style={{ paddingHorizontal: pageGutter, paddingTop: 8, paddingBottom: 8 }}>
+        <StatusSlot
+          lines={1}
+          error={!!error && !work.pending.some((row) => row.error === error)}
+          message={
+            error && !work.pending.some((row) => row.error === error)
+              ? error
+              : denied
+                ? 'This conversation is unavailable. Your unsent text is saved.'
+                : page && !page.can_send
+                  ? 'This conversation is read-only.'
+                  : temporaryUnsent
+                    ? 'Unsent text lasts only in this tab.'
+                    : !online
+                      ? durable
+                        ? 'Offline. Your draft stays here.'
+                        : 'Offline. Retry when connected.'
+                      : undefined
+          }
+        />
+        <ChatComposer
+          text={work.draft}
+          disabled={!ready || !active || denied || page?.can_send === false}
+          sendDisabled={!page?.can_send || !!sending}
+          onChange={typed}
+          onSend={() => void send()}
+        />
+      </BottomSafeArea>
+      <KeyboardDialog visible={policy} onDismiss={() => setPolicy(false)} dismissable={!working}>
+        <Dialog.Title aria-level={2}>Before your first message</Dialog.Title>
+        <DialogScrollBody>
+          <Text style={ui.body}>
+            Group members can read this chat. Only people included in this bill get notifications. Keep chat respectful. No harassment, threats,
+            illegal or sexual content. You can report messages and block chat users. Agree to send this message.
+          </Text>
+          <Button title="Read chat policy" kind="text" onPress={() => void Linking.openURL(APP_ORIGIN + '/chat-policy')} />
+        </DialogScrollBody>
+        <CancelDialogActions disabled={working} onCancel={() => setPolicy(false)}>
+          <Button
+            title="Agree"
+            kind="primary"
+            disabled={working || !online}
+            onPress={() =>
+              void control(async () => {
+                await request(session, '/me/chat-policy', 'PUT', { version: page?.policy_version ?? 1 });
+                if (!current()) return;
+                setPage((previous) => (previous ? { ...previous, policy_accepted: true } : previous));
+                setPolicy(false);
+                await send(true);
+              })
+            }
+          />
+        </CancelDialogActions>
+      </KeyboardDialog>
+      <ChatControls
+        key={report?.message.id ?? 'settings'}
+        report={report}
+        blocked={settings ? (page?.blocked_users ?? []) : null}
+        policyUrl={APP_ORIGIN + '/chat-policy'}
+        busy={working}
+        error={error}
+        onClose={() => {
+          setReport(null);
+          setSettings(false);
+        }}
+        onReport={(reason) =>
+          void control(async () => {
+            if (!report) return;
+            await request(session, path + '/report', 'POST', { message_id: report.message.id, kind: report.kind, reason });
+            if (current()) setReport(null);
+          })
+        }
+        onUnblock={(id) => void control(() => block(id, false))}
+      />
+      <ConfirmDialog
+        visible={!!blockTarget}
+        title={`Block ${blockTarget?.sender ?? 'chat user'}?`}
+        message="Their messages will be hidden in this chat."
+        action="Block chat user"
+        disabled={working}
+        onCancel={() => setBlockTarget(null)}
+        onConfirm={() => {
+          if (!blockTarget || !enabled || working) return;
+          setBlockTarget(null);
+          void control(() => block(blockTarget.sender_id, true));
+        }}
+      />
+    </Viewport>
+  );
 }

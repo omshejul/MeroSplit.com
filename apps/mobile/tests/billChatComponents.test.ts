@@ -39,8 +39,8 @@ function component(db: any, send: typeof request, extra: Record<string, any> = {
   env.useScrollPagination = new Function('env', `with(env){${ts.transpile(pagingBody, { target: ts.ScriptTarget.ES2022 })};return useScrollPagination;}`)(withSharedUI(env));
   env.LoadingSpinner = 'LoadingSpinner';
   env.ChatLoadingState = 'ChatLoadingState';
-  Object.assign(env, { buttonHeights: { large: 52 }, Chip: 'Chip', IconButton: 'IconButton' }, extra);
-  const files = ['BillChatScreen.tsx', 'ChatComposer.tsx', 'ChatEmptyState.tsx', 'ChatMessageRow.tsx'];
+  Object.assign(env, { buttonHeights: { large: 52, small: 32 }, Chip: 'Chip', IconButton: 'IconButton' }, extra);
+  const files = ['useBillChat.ts', 'BillChatScreen.tsx', 'ChatComposer.tsx', 'ChatEmptyState.tsx', 'ChatMessageRow.tsx'];
   const body = files.flatMap(file => {
     const source = ts.createSourceFile(file, readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'),
       ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
@@ -112,7 +112,10 @@ test('Actual screen callback reopens older paging after an empty chat fills, the
     await fire(); reads[2].resolve(response(messages(51, 55), 'after55')); await tick();
     let tree = app.render(); await app.commit();
     assert.equal(find(tree, 'FlatList').props.data.length, 55);
-    find(tree, 'FlatList').props.renderItem({ item: message('55'), index: 0 }).props.onBlock(); await tick();
+    find(tree, 'FlatList').props.renderItem({ item: message('55'), index: 0 }).props.onBlock();
+    assert.deepEqual(controls, []);
+    nodes(app.render()).find(node => node.type === 'ConfirmDialog')!.props.onConfirm();
+    await tick();
     assert.deepEqual(controls, [{ user_id: 2, blocked: true }]);
     reads[3].resolve({ ...response([], 'after0'), blocked_users: [{ id: '2', name: 'Asha' }] }); await tick();
     tree = app.render(); await app.commit(); assert.equal(find(tree, 'FlatList').props.data.length, 0);
