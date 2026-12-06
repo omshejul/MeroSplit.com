@@ -9,14 +9,14 @@ function fixture(native:boolean,bottom:number) {
  return new Function('env',`with(env){${code};return {HomeScrollView,useHomeTabScrollInsets};}`)(env);
 }
 test('native home viewport stays full height while content and indicators consume one actual tab inset',()=>{
- for(const bottom of [0,34,83,110])for(const clearance of [0,147,230]){
+ for(const bottom of [0,34,83,110]){
   const app=fixture(true,bottom),ref={current:null};
-  const tree=app.HomeScrollView({home:true,bottomClearance:clearance,ref,style:{flex:1},contentInsetAdjustmentBehavior:'automatic',contentContainerStyle:{paddingBottom:24}});
+  const tree=app.HomeScrollView({home:true,ref,style:{flex:1},contentInsetAdjustmentBehavior:'automatic',contentContainerStyle:{paddingBottom:24}});
   assert.equal(tree.props.contentInsetAdjustmentBehavior,'never');
   assert.deepEqual(tree.props.scrollIndicatorInsets,{bottom});
-  assert.equal(Object.assign({},...tree.props.contentContainerStyle).paddingBottom,Math.max(24+bottom,clearance));
+  assert.equal(Object.assign({},...tree.props.contentContainerStyle).paddingBottom,24+bottom);
   assert.deepEqual(tree.props.style,{flex:1});assert.equal(tree.props.ref,ref);
-  assert.equal(tree.props.home,undefined);assert.equal(tree.props.bottomClearance,undefined);
+  assert.equal(tree.props.home,undefined);
  }
 });
 test('native inset changes update clearance without a remount, and fallback/stack scroll behavior stays unchanged',()=>{

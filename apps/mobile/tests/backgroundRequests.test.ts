@@ -81,7 +81,7 @@ test('fallback navigation keeps the Add bill action outside its three tabs', () 
   const tabs = ['Groups', 'People', 'Activity'].map(label => ({ label, value: label }));
   const render = production('AppTabs', {
     React, tabs, TabButton: 'TabButton', TabBarSurface: 'TabBarSurface', BottomSafeArea: 'BottomSafeArea',
-    pageWidthStyle: {}, styles: {}, View: 'View', Button: 'Button', Icon: 'Icon', useUI: () => ({ palette: {} }),
+    pageWidthStyle: {}, styles: {}, View: 'View', Button: 'Button', Icon: 'Icon', Text: 'Text', accentForeground: () => 'onAccent', useUI: () => ({ palette: { accent: 'accent' } }),
   }, nav);
   const calls: string[] = [];
   const props = { selected: 'Groups', onSelect: (value: string) => calls.push(value), onAddBill: () => calls.push('Add bill') };
@@ -89,7 +89,9 @@ test('fallback navigation keeps the Add bill action outside its three tabs', () 
   const [bar, addBill] = actions(false);
   assert.equal(bar.type, 'TabBarSurface');
   assert.equal(bar.children[0].length, 3);
-  assert.equal(addBill.props.accessibilityLabel, 'Add bill');
+  assert.equal(addBill.props.accessibilityLabel, 'New bill');
+  assert.equal(addBill.children[1].children[0], 'New bill');
+  assert.deepEqual(addBill.children[0].props.style[1], { backgroundColor: 'accent' });
   addBill.props.onPress();
   assert.deepEqual(calls, ['Add bill']);
   assert.equal(actions(true)[1].props.disabled, true);

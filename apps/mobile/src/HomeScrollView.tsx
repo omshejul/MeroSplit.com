@@ -12,11 +12,11 @@ export function useHomeTabScrollInsets(home = true) {
   } : { bottom: 0 };
 }
 
-export default function HomeScrollView({ home = false, bottomClearance = 0, contentContainerStyle, ...props }:
-  React.ComponentPropsWithRef<typeof ScrollView> & { home?: boolean; bottomClearance?: number }) {
+export default function HomeScrollView({ home = false, contentContainerStyle, ...props }:
+  React.ComponentPropsWithRef<typeof ScrollView> & { home?: boolean }) {
   const { bottom, ...insets } = useHomeTabScrollInsets(home);
   const style = StyleSheet.flatten(contentContainerStyle);
   const padding = style?.paddingBottom ?? style?.paddingVertical ?? style?.padding ?? 0;
   return <ScrollView {...props} {...insets} contentContainerStyle={[contentContainerStyle,
-    home && usesNativeHomeTabs && { paddingBottom: Math.max((typeof padding === 'number' ? padding : 0) + bottom, bottomClearance) }]} />;
+    home && usesNativeHomeTabs && { paddingBottom: (typeof padding === 'number' ? padding : 0) + bottom }]} />;
 }

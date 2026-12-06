@@ -18,9 +18,15 @@ const tabs = [
   { value: 'Friends', label: 'People', icon: require('../assets/tab-icons/people.png'), selectedIcon: require('../assets/tab-icons/people-selected.png') },
   { value: 'Activity', label: 'Activity', icon: require('../assets/tab-icons/activity.png'), selectedIcon: require('../assets/tab-icons/activity-selected.png') },
 ] as const;
+const newBillIcons = {
+  basic: { light: require('../assets/tab-icons/new-bill-basic-light.png'), dark: require('../assets/tab-icons/new-bill-basic-dark.png') },
+  cove: { light: require('../assets/tab-icons/new-bill-cove-light.png'), dark: require('../assets/tab-icons/new-bill-cove-dark.png') },
+  orchid: { light: require('../assets/tab-icons/new-bill-orchid-light.png'), dark: require('../assets/tab-icons/new-bill-orchid-dark.png') },
+  rose: { light: require('../assets/tab-icons/new-bill-rose-light.png'), dark: require('../assets/tab-icons/new-bill-rose-dark.png') },
+} as const;
 
 export default function HomeTabs({ selected, busy, onSelect, onAddBill, render }: HomeTabsProps) {
-  const { palette, dark } = useUI();
+  const { palette, dark, colorFamily } = useUI();
   const provenance = useRef(0);
   const visited = useRef(new Set<string>()); visited.current.add(selected);
   const { content, selectTab } = useHomeTabSwipe(selected, busy, onSelect);
@@ -51,12 +57,12 @@ export default function HomeTabs({ selected, busy, onSelect, onAddBill, render }
         {visited.current.has(tab.value) ? <Animated.View pointerEvents={selected === tab.value ? 'auto' : 'none'} aria-hidden={selected === tab.value ? undefined : true} accessibilityElementsHidden={selected !== tab.value} importantForAccessibility={selected === tab.value ? 'auto' : 'no-hide-descendants'} {...(selected === tab.value ? content : { style: { flex: 1 } })}>{render(tab.value)}</Animated.View> : null}
       </SafeAreaProvider>
     </Tabs.Screen>)}
-    <Tabs.Screen screenKey={addBillKey} title="Add bill" tabBarItemAccessibilityLabel="Add bill" tabBarItemTestID="add-bill" preventNativeSelection
+    <Tabs.Screen screenKey={addBillKey} title="New bill" tabBarItemAccessibilityLabel="New bill" tabBarItemTestID="add-bill" preventNativeSelection
       ios={{
         // UIKit's detached search item predates the prominent tab API.
         role: iosMajor === 26 && iosMinor >= 1 ? 'search' : undefined,
         systemItem: iosMajor === 26 && iosMinor === 0 ? 'search' : undefined,
-        icon: { type: 'imageSource', imageSource: require('../assets/tab-icons/add.png'), renderingMode: 'template' },
+        icon: { type: 'imageSource', imageSource: newBillIcons[colorFamily === 'obsidian' ? 'basic' : colorFamily][dark ? 'dark' : 'light'], renderingMode: 'original' },
       }} />
   </Tabs.Host>;
 }

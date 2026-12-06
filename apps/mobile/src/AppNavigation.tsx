@@ -9,6 +9,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { Text } from 'react-native-paper';
 import { Button, Icon, IconAction, radii, useUI } from './ui';
+import { accentForeground } from './theme';
 import TabBarSurface from './TabBarSurface';
 
 export function AppFrame({ children, onTouchStart, windowOnly = false }: { children: React.ReactNode; onTouchStart?: () => void; windowOnly?: boolean }) {
@@ -65,15 +66,18 @@ function TabButton({ item, selected, busy, onSelect }: { item: typeof tabs[numbe
   </Button>;
 }
 export function AppTabs({ selected, busy, onSelect, onAddBill }: { selected: string; busy: boolean; onSelect: (value: string) => void; onAddBill: () => void }) {
-  const { palette } = useUI();
+  const { palette, dark } = useUI();
   return <BottomSafeArea testID="home-tabs" role="navigation" accessibilityLabel="Main navigation" style={pageWidthStyle}>
     <View style={styles.navigation}>
       <TabBarSurface style={styles.tabs}>
         {tabs.map(item => <TabButton key={item.value} item={item} selected={selected === item.value} busy={busy} onSelect={onSelect} />)}
       </TabBarSurface>
-      <Button testID="add-bill" kind="plain" accessibilityLabel="Add bill" disabled={busy} onPress={onAddBill}
-        style={({ pressed }) => [styles.addBill, { backgroundColor: palette.surface, opacity: pressed || busy ? 0.55 : 1 }]}>
-        <Icon name="add" color={palette.accent} />
+      <Button testID="add-bill" kind="plain" accessibilityLabel="New bill" disabled={busy} onPress={onAddBill}
+        style={({ pressed }) => [styles.addBill, { opacity: pressed || busy ? 0.55 : 1 }]}>
+        <View accessible={false} aria-hidden style={[styles.addBillIcon, { backgroundColor: palette.accent }]}>
+          <Icon name="add" size={28} color={accentForeground(dark)} />
+        </View>
+        <Text style={[styles.tabText, styles.addBillText, { color: palette.accent }]}>New bill</Text>
       </Button>
     </View>
   </BottomSafeArea>;
@@ -95,7 +99,9 @@ const styles = StyleSheet.create({
   subtitle: { alignSelf: 'center', marginHorizontal: 52, textAlign: 'center', borderRadius: radii.navigation, overflow: 'hidden', paddingHorizontal: 10, paddingVertical: 2 },
   navigation: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 16, marginBottom: 8, gap: 8 },
   tabs: { flex: 1, flexDirection: 'row', borderRadius: radii.navigation, padding: 4, gap: 4 },
-  addBill: { width: 56, minHeight: 56, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', borderRadius: radii.navigation },
+  addBill: { minWidth: 64, maxWidth: '30%', minHeight: 56, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', padding: 4, gap: 2, borderRadius: radii.control },
+  addBillIcon: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  addBillText: { textAlign: 'center' },
   tab: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: radii.navigation, paddingVertical: 6 },
   tabContent: { zIndex: 1, alignItems: 'center', gap: Platform.OS === 'ios' ? 4 : 1 },
   tabText: { fontSize: 13, fontWeight: '500' },
