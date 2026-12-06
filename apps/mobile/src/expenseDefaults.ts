@@ -6,17 +6,17 @@ import type { Group } from './types';
 
 export type ExpenseDefaults = { payerIds: string[]; participantIds: string[]; allParticipants: boolean; mode: Split['mode']; splitValues: Record<string, string> };
 const key = (groupId: string) => `expense-defaults:${groupId}`;
-export function defaultExpenseChoices(group: Group, selfId: string, saved?: ExpenseDefaults | null): ExpenseDefaults {
+export function defaultExpenseChoices(group: Group, selfId: string, saved?: ExpenseDefaults | null, initialParticipantIds?: string[]): ExpenseDefaults {
   const active = group.participants.filter(person => !person.removed).map(person => person.id);
   const included = (ids: string[]) => [...new Set(ids.filter(id => active.includes(id)))];
   const fallback = active.includes(selfId) ? selfId : active[0];
-  const payers = saved ? included(saved.payerIds) : [];
-  const participants = saved && !saved.allParticipants ? included(saved.participantIds) : active;
+  const payers = initialParticipantIds ? included([selfId]) : saved ? included(saved.payerIds) : [];
+  const participants = initialParticipantIds ? included([selfId, ...initialParticipantIds]) : saved && !saved.allParticipants ? included(saved.participantIds) : active;
   const participantIds = participants.length ? participants : active;
   let mode = saved?.mode ?? 'equal';
   const splitValues = Object.fromEntries(participantIds.map(id => [id, saved?.splitValues[id] ?? (mode === 'shares' ? '1' : '')]));
   // Removing a person must not leave an invalid percentage preset on every new bill.
-  if (mode === 'percent' && saved && (participantIds.some(id => !saved.participantIds.includes(id)) || saved.participantIds.some(id => !participantIds.includes(id)))) mode = 'equal';
+  if (!initialParticipantIds && mode === 'percent' && saved && (participantIds.some(id => !saved.participantIds.includes(id)) || saved.participantIds.some(id => !participantIds.includes(id)))) mode = 'equal';
   return { payerIds: payers.length ? payers : fallback ? [fallback] : [], participantIds, allParticipants: saved?.allParticipants ?? true, mode, splitValues };
 }
 export function validateExpenseDefaults(value: ExpenseDefaults): void {

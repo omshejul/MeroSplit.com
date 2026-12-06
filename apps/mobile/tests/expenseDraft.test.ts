@@ -256,6 +256,26 @@ test('ledger defaults prefill only fresh bills, retaining drafts and existing ex
  const edit=form(db,{expense});tree=await edit.settle();assert.equal(people('Who paid?').props.summary,'Other');assert.equal(people('Split between').children[0].props.draft.mode,'shares');edit.unmount();raw.close();
 });
 
+test('a suggested split prefills the selected people and keeps any restored draft', async () => {
+ const {raw,db}=await memory();
+ const members = [...group.participants, { id:'guest', name:'Guest' }, { id:'extra', name:'Extra' }];
+ await defaults.saveExpenseDefaults(db,'account-a',group.id,{payerIds:['other'],participantIds:['self','other','guest','extra'],allParticipants:true,mode:'shares',splitValues:{self:'2',other:'1',guest:'1',extra:'1'}});
+ const options = { group: { ...group, participants: members }, initialParticipantIds: ['self','other','guest'] };
+ const split = (tree:any) => allNodes(tree).find(node => node.props.title === 'Split between').children[0].props.draft;
+ const app = form(db, options);
+ const tree = await app.settle();
+ assert.deepEqual(split(tree).payerIds, ['self']);
+ assert.deepEqual(split(tree).participantIds, ['self','other','guest']);
+ assert.equal(split(tree).mode, 'shares');
+ field(tree,'TextField','Description').props.onChangeText('Saved participants');
+ await app.writes.current;
+ app.unmount();
+ const restored = form(db, { ...options, initialParticipantIds: ['self','extra'] });
+ assert.deepEqual(split(await restored.settle()).participantIds, ['self','other','guest']);
+ restored.unmount();
+ raw.close();
+});
+
 test('multiple default payers follow total changes until paid amounts are edited, including cold restore',async()=>{
  const {raw,db}=await memory();await defaults.saveExpenseDefaults(db,'account-a',group.id,{payerIds:['self','other'],participantIds:['self','other'],allParticipants:true,mode:'equal',splitValues:{}});
  const app=form(db);let tree=await app.settle();field(tree,'AmountField','Amount (₹)').props.onChangeText('10.01');await app.writes.current;

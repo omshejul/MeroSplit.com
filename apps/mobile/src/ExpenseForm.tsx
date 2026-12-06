@@ -38,7 +38,7 @@ export type ExpenseFormDraft = {
 type Props = {
   group: Group; groupName?: string; expense?: Expense; selfId: string; busy: boolean; autoFocusAmount?: boolean; quickSplit?: boolean; reusableSplit?: boolean;
   owner: string; writes: { current: Promise<void> };
-  quickSplitContext?: QuickSplitDraftContext; onDiscard?: () => void;
+  quickSplitContext?: QuickSplitDraftContext; initialParticipantIds?: string[]; onDiscard?: () => void;
   onSave: (expense: Expense, attachment?: PendingMediaUpload, onQueued?: () => void, startNew?: boolean) => Promise<void>;
 };
 
@@ -55,9 +55,9 @@ function payerDifference(draft: ExpenseFormDraft): bigint | null {
   } catch { return null; }
 }
 
-export function startingDraft(group: Group, expense: Expense | undefined, selfId: string, defaults?: ExpenseDefaults | null): ExpenseFormDraft {
+export function startingDraft(group: Group, expense: Expense | undefined, selfId: string, defaults?: ExpenseDefaults | null, initialParticipantIds?: string[]): ExpenseFormDraft {
   const ids = group.participants.map(person => person.id);
-  const choices = defaultExpenseChoices(group, selfId, defaults);
+  const choices = defaultExpenseChoices(group, selfId, defaults, initialParticipantIds);
   return {
     schemaVersion: 1, groupId: group.id, expenseId: expense?.id ?? null, id: expense?.id ?? Crypto.randomUUID(), expenseVersion: expense?.version ?? 0,
     description: expense?.description ?? '', amount: expense ? rupees(expense.total) : '', date: expense?.date ?? today(), time: expense ? expense.time : null, notes: expense?.notes ?? '',
@@ -168,9 +168,9 @@ export function SplitFields({ participants, draft, disabled, preserveRemoved, la
   </RowGroup>;
 }
 
-export default function ExpenseForm({ group, groupName = group.name, expense, selfId, busy, autoFocusAmount, onSave, owner, writes, quickSplit = false, reusableSplit = false, quickSplitContext, onDiscard }: Props) {
+export default function ExpenseForm({ group, groupName = group.name, expense, selfId, busy, autoFocusAmount, onSave, owner, writes, quickSplit = false, reusableSplit = false, quickSplitContext, initialParticipantIds, onDiscard }: Props) {
   const { ui, motion } = useUI();
-  const [draft, setDraft] = useState(() => startingDraft(group, expense, selfId)), [error, setError] = useState(''), [saving, setSaving] = useState(false);
+  const [draft, setDraft] = useState(() => startingDraft(group, expense, selfId, undefined, initialParticipantIds)), [error, setError] = useState(''), [saving, setSaving] = useState(false);
   const [fileBusy, setFileBusy] = useState(false);
   const [addingNote, setAddingNote] = useState(false);
   const amountInput = useRef<React.ComponentRef<typeof TextInput>>(null), didFocusAmount = useRef(false);
@@ -206,7 +206,7 @@ export default function ExpenseForm({ group, groupName = group.name, expense, se
     };
     void store.read().then(saved => {
       if (saved || expense || quickSplit) { restored(saved, !!saved); return; }
-      return store.readDefaults().then(defaults => restored(startingDraft(group, undefined, selfId, defaults), false));
+      return store.readDefaults().then(defaults => restored(startingDraft(group, undefined, selfId, defaults, initialParticipantIds), false));
     }).catch(() => { if (mounted.current) setError('Could not restore this saved bill or its defaults. Your draft is still on this device.'); });
     const remove = async () => {
       if (handedOff.current) return true;
