@@ -12,3 +12,5 @@ TypeScript passed. 1,368 of 1,373 mobile tests passed with two workers. The five
 | --- | --- |
 | iOS | 53f4844881aeae14824b5a1985bac83d0ee41d43 |
 | Android | c3801120508658c0fd9bac8219ec3c000e0b0ff2 |
+
+The iOS dialog proof includes the final nested assistant-disconnect, saved-change, previous-balance, and legacy-recovery confirmations. It also shows Add person, the UPI chooser, Google Pay help, Chat settings, and the Groups actions in both appearances.
