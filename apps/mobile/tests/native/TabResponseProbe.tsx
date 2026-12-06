@@ -12,7 +12,7 @@ function Probe() {
   const [loaded, setLoaded] = useState('Groups');
   const pending = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => { void SplashScreen.hideAsync(); return () => clearTimeout(pending.current); }, []);
-  return <AppFrame windowOnly={Platform.OS === 'ios'}><HomeTabs selected={selected} busy={false} onSelect={tab => {
+  return <AppFrame windowOnly={Platform.OS === 'ios'}><HomeTabs onAddBill={() => {}} selected={selected} busy={false} onSelect={tab => {
     // Deliberately hold JS work so a native selection round trip is visible.
     const until = performance.now() + Number(process.env.EXPO_PUBLIC_TAB_RESPONSE_WORK_MS ?? '0');
     while (performance.now() < until) { /* QA-only render pressure. */ }

@@ -130,7 +130,7 @@ function Gallery() {
   if (page === 'Notifications') content = <AccountNotifications session={session} push={push} channels={channels} busy={false} onBusyChange={() => {}} />;
   if (page === 'MCP') content = <MCPSettings session={session} busy={false} onBusyChange={() => {}} />;
   if (page === 'Import') content = <SplitwiseImportScreen session={session} busy={false} onBusyChange={() => {}} onCancel={() => setPage('Home')} onImported={() => done('Imported fixture')} />;
-  if (page === 'Tabs') content = <HomeTabs selected={tab} busy={false} onSelect={setTab} render={selected => <Text style={ui.section}>{selected} content</Text>} />;
+  if (page === 'Tabs') content = <HomeTabs onAddBill={() => {}} selected={tab} busy={false} onSelect={setTab} render={selected => <Text style={ui.section}>{selected} content</Text>} />;
   if (page === 'Join') content = <GroupJoinDialog session={session} token={'a'.repeat(64)} onJoined={async () => { setPage('Group'); setResult('Joined fixture'); }} onCancel={() => setPage('Home')} />;
   const virtualized = ['Group', 'Activity', 'Versions', 'Tabs', 'Bill icons'].includes(page);
   return <AppFrame><ScreenHeader title={`QA ${page}`} showTitle={page !== 'Bill'} busy={false} onBack={page === 'Home' ? undefined : () => { setPage('Home'); setOpen(false); setDialog(''); }}><Button title={dark ? 'Light' : 'Dark'} onPress={() => void changeAppearance(dark ? 'light' : 'dark')} /></ScreenHeader><Text accessibilityLiveRegion="polite" style={[ui.caption, { paddingHorizontal: 16 }]}>{result}</Text>

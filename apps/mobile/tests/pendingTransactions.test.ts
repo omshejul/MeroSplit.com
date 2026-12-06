@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
-import { accountOwner } from '../src/api.ts';
+import { accountOwner, syncOutbox } from '../src/api.ts';
 import { previewPending } from '../src/ledger.ts';
 import { enqueueExpenseWithMedia, pendingMediaUpload } from '../src/media.ts';
 import { migrate, enqueue, pendingCommands, readVisibleGroup, saveGroup } from '../src/storage.ts';
@@ -117,4 +117,38 @@ test('same-day pending bills appear newest first, while an edit keeps its origin
   assert.deepEqual(preview.expenses.map(row => row.id), ['zzz', 'aaa', '000']);
   assert.equal(preview.expenses[0].created_at, first.created_at);
   assert.deepEqual(previewPending({ ...group, transactions: undefined }, [changed]).expenses.map(row => row.id), ['zzz', 'aaa']);
+});
+
+test('quick split replay fetches the canonical ledger and moves a staged receipt exactly once', async () => {
+  const raw = new DatabaseSync(':memory:'), db = sqliteAdapter(raw);
+  const send = globalThis.fetch;
+  const queued: Command = { ...photo, path: '/quick-splits/expenses', group_id: 'quick-draft' };
+  const path = '/groups/quick-draft/expenses/photo-bill/attachments';
+  const upload = { id: 'receipt', path, file: { uri: 'file:///receipt.png', name: 'receipt.png', type: 'image/png', size: 4 } };
+  const canonical = '/groups/g/expenses/photo-bill/attachments';
+  let posts = 0;
+  globalThis.fetch = async (input, options) => {
+    if (String(input).endsWith('/quick-splits/expenses')) {
+      assert.deepEqual(JSON.parse(String(options?.body)), queued.body);
+      if (++posts === 1) throw Error('Lost response');
+      return Response.json({ id: 'g', version: 3, expense_id: 'photo-bill' });
+    }
+    assert.ok(String(input).endsWith('/groups/g'));
+    return Response.json({ ...accepted, quick_split: true });
+  };
+  try {
+    await migrate(db);
+    await enqueueExpenseWithMedia(db, session, queued, upload);
+    await assert.rejects(syncOutbox(db, session), /Could not connect/);
+    assert.deepEqual(await pendingMediaUpload(db, session, path), upload);
+    assert.equal(await pendingMediaUpload(db, session, canonical), null);
+    assert.equal((await syncOutbox(db, session))[0].id, 'g');
+    assert.deepEqual(await pendingCommands(db, owner), []);
+    assert.equal((await readVisibleGroup(db, owner, 'g'))?.group.quick_split, true);
+    assert.deepEqual(await pendingMediaUpload(db, session, canonical), { ...upload, path: canonical });
+    assert.equal(await pendingMediaUpload(db, session, path), null);
+  } finally {
+    globalThis.fetch = send;
+    raw.close();
+  }
 });

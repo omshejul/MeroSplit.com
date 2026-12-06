@@ -13,12 +13,12 @@ from .otp import EmailCodeLimited, consume_limits
 from .store_review import entry_for_email, review_ids
 
 
-def lock_link_users(actor, emails):
+def lock_link_users(actor, emails, *, user_ids=()):
     """Call inside atomic, before any group lock. Never create/verify an identity."""
     emails = sorted(set(filter(None, emails)))
     query = reduce(or_, (Q(email__iexact=email) for email in emails), Q(pk__in=[]))
     User = get_user_model()
-    ids = {actor.pk, *User.objects.filter(query).values_list('pk', flat=True),
+    ids = {actor.pk, *user_ids, *User.objects.filter(query).values_list('pk', flat=True),
            *EmailAddress.objects.filter(query).values_list('user_id', flat=True)}
     users = {user.pk: user for user in User.objects.select_for_update(no_key=True).filter(pk__in=ids).order_by('pk')}
     if actor.pk not in users or not users[actor.pk].is_active:

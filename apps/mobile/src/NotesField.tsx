@@ -17,7 +17,7 @@ function MarkdownMark({ color, height }: { color: string; height: number }) {
 }
 const example = '**Bold** and *italic*\n\n- List item\n- [x] Completed task\n\n[Link](https://example.com)\n\n| Item | Amount |\n| --- | ---: |\n| Dinner | ₹500 |';
 
-export default function NotesField({ value, disabled, onChange }: { value: string; disabled: boolean; onChange: (value: string) => void }) {
+export default function NotesField({ value, disabled, onChange, filled = false, autoFocus }: { value: string; disabled: boolean; onChange: (value: string) => void; filled?: boolean; autoFocus?: boolean }) {
   const { ui, dark } = useUI(), { fontScale } = useWindowDimensions(), [help, setHelp] = useState(false);
   const trigger = useRef<React.ComponentRef<typeof View>>(null);
   const closeHelp = () => { setHelp(false); requestAnimationFrame(() => trigger.current?.focus()); };
@@ -26,7 +26,8 @@ export default function NotesField({ value, disabled, onChange }: { value: strin
       <Text style={ui.label}>Notes (optional)</Text>
       <Button ref={trigger} kind="plain" iconOnly icon={() => <MarkdownMark color={dark ? '#83B9FF' : '#075DB4'} height={14 * fontScale} />} accessibilityLabel="Markdown formatting help" accessibilityHint="Shows examples for formatting notes" onPress={() => { Keyboard.dismiss(); setHelp(true); }} hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }} style={{ marginLeft: 'auto', width: 28 * fontScale, height: 20 * fontScale, alignItems: 'center', justifyContent: 'center' }} />
     </View>
-    <TextField autoCorrect={false} label="Notes (optional)" hideLabel value={value} onChangeText={onChange} multiline style={{ minHeight: 100, textAlignVertical: 'top' }} maxLength={2000} editable={!disabled} />
+    <TextField autoCorrect={false} label="Notes (optional)" hideLabel value={value} onChangeText={onChange} autoFocus={autoFocus} multiline
+      style={[filled && ui.filledInput, { minHeight: 100, textAlignVertical: 'top' }, filled && { borderRadius: 20 }]} maxLength={2000} editable={!disabled} />
     <Text style={[ui.caption, { alignSelf: 'flex-end' }]}>{value.length}/2,000</Text>
     <KeyboardDialog visible={help} label="Markdown formatting help" placement="bottom" onDismiss={closeHelp}>
       <Dialog.Title icon="help">Markdown</Dialog.Title><DialogScrollBody gap={12}>

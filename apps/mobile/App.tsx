@@ -38,6 +38,9 @@ import { getDatabase, savedSession, saveSession, retireSyncPause, shareJson, sto
 import { storageRevision, discardCommand, enqueue, enqueueBill, confirmedSync, confirmSync, readGroup, listGroups, pendingCommands, createPendingGroup, listLegacyGroups, listLegacyRecoveries, listUnavailableGroups, replaceCommand, saveGroup, readVisibleGroup, wipeAccount } from './src/storage';
 import GroupScreen, { ExpenseDetail, PaymentDetail } from './src/GroupScreen';
 import ExpenseForm from './src/ExpenseForm';
+import BillTargetPicker from './src/BillTargetPicker';
+import { quickSplitDraft, reusableQuickSplit, type PersonBillTarget, type QuickSplitDraft } from './src/billTargets';
+import EditableName from './src/EditableName';
 import BillIconPicker from './src/BillIconPicker';
 import ExpenseVersionHistory from './src/ExpenseVersionHistory';
 import SettleForm from './src/SettleForm';
@@ -104,7 +107,7 @@ import DeleteAccount from './src/DeleteAccount';
 import { portableExport } from './src/portableExport';
 import { accountDeletionInput } from './src/accountDeletion';
 import ExportData from './src/ExportData';
-import { clearAccountMediaUploads, clearMediaPreviews, enqueueExpenseWithMedia, retryAccountMediaUploads, type PendingMediaUpload } from './src/media';
+import { clearAccountMediaUploads, clearMediaPreviews, discardQuickSplit, enqueueExpenseWithMedia, retryAccountMediaUploads, type PendingMediaUpload } from './src/media';
 import type { CachedGroup, Command, Expense, Group, LegacyRecovery, Session, Settlement, HistoryResource, ActivityPage, ActivityTarget, BillRow } from './src/types';
 import { Button, IconAction, SettingsRow, UIProvider, useUI, type Palette } from './src/ui';
 import { groupDisplayName, visiblePeopleSummary } from './src/personalBalances';
@@ -193,6 +196,7 @@ function AppContent() {
   }, [authHeld, !!session]);
   const authPending = !nativeLinksReady || checkingCookie || emailEntry?.phase === 'opening' || emailEntry?.phase === 'switch' || emailEntry?.phase === 'error';
   const [myName, setMyName] = useState('You');
+  const [quickDraft, setQuickDraft] = useState<{ owner: string; value: QuickSplitDraft; reusable: boolean } | null>(null);
   const [addPersonRequest, setAddPersonRequest] = useState(0);
   const [newPersonInvite, setNewPersonInvite] = useState<{ owner: string; groupId: string; personId: string; email: string; id: string } | null>(null), [newPersonInviteError, setNewPersonInviteError] = useState('');
   const [foreground, setForeground] = useState(AppState.currentState === 'active' && (Platform.OS !== 'web' || document.visibilityState === 'visible'));
@@ -817,7 +821,7 @@ function AppContent() {
     window.addEventListener('online', update); window.addEventListener('offline', update);
     return () => { unsubscribe(); window.removeEventListener('online', update); window.removeEventListener('offline', update); };
   }, []);
-  function openMe() { navigate('home', { tab: 'Account' }); }
+  function openProfile() { navigate('profile'); }
   useEffect(() => {
     if (!challenge && !emailRequested) return;
     const timer = setInterval(() => setClock(Date.now()), 1000);
@@ -877,10 +881,10 @@ function AppContent() {
     }
   }, [ready, session?.token, authHeld, expired, busy, navigation.route.key, screen, groupId, expenseId, !!selected, !!expense, appLink]);
   useEffect(() => {
-    if (authHeld || screen !== 'home' || tab !== 'Account' || !session || expired) return;
+    if (authHeld || screen !== 'profile' || !session || expired) return;
     const active = session;
     void background(() => readProfile(active), false).catch(() => {});
-  }, [screen, tab, session?.token, expired, authHeld]);
+  }, [screen, session?.token, expired, authHeld]);
   async function restore() {
     const epoch = authEpoch.current;
     try {
@@ -994,7 +998,7 @@ function AppContent() {
     await load(owner).catch(() => { if (ownerRef.current === owner) setSyncProblem(true); });
     if (session && isOnline()) {
       setSyncing(true);
-      try { await syncOutbox(await getDatabase(), session, 'summary'); return; }
+      try { return await syncOutbox(await getDatabase(), session, 'summary'); }
       catch (error) { if (error instanceof ApiError && error.status === 401) setExpired(true); setSyncProblem(true); return; }
       finally { if (ownerRef.current === owner) setSyncing(false); }
     }
@@ -1009,13 +1013,43 @@ function AppContent() {
       if (session && row.kind === 'shared') setPushOpportunity({ owner, token: session.token, groupId: row.group.id });
     });
   }
-  async function openExpense(value?: Expense) {
-    await browse(`edit:${groupId}:${value?.id ?? 'new'}`, async current => {
+  async function openExpense(value?: Expense, target?: CachedGroup) {
+    const billGroupId = target?.group.id ?? groupId;
+    await browse(`edit:${billGroupId}:${value?.id ?? 'new'}`, async current => {
       await draftWrites.current;
       if (!current()) return;
       setReviewCommand(null); setReviewInput(undefined);
-      navigate('expense', { expenseId: value?.id ?? null });
+      navigate('expense', { groupId: billGroupId, expenseId: value?.id ?? null, fromAddBill: !!target });
     });
+  }
+  function openQuickSplit(people: PersonBillTarget[]) {
+    if (!session || !people.length) return;
+    const value = quickSplitDraft(people, session.userId, myName, uuid);
+    setQuickDraft({ owner, value, reusable: !!reusableQuickSplit(groups, people, session.userId) });
+    setReviewCommand(null); setReviewInput(undefined);
+    navigate('expense', { groupId: value.group.id, expenseId: null, fromAddBill: true });
+  }
+  async function saveQuickSplit(draft: QuickSplitDraft, value: Expense, attachment: PendingMediaUpload | undefined, onQueued: () => void, startNew = false) {
+    await perform(async () => {
+      if (!session || draft.group.id !== groupId) throw new Error('Open this split again.');
+      const active = session;
+      await draftWrites.current;
+      const pending = command('POST', '/quick-splits/expenses', {
+        ...expensePayload(value), self_participant_id: draft.selfId, people: draft.people, start_new: startNew,
+      });
+      const receipts = await queue(pending, undefined, attachment, onQueued);
+      if (activeSessionRef.current?.token !== active.token) return;
+      const accepted = receipts?.find(receipt => receipt.expense_id === value.id);
+      if (typeof accepted?.id === 'string') {
+        await load(owner).catch(() => setSyncProblem(true));
+        navigation.complete('group', { groupId: accepted.id, tab: 'Groups' });
+        if (attachment && isOnline()) {
+          const waiting = await retryAccountMediaUploads(await getDatabase(), active).catch(() => 1);
+          if (waiting) setSyncProblem(true);
+        }
+      } else navigation.complete('home', { tab: 'Groups' });
+      setQuickDraft(null);
+    }, false);
   }
   async function saveExpense(value: Expense, attachment?: PendingMediaUpload, onQueued?: () => void) {
     const active = session, shouldPrompt = !!active && !expenseId && !vpa.trim() && !value.deleted && !!selfId && BigInt(value.paid[selfId] ?? '0') > BigInt(value.shares[selfId] ?? '0');
@@ -1471,8 +1505,9 @@ function AppContent() {
   }
   function renderScreen(route: AppRoute, focused: boolean, billQueued: () => void, insideHomeTabs = false) {
     const busy = submissions.current.has(route.key!) || submissions.current.has(`${route.key}|attachments`);
-    const screen = session && !expired ? route.name : 'login', { tab = 'Groups', groupId = null, expenseId = null, settlementId = null, activityEditId } = route.params ?? {};
+    const screen = session && !expired ? route.name : 'login', { tab = 'Groups', groupId = null, expenseId = null, settlementId = null, activityEditId, fromAddBill } = route.params ?? {};
     const selected = groups.find(row => row.group.id === groupId) ?? null;
+    const splitDraft = quickDraft?.owner === owner && quickDraft.value.group.id === groupId ? quickDraft.value : null;
     const pending = commands.filter(command => command.group_id === groupId);
     const selfId = selected?.group.participants.find(person => session && !person.removed && String(person.user_id) === session.userId)?.id ?? '';
     let preview = selected?.group ?? null, previewError = '';
@@ -1485,7 +1520,7 @@ function AppContent() {
     if (missingGroupInvite && !appLink) return <View style={pageContentStyle}><Text accessibilityRole="header" aria-level={1} style={ui.section}>Invitation unavailable</Text><Text style={ui.body}>Ask the person who invited you to send the group link again.</Text><Button title="Go to MeroSplit" kind="primary" onPress={() => { setMissingGroupInvite(false); navigate(session ? 'home' : 'login'); }} /></View>;
     if (storageError) return <SafeAreaView role="main" style={[s.screen, pageContentStyle]}><Text accessibilityRole="header" aria-level={1} style={ui.section}>Could not open saved records</Text><ErrorText live>{storageError}</ErrorText><Button title="Retry" disabled={busy} onPress={() => launch(restore)} /></SafeAreaView>;
   if (authHeld && !session) return <EmailLinkScreen title={emailEntry?.phase === 'name' ? 'Name' : 'Sign in'} busy={busy}>{emailContent}</EmailLinkScreen>;
-  if (screen === 'home' && session && !insideHomeTabs) return <HomeTabs selected={tab} busy={authHeld} onSelect={value => { setShowArchived(false); setShowHidden(false); if (value === 'Activity') { if (!readPrefetch.fresh(readScope(session), '/activity?limit=50')) activityOwner.current = ''; setActivityError(''); } navigate('home', { tab: value }); }}
+  if (screen === 'home' && session && !insideHomeTabs) return <HomeTabs selected={tab} busy={authHeld} onAddBill={() => navigate('addBill')} onSelect={value => { setShowArchived(false); setShowHidden(false); if (value === 'Activity') { if (!readPrefetch.fresh(readScope(session), '/activity?limit=50')) activityOwner.current = ''; setActivityError(''); } navigate('home', { tab: value }); }}
     render={value => (usesNativeHomeTabs ? renderFramedScreen : renderScreen)({ ...route, params: { ...route.params, tab: value } }, focused && value === tab, billQueued, true)} />;
   if (screen === 'expenseIcon') return selected && expense ? <BillIconPicker key={`${owner}|${groupId}|${expense.id}`} active={focused} category={expenseCategory({ ...expense, groupId: selected.group.id, title: expense.description }, categoryIcons)}
     disabled={busy || authHeld || expired || selected.group.archived || !!expense.deleted || pending.some(row => row.body.id === expense.id && (row.attempted || row.state !== 'pending'))}
@@ -1500,12 +1535,18 @@ function AppContent() {
   const visibleGroups = !direct && showHidden ? hiddenGroups : direct ? listedGroups.filter(row => !!session && visiblePeopleSummary(row.group, session.userId, commands.some(command => command.group_id === row.group.id))) : groupListRows(listedGroups, showArchived);
   const showAddExpense = screen === 'group' && !!selected && !selected.group.archived;
   const showCreate = screen === 'home' && (direct || tab === 'Groups' && !showArchived && !showHidden);
-  const title = screen === 'savedChanges' ? 'Saved changes' : screen === 'home' ? (tab === 'Friends' ? 'People' : tab === 'Account' ? 'Me' : tab === 'Groups' && showHidden ? 'Removed from my list' : tab === 'Groups' && showArchived ? 'Archived groups' : tab) : screen === 'signInMethods' ? 'Sign-in methods' : screen === 'login' ? 'Sign in' : screen === 'create' ? (direct ? 'Add a person' : 'New group') : screen === 'expense' ? (expenseId ? 'Edit bill' : 'Add expense') : screen === 'expenseVersions' ? 'Version history' : screen === 'billChat' ? 'Bill chat' : screen === 'expenseDetail' ? expense?.description ?? 'Bill' : screen === 'settle' ? 'Payment' : screen === 'members' ? 'Group settings' : screen === 'review' ? 'Review saved change' : screen === 'paymentDetail' ? 'Payment record' : screen === 'import' ? 'Import from Splitwise' : selected ? groupDisplayName(selected.group, session?.userId) : 'Group';
+  const title = screen === 'profile' ? 'Profile' : screen === 'savedChanges' ? 'Saved changes' : screen === 'home' ? (tab === 'Friends' ? 'People' : tab === 'Groups' && showHidden ? 'Removed from my list' : tab === 'Groups' && showArchived ? 'Archived groups' : tab) : screen === 'signInMethods' ? 'Sign-in methods' : screen === 'login' ? 'Sign in' : screen === 'create' ? (direct ? 'Add a person' : 'New group') : screen === 'expense' ? (expenseId ? 'Edit bill' : fromAddBill ? 'Add bill' : 'Add expense') : screen === 'expenseVersions' ? 'Version history' : screen === 'billChat' ? 'Bill chat' : screen === 'expenseDetail' ? expense?.description ?? 'Bill' : screen === 'settle' ? 'Payment' : screen === 'members' ? 'Group settings' : screen === 'review' ? 'Review saved change' : screen === 'paymentDetail' ? 'Payment record' : screen === 'import' ? 'Import from Splitwise' : selected ? groupDisplayName(selected.group, session?.userId) : 'Group';
   const listNotice = !!notice && <MotionReveal><NoticeBanner tone={feedback.tone === 'info' ? undefined : feedback.tone}>{notice}</NoticeBanner></MotionReveal>;
-  const savedChangesView = <SavedChanges expanded={screen === 'savedChanges'} commands={commands} groups={groups} busy={busy} expired={expired} onOpen={row => open(() => openGroup(row))} onReview={value => open(() => reviewChange(value))} onDiscard={value => confirm('Discard saved change?', 'Export first if needed. This removes only your unsent change. A request already accepted by the server is kept there.', async () => { await discardCommand(await getDatabase(), owner, value.command_id); }, 'Discard change')} onRetry={() => launch(sync)} />;
+  const savedChangesView = <SavedChanges expanded={screen === 'savedChanges'} commands={commands} groups={groups} busy={busy} expired={expired} onOpen={row => open(() => openGroup(row))} onReview={value => open(() => reviewChange(value))} onDiscard={value => confirm('Discard saved change?', 'Export first if needed. This removes only your unsent change. A request already accepted by the server is kept there.', async () => {
+    const db = await getDatabase();
+    if (session && value.path === '/quick-splits/expenses') await discardQuickSplit(db, session, value);
+    else await discardCommand(db, owner, value.command_id);
+  }, 'Discard change')} onRetry={() => launch(sync)} />;
   const homeContext = <>{screen === 'home' && needsInvitation && <NoticeBanner>A new bill includes your email. Ask a group member to send you an invitation to see the bill.</NoticeBanner>}</>;
   const paymentReturns = <>{screen === 'home' && session && returns.filter(value => value.launch === 'opened' || value.decision !== null || value.launch === 'opening').slice(0, 1).map(value => <Button key={value.attemptId} title="Review payment" disabled={busy} onPress={() => open(() => browse(`return:${value.attemptId}`, async current => { const group = await fetchGroup(session, value.groupId); if (!current() || !await saveReadGroup(session, group, current) || !current()) return; setReturnAttemptId(value.attemptId); setTransfer({ sender: value.sender, recipient: value.recipient, amount: value.amount }); navigate('settle', { groupId: group.id }); }))} />)}</>;
-  const groupView = screen === 'group' && selected && preview ? <GroupScreen revealRecord={route.params?.revealRecord} revealRequest={route.params?.revealRequest} session={session} iconsActive={foreground && !expired && !authHeld} bottomClearance={expenseClearance} categoryIcons={categoryIcons} header={listNotice} previewError={previewError} noticeVisibility={noticeVisibility} key={`${owner}|${groupId}`} group={preview} accepted={selected.group} revision={ledgerRevision} liveRevision={liveRevision} onUpdatesAvailable={setLedgerUpdates} pending={pending} busy={busy} selfId={selfId} onLoadBalanceGroup={loadBalanceGroup} pagingScope={browseScope} active={focused && foreground && !expired && !authHeld} online={online} onRefresh={pullToRefresh} refreshing={false} onPrefetchPayment={payment => { if (session && selected && !pending.length && !selected.group.settlements.some(value => value.id === payment.id)) void prefetchRead(session, `/groups/${selected.group.id}/settlements/${encodeURIComponent(payment.id)}?version=${selected.group.version}`); }} onPrefetchBill={bill => { if (session && selected && !pending.length && !selected.group.expenses.some(value => value.id === bill.id)) void prefetchRead(session, `/groups/${selected.group.id}/expenses/${encodeURIComponent(bill.id)}?version=${selected.group.version}`); }} onVisibleBills={ids => { if (ownerRef.current === owner && activeGroupRef.current === groupId) setVisibleBills({ scope: `${owner}|${groupId}`, ids }); }} onHistoryPage={(resource, direction, query, signal, target) => historyPage(resource, direction, query, target, signal)} onExpense={value => { void openBill(value).catch(() => {}); }} onPayment={value => { void openPayment(value.id).catch(() => {}); }} onSettle={value => { setReturnAttemptId(null); setTransfer(value ? personalTransfers(preview, selfId).find(row => row.sender === value.sender && row.recipient === value.recipient) : undefined); navigate('settle'); }} onReverse={value => confirm('Reverse payment record?', 'This removes the payment from the group’s balances.', () => reversePayment(value), 'Reverse payment')} /> : null;
+  const groupView = screen === 'group' && selected && preview ? <GroupScreen revealRecord={route.params?.revealRecord} revealRequest={route.params?.revealRequest} session={session} iconsActive={foreground && !expired && !authHeld} bottomClearance={expenseClearance} categoryIcons={categoryIcons} header={<>{listNotice}{preview.quick_split && !preview.archived && !!selfId && <EditableName
+    name={preview.name} title="Name group" label="Name group" buttonTitle="Name group" path="/name"
+    version={selected.group.version} busy={busy} editable onAction={groupAction} />}</>} previewError={previewError} noticeVisibility={noticeVisibility} key={`${owner}|${groupId}`} group={preview} accepted={selected.group} revision={ledgerRevision} liveRevision={liveRevision} onUpdatesAvailable={setLedgerUpdates} pending={pending} busy={busy} selfId={selfId} onLoadBalanceGroup={loadBalanceGroup} pagingScope={browseScope} active={focused && foreground && !expired && !authHeld} online={online} onRefresh={pullToRefresh} refreshing={false} onPrefetchPayment={payment => { if (session && selected && !pending.length && !selected.group.settlements.some(value => value.id === payment.id)) void prefetchRead(session, `/groups/${selected.group.id}/settlements/${encodeURIComponent(payment.id)}?version=${selected.group.version}`); }} onPrefetchBill={bill => { if (session && selected && !pending.length && !selected.group.expenses.some(value => value.id === bill.id)) void prefetchRead(session, `/groups/${selected.group.id}/expenses/${encodeURIComponent(bill.id)}?version=${selected.group.version}`); }} onVisibleBills={ids => { if (ownerRef.current === owner && activeGroupRef.current === groupId) setVisibleBills({ scope: `${owner}|${groupId}`, ids }); }} onHistoryPage={(resource, direction, query, signal, target) => historyPage(resource, direction, query, target, signal)} onExpense={value => { void openBill(value).catch(() => {}); }} onPayment={value => { void openPayment(value.id).catch(() => {}); }} onSettle={value => { setReturnAttemptId(null); setTransfer(value ? personalTransfers(preview, selfId).find(row => row.sender === value.sender && row.recipient === value.recipient) : undefined); navigate('settle'); }} onReverse={value => confirm('Reverse payment record?', 'This removes the payment from the group’s balances.', () => reversePayment(value), 'Reverse payment')} /> : null;
 
   const activityView = screen === 'home' && tab === 'Activity' && session ? <ActivityScreen liveRevision={liveRevision} categoryIcons={categoryIcons} onVisibleExpenses={refs => { if (ownerRef.current === owner && activeSessionRef.current?.token === session.token) setVisibleActivity({ scope: `${owner}|${session.token}`, refs }); }} header={<>{listNotice}{homeContext}</>} footer={<>{paymentReturns}{screen === 'home' && tab === 'Activity' && session && <ChatInbox key={owner} session={session} active={focused && foreground && !authHeld && !expired && online} busy={busy} onEmptyChange={empty => chatInboxEmptyChanged(session, empty)} onOpen={(groupId, expenseId) => { void openActivityTarget({ kind: 'bill', groupId, expenseId }, true).catch(() => {}); }} />}</>} emptyVerified={activityEmptyVerified} showEmpty={activityEmptyVerified} items={activity?.items ?? []} busy={busy} error={activityError} hasMore={!!activity?.next_cursor} cursor={activity?.next_cursor} pagingScope={browseScope} active={focused && foreground && !expired && !authHeld} online={online} onRefresh={pullToRefresh} onLoadMore={signal => refreshActivity(true, signal)} onOpen={target => { void openActivityTarget(target).catch(() => {}); }} /> : null;
   const loginContent = <SignInLayout busy={busy} onBack={session && !expired ? back : undefined}>{listNotice}
@@ -1521,7 +1562,7 @@ function AppContent() {
         <Button title="Need help signing in?" kind="text" style={{ minHeight: 48 }} onPress={() => launch(() => Linking.openURL(`${APP_ORIGIN}/support`))} />
   </SignInLayout>;
     return <>
-    {screen !== 'login' && <ScreenHeader title={title} showTitle={screen !== 'expenseDetail'} brand={!session} busy={busyRoutes.length > 0 || reading > 0} onFeedback={session && !authHeld && !expired && screen === 'home' && ['Groups', 'Friends', 'Activity'].includes(tab) ? () => setFeedbackOpen(true) : undefined} onBack={screen === 'home' && tab === 'Groups' && (showArchived || showHidden) || screen !== 'home' ? back : undefined} status={session ? <SyncStatus key={owner} confirmedAt={lastConfirmed} commands={commands} pendingFiles={pendingFiles} durable={storageIsDurable()} syncing={syncing} problem={syncProblem} online={online} reviewRequired={expired || authHeld || !!unavailable.length} updatesAvailable={screen === 'group' && ledgerUpdates} onShowUpdates={() => setLedgerRevision(value => value + 1)} onRetry={() => launch(sync)} onPress={() => navigate('savedChanges')} /> : undefined}>
+    {screen !== 'login' && screen !== 'addBill' && <ScreenHeader title={title} subtitle={screen === 'expense' && splitDraft ? `Quick split with ${splitDraft.group.name}` : undefined} onProfile={session && !authHeld && screen === 'home' ? openProfile : undefined} showTitle={screen !== 'expenseDetail'} brand={!session} busy={busyRoutes.length > 0 || reading > 0} onFeedback={session && !authHeld && !expired && screen === 'home' ? () => setFeedbackOpen(true) : undefined} onBack={screen === 'home' && tab === 'Groups' && (showArchived || showHidden) || screen !== 'home' ? back : undefined} status={session ? <SyncStatus key={owner} confirmedAt={lastConfirmed} commands={commands} pendingFiles={pendingFiles} durable={storageIsDurable()} syncing={syncing} problem={syncProblem} online={online} reviewRequired={expired || authHeld || !!unavailable.length} updatesAvailable={screen === 'group' && ledgerUpdates} onShowUpdates={() => setLedgerRevision(value => value + 1)} onRetry={() => launch(sync)} onPress={() => navigate('savedChanges')} /> : undefined}>
 
       {screen === 'group' && selected && <IconAction name="settings" label="Group settings" disabled={busy} onPress={() => open(() => browse(`members:${selected.group.id}`, async current => {
         if (session && isOnline()) {
@@ -1534,7 +1575,8 @@ function AppContent() {
       {screen === 'members' && selected && !selected.group.is_direct && !selected.group.archived && selected.group.participants.some(person => person.id === selfId && !person.removed && person.user_id != null) && <IconAction name="personAdd" label="Add person" disabled={busy} onPress={() => setAddPersonRequest(value => value + 1)} />}
     </ScreenHeader>}
     <SceneTransition changeKey={`${screen}|${tab}|${groupId ?? ''}|${expenseId ?? ''}|${settlementId ?? ''}|${screen === 'login' && challenge ? 'code' : 'entry'}`} active={focused && !insideHomeTabs}>
-    {screen === 'login' ? loginContent : groupView ? groupView : activityView ? activityView : screen === 'billChat' && session && selected && expense ? <BillChatScreen key={`${owner}|${groupId}|${expense.id}`} session={session} groupId={selected.group.id} expenseId={expense.id} billTitle={expense.description} billAmount={formatMoney(expense.total)} onOpenBill={() => navigate('expenseDetail')} active={focused && foreground && !authHeld && !expired} online={online} onRead={() => void push.clearReadPrompts().catch(() => {})} /> : screen === 'expenseVersions' && session && selected && expense ? <ExpenseVersionHistory key={`${owner}|${session.token}|${expense.id}`} session={session} groupId={selected.group.id} expenseId={expense.id} groupVersion={selected.group.version} activityEditId={activityEditId} title={expense.description} onInvalidated={() => { if (ownerRef.current === owner && activeSessionRef.current?.token === session.token) { setLastConfirmed(null); setSyncProblem(true); } }} active={focused && foreground && !authHeld && !expired} online={online} /> : <ScrollView role="main" home={screen === 'home'} bottomClearance={showCreate ? createClearance : 0} ref={focused ? scroll : undefined} onLayout={focused ? measureViewport : undefined} onScroll={event => { if (screen === 'home' && tab === 'Groups' && !showArchived && !showHidden) homeGroupOffset.current = { owner, y: event.nativeEvent.contentOffset.y }; setScrollEpoch(value => value + 1); }} scrollEventThrottle={100} key={`${owner}|${screen}|${groupId ?? ''}`} contentContainerStyle={[pageContentStyle, showAddExpense && { paddingBottom: 120 }]} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
+    {screen === 'login' ? loginContent : screen === 'addBill' && session ? <BillTargetPicker groups={groups} userId={session.userId}
+      disabled={!focused || authHeld} notice={listNotice} onClose={back} onQuickSplit={openQuickSplit} onSelect={target => open(() => openExpense(undefined, target))} /> : groupView ? groupView : activityView ? activityView : screen === 'billChat' && session && selected && expense ? <BillChatScreen key={`${owner}|${groupId}|${expense.id}`} session={session} groupId={selected.group.id} expenseId={expense.id} billTitle={expense.description} billAmount={formatMoney(expense.total)} onOpenBill={() => navigate('expenseDetail')} active={focused && foreground && !authHeld && !expired} online={online} onRead={() => void push.clearReadPrompts().catch(() => {})} /> : screen === 'expenseVersions' && session && selected && expense ? <ExpenseVersionHistory key={`${owner}|${session.token}|${expense.id}`} session={session} groupId={selected.group.id} expenseId={expense.id} groupVersion={selected.group.version} activityEditId={activityEditId} title={expense.description} onInvalidated={() => { if (ownerRef.current === owner && activeSessionRef.current?.token === session.token) { setLastConfirmed(null); setSyncProblem(true); } }} active={focused && foreground && !authHeld && !expired} online={online} /> : <ScrollView role="main" home={screen === 'home'} bottomClearance={showCreate ? createClearance : 0} ref={focused ? scroll : undefined} onLayout={focused ? measureViewport : undefined} onScroll={event => { if (screen === 'home' && tab === 'Groups' && !showArchived && !showHidden) homeGroupOffset.current = { owner, y: event.nativeEvent.contentOffset.y }; setScrollEpoch(value => value + 1); }} scrollEventThrottle={100} key={`${owner}|${screen}|${groupId ?? ''}`} contentContainerStyle={[pageContentStyle, showAddExpense && { paddingBottom: 120 }]} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
       contentInsetAdjustmentBehavior={Platform.OS === 'ios' ? 'automatic' : undefined}
       refreshControl={session && !expired && (screen === 'home' || screen === 'group') ? <RefreshControl refreshing={false} tintColor={colors.accent} colors={[colors.accent]} onRefresh={pullToRefresh} /> : undefined}>
       {listNotice}
@@ -1545,7 +1587,7 @@ function AppContent() {
         <GroupList emptyLabel={!direct && showHidden ? 'No removed groups' : !direct && showArchived ? 'No archived groups' : !direct && archivedGroups.length ? 'No active groups' : undefined} emptyVerified={!showArchived && !showHidden && !archivedGroups.length && !hiddenGroups.length && mascotEligible && !!owner && verifiedEmptyOwner === owner} decorated={!showArchived && !showHidden && !archivedGroups.length && !hiddenGroups.length} groups={visibleGroups} commands={commands} userId={session?.userId} busy={busy} direct={direct} onOpen={row => open(() => openGroup(row))} />
         {!direct && !showArchived && !showHidden && archivedGroups.length > 0 && <Button title="Archived groups" kind="text" disabled={busy} onPress={() => { setShowArchived(true); scroll.current?.scrollTo({ y: 0, animated: motion.enabled }); }} />}
         {!direct && !showArchived && !showHidden && hiddenGroups.length > 0 && <Button title="Removed from my list" kind="text" disabled={busy} onPress={() => { setShowHidden(true); scroll.current?.scrollTo({ y: 0, animated: motion.enabled }); }} />}
-        {!!(legacy.length || unavailable.length) && <Button title="Review saved work" kind="text" onPress={openMe} />}
+        {!!(legacy.length || unavailable.length) && <Button title="Review saved work" kind="text" onPress={openProfile} />}
       </>}
       {paymentReturns}
       {screen === 'create' && session && <CreateGroupForm direct={direct} busy={busy} onCreate={values => launch(() => createGroup(values))} />}
@@ -1553,7 +1595,11 @@ function AppContent() {
         !expense.deleted && (selected.group.expenses.some(value => value.id === expense.id) || selected.group.focused_expense?.id === expense.id) && <BillAttachments key={`${owner}|${groupId}|${expense.id}`} session={session} groupId={selected.group.id} expenseId={expense.id} billTitle={expense.description} revision={selected.group.version} readOnly={selected.group.archived || !!pending.length} busy={busy}
           onBusyChange={value => setSubmission(value, `${route.key}|attachments`)} onChanged={async () => { if (!session) return; const scope = accountOwner(session); const updated = await fetchGroup(session, selected.group.id); if (await saveReadGroup(session, updated, () => ownerRef.current === scope, false)) await load(scope); }} />} />
       </>}
-      {screen === 'expense' && selected && (!expenseId || expense || reviewInput) && <ExpenseForm key={`${owner}|${groupId}|${expenseId ?? 'new'}`} group={preview ?? selected.group} expense={reviewInput ?? expense} selfId={selfId} busy={busy} autoFocusAmount={focused && !expenseId && !reviewInput} owner={owner} writes={draftWrites} onSave={(value, attachment, onQueued) => saveExpense(value, attachment, () => { onQueued?.(); billQueued(); })} />}
+      {screen === 'expense' && selected && (!expenseId || expense || reviewInput) && <ExpenseForm key={`${owner}|${groupId}|${expenseId ?? 'new'}`} group={preview ?? selected.group} groupName={fromAddBill ? groupDisplayName(selected.group, session?.userId) : undefined} expense={reviewInput ?? expense} selfId={selfId} busy={busy} autoFocusAmount={focused && !expenseId && !reviewInput} owner={owner} writes={draftWrites} onSave={(value, attachment, onQueued) => saveExpense(value, attachment, () => { onQueued?.(); billQueued(); })} />}
+      {screen === 'expense' && splitDraft && <ExpenseForm key={splitDraft.group.id} group={splitDraft.group} quickSplit reusableSplit={quickDraft?.reusable} selfId={splitDraft.selfId}
+        busy={busy} owner={owner} writes={draftWrites}
+        onSave={(value, attachment, onQueued, startNew) => saveQuickSplit(splitDraft, value, attachment, () => { onQueued?.(); billQueued(); }, startNew)} />}
+      {screen === 'expense' && fromAddBill && !selected && !splitDraft && <ErrorText live>This group or person is unavailable. Go back to choose another.</ErrorText>}
       {screen === 'review' && selected && reviewCommand && <SavedChangeScreen command={reviewCommand} group={selected.group} busy={busy} onApplySetting={() => void resolveSavedSetting(true)} onDiscard={() => groupSettingReview(reviewCommand, selected.group) ? confirm('Keep the current setting?', 'Only this unsent setting change will be removed. Your saved bills will stay and continue syncing.', () => resolveSavedSetting(false), 'Keep current setting') : confirm('Discard this unsent change?', 'Accepted records remain. Your saved change will be removed from this phone.', async () => { await discardCommand(await getDatabase(), owner, reviewCommand.command_id); setReviewCommand(null); navigate('group'); }, 'Discard change')} onEditSaved={value => { setReviewInput(value); navigate('expense', { expenseId: reviewCommand.method === 'PUT' ? value.id : null }); }} />}
       {screen === 'settle' && selected && preview && <SettleForm key={`${owner}|${groupId}`} group={preview} initial={transfer} busy={busy} selfId={selfId} onRemind={online && !pending.length ? remindPayment : undefined} onReviewAttempt={reviewPaymentAttempt} onPrepareUPI={prepareUPI} onCancelUPI={async (id, sender, recipient) => {
         try { await groupAction(`/payment-attempts/${id}/cancel`, {}, false); }
@@ -1572,7 +1618,7 @@ function AppContent() {
       {screen === 'import' && session && <SplitwiseImportScreen key={owner} session={session} busy={busy}
         onBusyChange={value => setSubmission(value, `${route.key}|import`)} onCancel={back}
         onImported={(group, alreadyImported) => { if (ownerRef.current !== accountOwner(session)) return; setGroups(rows => [...rows.filter(row => row.group.id !== group.id), { kind: 'shared', group }]); if (navigation.ref.getCurrentRoute()?.key !== route.key) return; navigate('group', { groupId: group.id, expenseId: null, tab: 'Groups' }); setNotice(alreadyImported ? 'Already imported.' : 'Imported.', 'success'); }} />}
-      {screen === 'home' && tab === 'Account' && session && <>
+      {screen === 'profile' && session && <>
         <AccountHeader onPhotoChanged={() => refreshProfilePhotos(session)} key={owner} session={session} name={myName} busy={busy} onBusyChange={value => setSubmission(value, `${route.key}|profile-photo`)} />
         <View><ProfileSettings key={`profile-settings|${owner}`} name={myName} vpa={vpa} busy={busy} onSaveName={saveName} onSaveUPI={saveUPI} onAppearance={value => perform(() => changeAppearance(value), false, 'appearance')} onColorFamily={value => perform(() => changeColorFamily(value), false, 'appearance')} onCurrency={value => perform(() => changeCurrency(value), false, 'currency')} />
           <SettingsRow rowRef={methodsRow} label="Sign-in methods" icon="key" disabled={busy || expired} onPress={() => navigate('signInMethods')} />

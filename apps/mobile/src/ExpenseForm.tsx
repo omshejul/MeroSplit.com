@@ -8,7 +8,7 @@ import { currencySymbol } from './currency';
 import Form from './Form';
 import { ScreenDraftDiscard, useScreenRemovalLock } from './screenRemoval';
 import React, { useContext, useEffect, useRef, useState } from 'react';
-import { Platform, StyleSheet, View, useWindowDimensions, type TextInput } from 'react-native';
+import { Platform, StyleSheet, Switch, View, useWindowDimensions, type TextInput } from 'react-native';
 import { Text } from 'react-native-paper';
 import * as Crypto from 'expo-crypto';
 import { adjustmentToPaise, formatMoney, integer, rupeesToPaise, validateExpense } from './accounting';
@@ -24,6 +24,7 @@ import BillPeople from './BillPeople';
 import SplitPersonRow from './SplitPersonRow';
 import { expenseDraftStore } from './expenseDraft';
 import { defaultExpenseChoices, defaultPayerAmounts } from './expenseDefaults';
+import { shortPersonName } from './billTargets';
 import type { ExpenseDefaults } from './expenseDefaults';
 import { getDatabase } from './native';
 import { useFoldRegions } from './FoldRegions';
@@ -33,12 +34,12 @@ export type ExpenseFormDraft = {
   schemaVersion: 1; groupId: string; expenseId: string | null; id: string; expenseVersion: number;
   description: string; amount: string; date: string; time?: string | null; notes: string;
   payerIds: string[]; payerAmounts: Record<string, string>; multiplePayers?: boolean; equalDefaultPayers?: boolean; mode: Split['mode'];
-  attachment?: PendingMediaUpload; participantIds: string[]; splitValues: Record<string, string>;
+  attachment?: PendingMediaUpload; startNew?: boolean; participantIds: string[]; splitValues: Record<string, string>;
 };
 type Props = {
-  group: Group; expense?: Expense; selfId: string; busy: boolean; autoFocusAmount?: boolean;
+  group: Group; groupName?: string; expense?: Expense; selfId: string; busy: boolean; autoFocusAmount?: boolean; quickSplit?: boolean; reusableSplit?: boolean;
   owner: string; writes: { current: Promise<void> };
-  onSave: (expense: Expense, attachment?: PendingMediaUpload, onQueued?: () => void) => Promise<void>;
+  onSave: (expense: Expense, attachment?: PendingMediaUpload, onQueued?: () => void, startNew?: boolean) => Promise<void>;
 };
 
 const today = () => { const date = new Date(); return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`; };
@@ -161,10 +162,11 @@ export function SplitFields({ participants, draft, disabled, preserveRemoved, la
   </RowGroup>;
 }
 
-export default function ExpenseForm({ group, expense, selfId, busy, autoFocusAmount, onSave, owner, writes }: Props) {
+export default function ExpenseForm({ group, groupName = group.name, expense, selfId, busy, autoFocusAmount, onSave, owner, writes, quickSplit = false, reusableSplit = false }: Props) {
   const { ui } = useUI();
   const [draft, setDraft] = useState(() => startingDraft(group, expense, selfId)), [error, setError] = useState(''), [saving, setSaving] = useState(false);
   const [fileBusy, setFileBusy] = useState(false);
+  const [addingNote, setAddingNote] = useState(false);
   const amountInput = useRef<React.ComponentRef<typeof TextInput>>(null), didFocusAmount = useRef(false);
   const draftRef = useRef(draft), descriptionInput = useRef<React.ComponentRef<typeof TextInput>>(null);
   const handedOff = useRef(false), mounted = useRef(true), discard = useContext(ScreenDraftDiscard);
@@ -196,7 +198,7 @@ export default function ExpenseForm({ group, expense, selfId, busy, autoFocusAmo
       setReady(true);
     };
     void store.read().then(saved => {
-      if (saved || expense) { restored(saved, !!saved); return; }
+      if (saved || expense || quickSplit) { restored(saved, !!saved); return; }
       return store.readDefaults().then(defaults => restored(startingDraft(group, undefined, selfId, defaults), false));
     }).catch(() => { if (mounted.current) setError('Could not restore this saved bill or its defaults. Your draft is still on this device.'); });
     const remove = async () => {
@@ -273,7 +275,7 @@ export default function ExpenseForm({ group, expense, selfId, busy, autoFocusAmo
       }
       lock.current = true; setSaving(true);
       pendingSave.current = Promise.resolve().then(() => onSave({ id: draft.id, version: draft.expenseVersion, description: draft.description.trim(), total, ...vectors, split,
-        date: draft.date, ...(draft.time !== undefined ? {time: draft.time} : {}), notes: draft.notes, category: expense?.category ?? 'general', category_auto: expense?.category_auto ?? ['', 'general', 'other'].includes((expense?.category ?? '').trim().toLowerCase()), deleted: false }, draft.attachment, () => { handedOff.current = true; void store.write(null).catch(() => {}); }));
+        date: draft.date, ...(draft.time !== undefined ? {time: draft.time} : {}), notes: draft.notes, category: expense?.category ?? 'general', category_auto: expense?.category_auto ?? ['', 'general', 'other'].includes((expense?.category ?? '').trim().toLowerCase()), deleted: false }, draft.attachment, () => { handedOff.current = true; void store.write(null).catch(() => {}); }, draft.startNew));
       await pendingSave.current;
       handedOff.current = true;
       await store.write(null);
@@ -283,8 +285,9 @@ export default function ExpenseForm({ group, expense, selfId, busy, autoFocusAmo
     }
     finally { lock.current = false; setSaving(false); }
   }
-  const people = draft.participantIds.map(label);
-  const between = people.length ? `${people.length === group.participants.filter(person => !person.removed).length && !draft.participantIds.some(id => group.participants.find(person => person.id === id)?.removed) ? 'Everyone' : `${people.length} people`} · ${splitModes[draft.mode].toLowerCase()}` : 'Choose people';
+  const people = draft.participantIds.map(id => quickSplit ? id === selfId ? 'You' : shortPersonName(label(id)) : label(id));
+  const everyone = people.length === group.participants.filter(person => !person.removed).length && !draft.participantIds.some(id => group.participants.find(person => person.id === id)?.removed);
+  const between = people.length ? `${quickSplit ? people.join(', ') : everyone ? 'Everyone' : `${people.length} people`} · ${splitModes[draft.mode].toLowerCase()}` : 'Choose people';
   let splitStatus = '', payerStatus = '';
   try {
     if (draft.mode === 'exact' || draft.mode === 'percent') {
@@ -299,6 +302,7 @@ export default function ExpenseForm({ group, expense, selfId, busy, autoFocusAmo
   if (difference !== null) payerStatus = difference === 0n ? 'Adds up to the bill.' : `${formatMoney((difference < 0n ? -difference : difference).toString())} ${difference > 0n ? 'still to add' : 'too much'}.`;
   let formattedTotal: string | undefined;
   try { formattedTotal = formatMoney(rupeesToPaise(draft.amount)); } catch { /* Keep incomplete input editable. */ }
+  const compactAttachment = quickSplit && !draft.attachment;
   return <Form label="Bill" style={styles.form} onSubmit={() => { if (!disabled && !group.archived) void save(); }}>
     <View ref={formFrame} testID="bill-frame" onLayout={event => {
       const width = event.nativeEvent.layout.width;
@@ -306,7 +310,7 @@ export default function ExpenseForm({ group, expense, selfId, busy, autoFocusAmo
       formFrame.current?.measureInWindow(x => setContentFrame(previous => previous.x === x ? previous : { ...previous, x }));
     }}>
     <View style={[styles.form, constrained && { width: panel.width, marginLeft: panel.x - contentFrame.x }]}>
-    <Text style={ui.caption}>{group.name}</Text>
+    {!quickSplit && <Text style={ui.caption}>{groupName}</Text>}
     {group.archived && <NoticeBanner>Reopen this group in settings before saving a bill.</NoticeBanner>}
     {expense && expense.version !== draft.expenseVersion && <NoticeBanner>A newer edit exists. Review it before saving this older draft.</NoticeBanner>}
     <View testID="bill-columns" style={{ flexDirection: expanded ? 'row' : 'column', alignItems: 'stretch', gap: expanded ? foldGap : 12 }}>
@@ -315,12 +319,12 @@ export default function ExpenseForm({ group, expense, selfId, busy, autoFocusAmo
       <View style={{ flex: 1, minWidth: 180, gap: 12 }}>
         <AmountField ref={amountInput} autoCorrect={false} label={`Amount (${currencySymbol()})`} value={draft.amount} onChangeText={amount => change({ amount })} placeholder="0" editable={!disabled}
           returnKeyType={focusDescription ? "next" : undefined} submitBehavior={focusDescription ? "submit" : undefined} onSubmitEditing={focusDescription}
-          style={{ fontSize: 32, lineHeight: 40, minHeight: 80 }} />
+          style={[quickSplit && ui.filledInput, { fontSize: 32, lineHeight: 40, minHeight: quickSplit ? 56 : 80 }]} />
       </View>
-      {!expense && <View style={{ alignSelf: 'flex-end' }}><DraftAttachment value={draft.attachment} path={`/groups/${group.id}/expenses/${draft.id}/attachments`} disabled={disabled || !!group.archived} onChange={async attachment => { await change({ attachment }); }} onBusy={setFileBusy} onError={setError} /></View>}
+      {!expense && <View style={[styles.attachment, compactAttachment && styles.compactAttachment]}><DraftAttachment value={draft.attachment} compact={compactAttachment} path={`/groups/${group.id}/expenses/${draft.id}/attachments`} disabled={disabled || !!group.archived} onChange={async attachment => { await change({ attachment }); }} onBusy={setFileBusy} onError={setError} /></View>}
     </View>
     <View style={styles.field}>
-      <TextField ref={descriptionInput} autoCorrect={false} label="Description" value={draft.description} onChangeText={description => change({ description })} placeholder="What was it for?" maxLength={200} editable={!disabled} />
+      <TextField ref={descriptionInput} autoCorrect={false} label="Description" value={draft.description} onChangeText={description => change({ description })} placeholder="What was it for?" maxLength={200} editable={!disabled} style={quickSplit && [ui.filledInput, styles.filledDescription]} />
       {error === descriptionError && <ErrorText live>{error}</ErrorText>}
     </View>
     </View>
@@ -334,8 +338,14 @@ export default function ExpenseForm({ group, expense, selfId, busy, autoFocusAmo
       <SplitFields participants={group.participants} draft={draft} disabled={disabled} preserveRemoved={!!acceptedExpense}
         label={label} onChange={change} status={splitStatus} />
     </BillPeople>
-    <DateField label="Date" value={draft.date} time={draft.time} onChange={(date, time) => change({ date, time })} disabled={disabled} />
-    <NotesField value={draft.notes} disabled={disabled} onChange={notes => void change({ notes })} />
+    <DateField label="Date" value={draft.date} time={draft.time} onChange={(date, time) => change({ date, time })} disabled={disabled} filled={quickSplit} />
+    {quickSplit && !addingNote && !draft.notes
+      ? <SettingsRow icon="add" label="Add note" chevron={false} divider={false} disabled={disabled} onPress={() => setAddingNote(true)} />
+      : <NotesField value={draft.notes} disabled={disabled} onChange={notes => void change({ notes })} filled={quickSplit} autoFocus={addingNote} />}
+    {reusableSplit && <View style={[ui.row, { borderBottomWidth: 0 }]}>
+      <Text style={[ui.caption, { flex: 1 }]}>Save as a separate quick split</Text>
+      <Switch accessibilityLabel="Save as a separate quick split" value={!!draft.startNew} disabled={disabled} onValueChange={startNew => change({ startNew })} />
+    </View>}
     {!!error && error !== descriptionError && <ErrorText live>{error}</ErrorText>}
     <Button title={saving ? 'Saving…' : 'Save bill'} onPress={() => void save()} disabled={disabled || group.archived} kind="primary" icon="check" />
     </View>
@@ -347,6 +357,9 @@ export default function ExpenseForm({ group, expense, selfId, busy, autoFocusAmo
 
 const styles = StyleSheet.create({
   form: { gap: 12 }, field: { gap: 7 }, column: { minWidth: 0, gap: 12 },
+  filledDescription: { minHeight: 44, lineHeight: 23, textAlignVertical: 'center' },
+  attachment: { alignSelf: 'flex-end' },
+  compactAttachment: { marginBottom: 6 },
   methods: { flexDirection: 'row', borderWidth: 1, borderRadius: 12, overflow: 'hidden' },
   method: { flex: 1, minWidth: 0, minHeight: 64, paddingVertical: 8, paddingHorizontal: 2, alignItems: 'center', justifyContent: 'center', gap: 4 },
   reveal: { gap: 8, paddingBottom: 4 },

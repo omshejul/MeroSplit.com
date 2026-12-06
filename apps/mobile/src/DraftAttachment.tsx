@@ -11,8 +11,8 @@ import type { PendingMediaUpload, MediaSource } from './media';
 import LocalAttachment from './LocalAttachment';
 import { Button, ErrorText, useUI } from './ui';
 
-export default function DraftAttachment({ value, path, disabled, onChange, onBusy, onError }: {
-  value?: PendingMediaUpload; path: string; disabled: boolean;
+export default function DraftAttachment({ value, path, disabled, onChange, onBusy, onError, compact = false }: {
+  value?: PendingMediaUpload; path: string; disabled: boolean; compact?: boolean;
   onChange: (value: PendingMediaUpload | undefined) => Promise<void>;
   onBusy: (busy: boolean) => void; onError: (error: string) => void;
 }) {
@@ -36,7 +36,7 @@ export default function DraftAttachment({ value, path, disabled, onChange, onBus
   }
   return <>
     <AttachmentPicker visible={sourceOpen} disabled={disabled || working} onDismiss={() => setSourceOpen(false)} onPick={source => void run(() => add(source))} anchor={<AttachmentTile triggerRef={trigger} thumbnail={value ? <LocalAttachment file={value.file} disabled={disabled || working} onError={fail} thumbnailOnly size={80} /> : undefined}
-      count={value ? 1 : 0} warning={!!error} loading={working} canAdd={!value} disabled={disabled || working} label={value ? `Draft attachment, ${value.file.name}` : 'Add attachment'}
+      count={value ? 1 : 0} warning={!!error} loading={working} canAdd={!value} compact={compact} disabled={disabled || working} label={value ? `Draft attachment, ${value.file.name}` : 'Add attachment'}
       onPress={() => { if (disabled || working) return; if (value || error) setOpen(true); else setSourceOpen(true); }} />} />
     <KeyboardDialog visible={open} label="Attachment" placement="bottom" dismissable={!disabled && !working} onDismiss={close}>
       <Dialog.Title icon="attachment">Attachment</Dialog.Title><DialogScrollBody gap={12}>

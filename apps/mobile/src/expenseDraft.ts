@@ -27,6 +27,7 @@ export function expenseDraftStore(owner: string, groupId: string, expenseId: str
           !['description', 'amount', 'date', 'notes'].every(field => typeof saved[field as keyof ExpenseFormDraft] === 'string') ||
           saved.time != null && (typeof saved.time !== 'string' || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(saved.time)) ||
           !['equal', 'exact', 'percent', 'shares', 'adjustment'].includes(saved.mode) ||
+          saved.startNew !== undefined && typeof saved.startNew !== 'boolean' ||
           saved.multiplePayers !== undefined && typeof saved.multiplePayers !== 'boolean' ||
           saved.equalDefaultPayers !== undefined && typeof saved.equalDefaultPayers !== 'boolean' ||
           ![saved.payerIds, saved.participantIds].every(ids => Array.isArray(ids) && ids.every(id => typeof id === 'string')) ||

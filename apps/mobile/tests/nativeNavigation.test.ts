@@ -72,8 +72,11 @@ test('native push/pop retains Groups -> group -> bill -> history/chat and Settin
   h.navigation().go('billChat'); h.navigation().back(true); h.navigation().back(true);
   assert.deepEqual(h.names(), ['home', 'group']); assert.equal(h.state().routes.at(-1).key, groupKey);
   h.navigation().go('members'); h.navigation().back(true); assert.deepEqual(h.names(), ['home', 'group']);
-  h.navigation().go('home', { tab: 'Account' }); h.navigation().go('signInMethods'); h.navigation().back(true);
-  assert.deepEqual(h.names(), ['home']); assert.equal(h.navigation().route.params.tab, 'Account');
+  h.navigation().go('home', { tab: 'Friends' });
+  h.navigation().go('profile'); h.navigation().go('signInMethods'); h.navigation().back(true);
+  assert.deepEqual(h.names(), ['home', 'profile']);
+  h.navigation().back(true);
+  assert.deepEqual(h.names(), ['home']); assert.equal(h.navigation().route.params.tab, 'Friends');
 });
 
 test('save returns to existing group; cross-group and cold entries have real fallback parents', () => {
@@ -168,11 +171,15 @@ test('App renders each retained route using its own group and record; account ad
   let render: ts.FunctionDeclaration | undefined;
   function visit(node: ts.Node) { if (ts.isFunctionDeclaration(node) && node.name?.text === 'renderScreen') render = node; ts.forEachChild(node, visit); } visit(app);
   const declarations = render!.body!.statements.slice(0, 11).map(node => node.getText(app)).join('\n');
-  const compute = new Function('env', `with(env){ const useLoading = env.useLoading ?? (() => {}), LoadingOverlay = env.LoadingOverlay ?? 'LoadingOverlay';${ts.transpile(declarations + ';return {screen,selected,expense,noticeVisibility};', { target: ts.ScriptTarget.ES2022 })}}`);
+  const compute = new Function('env', `with(env){ const useLoading = env.useLoading ?? (() => {}), LoadingOverlay = env.LoadingOverlay ?? 'LoadingOverlay';${ts.transpile(declarations + ';return {screen,selected,expense,noticeVisibility,splitDraft};', { target: ts.ScriptTarget.ES2022 })}}`);
   const env = { submissions: { current: new Set() }, route: { name: 'group', params: { groupId: 'behind' } }, focused: false, groups: [{ group: { id: 'behind', participants: [], expenses: [{ id: 'b' }], settlements: [] } }, { group: { id: 'front', participants: [], expenses: [], settlements: [] } }], commands: [], session: { userId: '1' },
-    notices: { notices: [], acknowledgeVisible() {} }, authHeld: false, foreground: true, expired: false, alertOpen: false, viewport: null, scrollEpoch: 0, owner: 'account', online: true, groupVersions: { current: '' } };
+    notices: { notices: [], acknowledgeVisible() {} }, authHeld: false, foreground: true, expired: false, alertOpen: false, viewport: null, scrollEpoch: 0, owner: 'account', online: true, groupVersions: { current: '' },
+    quickDraft: { owner: 'account', value: { group: { id: 'quick-draft' } } } };
   assert.equal(compute(env).selected.group.id, 'behind'); assert.equal(compute(env).noticeVisibility.enabled, false);
   assert.equal(compute({ ...env, route: { name: 'expenseDetail', params: { groupId: 'behind', expenseId: 'b' } } }).expense.id, 'b');
+  const inDraft = { ...env, route: { name: 'expense', params: { groupId: 'quick-draft' } } };
+  assert.equal(compute(inDraft).splitDraft, env.quickDraft.value);
+  assert.equal(compute({ ...inDraft, owner: 'other-account' }).splitDraft, null);
   assert.equal(compute({ ...env, expired: true }).screen, 'login');
   assert.match(source.getText(), /<Stack.Group navigationKey=\{scope\}/);
   assert.match(appText, /setNavigationScope\(scope => scope \+ 1\)/);
@@ -181,23 +188,34 @@ test('App renders each retained route using its own group and record; account ad
 });
 
 
-test('the actual form commit callback transfers both file ownership and navigation ownership', () => {
+test('both form commit callbacks transfer file ownership and navigation ownership', () => {
   const source = ts.createSourceFile('App.tsx', readFileSync(new URL('../App.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-  let callback: ts.Expression | undefined;
+  const callbacks: { expression: ts.Expression; quick: boolean }[] = [];
   function visit(node: ts.Node) {
     if (ts.isJsxSelfClosingElement(node) && node.tagName.getText(source) === 'ExpenseForm') {
-      const attr = node.attributes.properties.find(node => ts.isJsxAttribute(node) && node.name.getText(source) === 'onSave') as ts.JsxAttribute;
-      callback = (attr.initializer as ts.JsxExpression).expression;
+      const attrs = node.attributes.properties.filter(ts.isJsxAttribute);
+      const attr = attrs.find(attr => attr.name.getText(source) === 'onSave')!;
+      callbacks.push({ expression: (attr.initializer as ts.JsxExpression).expression!, quick: attrs.some(attr => attr.name.getText(source) === 'quickSplit') });
     }
     ts.forEachChild(node, visit);
   } visit(source);
-  const calls: string[] = [], expense = {}, attachment = {};
-  const handler = new Function('env', `with(env){ const useLoading = env.useLoading ?? (() => {}), LoadingOverlay = env.LoadingOverlay ?? 'LoadingOverlay';${ts.transpile('const handler = ' + callback!.getText(source), { target: ts.ScriptTarget.ES2022 })};return handler;}`)({
-    saveExpense: (value: unknown, file: unknown, onQueued: () => void) => { assert.equal(value, expense); assert.equal(file, attachment); calls.push('commit'); onQueued(); },
-    billQueued: () => calls.push('navigation-ownership'),
-  });
-  handler(expense, attachment, () => calls.push('file-ownership'));
-  assert.deepEqual(calls, ['commit', 'file-ownership', 'navigation-ownership']);
+  assert.deepEqual(callbacks.map(callback => callback.quick), [false, true]);
+  const expense = {}, attachment = {}, splitDraft = {};
+  for (const { expression, quick } of callbacks) {
+    const calls: string[] = [];
+    const saveExpense = (value: unknown, file: unknown, onQueued: () => void) => {
+      assert.equal(value, expense); assert.equal(file, attachment); calls.push('commit'); onQueued();
+    };
+    const handler = new Function('env', `with(env){${ts.transpile('const handler = ' + expression.getText(source), { target: ts.ScriptTarget.ES2022 })};return handler;}`)({
+      splitDraft, saveExpense: quick ? undefined : saveExpense,
+      saveQuickSplit: quick ? (draft: unknown, value: unknown, file: unknown, onQueued: () => void, startNew: boolean) => {
+        assert.equal(draft, splitDraft); assert.equal(startNew, true); saveExpense(value, file, onQueued);
+      } : undefined,
+      billQueued: () => calls.push('navigation-ownership'),
+    });
+    handler(expense, attachment, () => calls.push('file-ownership'), true);
+    assert.deepEqual(calls, ['commit', 'file-ownership', 'navigation-ownership']);
+  }
 });
 
 test('an uncached browser route attempts resolution once and cannot auto-loop after a failed load', () => {
@@ -248,7 +266,7 @@ test('a deferred save completion cannot remove another screen after focus or acc
   const key = h.navigation().route.key!;
   const scene = sceneHarness('settle', h.apply, key, () => h.navigation().route.key === key);
   scene.blocked(true); scene.render(); h.intercept(scene.remove); h.navigation().go('group'); scene.render(); scene.flush();
-  h.apply(CommonActions.reset({ index: 0, routes: [{ name: 'home', params: { tab: 'Account' } }] }));
+  h.apply(CommonActions.reset({ index: 0, routes: [{ name: 'home', params: { tab: 'Groups' } }] }));
   const other = h.state(); scene.blocked(false); scene.focus(false); scene.render(); scene.flush();
   scene.focus(true); scene.render(); scene.flush();
   assert.equal(h.state(), other); assert.equal(scene.dispatched.length, 0, 'a stale completion has no current scene to remove');
@@ -301,7 +319,7 @@ test('an old completion cannot navigate a different current route or a later acc
   const old = h.navigation();
   h.navigation().go('group', { groupId: 'other' }); const other = h.state();
   old.complete('group'); assert.equal(h.state(), other);
-  h.reset({ name: 'home', params: { tab: 'Account' } }); const account = h.state();
+  h.reset({ name: 'home', params: { tab: 'Groups' } }); const account = h.state();
   old.complete('group', { groupId: 'g' }); assert.equal(h.state(), account);
 });
 
@@ -366,7 +384,7 @@ test('app navigation dismisses the person sheet before asking to discard its par
 });
 
 test('a sheet navigation completion cannot replay after account replacement or another current screen',()=>{
- for(const replacement of [{name:'home',params:{tab:'Account'}},{name:'expense',params:{groupId:'other'}}] as routes.AppRoute[]){
+ for(const replacement of [{name:'profile'},{name:'expense',params:{groupId:'other'}}] as routes.AppRoute[]){
   const h=navigationHarness();h.navigation().go('expense',{groupId:'g'});const form=h.state().routes.at(-1);
   h.apply(StackActions.push('sheet',{sheetId:'split',ownerKey:form.key}));h.navigation().go('group');h.reset(replacement);const before=h.state();h.navigation();assert.equal(h.state(),before);
  }
@@ -459,4 +477,35 @@ test('an expired session opens sign-in and clears authenticated Back routes', ()
   const signedInConfig = config(signedIn);
   state = router.getStateForRouteNamesChange(state, { ...signedInConfig, routeKeyChanges: signedInConfig.routeNames });
   assert.deepEqual(state.routes.map((route: routes.AppRoute) => route.name), ['home']);
+});
+
+test('Add bill preserves the selected home tab and gives the expense form a real picker parent', () => {
+  const h = navigationHarness();
+  h.navigation().go('home', { tab: 'Activity' });
+  const homeKey = h.navigation().route.key;
+  h.navigation().go('addBill');
+  const pickerKey = h.navigation().route.key;
+  h.navigation().go('expense', { groupId: 'trip', expenseId: null, fromAddBill: true });
+  assert.deepEqual(h.names(), ['home', 'addBill', 'expense']);
+  assert.equal(h.navigation().route.params.groupId, 'trip');
+  h.navigation().back(true);
+  assert.equal(h.navigation().route.key, pickerKey);
+  h.navigation().go('expense', { groupId: 'person', expenseId: null, fromAddBill: true });
+  h.navigation().complete('group');
+  assert.deepEqual(h.names(), ['home', 'group']);
+  assert.equal(h.navigation().route.params.groupId, 'person');
+  h.navigation().back(true);
+  assert.equal(h.navigation().route.key, homeKey);
+  assert.equal(h.navigation().route.params.tab, 'Activity');
+});
+
+test('old Me links and new bill draft links get their correct web parents', () => {
+  const linking = module().webLinking;
+  const config = { screens: routes.routePaths };
+  const names = (path: string) => linking.getStateFromPath(path, config).routes.map((route: routes.AppRoute) => route.name);
+  assert.deepEqual(names('/app?tab=Account'), ['home', 'profile']);
+  assert.equal(linking.getStateFromPath('/app/groups/trip?tab=Account', config).routes[0].params.tab, 'Groups');
+  assert.deepEqual(names('/app/sign-in-methods'), ['home', 'profile', 'signInMethods']);
+  assert.deepEqual(names('/app/groups/trip/draft?fromAddBill=true'), ['home', 'addBill', 'expense']);
+  assert.deepEqual(names('/app/groups/trip/draft'), ['home', 'group', 'expense']);
 });

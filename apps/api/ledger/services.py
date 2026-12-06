@@ -222,7 +222,7 @@ def snapshot(group):
         "archived": group.archived,
         "simplify_debts": group.simplify_debts, "debt_checkpoint": group.debt_checkpoint,
         "can_change_simplify": not (opening and not opening.accepted) and not group.attempts.filter(state__in=["prepared", "reported"]).exists(),
-        "is_direct": group.is_direct,
+        "is_direct": group.is_direct, "quick_split": group.quick_split,
         "owner_id": group.owner_id,
         "participants": [
             {"id": str(p.id), "name": participant_display_name(p), "recorded_name": p.name, "default_name": participant_display_name(p, use_override=False),
@@ -688,7 +688,8 @@ def rename_group(actor, group_id, payload):
     check_setting_revision(group, payload["version"], "group_renamed")
     before = group.name
     group.name = payload["name"].strip()
-    group.save(update_fields=["name"])
+    group.quick_split = False
+    group.save(update_fields=["name", "quick_split"])
     return record_change(group, actor, payload["command_id"], fingerprint, "group_renamed", {"before": before, "after": group.name})
 
 

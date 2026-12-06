@@ -65,6 +65,7 @@ export function previewPending(accepted: Group, commands: Command[]): Group {
       person.name = String(body.name).trim();
     } else if (command.method === 'POST' && command.path === `/groups/${group.id}/name`) {
       group.name = String(body.name).trim();
+      if (group.quick_split) group.quick_split = false;
     } else if (command.method === 'POST' && /^\/groups\/[^/]+\/participants\/[^/]+\/nickname$/.test(command.path)) {
       const person = group.participants.find(person => person.id === command.path.split('/').at(-2));
       if (!person || person.removed || group.is_direct) throw new Error('Review this nickname before syncing.');

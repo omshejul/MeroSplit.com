@@ -20,6 +20,8 @@ from .store_review import groups_for_actor, review_ids
 
 def queue_membership(change, people):
     """Caller holds sorted user locks then group; rollback removes all delivery work."""
+    if change.group.quick_split:
+        return
     now = timezone.now()
     for person in people:
         user = person.user

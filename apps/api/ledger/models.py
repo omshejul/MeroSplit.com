@@ -15,6 +15,7 @@ class Group(models.Model):
     version = models.PositiveIntegerField(default=0)
     archived = models.BooleanField(default=False)
     is_direct = models.BooleanField(default=False)
+    quick_split = models.BooleanField(default=False, db_default=False)
     simplify_debts = models.BooleanField(default=True, db_default=True)
     debt_checkpoint = models.JSONField(default=list, db_default=[])
     import_source_hash = models.CharField(max_length=64, blank=True, default="")
@@ -37,6 +38,7 @@ class Participant(models.Model):
     removed = models.BooleanField(default=False)
     hidden = models.BooleanField(default=False, db_default=False)
     contact_email = models.EmailField(blank=True, default="")
+    quick_split_guest_id = models.UUIDField(null=True, editable=False)
     display_name_override = models.CharField(max_length=120, blank=True, default="", db_default="")
 
     class Meta:

@@ -110,9 +110,14 @@ async function drainOutbox(db: Database, session: Session, mode: 'full' | 'summa
         }
         await refreshGroups(db, session, mode, { commandId: command.command_id, receipt: receipt as MembershipReceipt });
       } else {
-        const previous = mode === 'summary' ? await readVisibleGroup(db, owner, command.group_id) : null;
-        const group = await retainHistoryWindow(session, await fetchGroup(session, command.group_id, mode), previous?.group, current);
-        await acceptCommand(db, owner, command.command_id, group);
+        const quickSplit = command.path === '/quick-splits/expenses';
+        const groupId = quickSplit ? receipt.id : command.group_id;
+        if (typeof groupId !== 'string' || quickSplit && (receipt.expense_id !== command.body.id || !Number.isSafeInteger(receipt.version) || typeof receipt.expense_id !== 'string')) {
+          throw new Error('Could not confirm the saved quick split. Try syncing again.');
+        }
+        const previous = mode === 'summary' ? await readVisibleGroup(db, owner, groupId) : null;
+        const group = await retainHistoryWindow(session, await fetchGroup(session, groupId, mode), previous?.group, current);
+        await acceptCommand(db, owner, command.command_id, group, quickSplit ? { draftGroupId: command.group_id, expenseId: String(receipt.expense_id) } : undefined);
       }
       reportSyncDiagnostic({ phase: 'accepted', userId: session.userId, pending_count: pending.length - receipts.length - 1 });
       notifyReviewAction(owner, command);

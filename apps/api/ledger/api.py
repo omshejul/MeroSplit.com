@@ -65,6 +65,7 @@ from .otp import client_network
 from .payments import change_payment, launch_details, prepare_payment, profile_for, update_profile
 from .portability import accepted_export, account_export, csv_export, delete_account
 from .profiles import display_name, update_display_name
+from .quick_splits import save_quick_split
 from .schemas import (
     AccountDeleteIn,
     ArchiveIn,
@@ -87,14 +88,16 @@ from .schemas import (
     Input,
     InviteIn,
     LinkedWriteResult,
-    NotificationPreferencesIn,
     NotificationChannelsIn,
+    NotificationPreferencesIn,
     OpeningIn,
     ParticipantIn,
     ParticipantNameIn,
     PaymentReminderIn,
     ProfileIn,
     PushDeviceIn,
+    QuickSplitIn,
+    QuickSplitResult,
     Revision,
     SeenNoticesIn,
     SettlementIn,
@@ -199,7 +202,7 @@ def groups(request):
     from .models import Participant
 
     rows = list(groups_for_actor(Group.objects.filter(participants__user=request.auth, participants__removed=False), request.auth)
-                .annotate(hidden=F("participants__hidden")).values("id", "name", "version", "archived", "is_direct", "hidden"))
+                .annotate(hidden=F("participants__hidden")).values("id", "name", "version", "archived", "is_direct", "quick_split", "hidden"))
     if not rows:
         return {"groups": []}
     users = Participant.objects.filter(group_id__in=[row["id"] for row in rows], removed=False,
@@ -217,6 +220,12 @@ def ledger_heads(request):
     rows = list(groups_for_actor(Group.objects.filter(participants__user=request.auth, participants__removed=False), request.auth)
                 .annotate(hidden=F("participants__hidden")).order_by("id").values("id", "version", "hidden"))
     return JsonResponse({"groups": rows}, headers={"Cache-Control": "no-store"})
+
+
+@api.post("/quick-splits/expenses", response=QuickSplitResult)
+def quick_split_expense(request, body: QuickSplitIn):
+    payload = body.model_dump(mode="json", exclude={"time"} if "time" not in body.model_fields_set else set())
+    return save_quick_split(request.auth, payload, category_supplied="category" in body.model_fields_set)
 
 
 @api.post("/groups", response=LinkedWriteResult)
