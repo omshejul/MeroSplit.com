@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { usableFoldRegion } from '../src/foldGeometry.ts';
 import * as newBillGlyph from '../src/newBillGlyph.ts';
+import { accentForeground } from '../src/theme.ts';
 
 const files = ['AttachmentGallery', 'AttachmentTile', 'ListRow', 'PersonRow', 'PersonChoice', 'SplitPersonRow', 'ChoiceGroup', 'UIStates', 'PaginationFooter', 'AttachmentPicker', 'AttachmentRow', 'MediaPreviewFrame', 'OverflowMenu', 'AppLogo', 'ResendControls', 'FallbackTabLayout', 'BillSummary', 'FloatingActionContainer', 'KeyboardDialog'];
 const programs = [...files, 'SignInMethods'].map(name => {
@@ -19,6 +20,9 @@ export function withSharedUI<T extends Record<string, any>>(input: T): T & Recor
   if (!input?.React?.createElement || input.__sharedUI) return input;
   const env: Record<string, any> = input; env.__sharedUI = true;
   Object.assign(env, newBillGlyph);
+  env.accentForeground ??= accentForeground;
+  env.HugeiconsIcon ??= 'HugeiconsIcon';
+  env.NoteEditIcon ??= 'NoteEditIcon';
   env.Svg ??= 'Svg'; env.Path ??= 'Path';
   for (const name of ['GroupIdentity', 'EditableName', 'MarkdownNotes', 'NotesField', 'RowGroup', 'PeopleSheet', 'View', 'ScrollView', 'Text', 'Switch', 'Button', 'ErrorText', 'Avatar', 'Icon', 'TextField', 'EmailField', 'RadioChoice', 'SectionHeading', 'DialogScrollBody', 'CancelDialogActions', 'BottomSafeArea', 'ScrollBottomInset', 'ActivityIndicator', 'Menu']) env[name] ??= name;
   if (env.TextField === 'TextField' && input.TextInput) env.TextField = input.TextInput;
