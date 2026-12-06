@@ -1742,16 +1742,16 @@ function AppContent() {
       if (activeSessionRef.current?.token !== active.token || ownerRef.current !== accountOwner(active) || result.id !== body.id || result.saved !== true) throw new Error('Could not confirm feedback.');
     }} />}
     {session && !authHeld && !expired && appLink && 'groupInviteToken' in appLink && <GroupJoinDialog key={`${session.token}|${appLink.groupInviteToken}`} session={session} token={appLink.groupInviteToken} onCancel={() => { forgetGroupInvite(); void saveGroupInvite(null).catch(() => {}); setAppLink(null); navigate(session ? 'home' : 'login'); }} onJoined={async id => {
-      const active = session;
-      if (activeSessionRef.current?.token !== active.token) return;
+      const active = session, generation = scopeGeneration.current;
+      const current = () => scopeGeneration.current === generation && activeSessionRef.current?.token === active.token && !authHeldRef.current;
+      if (!current()) return;
       const group = await fetchGroup(active, id);
-      if (activeSessionRef.current?.token !== active.token) return;
+      if (!current()) return;
       await saveGroup(await getDatabase(), accountOwner(active), group, 'shared');
-      if (activeSessionRef.current?.token !== active.token) return;
-      const generation = scopeGeneration.current;
-      void refreshInvitation(active, () => scopeGeneration.current === generation && activeSessionRef.current?.token === active.token && !authHeldRef.current);
+      if (!current()) return;
+      void refreshInvitation(active, current);
       forgetGroupInvite(); void saveGroupInvite(null).catch(() => {}); setAppLink(null); navigate('group', { groupId: group.id, tab: 'Groups' }); await load(accountOwner(active));
-      if (activeSessionRef.current?.token === active.token) setPushOpportunity({ owner: accountOwner(active), token: active.token, groupId: group.id });
+      if (current()) setPushOpportunity({ owner: accountOwner(active), token: active.token, groupId: group.id });
     }} />}
     {session && <ReviewRequest key={`review-request|${owner}`} owner={owner} groupId={groupId} foreground={foreground} interaction={profileRevision}
       eligible={ready && online && !expired && !authHeld && !busy && !pulling && !reading && !syncing && !syncProblem && !storageError && !commands.length && !pendingFiles && !appLink && !emailEntry && !feedbackOpen && !alertOpen && !upiSetup && !pushInvitationOpen && !newPersonInvite && !reviewCommand && !returnAttemptId && !returns.length && !appUpdates.promptVisible && !(notice && feedback.tone === 'error') && screen === 'group'} />}
