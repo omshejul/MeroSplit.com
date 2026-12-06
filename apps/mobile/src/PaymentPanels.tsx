@@ -55,7 +55,7 @@ export function UPIAppChooser({ apps, recipient, disabled, onChoose, onDismiss }
   useEffect(() => { if (!apps) setHelp(false); }, [apps]);
   return <KeyboardDialog visible={apps !== null} onDismiss={onDismiss}>
     <Dialog.Title aria-level={2}>Pay with UPI</Dialog.Title>
-    <DialogScrollBody maxHeight={360} fixedHeight paddingVertical={8} paddingHorizontal={8} gap={8}>
+    <DialogScrollBody maxHeight={360} paddingVertical={8} paddingHorizontal={8} gap={8}>
       {apps?.map(app => app.id === 'google-pay' ? <View key={app.id} style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', backgroundColor: palette.soft, borderRadius: radii.button, opacity: disabled ? 0.5 : 1 }}>
         <Button kind="plain" accessibilityRole="button" accessibilityLabel={app.name} disabled={disabled} onPress={() => onChoose(app)} style={{ maxWidth: '100%', borderRadius: radii.button }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8, paddingVertical: 4, minHeight: 44 }}>

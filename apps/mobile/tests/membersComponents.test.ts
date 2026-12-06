@@ -54,10 +54,10 @@ function prepareJoin(app: ReturnType<typeof production>, props: any, title: stri
   return app.render('GroupJoinDialog', props);
 }
 
-function settings(linked = false, deliver?: (path: string, body: Record<string, unknown>) => Promise<Record<string, unknown>>) {
+function settings(linked = false, deliver?: (path: string, body: Record<string, unknown>) => Promise<Record<string, unknown>>, os = 'native') {
   const group: Group = { id: 'group', name: 'Trip', owner_id: 1, version: 1, participants: [{ id: 'self', name: 'You', user_id: 1 }], expenses: [], settlements: [], balances: {}, transfers: [], activity: [] };
   const calls: { path: string; body: Record<string, unknown> }[] = [];
-  const app = production('MembersScreen.tsx');
+  const app = production('MembersScreen.tsx', { Platform: { OS: os } });
   let addPersonRequest = 0;
   const props = { group, selfId: 'self', busy: false, onMembership() {}, onAction: async (path: string, body: Record<string, unknown>) => {
     calls.push({ path, body });
@@ -122,6 +122,19 @@ test('An unknown email gets an explicit confirmation; Cancel keeps the already a
   } finally { app.unmount(); }
 });
 
+test('iOS waits for Add person to dismiss before presenting an invitation', async () => {
+  const app = settings(false, undefined, 'ios');
+  try {
+    const tree = await app.add();
+    const add = component(tree, 'AddPersonDialog');
+    assert.equal(add.props.visible, false);
+    assert.equal(component(tree, 'SendInviteDialog').props.visible, false);
+    add.props.onDismissed();
+    assert.equal(component(app.render(), 'SendInviteDialog').props.visible, true);
+    assert.equal(app.calls.length, 1);
+  } finally { app.unmount(); }
+});
+
 test('Confirmed Send runs once and closes quietly for either accepted delivery or a newly existing account', async () => {
   for (const linked of [false, true]) {
     const app = settings(false, async (_path, body) => ({ id: 'group', version: 3, linked_participant_ids: linked ? [app.group.participants[1].id] : [],
@@ -164,10 +177,10 @@ test('Reusable invitation dialog wraps the full email and keeps Send, Cancel, er
     const body = nodes(tree).find(node => node.type === 'Text')!;
     assert.equal(body.children.join(''), `Send an invite to ${props.email}?`);
     assert.equal(body.props.numberOfLines, undefined, 'long email must wrap');
-    assert.equal(component(tree, 'ErrorText').children[0], props.error);
+    assert.equal(component(tree, 'DialogError').props.message, props.error);
     button(tree, 'Send').props.onPress(); component(tree, 'CancelDialogActions').props.onCancel(); assert.equal(sends, 1); assert.equal(cancels, 1);
     const busy = app.render('SendInviteDialog', { ...props, busy: true }); await app.commit();
-    assert.equal(button(busy, 'Sending').props.disabled, true); assert.equal(component(busy, 'CancelDialogActions').props.disabled, true);
+    assert.equal(button(busy, 'Sending…').props.disabled, true); assert.equal(component(busy, 'CancelDialogActions').props.disabled, true);
     component(busy, 'KeyboardDialog').props.onDismiss(); assert.equal(cancels, 1);
     assert.equal(component(busy, 'KeyboardDialog').props.dismissable, false);
   } finally { app.unmount(); }
@@ -518,7 +531,7 @@ test('full-screen join keeps its header inside a modal-local safe area through c
     const safeFrame = navigation.render('AppFrame', { children: frame.children });
     assert.equal(safeFrame.type, 'View');const safeContent=component(safeFrame,'SafeAreaView');assert.ok(safeContent);assert.deepEqual(safeContent.props.edges,{top:'maximum',left:'additive',right:'additive',bottom:'additive'});
     assert.ok(component(frame, 'ScreenHeader'), `${state}: header stays inside the inset frame`);
-    assert.ok(component(frame, 'DialogFocus')); assert.ok(component(frame, 'ScrollView'));
+    assert.equal(tree.props.accessibilityLabel, 'Join group'); assert.ok(component(frame, 'ScrollView'));
   }
   assert.equal(previews, 2); assert.ok(component(states.at(-1)![1], 'TextField')); assert.ok(button(states.at(-1)![1], 'Join group'));
   app.unmount();
@@ -626,7 +639,11 @@ test('automatic launch checks and downloads, then asks once before a safe restar
  app.render({onRestart:(reload:()=>Promise<void>)=>restartForUpdate({lock,safe:()=>true,flushWrites:async()=>{flushed++;},reload})});await app.commit();
  let update=app.render();assert.deepEqual(app.native.calls,['check','download']);assert.equal(update.promptVisible,true);
  const prompt=component(app.prompt(),'KeyboardDialog');assert.equal(prompt.props.visible,true);assert.equal(prompt.props.blocksAppRestart,false);assert.equal(prompt.props.placement,'bottom');assert.ok(JSON.stringify(app.prompt()).includes('MeroSplit will reopen with the update.'));assert.equal(button(app.prompt(),'Later').props.icon,'history');
- button(app.prompt(),'Restart now').props.onPress();button(app.prompt(),'Restart now').props.onPress();await tick();update=app.render();
+ button(app.prompt(),'Restart now').props.onPress();
+ const closing=component(app.prompt(),'KeyboardDialog');
+ assert.equal(closing.props.visible,false);
+ assert.equal(flushed,0);
+ closing.props.onDismissed();await tick();update=app.render();
  assert.equal(flushed,1);assert.deepEqual(app.native.calls,['check','download','reload']);assert.equal(update.label,'Restarting…');assert.equal(button(app.prompt(),'Restarting…').props.disabled,true);assert.equal(lock.current,true);app.unmount();
 });
 

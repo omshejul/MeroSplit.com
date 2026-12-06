@@ -12,7 +12,6 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import * as Crypto from 'expo-crypto';
 import { ApiError, request } from './api';
 import type { Session } from './types';
-import DialogFocus from './DialogFocus';
 import { AppFrame, ScreenHeader, pageContentStyle } from './AppNavigation';
 import { TextField } from './FormFields';
 import { Button, useUI } from './ui';
@@ -77,8 +76,8 @@ export default function GroupJoinDialog({ session, token, onJoined, onCancel }: 
     if (canReturnToList) { setStep('choose'); setChoice(null); }
     else onCancel();
   }
-  return <Modal visible presentationStyle="fullScreen" onRequestClose={back}>
-    <SafeAreaProvider><AppFrame><DialogFocus modal={false} style={{ flex: 1 }} busy={working} onEscape={back}>
+  return <Modal visible presentationStyle="fullScreen" onRequestClose={back} accessibilityLabel="Join group">
+    <SafeAreaProvider><AppFrame>
       <ScreenHeader title={preview ? `Join ${preview.name}` : 'Join group'} busy={working} onBack={back} />
       <ScrollView role="main" style={{ flex: 1 }} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={pageContentStyle} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         <Text style={ui.caption}>Signed in as {session.email}</Text>
@@ -112,6 +111,6 @@ export default function GroupJoinDialog({ session, token, onJoined, onCancel }: 
         <ScrollBottomInset />
       </View>
     <LoadingOverlay inline />
-    </DialogFocus></AppFrame></SafeAreaProvider>
+    </AppFrame></SafeAreaProvider>
   </Modal>;
 }

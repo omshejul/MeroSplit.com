@@ -1,3 +1,4 @@
+import DialogError from './DialogError';
 import { useLoading } from './LoadingOverlay';
 import { Dialog } from './DialogParts';
 import React, { useEffect, useRef, useState } from 'react';
@@ -6,8 +7,7 @@ import KeyboardDialog from './KeyboardDialog';
 
 import { CancelDialogActions, DialogScrollBody } from './DialogParts';
 import { TextField } from './FormFields';
-import { Button, ErrorText } from './ui';
-import { StatusSlot } from './UIStates';
+import { Button } from './ui';
 import { useToast } from './Toast';
 
 export type FeedbackSubmission = { id: string; text: string };
@@ -39,7 +39,7 @@ export default function FeedbackDialog({ visible, onClose, onSubmit }: {
       <DialogScrollBody maxHeight={320} gap={12}>
         <>
           <TextField label="Your feedback" value={text} onChangeText={setText} multiline maxLength={2000} editable={!sent && !busy && !pending.current} style={{ minHeight: 120, textAlignVertical: 'top' }} />
-          <StatusSlot error message={error} />
+          {!!error && <DialogError message={error} />}
         </>
       </DialogScrollBody>
       <CancelDialogActions cancelTitle={sent ? 'Close feedback' : 'Cancel'} disabled={busy} onCancel={close}>

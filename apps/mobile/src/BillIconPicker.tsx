@@ -1,9 +1,9 @@
 import LoadingOverlay, { useLoading } from './LoadingOverlay';
 import React, { useEffect, useRef, useState } from 'react';
-import { SectionList, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Modal, SectionList, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import DialogFocus from './DialogFocus';
+import { useDialogRegistration } from './dialogRegistration';
 import { TextField } from './FormFields';
 import { categoryIcon, manualCategory, expenseIconGroups } from './categoryIcons';
 import { useScreenRemovalLock } from './screenRemoval';
@@ -36,6 +36,7 @@ export default function BillIconPicker({ category, disabled = false, active = tr
   const lock = useRef(false), live = useRef(true), handedOff = useRef(false);
   useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
   useScreenRemovalLock(saving && !queued);
+  useDialogRegistration(active);
   const current = picked ?? manualCategory(category ?? 'general'), cell = Math.max(44, (sheetWidth - 40 - (columns - 1) * 10) / columns);
   const blocked = saving && !queued;
   useLoading(blocked);
@@ -53,7 +54,7 @@ export default function BillIconPicker({ category, disabled = false, active = tr
       if (live.current && !handedOff.current) { setError(cause instanceof Error ? cause.message : 'Could not save the icon. Try again.'); }
     } finally { lock.current = false; if (live.current) setSaving(false); }
   }
-  const content = <DialogFocus active={active} busy={blocked} label="Choose bill icon" onEscape={close} style={{ flex: 1 }}>
+  const content = <View accessibilityViewIsModal accessibilityLabel="Choose bill icon" style={{ flex: 1 }}>
     <View style={{ marginTop: 44, paddingHorizontal: 20, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
       <TextField label="Search categories" hideLabel placeholder="Search categories" value={query} onChangeText={setQuery} autoCorrect={false} autoCapitalize="none" />
       {!!error && <ErrorText live>{error}</ErrorText>}
@@ -73,10 +74,10 @@ export default function BillIconPicker({ category, disabled = false, active = tr
       <Button iconOnly icon="close" kind="text" accessibilityLabel="Close icon picker" disabled={blocked} onPress={close} style={{ width: 44, height: 44 }} />
     </View>
     <LoadingOverlay inline />
-  </DialogFocus>;
+  </View>;
   if (Platform.OS !== 'web') return content;
-  return <View style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'center' }}>
+  return <Modal visible={active} transparent onRequestClose={close} accessibilityLabel="Choose bill icon"><View style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'center' }}>
     <Button kind="plain" accessible={false} disabled={blocked} style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.45)' }]} onPress={close} />
     <View style={{ width: Math.min(width, 560), height: Math.min(height * 0.65, height - insets.top - 12), backgroundColor: palette.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24 }}>{content}</View>
-  </View>;
+  </View></Modal>;
 }

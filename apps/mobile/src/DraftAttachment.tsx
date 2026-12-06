@@ -1,3 +1,4 @@
+import DialogError from './DialogError';
 import AttachmentPicker, { AttachmentOptions } from './AttachmentPicker';
 import AttachmentTile from './AttachmentTile';
 import KeyboardDialog from './KeyboardDialog';
@@ -10,7 +11,6 @@ import { clearPickedMedia, clearStagedMedia, pickMedia, stageMediaUpload } from 
 import type { PendingMediaUpload, MediaSource } from './media';
 import LocalAttachment from './LocalAttachment';
 import { Button, useUI } from './ui';
-import { StatusSlot } from './UIStates';
 
 export default function DraftAttachment({ value, path, disabled, onChange, onBusy, onError, compact = false }: {
   value?: PendingMediaUpload; path: string; disabled: boolean; compact?: boolean;
@@ -40,11 +40,11 @@ export default function DraftAttachment({ value, path, disabled, onChange, onBus
       count={value ? 1 : 0} warning={!!error} loading={working} canAdd={!value} compact={compact} disabled={disabled || working} label={value ? `Draft attachment, ${value.file.name}` : 'Add attachment'}
       onPress={() => { if (disabled || working) return; if (value || error) setOpen(true); else setSourceOpen(true); }} />} />
     <KeyboardDialog visible={open} label="Attachment" placement="bottom" dismissable={!disabled && !working} onDismiss={close}>
-      <Dialog.Title icon="attachment">Attachment</Dialog.Title><DialogScrollBody fixedHeight maxHeight={320} gap={12}>
+      <Dialog.Title icon="attachment">Attachment</Dialog.Title><DialogScrollBody maxHeight={320} gap={12}>
         {value ? <><LocalAttachment file={value.file} disabled={disabled || working} onError={fail} /><Text style={ui.caption}>This file will be added when you save the bill.</Text>
           <Button title="Remove file" icon="remove" kind="text" disabled={disabled || working} onPress={() => void run(async () => { await onChange(undefined); await clearStagedMedia(value.file); })} /></>
           : <AttachmentOptions disabled={disabled || working} onPick={photo => void run(() => add(photo))} />}
-        <StatusSlot error message={error} />
+        {!!error && <DialogError message={error} />}
       </DialogScrollBody><CloseDialogActions title="Done" disabled={disabled || working} onClose={close} />
     </KeyboardDialog>
   </>;

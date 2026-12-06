@@ -68,7 +68,7 @@ function picker(motionEnabled = false) {
     './accounting': accounting,
     './billTargets': targets,
     './BottomSafeArea': 'BottomSafeArea',
-    './dialogTransition': { useDialogTransition: (present: boolean) => ({ present, opacity: 1, translateY: 0 }) },
+    './usePickerTransition': { usePickerTransition: (present: boolean) => ({ present, opacity: 1, translateY: 0 }) },
     './FieldDialog': 'FieldDialog',
     './FormFields': { PersonDetailsFields: 'PersonDetailsFields' },
     './KeyboardInput': 'KeyboardInput',
@@ -205,4 +205,19 @@ test('the group card animates between Recent and All only when its visibility ch
   screen.row('Ravi Shah').onPress();
   assert.ok(!app.render().header.some(node => node.props.accessibilityLabel === 'Use group Flat 402'));
   assert.deepEqual(app.layoutAnimations, [true, true]);
+});
+
+test('Add person places an invalid email error under the email field', () => {
+  const app = picker();
+  const dialog = () => find(app.render().tree, node => node.type === 'FieldDialog');
+  const fields = () => find(dialog(), node => node.type === 'PersonDetailsFields').props;
+  app.render().byLabel('Add person').onPress();
+  assert.equal(dialog().props.visible, true);
+  fields().name.onChangeText('Noor');
+  fields().email.onChangeText('invalid');
+  dialog().props.onSave();
+  assert.equal(fields().name.error, undefined);
+  assert.equal(fields().email.error, 'Enter a valid email.');
+  fields().email.onChangeText('noor@example.invalid');
+  assert.equal(fields().email.error, undefined);
 });

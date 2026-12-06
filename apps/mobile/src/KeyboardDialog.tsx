@@ -1,42 +1,60 @@
-import LoadingOverlay from './LoadingOverlay';
-import React, { useRef, useState } from 'react';
-import { Animated, KeyboardAvoidingView, useWindowDimensions } from 'react-native';
-import { Modal, Portal } from 'react-native-paper';
+import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { Animated, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { DialogInputs } from './dialogInputs';
+import { useDialogPresentation } from './useDialogPresentation';
+import { DialogContext } from './DialogParts';
+import { useDialogRegistration } from './dialogRegistration';
 import { useFoldRegions } from './FoldRegions';
 import { usableFoldRegion } from './foldGeometry';
+import LoadingOverlay from './LoadingOverlay';
+import { ToastOverlay } from './Toast';
 import { useUI } from './ui';
-import { useDialogTransition } from './dialogTransition';
-import { DialogContext } from './DialogContext';
-import DialogFocus from './DialogFocus';
 
-// Keep the measuring ancestor mounted; our local transition owns entry and exit.
-export default function KeyboardDialog({ visible, onDismiss, dismissable = true, maxHeight, children, label, blocksAppRestart = true, placement = 'center' }: {
-  visible: boolean; onDismiss: () => void; dismissable?: boolean; maxHeight?: number; children: React.ReactNode; label?: string; blocksAppRestart?: boolean; placement?: 'center' | 'bottom';
+export default function KeyboardDialog({ visible, onDismiss, onDismissed, dismissable = true, maxHeight, children, label, blocksAppRestart = true, placement = 'center' }: {
+  visible: boolean; onDismiss: () => void; onDismissed?: () => void; dismissable?: boolean; maxHeight?: number; children: React.ReactNode;
+  label?: string; blocksAppRestart?: boolean; placement?: 'center' | 'bottom';
 }) {
-  const { width, height: windowHeight } = useWindowDimensions();
-  const { motion, palette } = useUI();
-  const transition = useDialogTransition(visible, !!motion?.enabled), lastChildren = useRef(children);
-  if (visible) lastChildren.current = children;
-  const { top, bottom, left = 0, right = 0 } = useSafeAreaInsets(), [height, setHeight] = useState<number>();
-  const viewportHeight = Math.min(height ?? windowHeight, windowHeight);
-  const bounds = { x: left, y: top, width: Math.max(0, width - left - right), height: Math.max(0, viewportHeight - top - bottom) };
-  const panel = usableFoldRegion(bounds, useFoldRegions());
-  const divided = panel.x !== bounds.x || panel.y !== bounds.y || panel.width !== bounds.width || panel.height !== bounds.height;
-  // Bound opted-in cards to the actual keyboard-resized parent, not just the window.
-  const available = Math.max(0, Math.min(maxHeight ?? Infinity, panel.height - 32));
-  const sheet = placement === 'bottom', bottomPadding = sheet && !divided ? bottom : 0;
-  const wrapper = { justifyContent: sheet ? 'flex-end' as const : 'center' as const,
-    ...(sheet ? { marginTop: 0, marginBottom: 0 } : {}),
-    ...(divided ? { left: panel.x, top: panel.y, right: Math.max(0, width - panel.x - panel.width), bottom: Math.max(0, viewportHeight - panel.y - panel.height), marginTop: 0, marginBottom: 0 } : {}) };
-  const card = { flexShrink: 1, justifyContent: 'flex-start' as const, paddingTop: 0, marginVertical: 0, marginHorizontal: sheet ? 0 : 16, borderRadius: 16, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.line, maxHeight: available, width: Math.min(480, Math.max(0, divided ? panel.width - (sheet ? 0 : 32) : width - 2 * Math.max(sheet ? 0 : 16, left, right))), alignSelf: 'center' as const, transform: [{ translateY: transition.translateY }], ...(sheet ? { paddingBottom: bottomPadding, borderBottomLeftRadius: 0, borderBottomRightRadius: 0, borderLeftWidth: 0, borderRightWidth: 0, borderBottomWidth: 0 } : { elevation: 24 }) };
-  return <Portal><KeyboardAvoidingView behavior="height" style={{ flex: 1 }} pointerEvents="box-none" onLayout={event => setHeight(event.nativeEvent.layout.height)}>
-    {transition.present && <Animated.View style={{ flex: 1, opacity: transition.opacity }}>
-    <Modal visible onDismiss={onDismiss} dismissable={dismissable && visible} dismissableBackButton={dismissable && visible} theme={{ animation: { scale: 0 } }} style={wrapper} contentContainerStyle={card}>
-      <DialogContext.Provider value={{ onDismiss, dismissable: dismissable && visible, bodyHeight: Math.max(64, available - 144 - bottomPadding) }}>
-        <DialogFocus label={label} animate={false} interactive={visible} active={transition.present} modal={blocksAppRestart} busy={!dismissable || !visible} onEscape={onDismiss}>{visible ? children : lastChildren.current}</DialogFocus>
-      </DialogContext.Provider>
-    </Modal></Animated.View>}
-    {visible && <LoadingOverlay inline />}
-  </KeyboardAvoidingView></Portal>;
+  const titleId = useId(), { palette, motion } = useUI();
+  const inputs = useRef(new Set<() => void>()).current, lastChildren = useRef(children);
+  const focus = useCallback(() => inputs.values().next().value?.(), [inputs]);
+  const sheet = placement === 'bottom', [sheetHeight, setSheetHeight] = useState(0);
+  const { presented, entrance, backdrop, opacity, onShow } = useDialogPresentation(visible, motion.enabled, sheet, focus);
+  useDialogRegistration(presented, blocksAppRestart);
+  const wasPresented = useRef(false);
+  useEffect(() => {
+    if (Platform.OS === 'android' && wasPresented.current && !presented) onDismissed?.();
+    wasPresented.current = presented;
+  }, [presented, onDismissed]);
+  useLayoutEffect(() => { if (visible) lastChildren.current = children; }, [visible, children]);
+  const { width, height } = useWindowDimensions(), { top, bottom, left, right } = useSafeAreaInsets();
+  const panel = usableFoldRegion({ x: left, y: top, width: width - left - right, height: height - top - bottom }, useFoldRegions());
+  const close = visible && dismissable ? onDismiss : undefined;
+  const panelBottom = height - panel.y - panel.height;
+  const safeBottom = sheet && panelBottom === bottom ? bottom : 0;
+  const transform = motion.enabled && presented ? [
+    { scale: sheet ? 1 : entrance.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }) },
+    { translateY: entrance.interpolate({ inputRange: [0, 1], outputRange: [sheet ? sheetHeight || height : 8, 0] }) },
+  ] : undefined;
+  return <Modal visible={presented} transparent animationType="none" statusBarTranslucent navigationBarTranslucent
+    supportedOrientations={['portrait', 'portrait-upside-down', 'landscape-left', 'landscape-right']} onDismiss={onDismissed}
+    onRequestClose={close ?? (() => {})} onShow={visible ? onShow : undefined} accessibilityLabel={label} aria-labelledby={label ? undefined : titleId}>
+    <Animated.View pointerEvents={visible ? 'box-none' : 'none'} style={{ flex: 1, opacity }}>
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.4)', opacity: motion.enabled ? backdrop : 1 }]} />
+      <Pressable accessible={false} tabIndex={-1} disabled={!close} onPress={close} style={StyleSheet.absoluteFill} />
+      <KeyboardAvoidingView pointerEvents="box-none" behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+        <View pointerEvents="box-none" style={{ flex: 1, justifyContent: sheet ? 'flex-end' : 'center', alignItems: 'center',
+          marginLeft: panel.x, marginRight: width - panel.x - panel.width, marginTop: panel.y, marginBottom: panelBottom - safeBottom,
+          paddingHorizontal: 16, paddingTop: 16, paddingBottom: sheet ? 0 : 16 }}>
+          <Animated.View accessibilityViewIsModal accessibilityLabel={label} onLayout={sheet ? event => setSheetHeight(event.nativeEvent.layout.height) : undefined}
+            style={{ width: '100%', maxWidth: 480, maxHeight, flexShrink: 1, transform, backgroundColor: palette.surface, borderColor: palette.line,
+              borderWidth: 1, borderRadius: 16, paddingBottom: safeBottom, borderBottomLeftRadius: sheet ? 0 : 16, borderBottomRightRadius: sheet ? 0 : 16 }}>
+            <DialogContext.Provider value={{ close, titleId }}><DialogInputs.Provider value={inputs}>{visible ? children : lastChildren.current}</DialogInputs.Provider></DialogContext.Provider>
+          </Animated.View>
+        </View>
+      </KeyboardAvoidingView>
+      {visible && <LoadingOverlay inline />}
+      {presented && <ToastOverlay inline />}
+    </Animated.View>
+  </Modal>;
 }

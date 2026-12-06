@@ -5,11 +5,19 @@ export type AddPersonRequest = { command_id: string; id: string; name: string; e
 export type EmailInviteRequest = { personId: string; email: string; id: string };
 export type PersonLinkResult = { linked: boolean; linkedParticipantIds: string[]; pending?: boolean };
 
+export class PersonInputError extends Error {
+  readonly field: 'name' | 'email';
+  constructor(field: 'name' | 'email', message: string) {
+    super(message);
+    this.field = field;
+  }
+}
+
 export function personRequest(name: string, email: string, previous: AddPersonRequest | null, newId: () => string): AddPersonRequest {
   name = name.trim(); email = email.trim().toLowerCase();
-  if (!name) throw new Error('Enter a name.');
-  if (name.length > 120) throw new Error('Use a name of up to 120 characters.');
-  if (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) throw new Error('Enter a valid email, or leave it empty.');
+  if (!name) throw new PersonInputError('name', 'Enter a name.');
+  if (name.length > 120) throw new PersonInputError('name', 'Use a name of up to 120 characters.');
+  if (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) throw new PersonInputError('email', 'Enter a valid email, or leave it empty.');
   if (previous?.name === name && previous.email === email) return previous;
   return { command_id: newId(), id: newId(), name, email };
 }

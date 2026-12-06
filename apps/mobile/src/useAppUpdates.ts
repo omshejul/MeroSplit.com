@@ -4,7 +4,7 @@ import { requireOptionalNativeModule } from 'expo';
 import { Linking, Platform } from 'react-native';
 import * as Updates from 'expo-updates';
 import { appStores, checkStoreUpdate } from './storeUpdate';
-import { hasOpenDialogs, subscribeDialogs } from './DialogFocus';
+import { hasOpenDialogs, subscribeDialogs } from './dialogRegistration';
 
 type Phase = 'idle' | 'checking' | 'none' | 'downloading' | 'applying' | 'opening-store';
 type Options = { baseUrl: string; enabled: boolean; online: boolean; foreground: boolean; safe: boolean; busy: boolean; onRestart: (reload: () => Promise<void>) => Promise<void> };
@@ -134,7 +134,7 @@ export default function useAppUpdates(options: Options) {
   return { native, supported, working, storeAvailable, storeName: store.name, openingStore, applying, label, error, none: phase === 'none',
     disabled: options.busy || !options.enabled || working,
     promptVisible: !!(promptReady && (storeBuild ? dismissedStore !== storeBuild : pending && dismissed !== pending)),
-    check: () => void check(true), engage: () => void check(), restart: () => void restart(), openStore: () => void openStore(),
+    check: () => void check(true), engage: () => void check(), restart, openStore: () => void openStore(),
     later: () => { if (!flight.current) { if (storeBuild) setDismissedStore(storeBuild); else setDismissed(pending); setError(''); } },
   };
 }

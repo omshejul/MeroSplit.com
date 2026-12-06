@@ -6,7 +6,7 @@ import React, { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import DialogFocus from './DialogFocus';
+import { useDialogRegistration } from './dialogRegistration';
 import NativeSheet from './NativeSheet';
 import { Button, Icon, useUI, type IconName } from './ui';
 
@@ -18,8 +18,9 @@ export default function BottomSheet({ visible, onDismiss, title, icon, total, co
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [viewport] = useState(() => ({ bottom: 0, listeners: new Set<() => void>() }));
   const checkPrefetch = () => scroll.current?.measureInWindow((_x, y, _width, height) => { viewport.bottom = y + height; viewport.listeners.forEach(check => check()); });
+  useDialogRegistration(visible);
   const close = () => { if (!disabled) onDismiss(); };
-  const content = <DialogFocus active={visible} busy={disabled} onEscape={close} label={title} style={{ flex: 1 }}>
+  const content = <View accessibilityViewIsModal accessibilityLabel={title} style={{ flex: 1 }}>
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? Math.max(0, height - sheetHeight) : 0} style={{ flex: 1 }}>
       <ScrollView ref={scroll} onScroll={checkPrefetch} onLayout={checkPrefetch} onContentSizeChange={checkPrefetch} scrollEventThrottle={100} style={{ flex: 1, marginTop: headerHeight }} nestedScrollEnabled keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 12 + insets.bottom }}><ScrollPrefetch.Provider value={viewport}><RowGroup style={{ gap }}>{children}</RowGroup></ScrollPrefetch.Provider></ScrollView>
       <View onLayout={event => setHeaderHeight(event.nativeEvent.layout.height)} style={{ position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: 20, paddingTop: 20, paddingBottom: 16, gap: 6 }}>
@@ -29,7 +30,7 @@ export default function BottomSheet({ visible, onDismiss, title, icon, total, co
       </View>
     </KeyboardAvoidingView>
     <LoadingOverlay inline />
-  </DialogFocus>;
+  </View>;
   // Keep iOS dismissal in UIKit; native-stack removal crashes Fabric on the shipped runtime.
   if (Platform.OS === 'ios') return <Modal visible={visible} presentationStyle="pageSheet" animationType={motion.enabled ? 'slide' : 'none'} allowSwipeDismissal={!disabled} onRequestClose={close}><View onLayout={event => setSheetHeight(event.nativeEvent.layout.height)} style={{ flex: 1, backgroundColor: palette.surface }}>{content}</View></Modal>;
   if (Platform.OS !== 'web') return <NativeSheet visible={visible} disabled={disabled} onDismiss={onDismiss}>{content}</NativeSheet>;

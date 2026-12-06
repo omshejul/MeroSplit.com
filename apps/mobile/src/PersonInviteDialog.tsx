@@ -1,18 +1,19 @@
+import DialogError from './DialogError';
 import { CloseDialogActions } from './DialogParts';
 import React from 'react';
 import { Text, View } from 'react-native';
 import type { Group, Participant } from './types';
 import KeyboardDialog from './KeyboardDialog';
 import { Dialog, DialogScrollBody } from './DialogParts';
-import { Button, ErrorText, SettingsRow, useUI } from './ui';
+import { Button, SettingsRow, useUI } from './ui';
 
 type Invite = NonNullable<Group['invites']>[number];
 export default function PersonInviteDialog({ person, invites, busy, canInvite, canEditContact, canRename, canRemove,
-  removeReason, error, onClose, onEmail, onContact, onShare, onRename, onRemove, onRevoke }: {
+  removeReason, error, onClose, onEmail, onContact, onShare, onRename, onRemove, onRevoke, children }: {
   person?: Participant; invites: Invite[]; busy: boolean; canInvite: boolean; canEditContact: boolean; canRename: boolean;
   canRemove: boolean; removeReason?: string; error?: string; onClose: () => void; onEmail: () => void;
   onContact: () => void; onShare: () => void; onRename: () => void; onRemove: () => void;
-  onRevoke: (invite: Invite) => void;
+  onRevoke: (invite: Invite) => void; children?: React.ReactNode;
 }) {
   const { ui } = useUI();
   const joined = person?.user_id != null;
@@ -32,8 +33,9 @@ export default function PersonInviteDialog({ person, invites, busy, canInvite, c
       {!joined && <Text style={ui.caption}>Shared links let someone join directly. Email invites require the invited email to be verified.</Text>}
       {canRemove && <SettingsRow icon="remove" label="Remove person" danger chevron={false} disabled={busy || !!removeReason} onPress={onRemove} />}
       {!!removeReason && <Text style={ui.caption}>{removeReason}</Text>}
-      {!!error && <ErrorText live>{error}</ErrorText>}
+      {!!error && <DialogError message={error} />}
     </DialogScrollBody>
     <CloseDialogActions title={joined ? 'Close person details' : 'Close invitation'} icon="check" disabled={busy} onClose={onClose} />
+    {children}
   </KeyboardDialog>;
 }

@@ -2,7 +2,7 @@ import { useLoading } from './LoadingOverlay';
 import React, { useEffect, useRef, useState } from 'react';
 import { Keyboard, Platform, TextInput } from 'react-native';
 import { Text } from 'react-native-paper';
-import { hasOpenDialogs } from './DialogFocus';
+import { hasOpenDialogs } from './dialogRegistration';
 import { claimPushInvitation } from './native';
 import { request } from './api';
 import type { Session } from './types';

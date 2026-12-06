@@ -777,7 +777,7 @@ test('uncertain feedback preserves the exact submission through close/reopen and
   find(tree, 'label', 'Your feedback').props.onChangeText('Synthetic feedback');
   find(app.render(props), 'title', 'Send feedback').props.onPress(); await tick();
   tree = app.render(props);
-  assert.ok(nodes(tree).some(node => node.type === 'ErrorText'));
+  assert.ok(nodes(tree).some(node => node.type === 'DialogError' && node.props.message));
   assert.equal(find(tree, 'label', 'Your feedback').props.editable, false);
   nodes(tree).find(node => node.type === 'KeyboardDialog')!.props.onDismiss();
   app.render({ ...props, visible: false }); tree = app.render(props);

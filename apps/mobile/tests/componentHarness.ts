@@ -22,15 +22,13 @@ export function withSharedUI<T extends Record<string, any>>(input: T): T & Recor
   env.Animated ??= { View: 'Animated.View' };
   env.useListAnchor ??= () => ({rowRef: () => () => {}, viewable() {}, scrolled() {}, dragging() {}});
   env.useRef ??= (initial: any) => ({ current: initial });
-  env.useDialogTransition ??= (visible: boolean) => ({ present: visible, opacity: 1, translateY: 0 });
-  env.useDialogBodySize ??= () => ({ height: undefined, onContentSizeChange() {} });
   env.useWindowDimensions ??= () => ({ width: 390, height: 844, fontScale: 1 });
   env.useFoldRegions ??= () => [];
   env.usableFoldRegion ??= usableFoldRegion;
   env.useEffect ??= () => {};
   env.useDialogRegistration ??= () => {};
   env.canTakePhoto ??= () => false;
-  env.useLoading ??= () => () => {}; env.startLoading ??= () => () => {}; env.LoadingOverlay ??= 'LoadingOverlay';
+  env.useLoading ??= () => () => {}; env.startLoading ??= () => () => {}; env.LoadingOverlay ??= 'LoadingOverlay'; env.ToastOverlay ??= 'ToastOverlay'; env.DialogError ??= 'DialogError';
   env.useRowDivider ??= (divider?: boolean) => divider ?? true; env.animateLayout ??= () => {};
   env.StyleSheet ??= { hairlineWidth: 1, create: (value: any) => value };
   env.StyleSheet.create ??= (value: any) => value;
