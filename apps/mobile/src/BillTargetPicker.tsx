@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { Animated, FlatList, Keyboard, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, FlatList, Keyboard, ScrollView, StyleSheet, View, type ScrollViewProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from 'react-native-paper';
 import * as Crypto from 'expo-crypto';
@@ -10,6 +10,7 @@ import { useDialogTransition } from './dialogTransition';
 import FieldDialog from './FieldDialog';
 import { PersonDetailsFields } from './FormFields';
 import KeyboardInput from './KeyboardInput';
+import { animateLayout } from './layoutTransition';
 import ListRow from './ListRow';
 import { pageWidthStyle } from './pageLayout';
 import type { CachedGroup } from './types';
@@ -47,6 +48,11 @@ function balanceLabel(balance: bigint, currency: string) {
   return balance > 0n ? `You are owed ${amount}` : `You owe ${amount}`;
 }
 
+function renderPickerScroll(props: ScrollViewProps) {
+  // FlatList skips its header when anchoring. Keep Recent in place while the card changes the header height.
+  return <ScrollView {...props} maintainVisibleContentPosition={props.maintainVisibleContentPosition && { minIndexForVisible: 0 }} />;
+}
+
 export default function BillTargetPicker({ groups, userId, disabled, onClose, onSelect, onQuickSplit, initialQuery = '', initiallySelected, listRef }: Props) {
   const { palette, ui, inputColors, currency, motion, dark } = useUI();
   const { bottom } = useSafeAreaInsets();
@@ -60,16 +66,23 @@ export default function BillTargetPicker({ groups, userId, disabled, onClose, on
   const normalized = query.trim().toLowerCase();
   const visible = [...targets, ...added].filter(target => target.name.toLowerCase().includes(normalized));
   const recent = normalized ? [] : targets.filter(target => target.activity > 0).slice(0, 8);
-  const suggested = namedMatch(targets, selected, userId);
+  const suggested = normalized ? undefined : namedMatch(targets, selected, userId);
   const continueTitle = selected.length === 1 ? `Continue with ${shortPersonName(selected[0].name)}` : `Continue with ${selected.length}`;
   const panel = useDialogTransition(hasSelection, motion.enabled);
-  const panelContent = useRef({ people: selected, suggested, title: continueTitle });
-  if (hasSelection) panelContent.current = { people: selected, suggested, title: continueTitle };
+  const panelContent = useRef({ people: selected, title: continueTitle });
+  if (hasSelection) panelContent.current = { people: selected, title: continueTitle };
   // Keep clearance after removal so a list already scrolled to the end never clamps upward.
   const listPadding = Math.max(bottom, panelHeight) + 12;
 
+  function updateSelection(people: PersonBillTarget[]) {
+    if (!normalized && !!suggested !== !!namedMatch(targets, people, userId)) {
+      animateLayout(motion.enabled);
+    }
+    setSelected(people);
+  }
   function toggle(target: PersonBillTarget) {
-    setSelected(previous => previous.some(person => person.key === target.key) ? previous.filter(person => person.key !== target.key) : previous.length < 99 ? [...previous, target] : previous);
+    if (selected.some(person => person.key === target.key)) updateSelection(selected.filter(person => person.key !== target.key));
+    else if (selected.length < 99) updateSelection([...selected, target]);
   }
   function openGroup(row: CachedGroup) {
     Keyboard.dismiss();
@@ -97,7 +110,7 @@ export default function BillTargetPicker({ groups, userId, disabled, onClose, on
       && (target.key === key || (!!contact && target.person.account_email?.toLowerCase() === contact)));
     const target: PersonBillTarget = existing ?? { key, kind: 'person', name: person.name, person, added: true, activity: 0, balance: 0n };
     if (!existing) setAdded(previous => [...previous, target]);
-    setSelected(previous => previous.some(value => value.key === target.key) || previous.length >= 99 ? previous : [...previous, target]);
+    if (!selected.some(value => value.key === target.key) && selected.length < 99) updateSelection([...selected, target]);
     Keyboard.dismiss();
     setAdding(false);
   }
@@ -141,7 +154,7 @@ export default function BillTargetPicker({ groups, userId, disabled, onClose, on
       </View>
     </View>
     <View style={styles.list}>
-      <FlatList ref={listRef} data={visible} maintainVisibleContentPosition={normalized ? undefined : { minIndexForVisible: 1 }} style={styles.list} keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" keyExtractor={target => target.key}
+      <FlatList ref={listRef} data={visible} renderScrollComponent={renderPickerScroll} maintainVisibleContentPosition={normalized ? undefined : { minIndexForVisible: 1 }} style={styles.list} keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" keyExtractor={target => target.key}
         contentInsetAdjustmentBehavior="never" automaticallyAdjustsScrollIndicatorInsets={false} scrollIndicatorInsets={{ bottom: listPadding }}
         ListFooterComponent={<View style={{ height: listPadding }} />}
         ListHeaderComponent={<>
@@ -158,6 +171,18 @@ export default function BillTargetPicker({ groups, userId, disabled, onClose, on
               })}
             </ScrollView>
           </View>}
+          <View collapsable={false} style={styles.suggestionSlot}>
+            {suggested && <ListRow accessibilityRole="button"
+              accessibilityLabel={`Use group ${suggested.name.replace(/[\p{Extended_Pictographic}\uFE0F]+$/u, '').trim() || suggested.name}`}
+              disabled={disabled} divider={false}
+              leading={<TargetAvatar target={suggested} size={38} />}
+              trailing={<Icon name="next" size={18} color={palette.accent} />}
+              style={({ pressed }) => [styles.suggestion, { backgroundColor: `${palette.accent}${pressed ? '33' : '24'}`, opacity: disabled ? 0.4 : 1 }]}
+              onPress={() => openGroup(suggested.row)}>
+              <Text numberOfLines={1} style={ui.rowTitle}>{`Use ${suggested.name}`}</Text>
+              <Text style={ui.rowSub}>Everyone selected is in this group</Text>
+            </ListRow>}
+          </View>
           <SectionHeading style={[headingStyle, styles.all, styles.sectionMargin]}>All</SectionHeading>
         </>}
         ListEmptyComponent={<Text accessibilityLiveRegion="polite" style={[ui.caption, styles.empty]}>
@@ -187,8 +212,6 @@ export default function BillTargetPicker({ groups, userId, disabled, onClose, on
           setPanelHeight(previous => Math.max(previous, height));
         }}
           style={[styles.actionArea, { backgroundColor: palette.background, borderTopColor: palette.line }]}>
-          {panelContent.current.suggested && <Button kind="text" title={`Use ${panelContent.current.suggested.name}?`} numberOfLines={1} disabled={disabled || !hasSelection}
-            onPress={() => suggested && openGroup(suggested.row)} style={styles.suggestion} />}
           <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false}
             style={styles.chips} contentContainerStyle={styles.chipList}>
             {panelContent.current.people.map(target => <Button key={target.key} kind="plain" accessibilityLabel={`Remove ${target.name}`} disabled={disabled || !hasSelection}
@@ -237,7 +260,8 @@ const styles = StyleSheet.create({
   row: { minHeight: 62, marginHorizontal: 16, paddingHorizontal: 4, borderRadius: 12, gap: 12 },
   divider: { position: 'absolute', left: 16, right: 16, bottom: 0, height: StyleSheet.hairlineWidth },
   rowCaption: { fontSize: 12, maxWidth: '34%', flexShrink: 1 },
-  suggestion: { minHeight: 38, paddingHorizontal: 0, alignSelf: 'stretch' },
+  suggestionSlot: { overflow: 'hidden' },
+  suggestion: { marginHorizontal: 20, marginBottom: 8, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 13, gap: 10 },
   empty: { paddingHorizontal: 20, paddingVertical: 18 },
   overlay: { position: 'absolute', bottom: 0, left: 0, right: 0 },
   backdrop: { position: 'absolute', top: -8, height: 8, left: 0, right: 0 },
