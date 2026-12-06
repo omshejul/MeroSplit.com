@@ -26,7 +26,7 @@ import * as Crypto from 'expo-crypto';
 import { Alert } from './alerts';
 import { formatMoney } from './accounting';
 import type { Group, Participant, Session } from './types';
-import { addPerson, currentEmailInvite, emailInvitationRequest, personRequest, saveContact, sendInvitation } from './members';
+import { addPerson, currentEmailInvite, emailInvitationRequest, PersonInputError, personRequest, saveContact, sendInvitation } from './members';
 import type { AddPersonRequest, EmailInviteRequest } from './members';
 import { EmailField, TextField } from './FormFields';
 import { Button, Icon, IconAction, SettingsRow, useUI } from './ui';
@@ -42,7 +42,7 @@ type Props = {
   onMembership: (action: 'leave' | 'restore') => void;
   onAction: (suffix: string, body: Record<string, unknown>) => Promise<Record<string, unknown>>;
 };
-type Feedback = { section: string; text: string; error: boolean } | null;
+type Feedback = { section: string; text: string; error: boolean; field?: PersonInputError['field'] } | null;
 type Invite = NonNullable<Group['invites']>[number];
 type InviteLink = { participantId: string; name: string; url: string };
 
@@ -102,27 +102,29 @@ function AddPersonDialog({ visible, disabled, working, archived, name, email, on
   visible: boolean; disabled: boolean; working: boolean; archived: boolean; name: string; email: string;
   onName: (value: string) => void; onEmail: (value: string) => void; onClose: () => void; onDismissed?: () => void; onSave: () => void; onLink: () => void; feedback: Feedback;
 }) {
-  return <KeyboardDialog visible={visible} onDismissed={onDismissed} dismissable={!disabled} onDismiss={() => { if (!disabled) onClose(); }}>
-    <Dialog.Title icon="personAdd" aria-level={2}>Add person</Dialog.Title>
-    <DialogScrollBody maxHeight={280} gap={8}>
-      <PersonDetailsFields name={{ label: 'Name', value: name, onChangeText: onName, editable: !disabled, maxLength: 120 }} email={{ label: 'Email (optional)', value: email, onChangeText: onEmail, editable: !disabled, maxLength: 254 }} />
-      <Button title={feedback?.section === 'group-link' && !feedback.error ? 'Copied' : 'Copy link'} icon={feedback?.section === 'group-link' && !feedback.error ? 'check' : 'copy'} kind="text" disabled={disabled || archived} onPress={onLink} />
-      <FeedbackNote section="add-person" feedback={feedback} />
-    </DialogScrollBody>
-    <CancelDialogActions disabled={disabled} onCancel={onClose}>
-      <Button title={working ? 'Adding…' : 'Add person'} kind="primary" numberOfLines={1} style={{ width: 120, maxWidth: '50%' }} disabled={disabled || !name.trim() || archived} onPress={onSave} /></CancelDialogActions>
-  </KeyboardDialog>;
+  const error = feedback?.section === 'add-person' && feedback.error ? feedback : null;
+  const copied = feedback?.section === 'group-link' && !feedback.error;
+  return <FieldDialog visible={visible} title="Add person" icon="personAdd" disabled={disabled} canSave={!!name.trim() && !archived}
+    saveLabel="Add person" workingLabel={working ? 'Adding…' : 'Add person'} onClose={onClose} onDismissed={onDismissed} onSave={onSave}
+    error={error?.field ? undefined : error?.text}>
+    <PersonDetailsFields name={{ label: 'Name', value: name, onChangeText: onName, editable: !disabled, maxLength: 120, error: error?.field === 'name' ? error.text : undefined }}
+      email={{ label: 'Email (optional)', value: email, onChangeText: onEmail, editable: !disabled, maxLength: 254, error: error?.field === 'email' ? error.text : undefined }} />
+    <Button title={copied ? 'Copied' : 'Copy link'} icon={copied ? 'check' : 'copy'} kind="text" disabled={disabled || archived} onPress={onLink} />
+  </FieldDialog>;
 }
 
 function EditNameDialog({ person, name, disabled, working, unavailable, onName, onClose, onSave, feedback }: { person?: Participant; name: string; disabled: boolean; working: boolean; unavailable: boolean; onName: (value: string) => void; onClose: () => void; onSave: () => void; feedback: Feedback }) {
-  return <FieldDialog visible={!!person} title="Edit name" disabled={disabled} canSave={!unavailable && !!name.trim() && name.trim() !== person?.name} saveLabel={working ? 'Saving name…' : 'Save name'} onClose={onClose} onSave={onSave} maxHeight={200}>
-    <Field label="Name" value={name} onChange={onName} disabled={disabled || unavailable} autoFocus autoCapitalize="words" /><FeedbackNote section="person-name" feedback={feedback} />
+  return <FieldDialog visible={!!person} title="Edit name" disabled={disabled} canSave={!unavailable && !!name.trim() && name.trim() !== person?.name} saveLabel={working ? 'Saving name…' : 'Save name'} onClose={onClose} onSave={onSave} maxHeight={200}
+    error={feedback?.section === 'person-name' && feedback.error ? feedback.text : undefined}>
+    <Field label="Name" value={name} onChange={onName} disabled={disabled || unavailable} autoFocus autoCapitalize="words" />
   </FieldDialog>;
 }
 
 function PersonEmailDialog({ person, email, disabled, working, unavailable, onEmail, onClose, onDismissed, onSave, feedback }: { person?: Participant; email: string; disabled: boolean; working: boolean; unavailable: boolean; onEmail: (value: string) => void; onClose: () => void; onDismissed?: () => void; onSave: () => void; feedback: Feedback }) {
-  return <FieldDialog visible={!!person} title={`Add email for ${person?.name}`} disabled={disabled} canSave={!unavailable && !!email.trim()} saveLabel={working ? 'Saving email…' : 'Save email'} onClose={onClose} onDismissed={onDismissed} onSave={onSave}>
-    <EmailField label="Email" value={email} onChangeText={onEmail} editable={!disabled && !unavailable} maxLength={254} autoFocus /><FeedbackNote section={`email-invite:${person?.id}`} feedback={feedback} />
+  const error = feedback?.section === `email-invite:${person?.id}` && feedback.error ? feedback : null;
+  return <FieldDialog visible={!!person} title={`Add email for ${person?.name}`} disabled={disabled} canSave={!unavailable && !!email.trim()} saveLabel={working ? 'Saving email…' : 'Save email'} onClose={onClose} onDismissed={onDismissed} onSave={onSave}
+    error={error?.field ? undefined : error?.text}>
+    <EmailField label="Email" value={email} onChangeText={onEmail} editable={!disabled && !unavailable} maxLength={254} autoFocus error={error?.field ? error.text : undefined} />
   </FieldDialog>;
 }
 
@@ -215,7 +217,7 @@ function MemberSettings({ group, owner, session, onPhotoChanged, selfId, busy, a
       if (success) { setFeedback({ section, text: success, error: false }); notify(success); }
     } catch (error) {
       const text = error instanceof Error ? error.message : 'Please try again.';
-      setFeedback({ section, text, error: true });
+      setFeedback({ section, text, error: true, field: error instanceof PersonInputError ? error.field : undefined });
       if (['group-link', 'members', 'simplify'].includes(section)) notify(text, true);
     } finally {
       inFlight.current = false;
@@ -299,7 +301,7 @@ function MemberSettings({ group, owner, session, onPhotoChanged, selfId, busy, a
     if (!canManage || current.is_direct || current.archived || !person || person.removed || person.user_id != null || person.id === selfId) return;
     void perform(`email-invite:${person.id}`, async () => {
       const email = personEmail.trim().toLowerCase();
-      if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Enter a valid email.');
+      if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new PersonInputError('email', 'Enter a valid email.');
       if (person.email && person.email.trim().toLowerCase() !== email) throw new Error('This contact changed. Close and check it before sending.');
       const request = pendingContact.current?.personId === person.id && pendingContact.current.email === email
         ? pendingContact.current : { personId: person.id, email, id: Crypto.randomUUID() };

@@ -177,10 +177,10 @@ test('Reusable invitation dialog wraps the full email and keeps Send, Cancel, er
     const body = nodes(tree).find(node => node.type === 'Text')!;
     assert.equal(body.children.join(''), `Send an invite to ${props.email}?`);
     assert.equal(body.props.numberOfLines, undefined, 'long email must wrap');
-    assert.equal(component(tree, 'ErrorText').children[0], props.error);
+    assert.equal(component(tree, 'DialogError').props.message, props.error);
     button(tree, 'Send').props.onPress(); component(tree, 'CancelDialogActions').props.onCancel(); assert.equal(sends, 1); assert.equal(cancels, 1);
     const busy = app.render('SendInviteDialog', { ...props, busy: true }); await app.commit();
-    assert.equal(button(busy, 'Sending').props.disabled, true); assert.equal(component(busy, 'CancelDialogActions').props.disabled, true);
+    assert.equal(button(busy, 'Sending…').props.disabled, true); assert.equal(component(busy, 'CancelDialogActions').props.disabled, true);
     component(busy, 'KeyboardDialog').props.onDismiss(); assert.equal(cancels, 1);
     assert.equal(component(busy, 'KeyboardDialog').props.dismissable, false);
   } finally { app.unmount(); }
