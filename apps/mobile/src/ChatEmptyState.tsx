@@ -30,7 +30,7 @@ export function ChatEmptyState({ onSuggest, disabled, showSuggestions }: {
       {showSuggestions && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 }}>
           {suggestions.map(({ label, text }) => (
-            <Chip key={label} label={label} disabled={disabled} onPress={() => onSuggest(text)} />
+            <Chip key={label} label={label} singleLine disabled={disabled} onPress={() => onSuggest(text)} />
           ))}
         </View>
       )}

@@ -120,7 +120,7 @@ test('Details open a dialog without expanding or shifting the surrounding row', 
 test('tab actions, selected semantics and the highlight update immediately, until account actions are locked', () => {
   const calls: string[] = [];
   const TabButton = component('AppNavigation.tsx', 'TabButton', {
-    React, Button: 'Button', Platform: { OS: 'native' }, View: 'View', Text: 'Text', Icon: 'Icon', tabIconSize: 26,
+    React, Button: 'Button', Platform: { OS: 'native' }, View: 'View', Text: 'Text', Icon: 'Icon',
     styles: {}, StyleSheet: { absoluteFill: {} }, radii: {}, useUI: () => ({ palette: {} }),
   });
   const tree = TabButton({ item: { value: 'Activity', label: 'Activity', icon: 'history' }, selected: true, busy: false, onSelect: (value: string) => calls.push(value) });

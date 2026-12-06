@@ -75,7 +75,7 @@ test('fallback tabs remain selectable while a request is loading', () => {
   const env = {
     React, useUI: () => ({ palette: {}, motion: { enabled: false } }), useMotionValue: () => 1,
     Platform: { OS: 'ios' }, styles: {}, Button: 'Button', Animated: { View: 'View' },
-    View: 'View', Text: 'Text', Icon: 'Icon', tabIconSize: 26, StyleSheet: { absoluteFill: {} }, radii: {},
+    View: 'View', Text: 'Text', Icon: 'Icon', StyleSheet: { absoluteFill: {} }, radii: {},
   };
   const tree = production('TabButton', env, nav)({ item: { value: 'Activity', label: 'Activity' }, selected: false, busy: false, onSelect: (v: string) => selected.push(v) });
   assert.ok(!tree.props.disabled); assert.ok(!tree.props.accessibilityState.disabled);
@@ -90,7 +90,7 @@ test('New bill uses the fourth tab slot and fades without changing the tab bar o
     React, tabs, TabButton: 'TabButton', TabBarSurface: 'TabBarSurface', BottomSafeArea: 'BottomSafeArea',
     Animated: { View: 'AnimatedView' }, pageWidthStyle: {}, styles, View: 'View', Button: 'Button', Text: 'Text',
     useUI: () => ({ palette: { accent: 'accent', onAccent: 'onAccent' }, motion: { enabled: true } }),
-    tabIconSize: 26, useMotionValue: (...args: any[]) => { motionChanges.push(args); return 'fade'; },
+    useMotionValue: (...args: any[]) => { motionChanges.push(args); return 'fade'; },
   }, nav);
   const calls: string[] = [];
   const props = { onSelect: (value: string) => calls.push(value), onAddBill: () => calls.push('Add bill') };

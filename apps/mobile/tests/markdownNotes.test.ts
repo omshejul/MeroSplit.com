@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { parseNotes, markdownText, noteLink } from '../src/markdown.ts';
+import { markdownTableColumn } from '../src/theme.ts';
 
 type Node = {type: string; props: Record<string, any>; children: any[]};
 const nodes = (value: any): Node[] => Array.isArray(value) ? value.flatMap(nodes) : value?.children ? [value,...value.children.flatMap(nodes)] : [];
@@ -24,7 +25,7 @@ function component(file: string, name: string, extra: Record<string, any> = {}) 
    return [states[slot], (next: any) => { states[slot] = typeof next === 'function' ? next(states[slot]) : next; }];
   },
   useMemo: (fn: any) => fn(), useRef: () => ({ current: null }), Keyboard: { dismiss() {} },
-  parseNotes, markdownText, noteLink, Linking: { openURL: async () => {} }, ...extra,
+  parseNotes, markdownText, noteLink, markdownTableColumn, Linking: { openURL: async () => {} }, ...extra,
  };
  Object.assign(env, file === 'MarkdownNotes.tsx' ? { MarkdownTable: component('MarkdownTable.tsx', 'MarkdownTable', extra) } : {});
  const source=ts.createSourceFile(file,readFileSync(new URL('../src/'+file,import.meta.url),'utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);

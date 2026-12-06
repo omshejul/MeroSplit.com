@@ -1,9 +1,10 @@
 import { pageGutter } from './pageLayout';
 import React from 'react';
-import { Animated, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
 import BottomSafeArea from './BottomSafeArea';
 import { shortPersonName, type PersonBillTarget } from './billTargets';
 import { Chip } from './Chip';
+import { ChipRow } from './ChipRow';
 import { surfaceColors } from './theme';
 import type { usePickerTransition } from './usePickerTransition';
 import { Button, useUI } from './ui';
@@ -35,25 +36,20 @@ export function BillPickerActions({ panel, hasSelection, people, title, disabled
         }}
         style={[styles.actionArea, { backgroundColor: palette.background, borderTopColor: palette.line }]}
       >
-        <ScrollView
-          horizontal
-          keyboardShouldPersistTaps="handled"
-          showsHorizontalScrollIndicator={false}
-          style={styles.chips}
-          contentContainerStyle={styles.chipList}
-        >
+        <ChipRow>
           {people.map((target) => (
             <Chip
               key={target.key}
               label={shortPersonName(target.name)}
               accessibilityLabel={`Remove ${target.name}`}
               disabled={disabled || !hasSelection}
+              singleLine
               trailingIcon="close"
               onPress={() => onRemove(target)}
               style={styles.selectionChip}
             />
           ))}
-        </ScrollView>
+        </ChipRow>
         <Button kind="primary" size="large" title={title} numberOfLines={1} disabled={disabled || !hasSelection} onPress={onContinue} />
       </BottomSafeArea>
     </Animated.View>
@@ -61,8 +57,6 @@ export function BillPickerActions({ panel, hasSelection, people, title, disabled
 }
 const styles = StyleSheet.create({
   selectionChip: { maxWidth: 160 },
-  chips: { flexGrow: 0 },
-  chipList: { gap: 6, alignItems: 'center' },
   overlay: { position: 'absolute', bottom: 0, left: 0, right: 0 },
   backdrop: { position: 'absolute', top: -8, height: 8, left: 0, right: 0 },
   actionArea: { gap: 8, paddingHorizontal: pageGutter, paddingVertical: 8, borderTopWidth: StyleSheet.hairlineWidth },

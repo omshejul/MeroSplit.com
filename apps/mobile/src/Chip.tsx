@@ -10,6 +10,7 @@ type Props = {
   accessibilityRole?: 'button' | 'radio';
   tone?: 'accent' | 'positive' | 'negative';
   disabled?: boolean;
+  singleLine?: boolean;
   leadingIcon?: IconName;
   trailingIcon?: IconName;
   onPress?: () => void;
@@ -23,6 +24,7 @@ export function Chip({
   selected,
   tone = 'accent',
   disabled,
+  singleLine,
   leadingIcon,
   trailingIcon,
   onPress,
@@ -35,7 +37,7 @@ export function Chip({
   const content = (
     <>
       {leadingIcon && <Icon name={leadingIcon} size={18} color={color} />}
-      <Text numberOfLines={2} style={[ui.label, { color, flexShrink: 1, textAlign: 'center' }]}>
+      <Text numberOfLines={singleLine ? 1 : 2} style={[ui.label, { color, flexShrink: 1, textAlign: 'center' }]}>
         {label}
       </Text>
       {trailingIcon && <Icon name={trailingIcon} size={14} color={color} />}

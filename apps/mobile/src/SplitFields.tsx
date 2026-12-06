@@ -1,9 +1,10 @@
 import React from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { Text } from 'react-native-paper';
 import { adjustmentToPaise, formatMoney, rupeesToPaise, validateExpense, type Split } from './accounting';
 import { paise, type BillSelectionProps } from './billFormModel';
 import { Chip } from './Chip';
+import { ChipRow } from './ChipRow';
 import { animateLayout } from './layoutTransition';
 import RowGroup from './RowGroup';
 import { SelectAllButton } from './SelectAllButton';
@@ -25,9 +26,8 @@ export function SplitFields({
   label,
   onChange,
   status,
-  wrapMethods = false,
   hideBulkAction = false,
-}: BillSelectionProps & { wrapMethods?: boolean; hideBulkAction?: boolean }) {
+}: BillSelectionProps & { hideBulkAction?: boolean }) {
   const { ui, motion } = useUI();
   let shares: Record<string, string> = {},
     previewError = '';
@@ -55,35 +55,29 @@ export function SplitFields({
     if (draft.mode === 'adjustment' && draft.amount && draft.participantIds.length)
       previewError = error instanceof Error ? error.message : 'Review the adjustments.';
   }
-  const methodChoices = (
-    <View accessibilityRole="radiogroup" accessibilityLabel="Split method"
-      style={{ flexDirection: 'row', flexWrap: wrapMethods ? 'wrap' : 'nowrap', gap: 6 }}>
-      {methods.map(({ mode, label, icon }) => (
-        <Chip
-          key={mode}
-          label={label}
-          accessibilityRole="radio"
-          disabled={disabled}
-          selected={draft.mode === mode}
-          leadingIcon={icon}
-          onPress={() => {
-            if (draft.mode === mode) return;
-            animateLayout(!!motion?.enabled, 200);
-            const splitValues = Object.fromEntries(draft.participantIds.map((id) => [id, mode === 'shares' ? '1' : '']));
-            onChange({ mode, splitValues });
-          }}
-          style={wrapMethods ? { flexBasis: 100 } : undefined}
-        />
-      ))}
-    </View>
-  );
   return (
     <RowGroup style={{ gap: 8 }}>
-      {wrapMethods ? methodChoices : (
-        <ScrollView horizontal nestedScrollEnabled keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false}>
-          {methodChoices}
-        </ScrollView>
-      )}
+      <View accessibilityRole="radiogroup" accessibilityLabel="Split method">
+        <ChipRow>
+          {methods.map(({ mode, label, icon }) => (
+            <Chip
+              key={mode}
+              label={label}
+              singleLine
+              accessibilityRole="radio"
+              disabled={disabled}
+              selected={draft.mode === mode}
+              leadingIcon={icon}
+              onPress={() => {
+                if (draft.mode === mode) return;
+                animateLayout(!!motion?.enabled, 200);
+                const splitValues = Object.fromEntries(draft.participantIds.map((id) => [id, mode === 'shares' ? '1' : '']));
+                onChange({ mode, splitValues });
+              }}
+            />
+          ))}
+        </ChipRow>
+      </View>
       <View style={{ gap: 12 }}>
         <Text style={ui.caption} accessibilityLiveRegion="polite">
           {!draft.participantIds.length

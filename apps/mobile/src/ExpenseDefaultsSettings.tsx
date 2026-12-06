@@ -58,8 +58,13 @@ function DefaultsEditor({ group, selfId, owner, onClose }: { group: Group; selfI
         })}
         {choices.payerIds.length > 1 && <Text style={ui.caption}>The amount starts equally divided between payers. You can change it on each bill.</Text>}
         <SectionHeading>Split between</SectionHeading>
-        <SplitFields wrapMethods participants={active} draft={{ ...template, ...choices }} disabled={saving} preserveRemoved={false} label={label} status=""
-          onChange={patch => { setError(''); setChoices({ ...choices, ...patch, ...(patch.participantIds ? { allParticipants: active.every(person => patch.participantIds!.includes(person.id)) } : {}) }); }} />
+        <SplitFields participants={active} draft={{ ...template, ...choices }} disabled={saving} preserveRemoved={false} label={label} status=""
+          onChange={patch => {
+            setError('');
+            const participants = patch.participantIds;
+            const allParticipants = participants ? active.every(person => participants.includes(person.id)) : choices.allParticipants;
+            setChoices({ ...choices, ...patch, allParticipants });
+          }} />
         {choices.mode === 'exact' && <Text style={ui.caption}>Exact amounts must add up to each new bill's total.</Text>}
         <Button title="Reset defaults" icon="refresh" kind="text" disabled={saving} onPress={() => void save(true)} />
       </> : !error ? <Text style={ui.caption}>Loading defaults…</Text> : <Button title="Try again" onPress={() => void load()} />}

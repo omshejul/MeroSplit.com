@@ -15,6 +15,12 @@ const code = ts.transpile(body, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmi
 const { PersonRow, SplitFields, PayerFields } = new Function(
   'env', `with(env){${code};return {PersonRow, SplitFields, PayerFields};}`,
 )(withSharedUI(env));
+const importCode = ts.transpile(componentSource('src/SplitwiseImportScreen.tsx'), {
+  target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React,
+});
+const { ImportChoice, ImportIdentity, ImportPayer } = new Function(
+  'env', `with(env){${importCode};return {ImportChoice,ImportIdentity,ImportPayer};}`,
+)(env);
 function nodes(tree: any, type: any): any[] {
   if (Array.isArray(tree)) return tree.flatMap(n => nodes(n, type));
   if (!tree) return [];
@@ -59,4 +65,24 @@ test('exact split previews retain zero shares and hide incomplete allocations', 
   const exact = { ...draft, mode: 'exact', splitValues: { a: '0', b: '10.01' } };
   assert.deepEqual(nodes(SplitFields({ ...props, draft: exact }), 'Button').map(row => row.props.accessibilityLabel), ['a, ₹0.00', 'b, ₹10.01']);
   assert.ok(nodes(SplitFields({ ...props, draft: { ...exact, splitValues: { a: '', b: '10.01' } } }), 'Button').every(row => !row.props.accessibilityLabel.includes('₹')));
+});
+
+test('split methods keep five single-line chips inside one horizontal row', () => {
+  const [row] = nodes(SplitFields(props), 'ScrollView');
+  assert.equal(row.props.horizontal, true);
+  const labels = nodes(row, 'Text');
+  assert.deepEqual(labels.map(label => label.children.join('')), ['Equally', 'Amounts', 'Percent', 'Shares', 'Adjust']);
+  assert.ok(labels.every(label => label.props.numberOfLines === 1));
+});
+
+test('Splitwise identity and unresolved payer choices expose single-selection radios', () => {
+  const onSelect = () => {};
+  const pick = { members: ['Asha', 'Dev'], selected: 1, disabled: false, onSelect };
+  const identity = ImportIdentity({ ...pick, balances: ['0', '0'] });
+  const payer = ImportPayer({ ...pick, row: { amount: '100', description: 'Lunch', date: '2026-12-06', row: 2 } });
+  for (const group of [identity, payer]) {
+    const choices = nodes(group, ImportChoice).map(choice => ImportChoice(choice.props));
+    assert.deepEqual(choices.map(choice => choice.props.accessibilityRole), ['radio', 'radio']);
+    assert.deepEqual(choices.map(choice => choice.props.accessibilityState.checked), [false, true]);
+  }
 });

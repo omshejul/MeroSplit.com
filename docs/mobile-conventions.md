@@ -60,6 +60,7 @@ These rules keep `apps/mobile` consistent and easy to change. Follow them for ev
 - Destructive actions use a destructive pill and the shared confirm dialog.
 - Reuse one `PersonRow`, selection indicator, `SearchField`, `EmptyState`, `DateHeader`, `SwitchRow`, and `StatusChip`. Use the shared section heading size. Show statuses in chips.
 - Person rows use 40pt avatars and a 64pt minimum height. Use a trailing checkbox for multiple choices and a radio for a single choice.
+- Split-method and selected-person chips use `ChipRow` with single-line labels. Keep the page gutter at both ends of the row.
 - Use the 64pt `AmountField` and the circular 64pt `AttachmentTile`. Pressed controls use 0.65 opacity. Use `softPressed` for selected list rows and `accentTint` for tinted cards.
 - Use `palette.onAccent` and the 40% black `palette.scrim`. Colour literals live in the theme, with named, documented exceptions for Google brand colours and QR white.
 - Dialogs fit their content within the available space. Long lists may use the shared `LONG_LIST_MAX` limit.

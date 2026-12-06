@@ -3,13 +3,13 @@ import ts from 'typescript';
 import { usableFoldRegion } from '../src/foldGeometry.ts';
 import * as newBillGlyph from '../src/newBillGlyph.ts';
 import { pageGutter } from '../src/pageLayout.ts';
-import { accentForeground, selection } from '../src/theme.ts';
+import { accentForeground, homeTab, selection } from '../src/theme.ts';
 
 const files = [
   'AttachmentGallery', 'AttachmentTile', 'ListRow', 'PersonRow', 'PersonSelectionList', 'SplitPersonRow',
   'ChoiceGroup', 'UIStates', 'PaginationFooter', 'AttachmentPicker', 'AttachmentRow', 'MediaPreviewFrame',
   'OverflowMenu', 'AppLogo', 'ResendControls', 'FallbackTabLayout', 'BillSummary', 'FloatingActionContainer',
-  'KeyboardDialog', 'Chip', 'PickerRow', 'SelectionIndicator',
+  'KeyboardDialog', 'Chip', 'ChipRow', 'PickerRow', 'SelectionIndicator',
 ];
 const programs = [...files, 'SignInMethods'].map(name => {
   const source = ts.createSourceFile(name + '.tsx', readFileSync(new URL(`../src/${name}.tsx`, import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
@@ -27,6 +27,7 @@ export function withSharedUI<T extends Record<string, any>>(input: T): T & Recor
   const env: Record<string, any> = input; env.__sharedUI = true;
   Object.assign(env, newBillGlyph);
   env.accentForeground ??= accentForeground;
+  env.homeTab ??= homeTab;
   env.selection ??= selection;
   env.FieldLabel ??= 'FieldLabel';
   env.pressedOpacity ??= 0.65;

@@ -2,6 +2,7 @@ import React from 'react';
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import type { Token, Tokens } from 'marked';
 import { Card } from './Card';
+import { markdownTableColumn } from './theme';
 import { useUI } from './ui';
 
 export default function MarkdownTable({ table, inline }: {
@@ -11,8 +12,9 @@ export default function MarkdownTable({ table, inline }: {
   const { ui, palette } = useUI();
   const { fontScale } = useWindowDimensions();
   const rows = [table.header, ...table.rows];
+  const { minWidth, maxWidth, characterWidth, horizontalPadding } = markdownTableColumn;
   const widths = table.header.map((_, column) => (
-    Math.min(240, Math.max(110, ...rows.map((row) => row[column].text.length * 8 + 24))) * fontScale
+    Math.min(maxWidth, Math.max(minWidth, ...rows.map((row) => row[column].text.length * characterWidth + horizontalPadding))) * fontScale
   ));
 
   return (
@@ -46,5 +48,5 @@ const styles = StyleSheet.create({
   table: { flexGrow: 1, paddingHorizontal: 0, overflow: 'hidden' },
   row: { flexDirection: 'row' },
   divider: { borderTopWidth: StyleSheet.hairlineWidth },
-  cell: { flexGrow: 1, paddingHorizontal: 12, paddingVertical: 10 },
+  cell: { flexGrow: 1, paddingHorizontal: markdownTableColumn.horizontalPadding / 2, paddingVertical: 10 },
 });

@@ -22,6 +22,11 @@ export type Palette = {
 };
 export const radii = { pill: 999, multiline: 20, surface: 20, sheet: 24, badge: 12, checkbox: 6 } as const;
 export const selection = { dot: 11 } as const;
+export const homeTab = {
+  labelSize: 13, labelLineHeight: 18, iconSize: 26, padding: 4, gap: 4, itemPaddingVertical: 6,
+  iconLabelGap: { ios: 4, default: 1 },
+} as const;
+export const markdownTableColumn = { minWidth: 110, maxWidth: 240, characterWidth: 8, horizontalPadding: 24 } as const;
 export const defaultColorFamily = 'orchid' as const;
 export const accentForeground = (dark: boolean) => (dark ? '#161616' : '#FFFFFF');
 export type ColorFamily = 'basic' | 'cove' | 'orchid' | 'rose' | 'obsidian';

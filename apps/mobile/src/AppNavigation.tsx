@@ -11,6 +11,7 @@ import { HugeiconsIcon } from '@hugeicons/react-native';
 import NoteEditIcon from '@hugeicons/core-free-icons/NoteEditIcon';
 import { Button, Icon, radii, useUI } from './ui';
 import { newBillGlyphStroke } from './newBillGlyph';
+import { homeTab } from './theme';
 import TabBarSurface from './TabBarSurface';
 import { useMotionValue } from './motion';
 
@@ -61,9 +62,6 @@ const tabs = [
   { value: 'Friends', label: 'People', icon: 'people' },
   { value: 'Activity', label: 'Activity', icon: 'history' },
 ] as const;
-const tabIconSize = 26;
-const tabPadding = 4;
-const tabGap = 4;
 
 function TabButton({
   item,
@@ -96,7 +94,7 @@ function TabButton({
         />
       )}
       <View style={styles.tabContent}>
-        <Icon name={item.icon} size={tabIconSize} color={selected ? palette.accent : palette.muted} />
+        <Icon name={item.icon} size={homeTab.iconSize} color={selected ? palette.accent : palette.muted} />
         <Text style={[styles.tabText, { color: selected ? palette.accent : palette.muted }]}>{item.label}</Text>
       </View>
     </Button>
@@ -148,7 +146,7 @@ export function AppTabs({
             style={[styles.tab, { backgroundColor: palette.accent }]}
           >
             <View style={styles.tabContent} accessible={false} aria-hidden>
-              <HugeiconsIcon icon={NoteEditIcon} size={tabIconSize} color={palette.onAccent} strokeWidth={newBillGlyphStroke} absoluteStrokeWidth />
+              <HugeiconsIcon icon={NoteEditIcon} size={homeTab.iconSize} color={palette.onAccent} strokeWidth={newBillGlyphStroke} absoluteStrokeWidth />
               <Text style={[styles.tabText, { color: palette.onAccent }]}>New bill</Text>
             </View>
           </Button>
@@ -169,15 +167,16 @@ const styles = StyleSheet.create({
   tabs: {
     flexGrow: tabs.length,
     flexShrink: 1,
-    flexBasis: 2 * tabPadding + (tabs.length - 1) * tabGap,
+    flexBasis: 2 * homeTab.padding + (tabs.length - 1) * homeTab.gap,
     minWidth: 0,
     flexDirection: 'row',
     borderRadius: radii.pill,
-    padding: tabPadding,
-    gap: tabGap,
+    padding: homeTab.padding,
+    gap: homeTab.gap,
   },
   actionSlot: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 },
-  tab: { flex: 1, minWidth: 0, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill, paddingVertical: 6 },
-  tabContent: { zIndex: 1, alignItems: 'center', gap: Platform.OS === 'ios' ? 4 : 1, width: '100%' },
-  tabText: { fontSize: 13, lineHeight: 18, fontWeight: '500', textAlign: 'center' },
+  tab: { flex: 1, minWidth: 0, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill,
+    paddingVertical: homeTab.itemPaddingVertical },
+  tabContent: { zIndex: 1, alignItems: 'center', gap: Platform.OS === 'ios' ? homeTab.iconLabelGap.ios : homeTab.iconLabelGap.default, width: '100%' },
+  tabText: { fontSize: homeTab.labelSize, lineHeight: homeTab.labelLineHeight, fontWeight: '500', textAlign: 'center' },
 });

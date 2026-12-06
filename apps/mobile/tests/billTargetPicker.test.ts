@@ -27,7 +27,7 @@ const groups = [
 groups[0].group.group_photo = photo;
 const sources = new Map<string, string>();
 const localFiles = [
-  'BillTargetPicker.tsx', 'BillPickerActions.tsx', 'BillTargetAvatar.tsx',
+  'BillTargetPicker.tsx', 'BillPickerActions.tsx', 'BillTargetAvatar.tsx', 'ChipRow.tsx',
   'BillTargetRow.tsx', 'AddBillPersonDialog.tsx', 'BillTargetRecent.tsx', 'BillTargetSuggestion.tsx', 'useBillSuggestions.ts', 'useBillTargetSelection.ts',
 ];
 for (const file of localFiles) {
@@ -58,7 +58,8 @@ function picker(motionEnabled = false) {
   const react = {
     Fragment: 'Fragment',
     createElement: (type: string | Function, props: any, ...children: unknown[]) => {
-      if (typeof type === 'function' && ['BillPickerActions', 'BillTargetRecent', 'BillTargetSuggestion', 'BillTargetRow', 'AddBillPersonDialog'].includes(type.name)) {
+      const components = ['BillPickerActions', 'BillTargetRecent', 'BillTargetSuggestion', 'BillTargetRow', 'AddBillPersonDialog', 'ChipRow'];
+      if (typeof type === 'function' && components.includes(type.name)) {
         return type({ ...props, children });
       }
       return { type, props: props ?? {}, children };
