@@ -24,9 +24,15 @@ function SavedBillSummary({ expense, participants }: { expense: Expense; partici
     <Text style={ui.caption}>{new Date(`${expense.date}T12:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</Text>
     {expense.deleted && <NoticeBanner tone="warning">Deleted. This bill is not included in balances.</NoticeBanner>}
     <Text style={ui.label}>Who paid?</Text>
-    {participants.filter(person => (expense.paid[person.id] ?? '0') !== '0').map(person => <PersonAmountRow divider={false} avatar={false} style={s.person} titleStyle={s.name} amountStyle={s.amount} key={person.id} name={person.name} amount={expense.paid[person.id]} />)}
+    {participants.filter(person => (expense.paid[person.id] ?? '0') !== '0').map(person => (
+      <PersonAmountRow key={person.id} name={person.name} amount={expense.paid[person.id]} divider={false} avatar={false}
+        style={s.person} titleStyle={[ui.body, s.name]} amountStyle={[ui.body, s.amount]} />
+    ))}
     <Text style={ui.label}>Split between</Text>
-    {participants.filter(person => Object.hasOwn(expense.split.values, person.id)).map(person => <PersonAmountRow divider={false} avatar={false} style={s.person} titleStyle={s.name} amountStyle={s.amount} key={person.id} name={person.name} amount={expense.shares[person.id] ?? '0'} />)}
+    {participants.filter(person => Object.hasOwn(expense.split.values, person.id)).map(person => (
+      <PersonAmountRow key={person.id} name={person.name} amount={expense.shares[person.id] ?? '0'} divider={false} avatar={false}
+        style={s.person} titleStyle={[ui.body, s.name]} amountStyle={[ui.body, s.amount]} />
+    ))}
     {!!expense.notes && <MarkdownNotes source={expense.notes} />}
   </BillSummary>;
 }
@@ -89,7 +95,7 @@ export default function SavedChangeScreen({ command, group, busy, onDiscard, onE
       {canEdit && <Button title="Edit your change" kind="primary" disabled={busy} onPress={editSaved} />}
       {setting?.canApply && <Button title="Apply saved setting" icon="check" kind="primary" disabled={busy} onPress={onApplySetting} />}
       {setting && !setting.canApply && <Text style={ui.caption}>This setting cannot be applied right now. Keep the current setting to continue syncing your bills.</Text>}
-      <Button title={setting ? 'Keep current setting' : 'Discard saved change'} kind="text" disabled={busy} onPress={onDiscard} />
+      <Button title={setting ? 'Keep current setting' : 'Discard saved change'} kind={setting ? 'text' : 'destructive'} disabled={busy} onPress={onDiscard} />
     </View>
   </View>;
 }
@@ -99,6 +105,6 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   section: { gap: 12 },
   bill: { backgroundColor: colors.surface, borderRadius: radii.surface, padding: 12, gap: 10 },
   person: { minHeight: 0, paddingVertical: 0, borderBottomWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  name: { fontSize: 16, lineHeight: 23, color: colors.text, flex: 1, minWidth: 0 },
-  amount: { fontSize: 16, lineHeight: 23, color: colors.text, fontWeight: '500', textAlign: 'right', flexShrink: 0, fontVariant: ['tabular-nums'] },
+  name: { flex: 1, minWidth: 0 },
+  amount: { fontWeight: '500', textAlign: 'right', flexShrink: 0, fontVariant: ['tabular-nums'] },
 });

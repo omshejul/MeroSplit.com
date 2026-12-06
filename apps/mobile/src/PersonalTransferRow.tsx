@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Chip } from './Chip';
+import { StatusChip } from './StatusChip';
 import ListRow from './ListRow';
 import PersonRow from './PersonRow';
 import { formatMoney, type Transfer } from './accounting';
@@ -54,7 +54,7 @@ export default function PersonalTransferRow({
             </View>
           }
         >
-          {removed && <Chip label="Removed" style={s.status} />}
+          {removed && <StatusChip label="Removed" style={s.status} />}
         </PersonRow>
         <View style={s.transferActions}>
           <Button

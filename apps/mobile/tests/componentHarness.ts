@@ -9,7 +9,7 @@ const files = [
   'AttachmentGallery', 'AttachmentTile', 'ListRow', 'PersonRow', 'PersonSelectionList', 'SplitPersonRow',
   'ChoiceGroup', 'UIStates', 'PaginationFooter', 'AttachmentPicker', 'AttachmentRow', 'MediaPreviewFrame',
   'OverflowMenu', 'AppLogo', 'ResendControls', 'FallbackTabLayout', 'BillSummary', 'FloatingActionContainer',
-  'KeyboardDialog', 'Chip', 'ChipRow', 'PickerRow', 'SelectionIndicator', 'ProfileChoiceOptions',
+  'KeyboardDialog', 'Chip', 'StatusChip', 'ChipRow', 'SettlePeople', 'PickerRow', 'SelectionIndicator', 'ProfileChoiceOptions',
 ];
 const programs = [...files, 'SignInMethods'].map(name => {
   const source = ts.createSourceFile(name + '.tsx', readFileSync(new URL(`../src/${name}.tsx`, import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
@@ -73,7 +73,7 @@ export function withSharedUI<T extends Record<string, any>>(input: T): T & Recor
   } };
   if (typeof iconButton === 'function') shared.add(iconButton);
   const readUI = input.useUI ?? (() => ({}));
-  env.useUI = () => { const value = readUI(); return { ...value, ui: { field: {}, ...value.ui }, palette: { ...value.palette } }; };
+  env.useUI = () => { const value = readUI(); return { ...value, ui: { field: {}, body: {}, error: { lineHeight: 22 }, ...value.ui }, palette: { ...value.palette } }; };
   Object.assign(env, { PersonDetailsFields: ({ name, email }: any) => env.React.createElement(env.React.Fragment, {}, env.React.createElement(env.TextField, name), env.React.createElement(env.EmailField, email)), UPIAddressField: (props: any) => env.React.createElement(env.TextField, { autoCorrect: false, autoCapitalize: 'none', autoComplete: 'off', keyboardType: 'email-address', maxLength: 254, ...props }) });
   shared.add(env.PersonDetailsFields); shared.add(env.UPIAddressField);
   if (!env.CloseDialogActions) { env.CloseDialogActions = ({ onClose, title = 'Done', ...props }: any) => env.React.createElement(env.Dialog?.Actions ?? 'Dialog.Actions', {}, env.React.createElement(env.Button, { title, ...props, onPress: onClose })); shared.add(env.CloseDialogActions); }

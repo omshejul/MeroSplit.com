@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import PreviousMembersDialog from './PreviousMembersDialog';
 import RowGroup from './RowGroup';
 import GroupIdentity from './GroupIdentity';
-import ExpenseDefaultsSettings from './ExpenseDefaultsSettings';
+import BillDefaultsSettings from './BillDefaultsSettings';
 import { StatusSlot } from './UIStates';
 import { DialogError } from './KeyboardDialog';
 import PersonInviteDialog from './PersonInviteDialog';
@@ -12,7 +12,6 @@ import { GroupMembershipActions } from './GroupMembershipActions';
 import { Button, SettingsRow } from './ui';
 import { SwitchRow } from './SwitchRow';
 import { ConfirmDialog } from './ConfirmDialog';
-import { Alert } from './alerts';
 import MemberRow from './MemberRow';
 import AddPersonDialog from './AddPersonDialog';
 import EditNameDialog from './EditNameDialog';
@@ -29,9 +28,9 @@ export default function MembersScreen(props: MemberSettingsProps) {
 function MemberSettings(props: MemberSettingsProps) {
   const { group, owner, session, onPhotoChanged, selfId, onAction, onMembership } = props;
   const [showPrevious, setShowPrevious] = useState(false);
-  const [confirmation, setConfirmation] = useState<{ title: string; message: string; action: () => void; label: string } | null>(null);
-  const confirm = (title: string, message: string, action: () => void, label: string) =>
-    setConfirmation({ title, message, action, label });
+  const [confirmation, setConfirmation] = useState<{ title: string; message: string; action: () => void; label: string; kind: 'primary' | 'destructive' } | null>(null);
+  const confirm = (title: string, message: string, action: () => void, label: string, kind: 'primary' | 'destructive' = 'destructive') =>
+    setConfirmation({ title, message, action, label, kind });
   const {
     self, canManage, disabled, working, perform, feedback, setFeedback,
     managedPersonId, setManagedPersonId, managedPerson, managedInvites,
@@ -51,9 +50,7 @@ function MemberSettings(props: MemberSettingsProps) {
       await onAction('/archive', { archived: !reopen });
     }, reopen ? 'Group reopened.' : 'Group archived.');
     if (reopen) {
-      Alert.alert('Reopen this group?', 'Members can add bills again.', [
-        { text: 'Cancel', style: 'cancel' }, { text: 'Reopen group', onPress: save },
-      ]);
+      confirm('Reopen this group?', 'Members can add bills again.', save, 'Reopen group', 'primary');
     } else {
       confirm('Archive this group?', 'Existing records stay available. Reopen the group to add bills again.', save, 'Archive group');
     }
@@ -65,6 +62,7 @@ function MemberSettings(props: MemberSettingsProps) {
       visible={!!confirmation}
       title={confirmation?.title ?? ''}
       message={confirmation?.message}
+      kind={confirmation?.kind}
       action={confirmation?.label ?? ''}
       disabled={disabled}
       onCancel={() => setConfirmation(null)}
@@ -214,23 +212,14 @@ function MemberSettings(props: MemberSettingsProps) {
         disabled={disabled}
         feedback={feedback}
         onAgree={(title, message, id) => {
-          Alert.alert(title, message, [
-            { text: 'Cancel', style: 'cancel' },
-            {
-              text: 'Agree to balance',
-              onPress: () =>
-                void perform(
-                  'opening',
-                  async () => {
-                    await onAction(`/opening-balances/${id}/acknowledge`, {});
-                  },
-                  'Your agreement was saved.',
-                ),
-            },
-          ]);
+          confirm(title, message, () => void perform(
+            'opening',
+            async () => { await onAction(`/opening-balances/${id}/acknowledge`, {}); },
+            'Your agreement was saved.',
+          ), 'Agree to balance', 'primary');
         }}
       />
-      {!!owner && <ExpenseDefaultsSettings group={group} selfId={selfId} owner={owner} busy={disabled || !self || !!self.removed} />}
+      {!!owner && <BillDefaultsSettings group={group} selfId={selfId} owner={owner} busy={disabled || !self || !!self.removed} />}
       {canManage && (
         <>
           <Button icon="archive" title={group.archived ? 'Reopen group' : 'Archive group'} kind={group.archived ? 'tonal' : 'destructive'}

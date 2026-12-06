@@ -10,7 +10,6 @@ export type Palette = {
   soft: string;
   softPressed: string;
   accentTint: string;
-  lineTint: string;
   line: string;
   outline: string;
   error: string;
@@ -40,14 +39,13 @@ export type ThemeColors = { palette: Palette; elevation: readonly [string, strin
 
 // Balance, error and warning colors are shared by every family. Family accents
 // avoid their green, red and amber hues so money states never read as decoration.
-function withTints(palette: Omit<Palette, 'qrBackground' | 'softPressed' | 'accentTint' | 'lineTint'>): Palette {
+function withTints(palette: Omit<Palette, 'qrBackground' | 'softPressed' | 'accentTint'>): Palette {
   return {
     ...palette,
     // QR codes need a white quiet zone in both themes.
     qrBackground: '#FFFFFF',
     softPressed: `${palette.soft}80`,
     accentTint: `${palette.accent}24`,
-    lineTint: `${palette.line}80`,
   };
 }
 const scrim = 'rgba(0, 0, 0, 0.4)';

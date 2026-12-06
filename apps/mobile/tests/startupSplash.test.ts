@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
-const file=ts.createSourceFile('App.tsx',readFileSync(new URL('../App.tsx',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+const file=ts.createSourceFile('useLaunchSplash.ts',readFileSync(new URL('../src/useLaunchSplash.ts',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
 const hold=file.statements.find(node=>ts.isIfStatement(node)&&node.getText(file).includes('SplashScreen.preventAutoHideAsync'))!;
 let release='';function visit(node:ts.Node){if(ts.isCallExpression(node)&&node.expression.getText(file)==='useEffect'&&node.arguments[0]?.getText(file).includes('SplashScreen.hideAsync'))release=node.getText(file);ts.forEachChild(node,visit);}visit(file);
 function start(os:string,ready:boolean,launchIcon=false){

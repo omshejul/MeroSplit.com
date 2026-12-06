@@ -46,7 +46,11 @@ function harness(file: string, name: string, extra: Record<string, any> = {}) {
   env.DateHeader ??= 'DateHeader';
   env.PreviousMembersDialog ??= 'PreviousMembersDialog';
   env.PaymentPersonChoices ??= 'PaymentPersonChoices';
-  env.SettlePeople ??= 'SettlePeople';
+  env.MemberRow ??= 'MemberRow';
+  env.PersonEmailDialog ??= 'PersonEmailDialog';
+  env.EditNameDialog ??= 'EditNameDialog';
+  env.AddPersonDialog ??= 'AddPersonDialog';
+  env.PreviousBalances ??= 'PreviousBalances';
   env.AppState ??= { currentState: 'active', addEventListener: () => ({ remove() {} }) };
   if (name === 'BillForm') {
     env.PayerFields ??= 'PayerFields';
@@ -639,7 +643,7 @@ test('One member action opens name, email and removal controls inside a dialog',
   let edits = 0, invitations = 0;
   const tree = app.render({ person: { id: 'other', name: 'Asha' }, invites: [], busy: false, canInvite: true, canRename: true, canRemove: true, removeReason: 'Settle their balance before removing them.', onRename() { edits++; }, onEmail() { invitations++; } });
   find(tree, 'label', 'Edit name').props.onPress(); find(tree, 'label', 'Send email invite').props.onPress();
-  assert.equal(edits, 1); assert.equal(invitations, 1); assert.equal(find(tree, 'label', 'Remove person').props.disabled, true);
+  assert.equal(edits, 1); assert.equal(invitations, 1); assert.equal(find(tree, 'title', 'Remove person').props.disabled, true);
 });
 
 
@@ -868,7 +872,8 @@ test('Google Pay info pill opens address help without selecting an app or prepar
   assert.equal(address.props.tonalCopy, true);
   help.props.onClose(); tree = app.render(props);
   const launch = find(tree, 'accessibilityLabel', 'Google Pay');
-  const row = nodes(tree).find(node => node.children.includes(launch) && node.children.some((child: any) => child?.props?.accessibilityLabel === 'Why Google Pay might fail'))!;
+  const row = nodes(tree).find(node => node.type === 'ScrollView' && nodes(node.children).includes(launch)
+    && nodes(node.children).some(child => child.props.accessibilityLabel === 'Why Google Pay might fail'))!;
   assert.ok(row && !row.props.onPress, 'main and info are sibling actions in one noninteractive visual surface');
   assert.ok(!nodes(pill).slice(1).some(node => node.props.onPress), 'no nested interactive control');
   launch.props.onPress(); assert.equal(chosen, 1);

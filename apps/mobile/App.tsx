@@ -6,9 +6,9 @@ import ScrollView from './src/KeyboardScrollView';
 import { hasOpenDialogs } from './src/KeyboardDialog';
 import { useAppConfirmation } from './src/useAppConfirmation';
 import HomeNotice from './src/HomeNotice';
-import { NoticeBanner } from './src/UIStates';
+import { ErrorState, NoticeBanner } from './src/UIStates';
 import { useToast } from './src/Toast';
-import { ErrorText } from './src/ui';
+import { SectionHeading } from './src/SectionHeading';
 import { PhotoSession } from './src/Avatar';
 import { hydrateExpenseIcons } from './src/expenseIconCache';
 import { readPrefetch, readScope } from './src/prefetch';
@@ -89,8 +89,7 @@ import type { NewGroupValues } from './src/CreateGroupForm';
 import { SavedChanges, LegacyRecovery as LegacyRecords } from './src/AccountRecovery';
 import ProfileSettings from './src/ProfileSettings';
 import { AppIconPreview } from './src/AppIconSettings';
-import { shownAppIcon } from './src/appIcon';
-import { appIcons, type AppIcon } from './src/appIcons';
+import { useLaunchSplash } from './src/useLaunchSplash';
 import SignInMethods from './src/SignInMethods';
 import AppUpdates, { AppUpdatePrompt } from './src/AppUpdates';
 import useAppUpdates from './src/useAppUpdates';
@@ -118,9 +117,6 @@ import { useExpenseNotices } from './src/useExpenseNotices';
 import type { WindowFrame } from './src/expenseNotices';
 import { Text } from 'react-native-paper';
 import { LoadingProvider, useLoading } from './src/LoadingOverlay';
-import * as SplashScreen from 'expo-splash-screen';
-
-if (Platform.OS !== 'web') void SplashScreen.preventAutoHideAsync().catch(() => {});
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL ?? (Platform.OS === 'web' ? window.location.origin : APP_ORIGIN);
 const uuid = () => Crypto.randomUUID();
@@ -130,20 +126,7 @@ function AppContent() {
   const { palette: colors, ui, motion, changeAppearance, changeColorFamily, changeCurrency } = useUI();
   const s = makeStyles(colors);
   const [session, setSession] = useState<Session | null>(null), [ready, setReady] = useState(false), [expired, setExpired] = useState(false);
-  const [launchIcon, setLaunchIcon] = useState<AppIcon | null>(null);
-  useEffect(() => {
-    if (Platform.OS !== 'ios') return;
-    let live = true;
-    void shownAppIcon().then(id => {
-      if (live) setLaunchIcon(appIcons.find(icon => icon.id === id) ?? null);
-    }).catch(() => {});
-    return () => { live = false; };
-  }, []);
-  useEffect(() => {
-    if (Platform.OS === 'web' || (!ready && !(Platform.OS === 'ios' && launchIcon))) return;
-    const frame = requestAnimationFrame(() => { void SplashScreen.hideAsync().catch(() => {}); });
-    return () => cancelAnimationFrame(frame);
-  }, [ready, launchIcon]);
+  const launchIcon = useLaunchSplash(ready);
   const [storageError, setStorageError] = useState('');
   const [verifiedEmptyOwner, setVerifiedEmptyOwner] = useState(''), [emptyChatScope, setEmptyChatScope] = useState('');
   const [online, setOnline] = useState(isOnline);
@@ -1504,8 +1487,21 @@ function AppContent() {
     const noticeVisibility = { notices: notices.notices, enabled: focused && !authHeld && foreground && !expired && !alertOpen && !pushInvitationOpen && !pending.length, viewport, scrollEpoch, onVisible: notices.acknowledgeVisible };
     const browseScope = `${owner}|${session?.token}|${screen}|${tab}|${groupId}|${foreground}|${expired}|${authHeld}|${online}|${groupVersions.current}|${selected?.group.version}|${selected?.group.history?.transactions?.query ?? selected?.group.history?.bills?.query ?? ''}`;
     if (!ready) return null;
-    if (missingGroupInvite && !appLink) return <View style={pageContentStyle}><Text accessibilityRole="header" aria-level={1} style={ui.section}>Invitation unavailable</Text><Text style={ui.body}>Ask the person who invited you to send the group link again.</Text><Button title="Go to MeroSplit" kind="primary" onPress={() => { setMissingGroupInvite(false); navigate(session ? 'home' : 'login'); }} /></View>;
-    if (storageError) return <SafeAreaView role="main" style={[s.screen, pageContentStyle]}><Text accessibilityRole="header" aria-level={1} style={ui.section}>Could not open saved records</Text><ErrorText live>{storageError}</ErrorText><Button title="Retry" disabled={busy} onPress={() => launch(restore)} /></SafeAreaView>;
+    if (missingGroupInvite && !appLink) return (
+      <View style={pageContentStyle}>
+        <SectionHeading level={1}>Invite unavailable</SectionHeading>
+        <Text style={ui.body}>Ask the person who invited you to send the group link again.</Text>
+        <Button title="Go to MeroSplit" kind="primary" onPress={() => {
+          setMissingGroupInvite(false); navigate(session ? 'home' : 'login');
+        }} />
+      </View>
+    );
+    if (storageError) return (
+      <SafeAreaView role="main" style={[s.screen, pageContentStyle]}>
+        <SectionHeading level={1}>Could not open saved records</SectionHeading>
+        <ErrorState error={storageError} disabled={busy} onRetry={() => launch(restore)} />
+      </SafeAreaView>
+    );
   if (authHeld && !session) return <EmailLinkScreen title={emailEntry?.phase === 'name' ? 'Name' : 'Sign in'} busy={busy}>{emailContent}</EmailLinkScreen>;
   if (screen === 'home' && session && !insideHomeTabs) return <HomeTabs selected={tab} busy={authHeld} onAddBill={() => navigate('addBill')} onSelect={value => { setShowArchived(false); setShowHidden(false); if (value === 'Activity') { if (!readPrefetch.fresh(readScope(session), '/activity?limit=50')) activityOwner.current = ''; setActivityError(''); } navigate('home', { tab: value }); }}
     render={value => (usesNativeHomeTabs ? renderFramedScreen : renderScreen)(
@@ -1515,7 +1511,7 @@ function AppContent() {
     disabled={busy || authHeld || expired || selected.group.archived || !!expense.deleted || pending.some(row => row.body.id === expense.id && (row.attempted || row.state !== 'pending'))}
     onSelect={(category, onQueued) => changeExpenseIcon(expense, category, onQueued)} onClose={() => navigation.complete('expenseDetail', { groupId, expenseId })} />
     : <View style={pageContentStyle}>
-      <ErrorText live>Bill unavailable. Return to the group and reopen the bill.</ErrorText>
+      <ErrorState error="Bill unavailable. Return to the group and reopen the bill." />
       <Button title="Done" onPress={() => navigation.complete('group', { groupId })} />
     </View>;
   const mascotEligible = online && isOnline() && !busy && !expired && !notice && !commands.length && !legacy.length && !recoveries.length && !unavailable.length && !returns.length;

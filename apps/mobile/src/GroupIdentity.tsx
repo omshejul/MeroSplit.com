@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { Text } from 'react-native-paper';
 import PhotoEditor from './PhotoEditor';
 import EditableName from './EditableName';
+import { SectionHeading } from './SectionHeading';
 import { useUI } from './ui';
 import type { Group, Session } from './types';
 
@@ -14,8 +15,11 @@ export default function GroupIdentity({ group, session, busy, editable, onAction
   const { ui } = useUI(), count = group.participants.filter(person => !person.removed).length;
   return <PhotoEditor session={session} busy={busy} onBusyChange={() => {}} compact group={group} editable={editable} onChanged={onPhotoChanged}>
     <View style={{ flex: 1, minWidth: 0 }}>
-      {group.quick_split && <Text style={ui.section}>{group.name}</Text>}
-      <EditableName name={group.name} title={group.quick_split ? 'Name group' : 'Group name'} buttonTitle={group.quick_split ? 'Name group' : undefined} label={group.quick_split ? 'Name group' : `Edit group name, ${group.name}`} path="/name" version={group.version} busy={busy} editable={editable} onAction={onAction} textStyle={ui.section} />
+      {group.quick_split && <SectionHeading>{group.name}</SectionHeading>}
+      <EditableName name={group.name} title={group.quick_split ? 'Name group' : 'Group name'}
+        buttonTitle={group.quick_split ? 'Name group' : undefined}
+        label={group.quick_split ? 'Name group' : `Edit group name, ${group.name}`}
+        path="/name" version={group.version} busy={busy} editable={editable} onAction={onAction} textStyle={ui.section} />
       <Text style={ui.caption}>{count} {count === 1 ? 'member' : 'members'}</Text>
     </View>
   </PhotoEditor>;

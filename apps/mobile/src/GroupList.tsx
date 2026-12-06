@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet } from 'react-native';
 import { Text } from 'react-native-paper';
 import { Card } from './Card';
-import { Chip } from './Chip';
+import { StatusChip } from './StatusChip';
 import ListRow, { standardRowHeight } from './ListRow';
 import Mascot from './Mascot';
 import PersonRow from './PersonRow';
@@ -43,14 +43,14 @@ function GroupListRow({
   const queued = waiting.some((command) => command.state !== 'pending') ? 'Needs review' : 'Pending sync';
   const trailing = (
     <>
-      {group.archived && <Chip label="Archived" singleLine />}
+      {group.archived && <StatusChip label="Archived" />}
+      {me && waiting.length > 0 && <StatusChip label={queued} />}
       <Icon name="next" size={18} color={palette.muted} />
     </>
   );
   const body = (
     <Text numberOfLines={1} style={[ui.rowSub, me && { color: balanceColor(balance, palette) }]}>
       {status}
-      {me && waiting.length > 0 && <Text style={{ color: palette.warning }}> · {queued}</Text>}
     </Text>
   );
   const props = { accessibilityRole: 'button' as const, disabled: busy, onPress: onOpen, trailing };

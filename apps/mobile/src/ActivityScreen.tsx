@@ -1,6 +1,6 @@
 import StaggerItem, { type ListEntry } from './StaggerItem';
 import { EmptyState, ErrorState } from './UIStates';
-import { Chip } from './Chip';
+import { StatusChip } from './StatusChip';
 import DateHeader from './DateHeader';
 import PaginationFooter from './PaginationFooter';
 import ListRow from './ListRow';
@@ -197,7 +197,7 @@ function ActivityRow({
         <Text numberOfLines={1} ellipsizeMode="tail" style={ui.rowSub}>
           {item.group.name} · {activityTime(item.created_at)}
         </Text>
-        {reversed && <Chip label="Record later reversed" style={s.status} />}
+        {reversed && <StatusChip label="Record later reversed" style={s.status} />}
       </ListRow>
     </>
   );
