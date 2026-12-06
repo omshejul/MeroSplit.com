@@ -29,7 +29,7 @@ function harness(options: { os?: string; first?: boolean; failure?: boolean; key
     request: async (_session: any, path: string) => { assert.equal(path, '/me/notifications/preferences'); if (options.readFailure) throw Error('Offline'); return { expense_updates: options.updates !== false }; },
     claimPushInvitation: async () => { claims++; return options.deferred ?? options.first !== false; },
     setTimeout: (fn: () => void, ms: number) => { assert.equal(ms, 1000); timers.set(++timerId, fn); return timerId; }, clearTimeout: (id: number) => timers.delete(id),
-    hasOpenDialogs: () => options.modal === true,
+    DialogScrollBody: 'DialogScrollBody', hasOpenDialogs: () => options.modal === true,
     useUI: () => ({ ui: { body: {} } }), useToast: () => (message: string) => notices.push(message),
     KeyboardDialog: 'KeyboardDialog', Dialog: { Title: 'Title', Content: 'Content', Actions: 'Actions' }, Text: 'Text', Button: 'Button',
   };

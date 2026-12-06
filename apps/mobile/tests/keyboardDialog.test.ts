@@ -8,13 +8,9 @@ type Element = { type: unknown; props: Record<string, any>; children: unknown[] 
 const React = { createElement: (type: unknown, props: Record<string, any> | null, ...children: unknown[]): Element => ({ type, props: props ?? {}, children }) };
 const Dialog = Object.assign(() => {}, { Title: 'Title', Content: 'Content', ScrollArea: 'ScrollArea', Actions: 'Actions' });
 let windowWidth = 375, safeBottom = 0;
-const registrations: boolean[][] = [];
-const env = { DialogContext: { Provider: 'DialogProvider' }, DialogInputs: { Provider: 'DialogInputs' },
-  useCallback: (callback: Function) => callback, useLayoutEffect() {}, Animated: { View: 'Animated.View' },
-  useDialogPresentation: (visible: boolean, _motion: boolean, _sheet: boolean, focus: () => void) => ({
-    presented: visible, entrance: { interpolate: (options: unknown) => options }, backdrop: 'backdrop-fade', opacity: 1, onShow: focus,
-  }), useContext: () => ({}), useWindowDimensions: () => ({ width: windowWidth, height: 667 }), Platform: { OS: 'ios' }, DialogScrollBody: undefined as any, CancelDialogActions: undefined as any, React, Dialog, useEffect() {}, View: 'View', TouchableRipple: 'TouchableRipple', radii: { button: 8 }, Icon: 'Icon', UPIAppIcon: 'UPIAppIcon', CopyLinkIcon: 'CopyLinkIcon', Pressable: 'Pressable',
-  LoadingOverlay: 'LoadingOverlay', useId: () => 'dialog-title', StyleSheet: { absoluteFill: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }, create: (style: unknown) => style }, useDialogRegistration: (...values: boolean[]) => registrations.push(values), KeyboardAvoidingView: 'KeyboardAvoidingView', KeyboardDialog: 'KeyboardDialog', ScrollView: 'ScrollView', Button: 'Button', Field: 'Field', FeedbackNote: 'FeedbackNote', Text: 'Text', s: { field: {} }, useUI: () => ({ ui: {}, palette: { surface: '#fff', line: '#ddd' }, motion: { enabled: true } }) };
+let motionEnabled = true;
+const env = { DialogContext: { Provider: 'DialogProvider' }, DialogOverlays: 'DialogOverlays', useLayoutEffect() {}, useContext: () => ({}), useWindowDimensions: () => ({ width: windowWidth, height: 667 }), Platform: { OS: 'ios' }, DialogScrollBody: undefined as any, CancelDialogActions: undefined as any, React, Dialog, useEffect() {}, View: 'View', TouchableRipple: 'TouchableRipple', radii: { button: 8 }, Icon: 'Icon', UPIAppIcon: 'UPIAppIcon', CopyLinkIcon: 'CopyLinkIcon', Pressable: 'Pressable',
+  LoadingOverlay: 'LoadingOverlay', useId: () => 'dialog-title', StyleSheet: { absoluteFill: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }, create: (style: unknown) => style }, KeyboardAvoidingView: 'KeyboardAvoidingView', KeyboardDialog: 'KeyboardDialog', ScrollView: 'ScrollView', Button: 'Button', Field: 'Field', FeedbackNote: 'FeedbackNote', Text: 'Text', s: { field: {} }, useUI: () => ({ ui: {}, palette: { surface: '#fff', line: '#ddd' }, motion: { enabled: motionEnabled } }) };
 function production(file: string, name: string) {
   const source = ts.createSourceFile(file, readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const declaration = source.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === name);
@@ -26,8 +22,8 @@ function production(file: string, name: string) {
   const render = new Function('env', `with(env) { ${ts.transpile(code, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React })}; return ${name}; }`)(withSharedUI(scope));
   return (props: any) => { cursor = 0; return render(props); };
 }
-env.DialogScrollBody = production('DialogParts.tsx', 'DialogScrollBody');
-env.CancelDialogActions = production('DialogParts.tsx', 'CancelDialogActions');
+env.DialogScrollBody = production('KeyboardDialog.tsx', 'DialogScrollBody');
+env.CancelDialogActions = production('KeyboardDialog.tsx', 'CancelDialogActions');
 
 function elements(value: unknown): Element[] {
   if (Array.isArray(value)) return value.flatMap(elements);
@@ -50,13 +46,14 @@ test('Members Add person preserves field values and action guards', () => {
     assert.equal(scroll.props.keyboardShouldPersistTaps, 'handled');
     assert.equal(elements(scroll).includes(actions), false, 'actions must remain outside the scrolling input body');
     const field = elements(tree).find(node => node.type === 'EmailField' && node.props.label === 'Email (optional)')!;
-    assert.ok(!one(tree, 'TextField').props.autoFocus, 'the modal owns autofocus');
+    assert.equal(one(tree, 'TextField').props.autoFocus, true);
+    assert.equal(field.props.autoFocus, undefined);
     assert.equal(field.props.value, base.email); assert.equal(field.props.onChangeText, onEmail); field.props.onChangeText('edited@example.invalid');
     const buttons = elements(actions).filter(node => node.type === 'Button');
     assert.equal(buttons[0].props.onPress, onClose); assert.equal(buttons[1].props.onPress, onSave);
   }
   assert.equal(email, 'edited@example.invalid'); assert.equal(saved, 0); assert.equal(closed, 0);
-  render({ ...base, visible: true, disabled: true }).props.onDismiss(); assert.equal(closed, 0);
+  assert.equal(render({ ...base, visible: true, disabled: true }).props.dismissable, false); assert.equal(closed, 0);
   render({ ...base, visible: true }).props.onDismiss(); assert.equal(closed, 1);
   for (const changed of [{ disabled: true }, { name: ' ' }, { archived: true }]) {
     const tree = render({ ...base, visible: true, ...changed });
@@ -81,32 +78,25 @@ test('UPI chooser dispatches the selected app on the first handled tap and retai
 });
 
 
-test('the native modal presents the card before asking the input to focus on each open', () => {
+test('RN Modal owns centered and sheet transitions and honors Reduce Motion', () => {
   const render = production('KeyboardDialog.tsx', 'KeyboardDialog');
-  let focused = 0;
-  for (const visible of [false, true, false, true]) {
-    const tree = render({ visible, onDismiss() {}, children: 'Fields' });
-    assert.equal(tree.type, 'Modal');
-    assert.equal(tree.props.visible, visible);
-    assert.equal(tree.props.transparent, true);
-    assert.equal(tree.props.animationType, 'none');
-    assert.equal(elements(tree).find(node => node.props.style?.flex === 1 && node.type === 'Animated.View')?.props.style.opacity, 1);
-    assert.deepEqual(tree.props.supportedOrientations, ['portrait', 'portrait-upside-down', 'landscape-left', 'landscape-right']);
-    const keyboard = one(tree, 'KeyboardAvoidingView');
-    assert.equal(keyboard.props.behavior, 'padding');
-    assert.equal(keyboard.props.onLayout, undefined);
-    assert.equal(elements(keyboard).find(node => node.props.accessibilityViewIsModal)?.props.style.maxWidth, 480);
-    assert.equal(Boolean(tree.props.onShow), visible);
-    if (visible) {
-      assert.equal(one(tree, 'ToastOverlay').props.inline, true);
-      const registered = one(tree, 'DialogInputs').props.value;
-      registered.add(() => focused++);
-      registered.add(() => assert.fail('only the first field receives focus'));
-      tree.props.onShow();
-      registered.clear();
-    }
-  }
-  assert.equal(focused, 2);
+  const props = { visible: true, onDismiss() {}, children: 'Fields' };
+  const tree = render(props);
+  assert.equal(tree.type, 'Modal');
+  assert.equal(tree.props.visible, true);
+  assert.equal(tree.props.transparent, true);
+  assert.equal(tree.props.animationType, 'fade');
+  assert.equal(render({ ...props, placement: 'bottom' }).props.animationType, 'slide');
+  assert.equal(render({ ...props, visible: false }).props.visible, false);
+  assert.deepEqual(tree.props.supportedOrientations, ['portrait', 'portrait-upside-down', 'landscape-left', 'landscape-right']);
+  assert.equal(one(tree, 'KeyboardAvoidingView').props.behavior, 'padding');
+  assert.equal(elements(tree).find(node => node.props.accessibilityViewIsModal)?.props.style.maxWidth, 480);
+  assert.equal(one(tree, 'DialogOverlays').props.blocksRestart, true);
+  motionEnabled = false;
+  try {
+    assert.equal(render(props).props.animationType, 'none');
+    assert.equal(render({ ...props, placement: 'bottom' }).props.animationType, 'none');
+  } finally { motionEnabled = true; }
 });
 
 test('backdrop and Back share dismissal, and the busy sheet still consumes both', () => {
@@ -120,12 +110,12 @@ test('backdrop and Back share dismissal, and the busy sheet still consumes both'
   safeBottom = 24;
   try {
     const busy = render({ ...props, dismissable: false });
-    busy.props.onRequestClose();
+    assert.equal(busy.props.onRequestClose, undefined);
     assert.equal(one(busy, 'Pressable').props.disabled, true);
     assert.equal(one(busy, 'Pressable').props.onPress, undefined);
     assert.equal(dismissed, 2);
     assert.equal(busy.props.accessibilityLabel, props.label);
-    assert.deepEqual(registrations.at(-1), [true, false]);
+    assert.equal(one(busy, 'DialogOverlays').props.blocksRestart, false);
     const panel = elements(busy).find(node => node.props.style?.justifyContent === 'flex-end');
     assert.equal(panel?.props.style.marginBottom, 0);
     assert.equal(elements(busy).find(node => node.props.accessibilityViewIsModal)?.props.style.paddingBottom, safeBottom);
@@ -139,15 +129,24 @@ test('fold clearance bounds the card while the backdrop covers the modal', () =>
   try {
     const tree = production('KeyboardDialog.tsx', 'KeyboardDialog')({ visible: true, label: 'Edit', onDismiss() {} });
     const panel = elements(tree).find(node => node.props.style?.justifyContent === 'center');
-    assert.equal(panel?.props.style.marginLeft, 410);
-    assert.equal(panel?.props.style.marginRight, 0);
-    assert.equal(one(tree, 'Pressable').props.style, env.StyleSheet.absoluteFill);
+    const { marginLeft, marginRight, paddingHorizontal, overflow } = panel!.props.style;
+    const card = elements(panel).find(node => node.props.accessibilityViewIsModal)!;
+    const cardWidth = Math.min(windowWidth - marginLeft - marginRight - 2 * paddingHorizontal, card.props.style.maxWidth);
+    const left = marginLeft + (windowWidth - marginLeft - marginRight - cardWidth) / 2;
+    assert.equal(overflow, 'hidden');
+    assert.ok(left >= 410 && left + cardWidth <= windowWidth, 'the entire card fits right of the hinge');
+    assert.equal(one(tree, 'Pressable').props.style[0], env.StyleSheet.absoluteFill);
   } finally { delete scope.useFoldRegions; windowWidth = 375; }
 });
 
 test('field dialogs size to their content and add error text only when needed', () => {
-  const render = production('FieldDialog.tsx', 'FieldDialog');
+  const render = production('KeyboardDialog.tsx', 'FieldDialog');
   const props = { visible: true, title: 'Add person', disabled: false, canSave: true, onClose() {}, onSave() {}, children: 'Field content' };
+  const renderError = production('KeyboardDialog.tsx', 'DialogError');
+  const alert = renderError({ message: 'Enter a valid email.' });
+  assert.equal(alert.type, 'Text');
+  assert.equal(alert.props.accessibilityRole, 'alert');
+  assert.equal(alert.props.numberOfLines, 1);
   for (const error of ['', 'Enter a valid email.']) {
     const tree = render({ ...props, error });
     const body = one(tree, 'ScrollView');

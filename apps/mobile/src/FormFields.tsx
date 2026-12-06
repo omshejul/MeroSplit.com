@@ -5,7 +5,7 @@ import type { StyleProp, ViewStyle } from 'react-native';
 
 export { default as RadioChoice } from './RadioChoice';
 import FieldLabel from './FieldLabel';
-import DialogError from './DialogError';
+import { DialogError } from './KeyboardDialog';
 import { useUI } from './ui';
 
 export type TextFieldProps = React.ComponentPropsWithRef<typeof TextInput> & { label: string; error?: string; containerStyle?: StyleProp<ViewStyle>; right?: React.ReactNode; hideLabel?: boolean };

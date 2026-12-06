@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { Menu, Text } from 'react-native-paper';
 import type { Command } from './types';
 import { syncStatus } from './syncState';
-import { useDialogRegistration } from './dialogRegistration';
+import { useDialogRegistration } from './KeyboardDialog';
 import { Button, Icon, useUI } from './ui';
 
 export default function SyncStatus(props: { commands: Command[]; pendingFiles: number; confirmedAt: string | null; durable: boolean; syncing: boolean; problem: boolean; online?: boolean; reviewRequired?: boolean; updatesAvailable?: boolean; onShowUpdates?: () => void; onRetry?: () => void; onPress: () => void }) {

@@ -1,7 +1,4 @@
-import { CloseDialogActions } from './DialogParts';
-import { Dialog } from './DialogParts';
-import { DialogScrollBody, CancelDialogActions } from './DialogParts';
-import KeyboardDialog from './KeyboardDialog';
+import KeyboardDialog, { CloseDialogActions, Dialog, DialogScrollBody, CancelDialogActions } from './KeyboardDialog';
 
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';

@@ -1,22 +1,18 @@
 import { useLoading } from './LoadingOverlay';
 import { EmptyState, LoadingState } from './UIStates';
-import { Dialog } from './DialogParts';
+import KeyboardDialog, { Dialog, DialogScrollBody } from './KeyboardDialog';
 import { APP_ORIGIN } from './appLinks';
 import React, { useEffect, useRef, useState } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { View } from 'react-native';
 import { Text } from 'react-native-paper';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { request } from './api';
 import { copyText } from './clipboard';
-import { DialogScrollBody } from './DialogParts';
-import KeyboardDialog from './KeyboardDialog';
 import type { Session } from './types';
 import { Button, ErrorText, Icon, SettingsRow, useUI } from './ui';
 
 type Connection = { id: string; client_name: string };
 export default function MCPSettings({ session, busy, onBusyChange }: { session: Session; busy: boolean; onBusyChange: (value: boolean) => void }) {
   const { ui, palette } = useUI();
-  const { height } = useWindowDimensions(), { top, bottom } = useSafeAreaInsets();
   const [open, setOpen] = useState(false), [connections, setConnections] = useState<Connection[] | null>(null), [error, setError] = useState('');
   const [loading, setLoading] = useState(false), [working, setWorking] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -56,7 +52,7 @@ export default function MCPSettings({ session, busy, onBusyChange }: { session: 
   }
   return <>
     <SettingsRow rowRef={row} icon="link" label="Connect MCP" disabled={disabled} onPress={() => { if (!disabled && !inFlight.current) { setCopied(false); setOpen(true); void load(); } }} />
-    <KeyboardDialog visible={open} dismissable={!disabled} onDismiss={close} maxHeight={Math.max(0, height - top - bottom)}>
+    <KeyboardDialog visible={open} dismissable={!disabled} onDismiss={close}>
       <Dialog.Title aria-level={2}>Connect MCP</Dialog.Title>
       <DialogScrollBody maxHeight={440} gap={20} paddingVertical={20}>
         <Text style={ui.caption}>Paste the prompt into your assistant to connect MeroSplit.</Text>

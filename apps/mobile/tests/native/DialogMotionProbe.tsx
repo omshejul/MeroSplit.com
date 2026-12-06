@@ -10,7 +10,7 @@ import {SafeAreaProvider,initialWindowMetrics} from 'react-native-safe-area-cont
 import {UIProvider,useUI,Button} from '../../src/ui';
 import {LoadingProvider} from '../../src/LoadingOverlay';
 import AccountNotifications from '../../src/AccountNotifications';
-import FieldDialog from '../../src/FieldDialog';
+import { FieldDialog } from '../../src/KeyboardDialog';
 import {TextField} from '../../src/FormFields';
 import type {PushControls} from '../../src/PushSettings';
 import type {Session} from '../../src/types';
@@ -68,7 +68,7 @@ function Probe(){
  return <View style={{flex:1,padding:20,gap:20}}><Text style={ui.section}>Dialog motion QA</Text>{notifications}
   <Button title="Open field dialog" onPress={()=>setField(true)} />
   <FieldDialog title="Edit nickname" visible={field} disabled={false} canSave={!!name} onSave={()=>setError('Could not save your changes. Check your connection and try again.')} onClose={()=>{Keyboard.dismiss();setField(false);}} error={error}>
-   <TextField ref={input} label="Nickname" value={name} onChangeText={setName} />
+   <TextField ref={input} autoFocus label="Nickname" value={name} onChangeText={setName} />
   </FieldDialog>
  </View>;
 }

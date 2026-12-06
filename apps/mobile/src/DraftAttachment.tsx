@@ -1,8 +1,6 @@
-import DialogError from './DialogError';
+import KeyboardDialog, { DialogError, CloseDialogActions, Dialog, DialogScrollBody } from './KeyboardDialog';
 import AttachmentPicker, { AttachmentOptions } from './AttachmentPicker';
 import AttachmentTile from './AttachmentTile';
-import KeyboardDialog from './KeyboardDialog';
-import { CloseDialogActions, Dialog, DialogScrollBody } from './DialogParts';
 import React, { useRef, useState } from 'react';
 import { View } from 'react-native';
 import { Text } from 'react-native-paper';

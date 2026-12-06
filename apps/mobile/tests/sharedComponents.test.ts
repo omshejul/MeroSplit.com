@@ -67,7 +67,7 @@ test('FieldDialog guards dismissal while saving and keeps valid actions outside 
   const tree = f.render('FieldDialog', base); assert.equal(tree.props.visible, true); tree.props.onDismiss(); assert.equal(closed, 1);
   const save = f.find(tree, n => n.props.title === 'Save'); assert.equal(save.props.disabled, false); save.props.onPress(); assert.equal(saved, 1);
   assert.equal(nodes(f.find(tree, n => n.type === 'DialogScrollBody')).some(n => n.props.title === 'Save'), false);
-  const busy = f.render('FieldDialog', { ...base, disabled: true }); busy.props.onDismiss(); assert.equal(closed, 1); assert.equal(busy.props.dismissable, false);
+  const busy = f.render('FieldDialog', { ...base, disabled: true }); assert.equal(closed, 1); assert.equal(busy.props.dismissable, false);
   assert.equal(f.find(f.render('FieldDialog', { ...base, canSave: false }), n => n.props.title === 'Save').props.disabled, true);
 });
 

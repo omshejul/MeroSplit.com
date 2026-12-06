@@ -2,13 +2,11 @@ import { useLoading } from './LoadingOverlay';
 import React, { useEffect, useRef, useState } from 'react';
 import { Keyboard, Platform, TextInput } from 'react-native';
 import { Text } from 'react-native-paper';
-import { hasOpenDialogs } from './dialogRegistration';
+import KeyboardDialog, { hasOpenDialogs, Dialog, DialogScrollBody } from './KeyboardDialog';
 import { claimPushInvitation } from './native';
 import { request } from './api';
 import type { Session } from './types';
 import type { PushControls } from './PushSettings';
-import KeyboardDialog from './KeyboardDialog';
-import { Dialog } from './DialogParts';
 import { Button, useUI } from './ui';
 import { useToast } from './Toast';
 
@@ -54,7 +52,7 @@ export default function PushInvitation({ owner, session, eligible, push, onVisib
   }
   return <KeyboardDialog label="Push notifications" visible={show} onDismiss={() => setVisible(false)}>
     <Dialog.Title>Get notified about shared bills?</Dialog.Title>
-    <Dialog.Content><Text style={ui.body}>Get alerts when someone adds a shared bill or sends you a message.</Text></Dialog.Content>
+    <DialogScrollBody paddingVertical={0} paddingHorizontal={24}><Text style={ui.body}>Get alerts when someone adds a shared bill or sends you a message.</Text></DialogScrollBody>
     <Dialog.Actions style={{ flexWrap: 'wrap' }}><Button title="Not now" kind="text" onPress={() => setVisible(false)} /><Button title="Turn on notifications" kind="primary" style={{ flexShrink: 1 }} onPress={() => { void enable(); }} /></Dialog.Actions>
   </KeyboardDialog>;
 }

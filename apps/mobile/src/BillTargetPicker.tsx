@@ -7,7 +7,7 @@ import { formatMoney } from './accounting';
 import { billPersonKey, billTargets, namedMatch, shortPersonName, suggestionSubtitle, type BillTarget, type PersonBillTarget } from './billTargets';
 import BottomSafeArea from './BottomSafeArea';
 import { usePickerTransition } from './usePickerTransition';
-import FieldDialog from './FieldDialog';
+import { FieldDialog } from './KeyboardDialog';
 import { PersonDetailsFields } from './FormFields';
 import KeyboardInput from './KeyboardInput';
 import ListRow from './ListRow';
@@ -144,7 +144,6 @@ export default function BillTargetPicker({ groups, userId, disabled, onClose, on
     const target: PersonBillTarget = existing ?? { key, kind: 'person', name: person.name, person, added: true, activity: 0, balance: 0n };
     if (!existing) setAdded(previous => [...previous, target]);
     if (!selected.some(value => value.key === target.key) && selected.length < 99) setSelected([...selected, target]);
-    Keyboard.dismiss();
     setAdding(false);
   }
 
@@ -274,9 +273,9 @@ export default function BillTargetPicker({ groups, userId, disabled, onClose, on
         </BottomSafeArea>
       </Animated.View>}
     </View>
-    <FieldDialog visible={adding} title="Add person" icon="personAdd" disabled={disabled} canSave={!!name.trim()} saveLabel="Add person" workingLabel="Adding…"
+    <FieldDialog visible={adding} title="Add person" icon="personAdd" disabled={disabled} canSave={!!name.trim()} saveLabel={disabled ? 'Adding…' : 'Add person'}
       onClose={() => setAdding(false)} onSave={addPerson}>
-      <PersonDetailsFields name={{ label: 'Name', value: name, onChangeText: value => { setName(value); if (error.name) setError({}); }, maxLength: 120, error: error.name }}
+      <PersonDetailsFields name={{ label: 'Name', autoFocus: !disabled, value: name, onChangeText: value => { setName(value); if (error.name) setError({}); }, maxLength: 120, error: error.name }}
         email={{ label: 'Email (optional)', value: email, onChangeText: value => { setEmail(value); if (error.email) setError({}); }, maxLength: 254, error: error.email }} />
     </FieldDialog>
   </View>;

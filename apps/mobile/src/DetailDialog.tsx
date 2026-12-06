@@ -1,8 +1,6 @@
-import { CloseDialogActions } from './DialogParts';
+import KeyboardDialog, { CloseDialogActions, Dialog, DialogScrollBody } from './KeyboardDialog';
 import React, { useState } from 'react';
 import { View } from 'react-native';
-import KeyboardDialog from './KeyboardDialog';
-import { Dialog, DialogScrollBody } from './DialogParts';
 import { SettingsRow, type IconName } from './ui';
 
 // Details open in a separate surface, leaving the surrounding screen in place.

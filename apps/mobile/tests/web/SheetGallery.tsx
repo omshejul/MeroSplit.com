@@ -5,7 +5,7 @@ import { Text } from 'react-native-paper';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppFrame, ScreenHeader, pageContentStyle } from '../../src/AppNavigation';
 import { UIProvider, useUI } from '../../src/ui';
-import { hasOpenDialogs } from '../../src/dialogRegistration';
+import { hasOpenDialogs } from '../../src/KeyboardDialog';
 import ExpenseForm from '../../src/ExpenseForm';
 import BillPeople from '../../src/BillPeople';
 import PersonChoice from '../../src/PersonChoice';

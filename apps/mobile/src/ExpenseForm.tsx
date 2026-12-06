@@ -139,7 +139,7 @@ function PayerFields({ participants, draft, disabled, preserveRemoved, label, on
 }
 
 export function SplitFields({ participants, draft, disabled, preserveRemoved, label, onChange, status, wrapMethods = false }: ExpenseSelectionProps & { wrapMethods?: boolean }) {
-  const { ui, palette } = useUI();
+  const { ui, palette, motion } = useUI();
   let shares: Record<string, string> = {}, previewError = '';
   try {
     const total = rupeesToPaise(draft.amount);
@@ -149,15 +149,17 @@ export function SplitFields({ participants, draft, disabled, preserveRemoved, la
   return <RowGroup style={styles.reveal}>
     <View accessibilityRole="radiogroup" accessibilityLabel="Split method" style={[styles.methods, wrapMethods && { flexWrap: 'wrap' }, { borderColor: palette.line }]}>
       {Object.entries(splitModes).map(([mode, title]) => <Button key={mode} title={title} kind="plain" accessibilityRole="radio" accessibilityState={{ checked: draft.mode === mode, disabled }} disabled={disabled}
-        onPress={() => { if (draft.mode !== mode) { onChange({ mode: mode as Split['mode'], splitValues: Object.fromEntries(draft.participantIds.map(id => [id, mode === 'shares' ? '1' : ''])) }); } }}
+        onPress={() => { if (draft.mode !== mode) { animateLayout(!!motion?.enabled, 200); onChange({ mode: mode as Split['mode'], splitValues: Object.fromEntries(draft.participantIds.map(id => [id, mode === 'shares' ? '1' : ''])) }); } }}
         style={[styles.method, wrapMethods && { flexBasis: 100 }, { backgroundColor: draft.mode === mode ? palette.soft : 'transparent' }]}>
         {mode === 'exact' ? <Text accessible={false} style={[ui.body, { color: draft.mode === mode ? palette.accent : palette.text, fontSize: 23, lineHeight: 28 }]}>{currencySymbol()}</Text>
           : <Icon name={mode === 'equal' ? 'equal' : mode === 'percent' ? 'percent' : mode === 'adjustment' ? 'adjustment' : 'shares'} size={23} color={draft.mode === mode ? palette.accent : palette.text} />}
         <Text style={[ui.caption, { color: draft.mode === mode ? palette.accent : palette.text, textAlign: 'center' }]}>{mode === 'equal' ? 'Equally' : mode === 'exact' ? 'Amounts' : mode === 'percent' ? 'Percent' : mode === 'adjustment' ? 'Adjust' : 'Shares'}</Text>
       </Button>)}
     </View>
-    <StatusSlot message={!draft.participantIds.length ? 'Choose who to include.' : draft.mode === 'equal' ? `Split equally between ${draft.participantIds.length} ${draft.participantIds.length === 1 ? 'person' : 'people'}.` : draft.mode === 'exact' ? 'Enter what each person owes.' : draft.mode === 'percent' ? 'Enter each person’s percentage.' : draft.mode === 'adjustment' ? 'Add or subtract an amount per person. The rest is split equally.' : 'Enter each person’s number of shares.'} lines={3} />
-    <SelectionButton participants={participants} selected={draft.participantIds} disabled={disabled} label="people to split" onChange={participantIds => onChange({ participantIds })} />
+    <View style={{ gap: 12 }}>
+      <Text style={ui.caption} accessibilityLiveRegion="polite">{!draft.participantIds.length ? 'Choose who to include.' : draft.mode === 'equal' ? `Split equally between ${draft.participantIds.length} ${draft.participantIds.length === 1 ? 'person' : 'people'}.` : draft.mode === 'exact' ? 'Enter what each person owes.' : draft.mode === 'percent' ? 'Enter each person’s percentage.' : draft.mode === 'adjustment' ? 'Add or subtract an amount per person. The rest is split equally.' : 'Enter each person’s number of shares.'}</Text>
+      <SelectionButton participants={participants} selected={draft.participantIds} disabled={disabled} label="people to split" onChange={participantIds => onChange({ participantIds })} />
+    </View>
     {participants.filter(person => !person.removed || draft.participantIds.includes(person.id)).map(person => <SplitPersonRow key={`share-${person.id}`} person={person} title={label(person.id)}
       selected={draft.participantIds.includes(person.id)} disabled={disabled || (preserveRemoved && !!person.removed)} editable={!disabled && !person.removed}
       amount={!draft.participantIds.includes(person.id) ? 'Not included' : shares[person.id] !== undefined ? formatMoney(shares[person.id]) : undefined}

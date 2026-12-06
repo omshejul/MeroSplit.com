@@ -180,7 +180,7 @@ test('invalid Save shows a reserved Description error without moving focus, pres
 test('a failed bill save preserves draft and attachment for the next cold mount',async()=>{
  const {raw,db}=await memory();await seed(db,'account-a',group.id,snapshot({mode:'equal',splitValues:{}}));const app=form(db,{onSave:async()=>{throw Error('Synthetic queue failure')}});const tree=await app.settle();button(tree,'Save bill').props.onPress();await tick();await app.writes.current;
  assert.equal((await readDraft<any>(db,'account-a',group.id))?.amount,'31');
- const failed=app.render(),error=field(failed,'ErrorText',null);assert.equal(error.children.join(''),'Synthetic queue failure');const slot=allNodes(failed).find(node=>node.type==='View'&&allNodes(node).includes(error)&&!allNodes(node).includes(button(failed,'Save bill')));assert.ok(slot);
+ const failed=app.render(),error=field(failed,'ErrorText',null);assert.equal(error.children.join(''),'Synthetic queue failure');const slot=allNodes(failed).find(node=>node.type==='ScrollView'&&allNodes(node).includes(error)&&!allNodes(node).includes(button(failed,'Save bill')));assert.ok(slot);
  app.unmount();assert.equal(app.media.length,0);raw.close();
 });
 

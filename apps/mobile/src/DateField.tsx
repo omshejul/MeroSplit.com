@@ -2,8 +2,7 @@ import React, { useState } from 'react';
 import { Platform, Switch, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import KeyboardDialog from './KeyboardDialog';
-import { Dialog, DialogScrollBody, CancelDialogActions } from './DialogParts';
+import KeyboardDialog, { Dialog, DialogScrollBody, CancelDialogActions } from './KeyboardDialog';
 import { Button, useUI } from './ui';
 
 const dateText = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;

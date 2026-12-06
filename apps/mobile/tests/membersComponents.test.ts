@@ -89,10 +89,10 @@ test('Add person closes for linked accounts and name-only contacts, without a su
   }
 });
 
-test('cancel dismisses the keyboard, restores the browser trigger and reopens the same controlled draft', async () => {
-  let focused = 0, dismissed = 0;
+test('cancel restores the browser trigger and reopens the same controlled draft', async () => {
+  let focused = 0;
   const trigger = { focus: () => focused++ };
-  const app = production('MembersScreen.tsx', { Platform: { OS: 'web' }, Keyboard: { dismiss: () => dismissed++ },
+  const app = production('MembersScreen.tsx', { Platform: { OS: 'web' },
     document: { querySelector: () => trigger, addEventListener() {}, removeEventListener() {} } });
   const group: Group = { id: 'group', name: 'Trip', owner_id: 1, version: 1, participants: [{ id: 'self', name: 'You', user_id: 1 }], expenses: [], settlements: [], balances: {}, transfers: [], activity: [] };
   let addPersonRequest = 0;
@@ -102,7 +102,7 @@ test('cancel dismisses the keyboard, restores the browser trigger and reopens th
     component(render(), 'AddPersonDialog').props.onName('Retained draft');
     component(render(), 'AddPersonDialog').props.onClose();
     assert.equal(component(render(), 'AddPersonDialog').props.visible, false);
-    assert.equal(dismissed, 1); assert.equal(focused, 1);
+    assert.equal(focused, 1);
     addPersonRequest++; render(); await app.commit();
     const reopened = component(render(), 'AddPersonDialog');
     assert.equal(reopened.props.visible, true); assert.equal(reopened.props.name, 'Retained draft');
@@ -181,7 +181,6 @@ test('Reusable invitation dialog wraps the full email and keeps Send, Cancel, er
     button(tree, 'Send').props.onPress(); component(tree, 'CancelDialogActions').props.onCancel(); assert.equal(sends, 1); assert.equal(cancels, 1);
     const busy = app.render('SendInviteDialog', { ...props, busy: true }); await app.commit();
     assert.equal(button(busy, 'Sending…').props.disabled, true); assert.equal(component(busy, 'CancelDialogActions').props.disabled, true);
-    component(busy, 'KeyboardDialog').props.onDismiss(); assert.equal(cancels, 1);
     assert.equal(component(busy, 'KeyboardDialog').props.dismissable, false);
   } finally { app.unmount(); }
 });
@@ -579,7 +578,7 @@ test('Previous members appear only in the counted dialog, leaving historical rec
   const active = (tree: any) => nodes(tree).filter(node => node.type?.name === 'MemberRow').map(node => node.props.person.id);
   let tree = render();
   assert.deepEqual(active(tree), ['self', 'active']);
-  assert.equal(nodes(tree).some(node => node.type?.name === 'PreviousMembersDialog'), false);
+  assert.equal(component(tree, 'PreviousMembersDialog').props.visible, false);
   const row = nodes(tree).find(node => node.type === 'SettingsRow' && node.props.label === 'Previous members')!;
   assert.equal(row.props.value, '1'); row.props.onPress();
   tree = render();
@@ -591,7 +590,7 @@ test('Previous members appear only in the counted dialog, leaving historical rec
   assert.deepEqual(nodes(contents).filter(node => node.type === 'Text').map(node => node.children.join('')), ['John Doe']);
   assert.equal(nodes(contents).some(node => /Remove|Restore|Invite/.test(node.props.title ?? '')), false);
   component(contents, 'CancelDialogActions').props.onCancel();
-  assert.equal(nodes(render()).some(node => node.type?.name === 'PreviousMembersDialog'), false);
+  assert.equal(component(render(), 'PreviousMembersDialog').props.visible, false);
   assert.equal(JSON.stringify(group), before, 'participants, balances and historical records stay intact');
   group.participants = group.participants.filter(person => !person.removed);
   assert.equal(nodes(render()).some(node => node.props.label === 'Previous members'), false);

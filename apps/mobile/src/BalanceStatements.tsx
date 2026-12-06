@@ -7,8 +7,7 @@ import * as Crypto from 'expo-crypto';
 import { accountOwner, request } from './api';
 
 import { getDatabase } from './native';
-import KeyboardDialog from './KeyboardDialog';
-import { Dialog, DialogScrollBody } from './DialogParts';
+import KeyboardDialog, { Dialog, DialogScrollBody } from './KeyboardDialog';
 import type { NotificationChannels } from './useNotificationChannels';
 import { sendStatementRequest, type StatementDelivery as Delivery } from './statementRequest';
 import type { Session } from './types';

@@ -44,7 +44,7 @@ function harness(os = 'ios') {
     './clipboard': { copyText: (value: string) => { copies.push(value); return copy(); } },
     './appLinks': { APP_ORIGIN: 'https://merosplit.com' },
     './api': { request: (active: unknown, path: string, method = 'GET') => { calls.push({ session: active, path, method }); return request(active, path, method); } },
-    './DialogParts': { Dialog: { Title: 'Title', Actions: 'Actions' }, DialogScrollBody: 'ScrollBody' }, './KeyboardDialog': { __esModule: true, default: 'KeyboardDialog' },
+    './KeyboardDialog': { __esModule: true, default: 'KeyboardDialog', Dialog: { Title: 'Title', Actions: 'Actions' }, DialogScrollBody: 'ScrollBody' },
     './ui': { Button: 'Button', ErrorText: 'ErrorText', SettingsRow: 'SettingsRow', Icon: 'Icon', useUI: () => ({ ui: {}, palette: { soft: '#2D2536' } }) },
   };
   const exports: any = {}, source = readFileSync(new URL('../src/MCPSettings.tsx', import.meta.url), 'utf8');
@@ -162,19 +162,10 @@ test('web Escape closes and restores trigger focus while a busy dialog retains i
 });
 
 
-test('MCP keeps its dialog height cap inside the safe viewport at large text size', () => {
+test('MCP keeps connection settings in the dialog scroll body', () => {
   const app = harness();
-  let previous = 0;
-  for (const height of [375, 667, 844]) {
-    app.viewport.height = height;
-    app.viewport.fontScale = 3.1;
-    app.insets.top = 20;
-    app.insets.bottom = 34;
-    const { maxHeight } = one(app.render(), 'KeyboardDialog').props;
-    assert.ok(Number.isFinite(maxHeight));
-    assert.ok(maxHeight > previous && maxHeight <= height - app.insets.top - app.insets.bottom);
-    previous = maxHeight;
-  }
+  const tree = app.render();
+  assert.equal(one(tree, 'ScrollBody').props.maxHeight, 440);
   app.unmount();
 });
 

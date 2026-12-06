@@ -2,13 +2,11 @@ import ScrollView from './KeyboardScrollView';
 import ScrollBottomInset from './ScrollBottomInset';
 import { LoadingState } from './UIStates';
 import ResendControls from './ResendControls';
-import { Dialog } from './DialogParts';
+import KeyboardDialog, { Dialog, DialogScrollBody } from './KeyboardDialog';
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { Text } from 'react-native-paper';
 
-import KeyboardDialog from './KeyboardDialog';
-import { DialogScrollBody } from './DialogParts';
 import { TextField } from './FormFields';
 import { Button, ErrorText, useUI } from './ui';
 import { AppFrame, pageContentStyle, ScreenHeader } from './AppNavigation';

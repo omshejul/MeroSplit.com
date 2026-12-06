@@ -1,11 +1,8 @@
-import DialogError from './DialogError';
+import KeyboardDialog, { DialogError, Dialog, CancelDialogActions, DialogScrollBody } from './KeyboardDialog';
 import { useLoading } from './LoadingOverlay';
-import { Dialog } from './DialogParts';
 import React, { useEffect, useRef, useState } from 'react';
 import * as Crypto from 'expo-crypto';
-import KeyboardDialog from './KeyboardDialog';
 
-import { CancelDialogActions, DialogScrollBody } from './DialogParts';
 import { TextField } from './FormFields';
 import { Button } from './ui';
 import { useToast } from './Toast';
@@ -38,7 +35,7 @@ export default function FeedbackDialog({ visible, onClose, onSubmit }: {
       <Dialog.Title aria-level={2}>Feedback</Dialog.Title>
       <DialogScrollBody maxHeight={320} gap={12}>
         <>
-          <TextField label="Your feedback" value={text} onChangeText={setText} multiline maxLength={2000} editable={!sent && !busy && !pending.current} style={{ minHeight: 120, textAlignVertical: 'top' }} />
+          <TextField label="Your feedback" autoFocus={!sent && !busy} value={text} onChangeText={setText} multiline maxLength={2000} editable={!sent && !busy && !pending.current} style={{ minHeight: 120, textAlignVertical: 'top' }} />
           {!!error && <DialogError message={error} />}
         </>
       </DialogScrollBody>

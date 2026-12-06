@@ -1,10 +1,7 @@
-import DialogError from './DialogError';
-import { CloseDialogActions } from './DialogParts';
+import KeyboardDialog, { DialogError, CloseDialogActions, Dialog, DialogScrollBody } from './KeyboardDialog';
 import React from 'react';
 import { Text, View } from 'react-native';
 import type { Group, Participant } from './types';
-import KeyboardDialog from './KeyboardDialog';
-import { Dialog, DialogScrollBody } from './DialogParts';
 import { Button, SettingsRow, useUI } from './ui';
 
 type Invite = NonNullable<Group['invites']>[number];

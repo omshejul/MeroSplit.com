@@ -1,8 +1,6 @@
-import DialogError from './DialogError';
+import KeyboardDialog, { DialogError, CloseDialogActions, Dialog, DialogScrollBody } from './KeyboardDialog';
 import { useLoading } from './LoadingOverlay';
 import { NoticeBanner, StatusSlot } from './UIStates';
-import KeyboardDialog from './KeyboardDialog';
-import { CloseDialogActions, Dialog, DialogScrollBody } from './DialogParts';
 import { PersonSelectionList } from './PersonChoice';
 import { currencySymbol } from './currency';
 import { useToast } from './Toast';
