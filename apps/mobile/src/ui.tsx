@@ -6,7 +6,7 @@ import { ToastProvider } from './Toast';
 import { savedAppearance, saveAppearance, savedColorFamily, saveColorFamily, savedCurrency, saveCurrency } from './native';
 import type { AppearancePreference } from './native';
 export type { AppearancePreference } from './native';
-import { black, isDarkOnly, lookColors, radii, surfaceColors, type ColorFamily, type Palette, type ThemeColors } from './theme';
+import { black, isDarkOnly, lookColors, mobileText, radii, surfaceColors, type ColorFamily, type Palette, type ThemeColors } from './theme';
 export type { ColorFamily, Palette } from './theme';
 import { useSavedChoice } from './savedChoice';
 import { initialBrowserAppearance, initialBrowserColorFamily, syncBrowserTheme } from './browserTheme';
@@ -185,6 +185,7 @@ const makeUI = (colors: Palette, fontFamily?: string) =>
     section: { fontFamily, fontSize: 18, lineHeight: 24, fontWeight: '600', color: colors.text },
     body: { fontFamily, fontSize: 16, lineHeight: 23, color: colors.text },
     caption: { fontFamily, fontSize: 14, lineHeight: 20, color: colors.muted },
+    micro: { fontFamily, ...mobileText.micro, color: colors.muted },
     label: { fontFamily, fontSize: 14, lineHeight: 20, fontWeight: '500', color: colors.muted },
     numeric: { fontFamily, fontSize: 32, lineHeight: 40, fontWeight: '600', color: colors.text, fontVariant: ['tabular-nums'] },
     amount: {
