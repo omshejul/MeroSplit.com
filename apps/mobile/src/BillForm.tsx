@@ -111,6 +111,7 @@ export default function BillForm(props: BillFormProps & { existingAttachments?: 
                 value={draft.description}
                 onChangeText={(description) => change({ description })}
                 placeholder="What was it for?"
+                centerPlaceholder
                 maxLength={200}
                 editable={!disabled}
                 error={error === descriptionError ? error : undefined}

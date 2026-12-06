@@ -169,8 +169,11 @@ test('FallbackTabLayout renders only the selected screen and forwards tab select
   const f = fixture(); const rendered: string[] = []; const select = () => {}; const tree = f.render('FallbackTabLayout', { selected: 'Friends', busy: true, onSelect: select, render: (tab: string) => { rendered.push(tab); return 'People screen'; } }); assert.deepEqual(rendered, ['Friends']); const tabs = f.find(tree, n => n.type === 'AppTabs'); assert.equal(tabs.props.selected, 'Friends'); assert.equal(tabs.props.busy, true); assert.equal(tabs.props.onSelect, select);
 });
 
-function fields() {
-  const f = fixture({ TextInput: 'TextInput', KeyboardInput: 'TextInput', useState: (value: boolean) => [value, () => {}], FieldLabel: 'FieldLabel', useId: () => 'field-id', StyleSheet: { create: (v: any) => v } });
+function fields(extra: Record<string, any> = {}) {
+  const f = fixture({
+    TextInput: 'TextInput', KeyboardInput: 'TextInput', useState: (value: boolean) => [value, () => {}],
+    FieldLabel: 'FieldLabel', useId: () => 'field-id', StyleSheet: { create: (v: any) => v }, ...extra,
+  });
   const body = componentSource('src/fieldSpacing.ts', 'src/TextField.tsx', 'src/FormFields.tsx');
   return { ...f, actual: new Function('env', `with(env){${ts.transpile(body, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React })};return {TextField, UPIAddressField, PersonDetailsFields};}`)(f.env) };
 }
@@ -178,6 +181,24 @@ function fields() {
 test('TextField keeps input identity/ref and can hide only its visible label inside a titled dialog', () => {
   const f = fields(), ref = { current: null }; const normal = f.actual.TextField({ label: 'Name', ref }); const input = f.find(normal, n => n.type === 'TextInput'); assert.equal(input.props.nativeID, 'field-id'); assert.equal(input.props.accessibilityLabel, 'Name'); assert.equal(input.props.ref, ref); assert.equal(nodes(normal).some(n => n.type === 'FieldLabel'), true);
   const hidden = f.actual.TextField({ label: 'Name', hideLabel: true, value: 'Draft' }); assert.equal(nodes(hidden).some(n => n.type === 'FieldLabel'), false); assert.equal(f.find(hidden, n => n.type === 'TextInput').props.value, 'Draft');
+});
+
+test('Description uses a centered visual placeholder on iOS and preserves its native placeholder label', () => {
+  const f = fields({ Platform: { OS: 'ios' }, useUI: () => ({
+    ui: { field: { paddingHorizontal: 20, borderWidth: 2 } }, palette: { muted: 'muted' },
+  }) });
+  const props = { label: 'Description', placeholder: 'What was it for?', centerPlaceholder: true };
+  let tree = f.actual.TextField({ ...props, value: '' });
+  const field = f.find(tree, node => node.type === 'TextInput');
+  const overlay = f.find(tree, node => node.props['aria-hidden']);
+  assert.equal(field.props.placeholder, props.placeholder);
+  assert.equal(field.props.placeholderTextColor, 'transparent');
+  assert.equal(overlay.props.pointerEvents, 'none');
+  assert.equal(overlay.props.style[1].justifyContent, 'center');
+  assert.equal(overlay.props.style[2].paddingHorizontal, 22);
+  assert.equal(text(overlay), props.placeholder);
+  tree = f.actual.TextField({ ...props, value: 'Lunch' });
+  assert.ok(!nodes(tree).some(node => node.props['aria-hidden']));
 });
 
 test('UPIAddressField centralizes keyboard/capitalization/length while preserving controlled input callbacks', () => {
