@@ -53,6 +53,7 @@ export default function BillTargetPicker({ groups, userId, disabled, notice, onC
   const [query, setQuery] = useState(initialQuery);
   const [selected, setSelected] = useState<PersonBillTarget[]>(() => targets.filter((target): target is PersonBillTarget => target.kind === 'person' && !!initiallySelected?.includes(target.key)));
   const [added, setAdded] = useState<PersonBillTarget[]>([]);
+  const [scrolled, setScrolled] = useState(false);
   const [adding, setAdding] = useState(false), [name, setName] = useState(''), [email, setEmail] = useState(''), [error, setError] = useState('');
   const hasSelection = selected.length > 0;
   const normalized = query.trim().toLowerCase();
@@ -113,7 +114,7 @@ export default function BillTargetPicker({ groups, userId, disabled, notice, onC
   const searchLabel = 'Search groups and people';
   const headingStyle = [styles.heading, { color: palette.muted }];
   return <View style={[pageWidthStyle, styles.page]}>
-    <View style={[styles.top, hasSelection && styles.topWithChips]}>
+    <View style={[styles.top, hasSelection && styles.topWithChips, hasSelection && scrolled && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: palette.line }]}>
       <View style={styles.header} role="banner">
         <Text accessibilityRole="header" aria-level={1} style={[ui.section, styles.title]}>New bill</Text>
         <View style={styles.headerActions}>
@@ -141,7 +142,7 @@ export default function BillTargetPicker({ groups, userId, disabled, notice, onC
         </Button>)}
       </ScrollView>}
     </View>
-    <FlatList ref={listRef} data={visible} style={styles.list} keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" keyExtractor={target => target.key}
+    <FlatList ref={listRef} data={visible} style={styles.list} scrollEventThrottle={32} onScroll={event => { const next = event.nativeEvent.contentOffset.y > 4; if (next !== scrolled) setScrolled(next); }} keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" keyExtractor={target => target.key}
       contentInsetAdjustmentBehavior="never" automaticallyAdjustsScrollIndicatorInsets={false} scrollIndicatorInsets={{ bottom: listPadding }}
       ListFooterComponent={<View style={{ height: listPadding }} />}
       ListHeaderComponent={<>
@@ -151,7 +152,7 @@ export default function BillTargetPicker({ groups, userId, disabled, notice, onC
             {recent.map(target => <Button key={target.key} kind="plain" disabled={disabled} {...targetAccessibility(target, false)}
               onPress={() => open(target)} style={({ pressed }) => [styles.recentItem, pressed && { opacity: 0.65 }]}>
               <TargetAvatar target={target} size={56} />
-              <Text numberOfLines={1} ellipsizeMode="tail" style={[ui.caption, styles.recentLabel]}>{target.name}</Text>
+              <Text numberOfLines={1} ellipsizeMode="tail" style={[ui.caption, styles.recentLabel]}>{target.kind === 'person' ? target.name.trim().split(/\s+/)[0] : target.name}</Text>
             </Button>)}
           </ScrollView>
         </View>}
@@ -177,7 +178,7 @@ export default function BillTargetPicker({ groups, userId, disabled, notice, onC
             <Text numberOfLines={1} style={ui.rowTitle}>{item.name}</Text>
             <Text accessible={false} style={[ui.rowSub, { color: balanceColor(item.balance, palette) }]}>{balance}</Text>
           </ListRow>
-          {index < visible.length - 1 && <View pointerEvents="none" style={[styles.divider, { backgroundColor: palette.line }]} />}
+          {index < visible.length - 1 && !checked && !isSelected(visible[index + 1]) && <View pointerEvents="none" style={[styles.divider, { backgroundColor: palette.line }]} />}
         </View>;
       }}
     />
@@ -208,7 +209,7 @@ const styles = StyleSheet.create({
   recent: { gap: 8, marginBottom: 10 },
   recentContent: { paddingHorizontal: 12 },
   recentItem: { width: 72, minHeight: 80, alignItems: 'center', gap: 4 },
-  recentLabel: { width: 70, textAlign: 'center', fontSize: 12, lineHeight: 16 },
+  recentLabel: { width: 62, textAlign: 'center', fontSize: 12, lineHeight: 16 },
   groupAvatar: { alignItems: 'center', justifyContent: 'center' },
   check: { width: 23, height: 23, borderWidth: 1.5, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   chips: { flexGrow: 0 },

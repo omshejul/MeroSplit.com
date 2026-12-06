@@ -104,7 +104,7 @@ test('people toggle from Recent and the list, stay selected through search, and 
   assert.ok(!all(screen.tree).some(node => ['Select', 'Select several', 'Cancel'].includes(node.props.title)));
   const recentDev = screen.header.find(node => node.props.accessibilityLabel === 'Dev, not selected');
   assert.ok(recentDev);
-  assert.ok(all(recentDev).some(node => node.type === 'Text' && node.props.numberOfLines === 1 && node.children[0] === 'Dev Singh'));
+  assert.ok(all(recentDev).some(node => node.type === 'Text' && node.props.numberOfLines === 1 && node.children[0] === 'Dev'), 'Recent shows a person by first name so labels never collide');
   recentDev.props.onPress();
   screen = app.render();
   assert.ok(!screen.header.some(node => node.type === 'ScrollView'));
