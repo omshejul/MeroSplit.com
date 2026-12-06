@@ -48,7 +48,7 @@ export function SavedCommandRow({
           <Button title="Open" kind="text" disabled={busy} onPress={() => onOpen(group)} />
         )
       ) : (
-        <Button title="Discard saved change" kind="text" disabled={busy} onPress={() => onDiscard(command)} />
+        <Button title="Discard saved change" kind="destructive" disabled={busy} onPress={() => onDiscard(command)} />
       )}
     </ListRow>
   );
@@ -85,21 +85,21 @@ export function SavedChanges({
           ))}
         </RowGroup>
         {!expired && <Button title="Try again" kind="text" disabled={busy} onPress={onRetry} />}
+        {discarding && (
+          <ConfirmDialog
+            visible
+            title="Discard saved change?"
+            action="Discard change"
+            disabled={busy}
+            message="Export first if needed. This removes only your unsent change. A request already accepted by the server is kept there."
+            onCancel={() => setDiscarding(null)}
+            onConfirm={() => {
+              setDiscarding(null);
+              onDiscard(discarding);
+            }}
+          />
+        )}
       </DetailDialog>
-      {discarding && (
-        <ConfirmDialog
-          visible
-          title="Discard saved change?"
-          action="Discard change"
-          disabled={busy}
-          message="Export first if needed. This removes only your unsent change. A request already accepted by the server is kept there."
-          onCancel={() => setDiscarding(null)}
-          onConfirm={() => {
-            setDiscarding(null);
-            onDiscard(discarding);
-          }}
-        />
-      )}
     </>
   );
 }

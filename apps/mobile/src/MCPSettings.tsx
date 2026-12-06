@@ -67,7 +67,7 @@ export default function MCPSettings({
     }
   }
   function close() {
-    if (disabled || inFlight.current) return;
+    if (disabled || inFlight.current || disconnecting) return;
     setOpen(false);
     requestAnimationFrame(() => row.current?.focus());
   }
@@ -151,7 +151,7 @@ export default function MCPSettings({
               <Button
                 title="Disconnect"
                 accessibilityLabel={`Disconnect ${value.client_name}`}
-                kind="text"
+                kind="destructive"
                 disabled={disabled || loading}
                 onPress={() => setDisconnecting(value)}
               />
@@ -161,20 +161,20 @@ export default function MCPSettings({
           {!!error && <ErrorText live>{error}</ErrorText>}
         </DialogScrollBody>
         <CloseDialogActions disabled={disabled} onClose={close} />
+        {disconnecting && (
+          <ConfirmDialog
+            visible
+            title={`Disconnect ${disconnecting.client_name}?`}
+            action="Disconnect"
+            disabled={disabled}
+            onCancel={() => setDisconnecting(null)}
+            onConfirm={() => {
+              setDisconnecting(null);
+              void disconnect(disconnecting.id);
+            }}
+          />
+        )}
       </KeyboardDialog>
-      {disconnecting && (
-        <ConfirmDialog
-          visible
-          title={`Disconnect ${disconnecting.client_name}?`}
-          action="Disconnect"
-          disabled={disabled}
-          onCancel={() => setDisconnecting(null)}
-          onConfirm={() => {
-            setDisconnecting(null);
-            void disconnect(disconnecting.id);
-          }}
-        />
-      )}
     </>
   );
 }

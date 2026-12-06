@@ -954,3 +954,35 @@ test('Archive uses the destructive dialog and writes only after confirmation', a
     app.unmount();
   }
 });
+
+test('Previous balance agreement opens inside the balance dialog and confirms the current record', () => {
+  const app = production('PreviousBalances.tsx', { formatMoney: (value: string) => value, NoticeBanner: 'NoticeBanner' });
+  const opening = { id: 'opening', balances: { self: '-500' }, source: 'Splitwise', cutoff: '2026-10-29', acknowledgments: {}, accepted: false };
+  const props = { group: { participants: [{ id: 'self', name: 'You', user_id: 1 }], opening_balance: opening }, selfId: 'self', disabled: false };
+  const agreed: string[] = [];
+  const render = (group = props.group) => app.render('PreviousBalances', { ...props, group, onAgree: (id: string) => agreed.push(id) });
+
+  button(render(), 'I agree to my previous balance').props.onPress();
+  const confirmation = component(component(render(), 'DetailDialog'), 'ConfirmDialog');
+  assert.equal(confirmation.props.visible, true);
+  assert.equal(component(render({ ...props.group, opening_balance: { ...opening, id: 'new' } }), 'ConfirmDialog').props.visible, false);
+  confirmation.props.onCancel();
+  assert.deepEqual(agreed, []);
+  button(render(), 'I agree to my previous balance').props.onPress();
+  component(component(render(), 'DetailDialog'), 'ConfirmDialog').props.onConfirm();
+  assert.deepEqual(agreed, ['opening']);
+});
+
+test('Discard saved change opens inside its saved-changes detail dialog', () => {
+  const app = production('AccountRecovery.tsx');
+  const command = { command_id: 'saved', group_id: 'unknown', body: { description: 'Dinner' }, state: 'pending' };
+  const discarded: string[] = [];
+  const props = { commands: [command], groups: [], onDiscard: (value: typeof command) => discarded.push(value.command_id) };
+  const detail = () => component(app.render('SavedChanges', props), 'DetailDialog');
+  component(detail(), 'SavedCommandRow').props.onDiscard(command);
+  const confirmation = component(detail(), 'ConfirmDialog');
+  assert.equal(confirmation.props.visible, true);
+  assert.deepEqual(discarded, []);
+  confirmation.props.onConfirm();
+  assert.deepEqual(discarded, ['saved']);
+});

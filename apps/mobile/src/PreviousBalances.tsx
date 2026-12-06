@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Text } from 'react-native-paper';
 import DetailDialog from './DetailDialog';
 import RowGroup from './RowGroup';
 import { PersonAmountRow } from './PersonRow';
+import { ConfirmDialog } from './ConfirmDialog';
 import { DialogError } from './KeyboardDialog';
 import { NoticeBanner } from './UIStates';
 import { Button, useUI } from './ui';
@@ -51,9 +52,10 @@ export default function PreviousBalances({
   selfId: string;
   disabled: boolean;
   feedback: Feedback;
-  onAgree: (title: string, message: string, id: string) => void;
+  onAgree: (id: string) => void;
 }) {
   const { ui } = useUI();
+  const [agreeing, setAgreeing] = useState<string | null>(null);
   const opening = group.opening_balance;
   if (!opening) return null;
   const self = group.participants.find((person) => person.id === selfId);
@@ -86,14 +88,22 @@ export default function PreviousBalances({
             title="I agree to my previous balance"
             kind="primary"
             disabled={disabled || !!group.archived}
-            onPress={() =>
-              onAgree(
-                'Agree to your previous balance?',
-                `${balanceDescription(opening.balances[selfId])}. From ${opening.source}, as of ${opening.cutoff}. ` +
-                  'It affects balances once all required members agree.',
-                opening.id,
-              )
-            }
+            onPress={() => setAgreeing(opening.id)}
+          />
+          <ConfirmDialog
+            visible={!group.archived && agreeing === opening.id}
+            title="Agree to your previous balance?"
+            message={`${balanceDescription(opening.balances[selfId])}. From ${opening.source}, as of ${opening.cutoff}. ` +
+              'It affects balances once all required members agree.'}
+            kind="primary"
+            action="Agree to balance"
+            disabled={disabled}
+            onCancel={() => setAgreeing(null)}
+            onConfirm={() => {
+              if (disabled || group.archived || agreeing !== opening.id) return;
+              setAgreeing(null);
+              onAgree(opening.id);
+            }}
           />
           {group.archived && <Text style={ui.caption}>Reopen the group before agreeing to previous balances.</Text>}
         </>

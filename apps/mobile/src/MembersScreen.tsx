@@ -213,13 +213,11 @@ function MemberSettings(props: MemberSettingsProps) {
         selfId={selfId}
         disabled={disabled}
         feedback={feedback}
-        onAgree={(title, message, id) => {
-          confirm(title, message, () => void perform(
-            'opening',
-            async () => { await onAction(`/opening-balances/${id}/acknowledge`, {}); },
-            'Your agreement was saved.',
-          ), 'Agree to balance', 'primary');
-        }}
+        onAgree={id => void perform(
+          'opening',
+          async () => { await onAction(`/opening-balances/${id}/acknowledge`, {}); },
+          'Your agreement was saved.',
+        )}
       />
       {!!owner && <BillDefaultsSettings group={group} selfId={selfId} owner={owner} busy={disabled || !self || !!self.removed} />}
       {canManage && (

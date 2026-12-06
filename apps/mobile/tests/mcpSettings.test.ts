@@ -119,7 +119,7 @@ test('Disconnect keeps busy guards and the selected ID, then reloads devices', a
   disconnect.props.onPress();
   tree = app.render();
   assert.equal(app.calls.filter(call => call.method === 'DELETE').length, 0);
-  const confirm = one(tree, 'ConfirmDialog');
+  const confirm = one(one(tree, 'KeyboardDialog'), 'ConfirmDialog');
   assert.equal(confirm.props.title, 'Disconnect Assistant One?');
   confirm.props.onConfirm(); confirm.props.onConfirm();
   one(tree, 'KeyboardDialog').props.onDismiss(); tree = app.render();
