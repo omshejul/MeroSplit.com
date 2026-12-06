@@ -986,3 +986,18 @@ test('Discard saved change opens inside its saved-changes detail dialog', () => 
   confirmation.props.onConfirm();
   assert.deepEqual(discarded, ['saved']);
 });
+
+test('Legacy recovery confirms inside the selected group dialog', () => {
+  const app = production('AccountRecovery.tsx', { PersonSelectionList: 'PersonSelectionList' });
+  const group = { id: 'earlier', name: 'Trip', expenses: [], participants: [] };
+  let recovered = 0;
+  const props = { group, email: 'owner@example.invalid', selected: 'person', onRecover: () => recovered++ };
+  const detail = () => component(app.render('LegacyGroupRecovery', props), 'DetailDialog');
+  button(detail(), 'Recover these records').props.onPress();
+  const confirmation = component(detail(), 'ConfirmDialog');
+  assert.equal(confirmation.props.visible, true);
+  assert.match(confirmation.props.message, /owner@example\.invalid/);
+  assert.equal(recovered, 0);
+  confirmation.props.onConfirm();
+  assert.equal(recovered, 1);
+});

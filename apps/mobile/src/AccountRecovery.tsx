@@ -115,23 +115,41 @@ export type LegacyRecoveryProps = {
 
 export function LegacyGroupRecovery({
   group,
+  email,
   selected,
   busy,
   onSelect,
   onRecover,
 }: {
   group: Group;
+  email: string;
   selected?: string;
   busy: boolean;
   onSelect: (personId: string) => void;
   onRecover: () => void;
 }) {
   const { ui } = useUI();
+  const [confirming, setConfirming] = useState(false);
   return (
     <DetailDialog busy={busy} icon="groups" title={group.name}>
       <Text style={ui.caption}>{group.expenses.length} bills · Who are you?</Text>
       <PersonSelectionList people={group.participants} selected={selected} disabled={busy} onSelect={onSelect} />
-      <Button title="Recover these records" kind="primary" disabled={busy || !selected} onPress={onRecover} />
+      <Button title="Recover these records" kind="primary" disabled={busy || !selected} onPress={() => setConfirming(true)} />
+      <ConfirmDialog
+        visible={confirming}
+        title="Recover to this account?"
+        message={`${group.name} will be linked to ${email}. Original history is kept in recovery records.`}
+        action="Recover records"
+        kind="primary"
+        disabled={busy}
+        confirmDisabled={!selected}
+        onCancel={() => setConfirming(false)}
+        onConfirm={() => {
+          if (busy || !selected) return;
+          setConfirming(false);
+          onRecover();
+        }}
+      />
     </DetailDialog>
   );
 }
@@ -148,6 +166,7 @@ export function LegacyRecovery({ groups, email, selected, busy, onSelect, onReco
         <LegacyGroupRecovery
           key={group.id}
           group={group}
+          email={email}
           selected={selected[group.id]}
           busy={busy}
           onSelect={(personId) => onSelect(group.id, personId)}

@@ -3,7 +3,7 @@ import { ConfirmDialog } from './ConfirmDialog';
 import React, { useRef, useState } from 'react';
 import { accountDeletionInput } from './accountDeletion';
 import { EmailField, TextField } from './FormFields';
-import { ErrorText, SettingsRow } from './ui';
+import { Button, ErrorText } from './ui';
 
 export default function DeleteAccount({
   email: currentEmail,
@@ -47,11 +47,10 @@ export default function DeleteAccount({
   }
   return (
     <>
-      <SettingsRow
-        label="Delete account"
+      <Button
+        title="Delete account"
         icon="remove"
-        danger
-        chevron={false}
+        kind="destructive"
         disabled={busy}
         onPress={() => {
           setConfirmation('');

@@ -13,7 +13,6 @@ export function SettingsRow({
   disabled = false,
   onPress,
   rowRef,
-  danger = false,
   chevron = true,
   external = false,
   divider,
@@ -29,7 +28,6 @@ export function SettingsRow({
   disabled?: boolean;
   onPress: () => void;
   rowRef?: React.Ref<React.ComponentRef<typeof View>>;
-  danger?: boolean;
   chevron?: boolean;
   external?: boolean;
 }) {
@@ -52,14 +50,14 @@ export function SettingsRow({
         borderBottomColor: palette.line,
       }}
     >
-      {iconTile ? <IconBadge name={icon} size={20} /> : <Icon name={icon} size={20} color={danger ? palette.error : palette.muted} />}
+      {iconTile ? <IconBadge name={icon} size={20} /> : <Icon name={icon} size={20} color={palette.muted} />}
       <View
         style={[
           { flex: 1, minWidth: 0, gap: 3 },
           wrapValue && { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', columnGap: 12 },
         ]}
       >
-        <Text style={[iconTile ? ui.rowTitle : ui.body, danger && { color: palette.error }]}>{label}</Text>
+        <Text style={iconTile ? ui.rowTitle : ui.body}>{label}</Text>
         {!!description && <Text style={ui.caption}>{description}</Text>}
         {wrapValue && value !== undefined && <Text style={[ui.caption, { maxWidth: '100%' }]}>{value}</Text>}
       </View>

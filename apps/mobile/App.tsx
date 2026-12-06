@@ -1691,13 +1691,12 @@ function AppContent() {
           <ExportData key={`export-data|${owner}`} busy={busy} onExport={exportData} /></View>
         {savedChangesView}
         <LegacyRecords groups={legacy} email={session.email} selected={legacySelf} busy={busy} onSelect={(id, person) => setLegacySelf(value => ({ ...value, [id]: person }))}
-          onRecover={group => confirm('Recover to this account?', `${group.name} will be linked to ${session.email}. Original history is kept in recovery records.`, async () => {
+          onRecover={group => launch(async () => {
             const result = await claimLegacyGroup(await getDatabase(), session, group.id, legacySelf[group.id], uuid);
             await load();
             if (result.status === 'conflict') { setNotice('These records need review. Their original copy is saved for export; server balances were not changed.', 'warning'); return; }
             await syncAccount(session); navigate('group', { groupId: group.id }); setNotice('Records recovered.', 'success');
-          }, 'Recover records', 'primary')}
-          />
+          })} />
         <View><SettingsRow label="Feedback" icon="feedback" disabled={busy || expired} onPress={() => setFeedbackOpen(true)} /><RateMeroSplit disabled={busy || expired} /><SettingsRow external label="Privacy" icon="privacy" disabled={busy} onPress={() => launch(() => Linking.openURL(`${APP_ORIGIN}/privacy`))} /><SettingsRow external label="Help and support" icon="help" disabled={busy} onPress={() => launch(() => Linking.openURL(`${APP_ORIGIN}/support`))} /></View>
         <View>
           <SignOutRow key={owner} disabled={lock.current} durable={storageIsDurable()} onSignOut={() => launch(async () => {
