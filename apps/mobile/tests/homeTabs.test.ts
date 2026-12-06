@@ -83,7 +83,7 @@ test('RTL swipes follow reading direction', () => {
   h.onPanResponderRelease(null, gesture); assert.deepEqual(app.selected, ['Friends']);
 });
 
-test('the default home tabs use the custom layout and forwards its navigation actions', () => {
+test('the default home tab component uses the custom layout and forwards its navigation actions', () => {
   const React = { createElement: (type: unknown, props: any, ...children: any[]) => ({ type, props, children }) };
   const url = new URL('../src/HomeTabs.tsx', import.meta.url);
   const source = readFileSync(url, 'utf8').replace(/^import .*$/gm, '').replace(/^export (?:default )?/gm, '');

@@ -8,7 +8,7 @@ const source=ts.createSourceFile('nav.tsx',read('src/AppNavigation.tsx'),ts.Scri
 function component(name:string,os:string){
  const fn=source.statements.find(n=>ts.isFunctionDeclaration(n)&&n.name?.text===name)!;
  const React={createElement:(type:any,props:any,...children:any[])=>({type,props:props??{},children})};
- const styles:any={actionSlot:{},floating:{position:'absolute',bottom:0,paddingBottom:16},floatingContent:{},tabs:{},title:{}};
+ const styles:any={floating:{position:'absolute',bottom:0,paddingBottom:16},floatingContent:{},tabs:{},title:{}};
  const code = ts.transpile(fn.getText(source), { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React }).replace('export ', '');
  const env = withSharedUI({
   React, Platform: { OS: os }, View: 'View', SafeAreaView: 'SafeAreaView', BottomSafeArea: 'BottomSafeArea',

@@ -45,7 +45,8 @@ const inset = (NEW_BILL_POINTS - newBillGlyphSize) / 2;
 for (const [family, modes] of Object.entries(themeColors)) {
   for (const [mode, { palette }] of Object.entries(modes)) {
     const note = glyph('NoteEditIcon', newBillGlyphStroke * 24 / newBillGlyphSize, accentForeground(mode === 'dark'));
-    writeIcon(`new-bill-${family}-${mode}`, NEW_BILL_POINTS, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${NEW_BILL_POINTS} ${NEW_BILL_POINTS}" fill="none">
+    const svgStart = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${NEW_BILL_POINTS} ${NEW_BILL_POINTS}" fill="none">`;
+    writeIcon(`new-bill-${family}-${mode}`, NEW_BILL_POINTS, `${svgStart}
       <circle cx="${center}" cy="${center}" r="${center}" fill="${palette.accent}"/>
       <svg x="${inset}" y="${inset}" width="${newBillGlyphSize}" height="${newBillGlyphSize}" viewBox="0 0 24 24">${note}</svg>
     </svg>`);

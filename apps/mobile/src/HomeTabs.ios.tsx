@@ -16,7 +16,11 @@ const addBillKey = 'AddBill';
 const tabs = [
   { value: 'Groups', label: 'Groups', icon: require('../assets/tab-icons/groups.png'), selectedIcon: require('../assets/tab-icons/groups-selected.png') },
   { value: 'Friends', label: 'People', icon: require('../assets/tab-icons/people.png'), selectedIcon: require('../assets/tab-icons/people-selected.png') },
-  { value: 'Activity', label: 'Activity', icon: require('../assets/tab-icons/activity.png'), selectedIcon: require('../assets/tab-icons/activity-selected.png') },
+  {
+    value: 'Activity', label: 'Activity',
+    icon: require('../assets/tab-icons/activity.png'),
+    selectedIcon: require('../assets/tab-icons/activity-selected.png'),
+  },
 ] as const;
 const newBillIcons = {
   basic: { light: require('../assets/tab-icons/new-bill-basic-light.png'), dark: require('../assets/tab-icons/new-bill-basic-dark.png') },
@@ -79,7 +83,11 @@ export default function HomeTabs({ selected, busy, onSelect, onAddBill, render }
         // UIKit's detached search item predates the prominent tab API.
         role: iosMajor === 26 && iosMinor >= 1 ? 'search' : undefined,
         systemItem: iosMajor === 26 && iosMinor === 0 ? 'search' : undefined,
-        icon: { type: 'imageSource', imageSource: newBillIcons[colorFamily === 'obsidian' ? 'basic' : colorFamily][dark ? 'dark' : 'light'], renderingMode: 'original' },
+        icon: {
+          type: 'imageSource',
+          imageSource: newBillIcons[colorFamily === 'obsidian' ? 'basic' : colorFamily][dark ? 'dark' : 'light'],
+          renderingMode: 'original',
+        },
       }} />}
   </Tabs.Host>;
 }
