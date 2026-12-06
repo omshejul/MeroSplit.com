@@ -6,7 +6,7 @@ import { Text } from 'react-native-paper';
 import QRCode from 'react-native-qrcode-svg';
 import { formatMoney } from './accounting';
 import type { UPIApp, UPILaunchQuote } from './upi';
-import { Button, useUI } from './ui';
+import { Button, radii, useUI } from './ui';
 import { copyText } from './clipboard';
 import UPIAppIcon from './UPIAppIcon';
 import { useToast } from './Toast';
@@ -37,7 +37,7 @@ export function WebPaymentQuote({ quote, url, disabled, onCopy, onOpen, onReview
   return <View style={{ gap: 12 }}>
     <Text style={ui.rowTitle}>{quote.recipient} · {formatMoney(quote.amount, quote.currency)}</Text>
     <View accessibilityRole="image" accessibilityLabel="Scan this UPI payment QR with your payment app"
-      style={{ alignSelf: 'center', padding: 12, backgroundColor: palette.qrBackground }}>
+      style={{ alignSelf: 'center', padding: 12, borderRadius: radii.badge, backgroundColor: palette.qrBackground }}>
       <QRCode value={url} size={200} quietZone={12} backgroundColor={palette.qrBackground} />
     </View>
     <PaymentAddress name={quote.recipient} vpa={quote.vpa} />
@@ -55,16 +55,18 @@ export function UPIAppChooser({ apps, recipient, disabled, onChoose, onDismiss }
   return <KeyboardDialog visible={apps !== null} onDismiss={onDismiss} dismissable={!disabled}>
     <Dialog.Title aria-level={2} icon="pay">Pay with UPI</Dialog.Title>
     <DialogScrollBody>
-      {apps?.map(app => (
-        <ChipRow key={app.id}>
-          <Chip label={app.name} singleLine leadingIcon={({ size }) => <UPIAppIcon app={app.id} size={size} />}
-            disabled={disabled} onPress={() => onChoose(app)} />
-          {app.id === 'google-pay' && recipient && (
-            <Chip label="Might fail" singleLine leadingIcon="info" accessibilityLabel="Why Google Pay might fail"
-              disabled={disabled} onPress={() => setHelp(true)} />
-          )}
-        </ChipRow>
-      ))}
+      <ChipRow>
+        {apps?.map(app => (
+          <React.Fragment key={app.id}>
+            <Chip label={app.name} singleLine leadingIcon={({ size }) => <UPIAppIcon app={app.id} size={size} />}
+              disabled={disabled} onPress={() => onChoose(app)} />
+            {app.id === 'google-pay' && recipient && (
+              <Chip label="Might fail" singleLine leadingIcon="info" accessibilityLabel="Why Google Pay might fail"
+                disabled={disabled} onPress={() => setHelp(true)} />
+            )}
+          </React.Fragment>
+        ))}
+      </ChipRow>
     </DialogScrollBody>
     <CloseDialogActions disabled={disabled} onClose={onDismiss} />
     {recipient && <PaymentHelpDialog kind="google-pay" visible={help && apps !== null}

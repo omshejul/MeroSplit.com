@@ -11,7 +11,7 @@ import { Linking, Platform, StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import { isPersonalPayment } from './personalBalances';
 import { addSettlement, formatMoney, integer, rupeesToPaise } from './accounting';
-import type { Group } from './types';
+import type { SettleFormProps } from './settleFormProps';
 import { Button, useUI } from './ui';
 import SettlePeople from './SettlePeople';
 import { useAppConfirmation } from './useAppConfirmation';
@@ -26,30 +26,13 @@ import { UPIPaymentReviewError, availableUPIApps, buildUPIUrl, openUPIPayment, v
 import type { UPIApp, UPILaunchQuote, UPIPaymentAttempt } from './upi';
 import { openAndroidUPIChooser } from './upiHandoff';
 import { launchPaymentReturn, paymentReturnNeedsConfirmation } from './paymentReturn';
-import type { PaymentReturn } from './paymentReturn';
 
-type Props = {
-  group: Group;
-  initial?: Payment;
-  busy: boolean;
-  selfId: string;
-  onSave: (payment: Payment, onQueued?: () => void) => Promise<void>;
-  onCancel: () => void;
-  onRemind?: (payment: Payment) => Promise<void>;
-  onReviewAttempt: (sender: string, recipient: string) => Promise<void>;
-  onPrepareUPI: (payment: Payment) => Promise<UPILaunchQuote>;
-  onCancelUPI: (attemptId: string, sender: string, recipient: string) => Promise<void>;
-  returnPayment: PaymentReturn | null;
-  onArmReturn: (payment: Payment, quote: UPILaunchQuote) => Promise<PaymentReturn>;
-  onReturnPaymentChange: (next: PaymentReturn | null) => Promise<void>;
-  onResolveReturn: (record: PaymentReturn, paid: boolean) => Promise<void>;
-};
 const rupees = (value: string) => { const amount = integer(value); return `${amount / 100n}.${(amount % 100n).toString().padStart(2, '0')}`; };
 
 export default function SettleForm({
   group, initial, busy, selfId, onSave, onRemind, onReviewAttempt, onPrepareUPI, onCancelUPI, onCancel,
   returnPayment, onArmReturn, onReturnPaymentChange, onResolveReturn,
-}: Props) {
+}: SettleFormProps) {
   const { palette: colors, ui } = useUI();
   const notify = useToast();
   const proposal = initial && isPersonalPayment(group, selfId, initial.sender, initial.recipient) ? initial : undefined;
@@ -72,16 +55,17 @@ export default function SettleForm({
   const { returnRecord, returnError, setReturnError, returnReview, answering, returnRef, armReturn, resolveReturn, transitionReturn } = useSettleReturn({
     groupId: group.id, returnPayment, onArmReturn, onReturnPaymentChange, onResolveReturn, mounted, lock, busy, setSaving,
   });
-
   useEffect(() => {
     if (!isPersonalPayment(group, selfId, sender, recipient)) return;
-    // Advisory refresh only. Save and UPI preparation revalidate on the action path.
+    // Save and UPI preparation revalidate on the action path.
     void onReviewAttempt(sender, recipient).catch(() => {});
   }, [sender, recipient]);
   useEffect(() => {
     if (!webQuote) return;
     const remaining = Date.parse(webQuote.quote.expires_at) - Date.now();
-    if (remaining <= 0 || group.version > webQuote.quote.group_version) { setWebQuote(null); setNotice('Payment details changed or expired. Review again before paying.'); return; }
+    if (remaining <= 0 || group.version > webQuote.quote.group_version) {
+      setWebQuote(null); setNotice('Payment details changed or expired. Review again before paying.'); return;
+    }
     const timer = setTimeout(() => { setWebQuote(null); setNotice('Payment details expired. Review again if you have not paid.'); }, remaining);
     return () => clearTimeout(timer);
   }, [webQuote, group.version]);
@@ -104,7 +88,9 @@ export default function SettleForm({
   async function handoff(payment: Payment, target: { vpa: string; name: string }, app?: UPIApp) {
     const quote = await onPrepareUPI(payment);
     if (!mounted.current) return;
-    if (quote.amount !== payment.amount || quote.vpa !== target.vpa || quote.recipient !== target.name) throw new Error('The amount or recipient changed. Review the payment again.');
+    if (quote.amount !== payment.amount || quote.vpa !== target.vpa || quote.recipient !== target.name) {
+      throw new Error('The amount or recipient changed. Review the payment again.');
+    }
     const url = buildUPIUrl(quote);
     if (Platform.OS === 'web') {
       await armReturn(payment, quote); await transitionReturn({ type: 'opening' });
@@ -112,13 +98,18 @@ export default function SettleForm({
       return;
     }
     await launchPaymentReturn(() => armReturn(payment, quote), transitionReturn,
-      () => { if (!mounted.current) throw new Error('Open this payment again before continuing.'); return openUPIPayment(quote, app!.id, { amount: payment.amount, ...target }, url => Platform.OS === 'android' ? openAndroidUPIChooser(url) : Linking.openURL(url)); },
+      () => {
+        if (!mounted.current) throw new Error('Open this payment again before continuing.');
+        return openUPIPayment(quote, app!.id, { amount: payment.amount, ...target },
+          url => Platform.OS === 'android' ? openAndroidUPIChooser(url) : Linking.openURL(url));
+      },
       Platform.OS === 'android' || Platform.OS === 'ios' && app!.id !== 'upi');
   }
   function openWebPayment() {
     if (!webQuote || lock.current || busy) return;
     const selected = webQuote, frozen = returnRef.current;
-    if (!frozen || frozen.attemptId !== selected.quote.id || frozen.amount !== selected.quote.amount || frozen.vpa !== selected.quote.vpa || frozen.payeeName !== selected.quote.recipient || frozen.launch !== 'opening' || frozen.decision !== null) {
+    if (!frozen || frozen.attemptId !== selected.quote.id || frozen.amount !== selected.quote.amount ||
+      frozen.vpa !== selected.quote.vpa || frozen.payeeName !== selected.quote.recipient || frozen.launch !== 'opening' || frozen.decision !== null) {
       setError('Review the payment again before opening UPI.'); return;
     }
     lock.current = true; setSaving(true); setError('');
@@ -160,7 +151,10 @@ export default function SettleForm({
   async function cancelAttempt(id: string) {
     if (lock.current || busy) return;
     lock.current = true; setSaving(true); setSavingAction('cancel'); setError('');
-    try { await onCancelUPI(id, sender, recipient); if (mounted.current) { setWebQuote(null); setReviewAttempt(null); setNotice(''); notify('Unpaid attempt cancelled.'); } }
+    try {
+      await onCancelUPI(id, sender, recipient);
+      if (mounted.current) { setWebQuote(null); setReviewAttempt(null); setNotice(''); notify('Unpaid attempt cancelled.'); }
+    }
     catch (cause) {
       if (mounted.current) {
         if (cause instanceof UPIPaymentReviewError) { setReviewAttempt(cause.attempt); setError('This payment changed. Review its status before continuing.'); }
@@ -187,7 +181,8 @@ export default function SettleForm({
   const profile = group.participants.find(person => person.id === recipient)?.payment_profile;
   const otherPerson = group.participants.find(person => person.id !== selfId && person.id === (sender === selfId ? recipient : sender));
   const debt = group.transfers.find(value => value.sender === sender && value.recipient === recipient);
-  const activeAttempt = group.payment_attempts?.find(value => value.sender === sender && value.recipient === recipient && ['prepared', 'reported'].includes(value.state));
+  const activeAttempt = group.payment_attempts?.find(value =>
+    value.sender === sender && value.recipient === recipient && ['prepared', 'reported'].includes(value.state));
   const canPay = sender === selfId && !!debt && !!profile && !group.archived && activeAttempt?.state !== 'reported';
   const canRemind = recipient === selfId && !!debt && otherPerson?.user_id != null && !otherPerson.removed && !group.archived && !!onRemind;
   async function remind() {
@@ -228,7 +223,8 @@ export default function SettleForm({
       <PaymentHelpDialog visible={failureHelp} name={pendingReturn.payeeName} vpa={pendingReturn.vpa} onClose={() => setFailureHelp(false)} />
     </View>;
   }
-  const previousAttempt = sender === selfId ? (reviewAttempt?.sender === sender && reviewAttempt.recipient === recipient ? reviewAttempt : null) ?? activeAttempt : null;
+  const previousAttempt = sender === selfId
+    ? (reviewAttempt?.sender === sender && reviewAttempt.recipient === recipient ? reviewAttempt : null) ?? activeAttempt : null;
   if (previousAttempt && !['prepared', 'reported'].includes(previousAttempt.state)) return <View style={styles.form}>
     <SectionHeading>This payment changed</SectionHeading>
     <Text style={ui.body}>{['recorded', 'confirmed'].includes(previousAttempt.state)
@@ -261,15 +257,19 @@ export default function SettleForm({
     <AmountField label={`Amount (${currencySymbol()})`} value={amount}
       onChangeText={value => { setAmount(value); setError(''); setWebQuote(null); }} editable={!disabled && !webQuote} placeholder="0" />
     <DetailDialog busy={disabled} title="Change people" icon="people">
-        <PaymentPersonChoices direction="From" people={group.participants.filter(person => !person.removed)} selected={sender} label={label} disabled={disabled}
-          onSelect={id => { setSender(id); if (id !== selfId) setRecipient(selfId); else if (recipient === selfId) setRecipient(''); setError(''); setWebQuote(null); }} />
-        <PaymentPersonChoices direction="To" people={group.participants.filter(person => person.id !== sender && !person.removed && (sender === selfId || person.id === selfId))} selected={recipient} label={label} disabled={disabled}
-          onSelect={id => { setRecipient(id); setError(''); setWebQuote(null); }} />
+      <PaymentPersonChoices direction="From" people={group.participants.filter(person => !person.removed)} selected={sender}
+        label={label} disabled={disabled}
+        onSelect={id => { setSender(id); if (id !== selfId) setRecipient(selfId); else if (recipient === selfId) setRecipient(''); setError('');
+          setWebQuote(null);
+        }} />
+      <PaymentPersonChoices direction="To" selected={recipient} label={label} disabled={disabled}
+        people={group.participants.filter(person => person.id !== sender && !person.removed && (sender === selfId || person.id === selfId))}
+        onSelect={id => { setRecipient(id); setError(''); setWebQuote(null); }} />
     </DetailDialog>
-    <Card style={[styles.info, { backgroundColor: colors.accentTint }]}>
+    <Card style={{ paddingHorizontal: pageGutter, paddingVertical: pageGutter, backgroundColor: colors.accentTint }}>
       <Text style={ui.body}>Recording a payment only updates your balance. No money will be moved.</Text>
     </Card>
-    <StatusSlot error={!!error}
+    <StatusSlot lines={1} reserve error={!!error}
       message={error || notice || (group.archived ? 'Reopen this group in settings before recording a payment.' : undefined)} />
     <Button title={savingAction === 'record' ? 'Recording…' : 'Record payment'} size="large" numberOfLines={1}
       accessibilityLabel={amountLabel ? `Record ${amountLabel} to ${label(recipient)}` : 'Record payment'} onPress={() => confirm()}
@@ -278,9 +278,13 @@ export default function SettleForm({
     {canPay && <><Text style={ui.caption}>Pay up to {formatMoney(debt!.amount, 'INR')}.</Text>
       <Button title={savingAction === 'pay' ? 'Preparing…' : 'Pay with UPI'} numberOfLines={1} size="large"
         kind="primary" icon="pay" disabled={disabled || !amountLabel} onPress={() => void pay()} /></>}
-    {canRemind && <Button title={savingAction === 'remind' ? 'Sending…' : 'Remind'} numberOfLines={1} kind="text" icon="notifications" accessibilityLabel={`Remind ${label(sender)} about ${formatMoney(debt!.amount)}`} disabled={disabled} onPress={() => void remind()} />}
+    {canRemind && <Button title={savingAction === 'remind' ? 'Sending…' : 'Remind'} numberOfLines={1} kind="text" icon="notifications"
+      accessibilityLabel={`Remind ${label(sender)} about ${formatMoney(debt!.amount)}`} disabled={disabled} onPress={() => void remind()} />}
     {otherPerson?.payment_profile && <PaymentAddress name={label(otherPerson.id)} vpa={otherPerson.payment_profile.vpa} />}
-    {sender === selfId && debt && !profile && <Text style={ui.caption}>Ask {label(recipient)} to {group.participants.find(person => person.id === recipient)?.user_id != null ? 'add a UPI address' : 'join and add a UPI address'}.</Text>}
+    {sender === selfId && debt && !profile && <Text style={ui.caption}>
+      Ask {label(recipient)} to {group.participants.find(person => person.id === recipient)?.user_id != null
+        ? 'add a UPI address' : 'join and add a UPI address'}.
+    </Text>}
     <KeyboardDialog visible={!!webQuote} label="Pay with UPI" dismissable={!saving} onDismiss={() => { if (!saving) setWebQuote(null); }}>
       <Dialog.Title>Pay with UPI</Dialog.Title>
       <DialogScrollBody>{!!error && <DialogError message={error} />}{webQuote && <WebPaymentQuote quote={webQuote.quote} url={webQuote.url} disabled={disabled}
@@ -288,11 +292,8 @@ export default function SettleForm({
       <CloseDialogActions onClose={() => setWebQuote(null)} disabled={saving} />
     </KeyboardDialog>
     {confirmation}
-    <UPIAppChooser apps={chooser?.apps ?? null} recipient={chooser?.target ?? null} disabled={busy || saving} onChoose={app => void pay(app)} onDismiss={() => { if (!busy && !saving) setChooser(null); }} />
+    <UPIAppChooser apps={chooser?.apps ?? null} recipient={chooser?.target ?? null} disabled={busy || saving}
+      onChoose={app => void pay(app)} onDismiss={() => { if (!busy && !saving) setChooser(null); }} />
   </View>;
 }
-
-const styles = StyleSheet.create({
-  form: { gap: 12 },
-  info: { paddingHorizontal: pageGutter, paddingVertical: pageGutter },
-});
+const styles = StyleSheet.create({ form: { gap: 12 } });
