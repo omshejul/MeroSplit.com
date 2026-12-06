@@ -27,7 +27,7 @@ export default function ChatControls({ report, blocked, policyUrl, busy, error, 
   return <KeyboardDialog visible={!!report || blocked !== null} onDismiss={onClose} dismissable={!busy}>
     <Dialog.Title aria-level={2}>{report ? `Report ${report.kind}` : 'Chat settings'}</Dialog.Title>
     <DialogScrollBody maxHeight={height * 0.7}>
-      {report ? <><Text style={ui.body}>Tell support what happened. Reports are private.</Text><TextField label="Reason" multiline maxLength={500} value={reason} onChangeText={setReason} editable={!busy} /></> : <>
+      {report ? <><Text style={ui.body}>Tell support what happened. Reports are private.</Text><TextField label="Reason" autoFocus={!busy} multiline maxLength={500} value={reason} onChangeText={setReason} editable={!busy} /></> : <>
         <SettingsRow icon="privacy" label="Chat policy" external onPress={() => void Linking.openURL(policyUrl)} />
         <SettingsRow icon="help" label="Support" external onPress={() => void Linking.openURL('mailto:mail@merosplit.com')} />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 8 }}><Icon name="privacy" size={18} /><Text style={ui.label}>Blocked chat users</Text></View>

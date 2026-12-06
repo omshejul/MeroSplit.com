@@ -27,7 +27,7 @@ export default function DeleteAccount({ email: currentEmail, busy, onDelete }: {
       <Dialog.Title aria-level={2}>Delete account?</Dialog.Title>
       <DialogScrollBody>
         <Text style={ui.body}>Export first. Your account, files and unsent work will be deleted. Other members keep anonymous amounts and payment history.</Text>
-        <TextField label="Type delete" value={confirmation} onChangeText={setConfirmation} autoCorrect={false} autoCapitalize="none" editable={!disabled} />
+        <TextField label="Type delete" autoFocus={!disabled} value={confirmation} onChangeText={setConfirmation} autoCorrect={false} autoCapitalize="none" editable={!disabled} />
         <EmailField label="Current email" value={email} onChangeText={setEmail} editable={!disabled} />
         {!!error && <ErrorText live>{error}</ErrorText>}
       </DialogScrollBody>

@@ -102,7 +102,7 @@ function AddPersonDialog({ visible, disabled, working, archived, name, email, on
   return <FieldDialog visible={visible} title="Add person" icon="personAdd" disabled={disabled} canSave={!!name.trim() && !archived}
     saveLabel={working ? 'Adding…' : 'Add person'} onClose={onClose} onDismissed={onDismissed} onSave={onSave}
     error={error?.field ? undefined : error?.text}>
-    <PersonDetailsFields name={{ label: 'Name', value: name, onChangeText: onName, editable: !disabled, maxLength: 120, error: error?.field === 'name' ? error.text : undefined }}
+    <PersonDetailsFields name={{ label: 'Name', autoFocus: !disabled, value: name, onChangeText: onName, editable: !disabled, maxLength: 120, error: error?.field === 'name' ? error.text : undefined }}
       email={{ label: 'Email (optional)', value: email, onChangeText: onEmail, editable: !disabled, maxLength: 254, error: error?.field === 'email' ? error.text : undefined }} />
     <Button title={copied ? 'Copied' : 'Copy link'} icon={copied ? 'check' : 'copy'} kind="text" disabled={disabled || archived} onPress={onLink} />
   </FieldDialog>;
@@ -396,7 +396,7 @@ function MemberSettings({ group, owner, session, onPhotoChanged, selfId, busy, a
       onRevoke={revokeInvite}>
       {directPerson && <KeyboardDialog visible={contactOpen} dismissable={!disabled} onDismiss={() => { if (!disabled) setContactOpen(false); }}>
         <Dialog.Title icon="mail">Contact email</Dialog.Title><DialogScrollBody maxHeight={280} gap={12}>
-        <Field label="Email (optional)" value={email} onChange={value => { setContactEmail(value); setFeedback(null); }} disabled={disabled || !!group.archived} keyboardType="email-address" maxLength={254} />
+        <Field label="Email (optional)" autoFocus value={email} onChange={value => { setContactEmail(value); setFeedback(null); }} disabled={disabled || !!group.archived} keyboardType="email-address" maxLength={254} />
         <Button title="Save contact" disabled={!emailChanged || disabled || !!group.archived} onPress={() => void perform('contact', async () => {
           await onAction(`/participants/${directPerson.id}/contact`, { email: email.trim() });
           setContactEmail(null);

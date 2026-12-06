@@ -275,7 +275,7 @@ export default function BillTargetPicker({ groups, userId, disabled, onClose, on
     </View>
     <FieldDialog visible={adding} title="Add person" icon="personAdd" disabled={disabled} canSave={!!name.trim()} saveLabel={disabled ? 'Adding…' : 'Add person'}
       onClose={() => setAdding(false)} onSave={addPerson}>
-      <PersonDetailsFields name={{ label: 'Name', value: name, onChangeText: value => { setName(value); if (error.name) setError({}); }, maxLength: 120, error: error.name }}
+      <PersonDetailsFields name={{ label: 'Name', autoFocus: !disabled, value: name, onChangeText: value => { setName(value); if (error.name) setError({}); }, maxLength: 120, error: error.name }}
         email={{ label: 'Email (optional)', value: email, onChangeText: value => { setEmail(value); if (error.email) setError({}); }, maxLength: 254, error: error.email }} />
     </FieldDialog>
   </View>;

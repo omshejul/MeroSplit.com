@@ -68,7 +68,7 @@ function Probe(){
  return <View style={{flex:1,padding:20,gap:20}}><Text style={ui.section}>Dialog motion QA</Text>{notifications}
   <Button title="Open field dialog" onPress={()=>setField(true)} />
   <FieldDialog title="Edit nickname" visible={field} disabled={false} canSave={!!name} onSave={()=>setError('Could not save your changes. Check your connection and try again.')} onClose={()=>{Keyboard.dismiss();setField(false);}} error={error}>
-   <TextField ref={input} label="Nickname" value={name} onChangeText={setName} />
+   <TextField ref={input} autoFocus label="Nickname" value={name} onChangeText={setName} />
   </FieldDialog>
  </View>;
 }
