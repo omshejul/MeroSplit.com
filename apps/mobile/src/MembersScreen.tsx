@@ -398,7 +398,7 @@ function MemberSettings({ group, owner, session, onPhotoChanged, selfId, busy, a
       onRename={() => { if (managedPerson) editName(managedPerson); }} onRemove={removeManagedPerson}
       onRevoke={revokeInvite}>
       {directPerson && <KeyboardDialog visible={contactOpen} dismissable={!disabled} onDismiss={() => { if (!disabled) setContactOpen(false); }}>
-        <Dialog.Title icon="mail">Contact email</Dialog.Title><DialogScrollBody fixedHeight maxHeight={280} gap={12}>
+        <Dialog.Title icon="mail">Contact email</Dialog.Title><DialogScrollBody maxHeight={280} gap={12}>
         <Field label="Email (optional)" value={email} onChange={value => { setContactEmail(value); setFeedback(null); }} disabled={disabled || !!group.archived} keyboardType="email-address" maxLength={254} />
         <Button title="Save contact" disabled={!emailChanged || disabled || !!group.archived} onPress={() => void perform('contact', async () => {
           await onAction(`/participants/${directPerson.id}/contact`, { email: email.trim() });

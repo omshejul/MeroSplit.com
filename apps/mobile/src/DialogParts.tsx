@@ -23,10 +23,10 @@ function Actions({ style, ...props }: React.ComponentProps<typeof PaperDialog.Ac
 
 export const Dialog = { Title, Content: PaperDialog.Content, Actions, ScrollArea: PaperDialog.ScrollArea };
 
-export function DialogScrollBody({ maxHeight = 520, gap = 12, paddingVertical = 12, paddingHorizontal = 20, fixedHeight, children }: {
-  maxHeight?: number; gap?: number; paddingVertical?: number; paddingHorizontal?: number; fixedHeight?: boolean; children: React.ReactNode;
+export function DialogScrollBody({ maxHeight = 520, gap = 12, paddingVertical = 12, paddingHorizontal = 20, children }: {
+  maxHeight?: number; gap?: number; paddingVertical?: number; paddingHorizontal?: number; children: React.ReactNode;
 }) {
-  return <ScrollView keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, flexShrink: 1, maxHeight, height: fixedHeight ? maxHeight : undefined }}
+  return <ScrollView keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, flexShrink: 1, maxHeight }}
     contentContainerStyle={{ paddingVertical, paddingHorizontal }}><RowGroup style={{ gap }}>{children}</RowGroup></ScrollView>;
 }
 

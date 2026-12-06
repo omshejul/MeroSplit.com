@@ -14,7 +14,7 @@ import { Alert } from './alerts';
 import { isPersonalPayment } from './personalBalances';
 import { addSettlement, formatMoney, integer, rupeesToPaise } from './accounting';
 import type { Group } from './types';
-import { Avatar, Button, Icon, useUI } from './ui';
+import { Avatar, Button, ErrorText, Icon, useUI } from './ui';
 import type { Palette } from './ui';
 import { AmountField } from './FormFields';
 import { PaymentAddress, PaymentHelpDialog, UPIAppChooser, WebPaymentQuote } from './PaymentPanels';
@@ -317,7 +317,7 @@ export default function SettleForm({ group, initial, busy, selfId, onSave, onRem
     {sender === selfId && debt && !profile && <Text style={ui.caption}>Ask {label(recipient)} to {group.participants.find(person => person.id === recipient)?.user_id != null ? 'add a UPI address' : 'join and add a UPI address'}.</Text>}
     <KeyboardDialog visible={!!webQuote} label="Pay with UPI" dismissable={!saving} onDismiss={() => { if (!saving) setWebQuote(null); }}>
       <Dialog.Title>Pay with UPI</Dialog.Title>
-      <DialogScrollBody fixedHeight maxHeight={430}><StatusSlot error message={error} />{webQuote && <WebPaymentQuote quote={webQuote.quote} url={webQuote.url} disabled={disabled}
+      <DialogScrollBody maxHeight={430}>{!!error && <ErrorText live>{error}</ErrorText>}{webQuote && <WebPaymentQuote quote={webQuote.quote} url={webQuote.url} disabled={disabled}
         onCopy={text => void copy(text)} onOpen={openWebPayment} onReview={() => void reviewWebPayment()} />}</DialogScrollBody>
       <CloseDialogActions onClose={() => setWebQuote(null)} disabled={saving} />
     </KeyboardDialog>

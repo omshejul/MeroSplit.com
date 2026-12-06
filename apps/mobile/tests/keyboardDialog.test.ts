@@ -133,3 +133,15 @@ test('fold clearance bounds the card while the backdrop covers the modal', () =>
     assert.equal(one(tree, 'Pressable').props.style[0], env.StyleSheet.absoluteFill);
   } finally { delete scope.useFoldRegions; windowWidth = 375; }
 });
+
+test('field dialogs size to their content and add error text only when needed', () => {
+  const render = production('FieldDialog.tsx', 'FieldDialog');
+  const props = { visible: true, title: 'Add person', disabled: false, canSave: true, onClose() {}, onSave() {}, children: 'Field content' };
+  for (const error of ['', 'Enter a valid email.']) {
+    const body = one(render({ ...props, error }), 'ScrollView');
+    assert.equal(body.props.style.height, undefined);
+    assert.equal(body.props.style.maxHeight, 280);
+    const feedback = elements(body).find(node => node.type === 'ErrorText');
+    assert.equal(feedback?.children[0], error || undefined);
+  }
+});

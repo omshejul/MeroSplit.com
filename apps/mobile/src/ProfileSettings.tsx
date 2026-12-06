@@ -1,4 +1,3 @@
-import { StatusSlot } from './UIStates';
 import AppIconSettings from './AppIconSettings';
 import { syncAppIcon } from './appIcon';
 import { useLoading } from './LoadingOverlay';
@@ -15,7 +14,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Keyboard, Platform, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { colorFamilies, isDarkOnly } from './theme';
-import { Button, SettingsRow, useUI, type AppearancePreference, type ColorFamily } from './ui';
+import { Button, ErrorText, SettingsRow, useUI, type AppearancePreference, type ColorFamily } from './ui';
 
 const modes = [{ value: 'system', label: 'System' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }] as const;
 export default function ProfileSettings({ name, vpa, busy, onSaveName, onSaveUPI, onAppearance, onColorFamily, onCurrency }: {
@@ -86,13 +85,13 @@ export default function ProfileSettings({ name, vpa, busy, onSaveName, onSaveUPI
     <AppIconSettings busy={busy} /></RowGroup>
     <KeyboardDialog visible={!!editing && isChoice} onDismiss={() => { if (!disabled) close(); }} dismissable={!disabled} maxHeight={height}>
       <Dialog.Title aria-level={2}>{isCurrency ? 'Default currency' : 'Appearance'}</Dialog.Title>
-      {isChoice && <><DialogScrollBody fixedHeight maxHeight={Platform.OS === 'web' ? Math.min(560, Math.max(0, height - 224)) : 440} gap={0} paddingVertical={0}><View ref={choices} onLayout={focusInitialChoice}>
+      {isChoice && <><DialogScrollBody maxHeight={Platform.OS === 'web' ? Math.min(560, Math.max(0, height - 224)) : 440} gap={0} paddingVertical={0}><View ref={choices} onLayout={focusInitialChoice}>
           {isCurrency ? <ChoiceGroup group="currency" options={currencies.map(option => ({ value: option.value, label: `${option.symbol} ${option.name} (${option.value})` }))} selected={currency} disabled={disabled}
             onChoose={value => void save(() => onCurrency(value)).then(() => focusChoice('currency'))} /> : <>
           <ChoiceGroup label="Color" group="color" options={colorFamilies} selected={colorFamily} disabled={disabled} onChoose={value => void save(() => onColorFamily(value)).then(() => focusChoice('color'))} />
           <ChoiceGroup label="Mode" group="mode" options={modes} selected={appearance} disabled={disabled || darkOnly} note={darkOnly ? 'Obsidian is always dark. Other colors use this mode.' : undefined} onChoose={value => void save(() => onAppearance(value)).then(() => focusChoice('mode'))} />
           </>}
-          <StatusSlot error message={error} />
+          {!!error && <ErrorText live>{error}</ErrorText>}
         </View></DialogScrollBody>
         <Dialog.Actions><View ref={doneArea}><Button title={editing === 'currency' ? 'Close currency settings' : 'Close appearance'} kind="text" disabled={disabled} onPress={close} /></View></Dialog.Actions></>}
     </KeyboardDialog>
