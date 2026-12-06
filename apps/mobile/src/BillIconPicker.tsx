@@ -1,6 +1,6 @@
 import LoadingOverlay, { useLoading } from './LoadingOverlay';
 import React, { useEffect, useRef, useState } from 'react';
-import { Modal, SectionList, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Modal, SectionList, Platform, StyleSheet, Text as NativeText, View, useWindowDimensions } from 'react-native';
 import { Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDialogRegistration } from './KeyboardDialog';
@@ -10,6 +10,27 @@ import { categoryIcon, manualCategory, expenseIconGroups } from './categoryIcons
 import { sheetHandle } from './SheetHeader';
 import { useScreenRemovalLock } from './screenRemoval';
 import { Button, ErrorText, Icon, IconButton, SectionHeading, radii, useUI } from './ui';
+
+const tileGap = 10;
+const minimumFourColumnTile = 72;
+const minimumLabelScale = 0.85;
+
+function tileWidth(sheetWidth: number, columns: number) {
+  return (sheetWidth - 2 * pageGutter - (columns - 1) * tileGap) / columns;
+}
+
+// React Native Web supports ellipsis but leaves text fitting to the browser caller.
+function fitWebLabel(node: unknown, fontSize: number) {
+  const text = node as HTMLElement | null;
+  if (!text || text.clientWidth === 0) return;
+  text.style.fontSize = `${fontSize}px`;
+  const range = text.ownerDocument.createRange();
+  range.selectNodeContents(text);
+  const labelWidth = range.getBoundingClientRect().width;
+  if (labelWidth > text.clientWidth) {
+    text.style.fontSize = `${fontSize * Math.max(minimumLabelScale, text.clientWidth / labelWidth)}px`;
+  }
+}
 
 export function BillIconButton({ category, reversed = false, disabled = false, onPress }: {
   category?: string | null; reversed?: boolean; disabled?: boolean; onPress?: () => void;
@@ -27,19 +48,21 @@ export default function BillIconPicker({ category, disabled = false, active = tr
   onSelect: (category: string, onQueued: () => void) => Promise<void>; onClose: () => void;
 }) {
   const { palette, ui } = useUI(), { width, height, fontScale } = useWindowDimensions(), insets = useSafeAreaInsets();
-  const columns = fontScale > 1.15 ? 3 : 4;
+  const [sheetWidth, setSheetWidth] = useState(Math.min(width, 560));
+  const columns = fontScale > 1.15 || tileWidth(Math.min(sheetWidth, width), 4) < minimumFourColumnTile ? 3 : 4;
   const [query, setQuery] = useState('');
   const sections = expenseIconGroups.map(group => {
     const choices = group.choices.filter(item => `${group.title} ${item.label} ${item.category}`.toLowerCase().includes(query.trim().toLowerCase()));
     return { title: group.title, data: Array.from({ length: Math.ceil(choices.length / columns) }, (_, i) => choices.slice(i * columns, (i + 1) * columns)) };
   }).filter(section => section.data.length);
   const [saving, setSaving] = useState(false), [queued, setQueued] = useState(false), [error, setError] = useState('');
-  const [picked, setPicked] = useState<string | null>(null), [sheetWidth, setSheetWidth] = useState(Math.min(width, 560));
+  const [picked, setPicked] = useState<string | null>(null);
   const lock = useRef(false), live = useRef(true), handedOff = useRef(false);
   useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
   useScreenRemovalLock(saving && !queued);
   useDialogRegistration(active);
-  const current = picked ?? manualCategory(category ?? 'general'), cell = Math.max(44, (sheetWidth - 2 * pageGutter - (columns - 1) * 10) / columns);
+  const current = picked ?? manualCategory(category ?? 'general');
+  const cell = Math.max(44, tileWidth(Math.min(sheetWidth, width), columns));
   const blocked = saving && !queued;
   useLoading(blocked);
   const close = () => { if (!lock.current || handedOff.current) onClose(); };
@@ -60,14 +83,15 @@ export default function BillIconPicker({ category, disabled = false, active = tr
     <View style={{ marginTop: 44, paddingHorizontal: pageGutter, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
       <SearchField label="Search categories" placeholder="Search categories" value={query} onChangeText={setQuery} />
     </View>
-    <SectionList accessibilityRole="radiogroup" sections={sections} keyboardShouldPersistTaps="handled" key={columns} keyExtractor={item => item[0].category} initialNumToRender={8} nestedScrollEnabled stickySectionHeadersEnabled={false}
+    <SectionList accessibilityRole="radiogroup" sections={sections} keyboardShouldPersistTaps="handled" key={columns}
+      keyExtractor={item => item[0].category} initialNumToRender={8} nestedScrollEnabled stickySectionHeadersEnabled={false}
       style={{ flex: 1, marginTop: 10, width: '100%', maxWidth: 560, alignSelf: 'center' }} onLayout={event => setSheetWidth(event.nativeEvent.layout.width)}
       ListEmptyComponent={<Text accessibilityLiveRegion="polite" style={[ui.caption, { paddingVertical: 20 }]}>No matching categories</Text>}
       renderSectionHeader={({ section }) => <SectionHeading style={{ paddingTop: 16, paddingBottom: 4 }}>{section.title}</SectionHeading>}
-      contentContainerStyle={{ paddingHorizontal: pageGutter, paddingBottom: Math.max(insets.bottom, 16), gap: 10 }}
+      contentContainerStyle={{ paddingHorizontal: pageGutter, paddingBottom: Math.max(insets.bottom, 16), gap: tileGap }}
       renderItem={({ item: row }) =>
         <View
-          style={{ flexDirection: 'row', gap: 10 }}>{row.map(item =>
+          style={{ flexDirection: 'row', gap: tileGap }}>{row.map(item =>
         <Button
           key={item.category}
           layout="bare"
@@ -77,13 +101,28 @@ export default function BillIconPicker({ category, disabled = false, active = tr
           disabled={saving || disabled || !active}
           onPress={() => void choose(item.category)}
           style={{
-            width: cell, minHeight: Math.max(96, cell + 24), paddingVertical: 10, paddingHorizontal: 4, gap: 8,
+            width: cell, minHeight: Math.max(96, cell + 24), paddingVertical: 10, paddingHorizontal: 2, gap: 8,
             borderWidth: 1.5, borderColor: current === item.category ? palette.accent : 'transparent',
             borderRadius: radii.badge, backgroundColor: current === item.category ? palette.soft : 'transparent',
             alignItems: 'center', justifyContent: 'center',
           }}>
         <Icon name={item.icon} size={28} color={current === item.category ? palette.accent : palette.text} />
-        <Text style={[ui.micro, { color: palette.text, textAlign: 'center' }]}>{item.label}</Text>
+        {Platform.OS === 'web' ? (
+          <NativeText
+            ref={node => fitWebLabel(node, ui.micro.fontSize)}
+            numberOfLines={1}
+            ellipsizeMode="tail"
+            style={[ui.micro, { color: palette.text, textAlign: 'center', width: '100%' }]}
+          >{item.label}</NativeText>
+        ) : (
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={minimumLabelScale}
+            ellipsizeMode="tail"
+            style={[ui.micro, { color: palette.text, textAlign: 'center', width: '100%' }]}
+          >{item.label}</Text>
+        )}
       </Button>)}</View>} />
     {!!error && <ErrorText live style={{ marginHorizontal: pageGutter, marginVertical: 8 }}>{error}</ErrorText>}
     <View pointerEvents="box-none"
@@ -98,7 +137,8 @@ export default function BillIconPicker({ category, disabled = false, active = tr
     <LoadingOverlay inline />
   </View>;
   if (Platform.OS !== 'web') return content;
-  return <Modal visible={active} transparent onRequestClose={close} accessibilityLabel="Choose bill icon"><View style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'center' }}>
+  return <Modal visible={active} transparent onRequestClose={close} accessibilityLabel="Choose bill icon">
+    <View style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'center' }}>
     {blocked ? <View style={[StyleSheet.absoluteFill, { backgroundColor: palette.scrim }]} /> : (
       <Button layout="bare" accessible={false} tabIndex={-1} style={[StyleSheet.absoluteFill, { backgroundColor: palette.scrim }]} onPress={close} />
     )}

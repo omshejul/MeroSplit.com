@@ -7,7 +7,12 @@ import { useDialogRegistration } from './KeyboardDialog';
 import { canTakePhoto } from './cameraSupport';
 import type { MediaSource } from './media';
 
-export function AttachmentOptions({ disabled, onPick }: { disabled: boolean; onPick: (source: MediaSource) => void }) {
+const menuInset = 4;
+const rowShape = { borderRadius: radii.surface - menuInset };
+
+export function AttachmentOptions({ disabled, onPick, inMenu = false }: {
+  disabled: boolean; onPick: (source: MediaSource) => void; inMenu?: boolean;
+}) {
   return (
     <>
       {canTakePhoto() && (
@@ -15,6 +20,7 @@ export function AttachmentOptions({ disabled, onPick }: { disabled: boolean; onP
           label="Take photo"
           icon="camera"
           disabled={disabled}
+          style={inMenu && rowShape}
           onPress={() => {
             if (!disabled) onPick('camera');
           }}
@@ -24,6 +30,7 @@ export function AttachmentOptions({ disabled, onPick }: { disabled: boolean; onP
         label="Choose photo"
         icon="photo"
         disabled={disabled}
+        style={inMenu && rowShape}
         onPress={() => {
           if (!disabled) onPick(true);
         }}
@@ -32,6 +39,7 @@ export function AttachmentOptions({ disabled, onPick }: { disabled: boolean; onP
         label="Choose file"
         icon="file"
         disabled={disabled}
+        style={inMenu && rowShape}
         onPress={() => {
           if (!disabled) onPick(false);
         }}
@@ -75,12 +83,13 @@ export default function AttachmentPicker({
       overlayAccessibilityLabel="Cancel"
       contentStyle={{
         width: 248,
-        padding: 4,
+        padding: menuInset,
         borderRadius: radii.surface,
         backgroundColor: palette.surface,
       }}
     >
       <AttachmentOptions
+        inMenu
         disabled={disabled}
         onPick={(source) => {
           if (!disabled) {

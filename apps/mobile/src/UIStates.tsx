@@ -18,13 +18,17 @@ export function NoticeBanner({ tone, style, ...props }: React.ComponentProps<typ
   );
 }
 // Long feedback can scroll without taking over the form.
-export function StatusSlot({ message, error = false, lines = 2 }: { message?: string; error?: boolean; lines?: number }) {
+export function StatusSlot({ message, error = false, lines = 2, reserve = false }: {
+  message?: string; error?: boolean; lines?: number; reserve?: boolean;
+}) {
   const { ui } = useUI(),
     { fontScale } = useWindowDimensions();
-  if (!message) return null;
+  if (!message && !reserve) return null;
+  const height = Math.ceil(ui.error.lineHeight * fontScale * lines);
+  if (!message) return <View style={{ height }} />;
   return (
     <ScrollView
-      style={[styles.status, { maxHeight: Math.ceil(ui.error.lineHeight * fontScale * lines) }]}
+      style={[styles.status, reserve ? { height, flexShrink: 0 } : { maxHeight: height }]}
       nestedScrollEnabled
       keyboardShouldPersistTaps="handled"
     >

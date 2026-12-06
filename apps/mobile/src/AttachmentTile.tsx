@@ -1,9 +1,11 @@
 import React from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Platform, View, type ViewStyle } from 'react-native';
 import { Text } from 'react-native-paper';
 import { Icon, IconButton, radii, useUI } from './ui';
 
 export const attachmentDiameter = 64;
+const attachmentRadius = attachmentDiameter / 2;
+const webFocusGeometry: ViewStyle = { outlineOffset: -2 };
 
 export default function AttachmentTile({
   thumbnail,
@@ -27,6 +29,8 @@ export default function AttachmentTile({
   triggerRef?: React.Ref<React.ComponentRef<typeof View>>;
 }) {
   const { palette, ui } = useUI();
+  const addBadge = canAdd && !warning && count === 0;
+  const symbol = <Icon name="attachment" size={26} color={palette.accent} />;
   return (
     <View style={{ width: attachmentDiameter, height: attachmentDiameter }}>
       <IconButton
@@ -37,8 +41,13 @@ export default function AttachmentTile({
         accessibilityState={{ busy: loading }}
         disabled={disabled}
         onPress={onPress}
-        style={{ overflow: 'hidden' }}
-        icon={() => (loading ? <ActivityIndicator color={palette.accent} /> : (thumbnail ?? <Icon name="attachment" size={26} />))}
+        style={[
+          { borderRadius: attachmentRadius, backgroundColor: palette.accentTint, overflow: 'hidden' },
+          Platform.OS === 'web' && webFocusGeometry,
+        ]}
+        icon={() => loading ? <ActivityIndicator color={palette.accent} /> : thumbnail ?? (
+          <View style={addBadge && { transform: [{ translateX: -3 }, { translateY: 3 }] }}>{symbol}</View>
+        )}
       />
       {!loading && (warning || count > 0 || canAdd) && (
         <View
@@ -47,14 +56,12 @@ export default function AttachmentTile({
           aria-hidden
           style={{
             position: 'absolute',
-            top: -2,
-            right: -2,
-            minWidth: 22,
-            height: 22,
+            top: 8,
+            right: 8,
+            minWidth: addBadge ? 20 : 22,
+            height: addBadge ? 20 : 22,
             paddingHorizontal: 4,
             borderRadius: radii.pill,
-            borderWidth: 2,
-            borderColor: palette.background,
             backgroundColor: warning ? palette.warning : count ? palette.text : palette.accent,
             alignItems: 'center',
             justifyContent: 'center',
