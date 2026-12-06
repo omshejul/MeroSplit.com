@@ -454,6 +454,7 @@ def group_summary(actor, group_id, *, limit=50):
         "participants": [{"id": str(person.id), "name": participant_display_name(person), "recorded_name": person.name, "default_name": participant_display_name(person, use_override=False),
                           "user_id": person.user_id, "removed": person.removed, "profile_photo": photos.get(person.user_id) if not person.removed else None,
                           "account_email": person.user.email if person.user_id and person.user.is_active and not person.removed else None,
+                          "quick_split_guest_id": str(person.quick_split_guest_id) if person.quick_split_guest_id and not person.user_id and not person.removed else None,
                           "payment_profile": profiles.get(person.user_id), **({"email": person.contact_email} if not person.user_id and not person.removed else {})}
                          for person in participants],
         "debt_checkpoint": group.debt_checkpoint,

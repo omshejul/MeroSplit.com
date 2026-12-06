@@ -7,7 +7,7 @@ export type PersonBillTarget = Target & { kind: 'person'; person: Participant; d
 export type BillTarget = GroupBillTarget | PersonBillTarget;
 
 export const billPersonKey = (person: Participant) => person.user_id != null ? `account:${person.user_id}`
-  : person.email?.trim() ? `email:${person.email.trim().toLowerCase()}` : `person:${person.id}`;
+  : person.email?.trim() ? `email:${person.email.trim().toLowerCase()}` : `person:${person.quick_split_guest_id ?? person.id}`;
 export const shortPersonName = (name: string) => name.trim().split(/\s+/)[0];
 
 const stamp = (value?: string | null) => (value ? Date.parse(value) || 0 : 0);

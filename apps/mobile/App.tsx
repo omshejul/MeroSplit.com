@@ -18,7 +18,7 @@ import SceneTransition from './src/SceneTransition';
 import PushInvitation from './src/PushInvitation';
 import { pushOpportunityReady, type PushOpportunity } from './src/pushInvitationRules';
 import AppStack, { NavigationContainer, useAppNavigation, webLinking } from './src/AppStack';
-import type { AppRoute, RouteParams, Screen } from './src/routes';
+import { quickSplitRouteId, type AppRoute, type RouteParams, type Screen } from './src/routes';
 import MotionReveal from './src/MotionReveal';
 import { loadBalanceSource } from './src/balanceExplanationStorage';
 import React, { useEffect, useRef, useState } from 'react';
@@ -38,6 +38,7 @@ import { getDatabase, savedSession, saveSession, retireSyncPause, shareJson, sto
 import { storageRevision, discardCommand, enqueue, enqueueBill, confirmedSync, confirmSync, readGroup, listGroups, pendingCommands, createPendingGroup, listLegacyGroups, listLegacyRecoveries, listUnavailableGroups, replaceCommand, saveGroup, readVisibleGroup, wipeAccount } from './src/storage';
 import GroupScreen, { ExpenseDetail, PaymentDetail } from './src/GroupScreen';
 import ExpenseForm from './src/ExpenseForm';
+import { readQuickSplitDraft, type QuickSplitDraftContext } from './src/expenseDraft';
 import BillTargetPicker from './src/BillTargetPicker';
 import { quickSplitDraft, reusableQuickSplit, type PersonBillTarget, type QuickSplitDraft } from './src/billTargets';
 import EditableName from './src/EditableName';
@@ -107,7 +108,7 @@ import DeleteAccount from './src/DeleteAccount';
 import { portableExport } from './src/portableExport';
 import { accountDeletionInput } from './src/accountDeletion';
 import ExportData from './src/ExportData';
-import { clearAccountMediaUploads, clearMediaPreviews, discardQuickSplit, enqueueExpenseWithMedia, retryAccountMediaUploads, type PendingMediaUpload } from './src/media';
+import { clearAccountMediaUploads, clearMediaPreviews, clearStagedMedia, discardQuickSplit, enqueueExpenseWithMedia, retryAccountMediaUploads, type PendingMediaUpload } from './src/media';
 import type { CachedGroup, Command, Expense, Group, LegacyRecovery, Session, Settlement, HistoryResource, ActivityPage, ActivityTarget, BillRow } from './src/types';
 import { Button, IconAction, SettingsRow, UIProvider, useUI, type Palette } from './src/ui';
 import { groupDisplayName, visiblePeopleSummary } from './src/personalBalances';
@@ -196,7 +197,8 @@ function AppContent() {
   }, [authHeld, !!session]);
   const authPending = !nativeLinksReady || checkingCookie || emailEntry?.phase === 'opening' || emailEntry?.phase === 'switch' || emailEntry?.phase === 'error';
   const [myName, setMyName] = useState('You');
-  const [quickDraft, setQuickDraft] = useState<{ owner: string; value: QuickSplitDraft; reusable: boolean } | null>(null);
+  const [quickDraft, setQuickDraft] = useState<{ owner: string; groupId: string; context: QuickSplitDraftContext | null; failed?: boolean } | null>(null);
+  const resumeQuickSplit = useRef('');
   const [addPersonRequest, setAddPersonRequest] = useState(0);
   const [newPersonInvite, setNewPersonInvite] = useState<{ owner: string; groupId: string; personId: string; email: string; id: string } | null>(null), [newPersonInviteError, setNewPersonInviteError] = useState('');
   const [foreground, setForeground] = useState(AppState.currentState === 'active' && (Platform.OS !== 'web' || document.visibilityState === 'visible'));
@@ -313,7 +315,7 @@ function AppContent() {
     initialScreen.current = value ? googleReturn.current === 'connect' ? 'signInMethods' : 'home' : 'login';
     setNavigationScope(scope => scope + 1); googleReturn.current = null;
     setMyName(value?.displayName || value?.email.split('@')[0] || 'You');
-    setReviewCommand(null); setReviewInput(undefined); setReturns([]); setReturnAttemptId(null); setActivity(null); setActivityError(''); activityOwner.current = ''; groupVersions.current = '';
+    setQuickDraft(null); setReviewCommand(null); setReviewInput(undefined); setReturns([]); setReturnAttemptId(null); setActivity(null); setActivityError(''); activityOwner.current = ''; groupVersions.current = '';
     void load(ownerRef.current).catch(error => setNotice(error.message, 'error'));
   }
   const publishedStorage = useRef({ scope: '', view: '', changes: '' });
@@ -872,7 +874,7 @@ function AppContent() {
   // Browser history is owned by the navigator. Resolve uncached entries through
   // the same authenticated link loader used by native links and notifications.
   useEffect(() => {
-    if (!ready || !session || authHeld || expired || busy || appLink || !groupId) return;
+    if (!ready || !session || authHeld || expired || busy || appLink || !groupId || quickSplitRouteId(navigation.route)) return;
     const scope = `${session.token}|${navigation.route.key}`;
     if (resolvedRoute.current === scope) return;
     if (!selected || expenseId && !expense || settlementId && !settlement) {
@@ -892,6 +894,7 @@ function AppContent() {
       // Native links can arrive before SecureStore hydration finishes. Keep
       // that saved identity available to rotate its session and device binding.
       if (epoch !== authEpoch.current && Platform.OS === 'web') return;
+      resumeQuickSplit.current = value && Platform.OS !== 'web' ? accountOwner(value) : '';
       changeScope(value); setStorageError('');
       if (authHeldRef.current) activeSessionRef.current = null;
       if (value) setEmail(value.email);
@@ -899,6 +902,33 @@ function AppContent() {
     finally { setReady(true); }
   }
   useEffect(() => { void restore(); }, []);
+  useEffect(() => {
+    if (!ready || !owner || authHeld || expired) return;
+    const route = navigation.route, localId = quickSplitRouteId(route);
+    const resume = resumeQuickSplit.current === owner && route.name === 'home' && !!route.key && !appLink && !pushTarget;
+    if (appLink || pushTarget) resumeQuickSplit.current = '';
+    if (!resume && (!localId || quickDraft?.owner === owner && quickDraft.groupId === localId)) return;
+    if (resume) resumeQuickSplit.current = '';
+    let cancelled = false;
+    const current = () => !cancelled && ownerRef.current === owner && !authHeldRef.current
+      && navigation.ref.getCurrentRoute()?.key === route.key;
+    void readQuickSplitDraft(owner, localId, draftWrites, getDatabase, async draft => {
+      if (draft.attachment) await clearStagedMedia(draft.attachment.file);
+    }).then(context => {
+      if (!current()) return;
+      if (localId) setQuickDraft({ owner, groupId: localId, context });
+      else if (context) {
+        setQuickDraft({ owner, groupId: context.group.id, context });
+        navigate('expense', { groupId: context.group.id, expenseId: null, fromAddBill: true });
+      }
+    }).catch(() => {
+      if (!current()) return;
+      if (localId) setQuickDraft({ owner, groupId: localId, context: null, failed: true });
+      else setNotice('Could not restore this saved quick split.', 'error');
+    });
+    return () => { cancelled = true; };
+  }, [ready, owner, authHeld, expired, navigation.route.key, appLink, pushTarget, quickDraft]);
+
   useEffect(() => { if (ready && owner) void load().catch(error => setNotice(error.message, 'error')); }, [owner, ready, online]);
   useEffect(() => {
     if (!ready || !session || authHeld || expired) return;
@@ -1025,7 +1055,7 @@ function AppContent() {
   function openQuickSplit(people: PersonBillTarget[]) {
     if (!session || !people.length) return;
     const value = quickSplitDraft(people, session.userId, myName, uuid);
-    setQuickDraft({ owner, value, reusable: !!reusableQuickSplit(groups, people, session.userId) });
+    setQuickDraft({ owner, groupId: value.group.id, context: { ...value, reusable: !!reusableQuickSplit(groups, people, session.userId) } });
     setReviewCommand(null); setReviewInput(undefined);
     navigate('expense', { groupId: value.group.id, expenseId: null, fromAddBill: true });
   }
@@ -1048,8 +1078,11 @@ function AppContent() {
           if (waiting) setSyncProblem(true);
         }
       } else navigation.complete('home', { tab: 'Groups' });
-      setQuickDraft(null);
+      clearQuickSplitDraft(draft.group.id);
     }, false);
+  }
+  function clearQuickSplitDraft(draftGroupId: string) {
+    setQuickDraft(current => current?.owner === owner && current.groupId === draftGroupId ? { owner, groupId: draftGroupId, context: null } : current);
   }
   async function saveExpense(value: Expense, attachment?: PendingMediaUpload, onQueued?: () => void) {
     const active = session, shouldPrompt = !!active && !expenseId && !vpa.trim() && !value.deleted && !!selfId && BigInt(value.paid[selfId] ?? '0') > BigInt(value.shares[selfId] ?? '0');
@@ -1507,7 +1540,9 @@ function AppContent() {
     const busy = submissions.current.has(route.key!) || submissions.current.has(`${route.key}|attachments`);
     const screen = session && !expired ? route.name : 'login', { tab = 'Groups', groupId = null, expenseId = null, settlementId = null, activityEditId, fromAddBill } = route.params ?? {};
     const selected = groups.find(row => row.group.id === groupId) ?? null;
-    const splitDraft = quickDraft?.owner === owner && quickDraft.value.group.id === groupId ? quickDraft.value : null;
+    const localSplitId = quickSplitRouteId(route);
+    const split = localSplitId && quickDraft?.owner === owner && quickDraft.groupId === localSplitId ? quickDraft : null;
+    const splitDraft = split?.context ?? null;
     const pending = commands.filter(command => command.group_id === groupId);
     const selfId = selected?.group.participants.find(person => session && !person.removed && String(person.user_id) === session.userId)?.id ?? '';
     let preview = selected?.group ?? null, previewError = '';
@@ -1596,10 +1631,12 @@ function AppContent() {
           onBusyChange={value => setSubmission(value, `${route.key}|attachments`)} onChanged={async () => { if (!session) return; const scope = accountOwner(session); const updated = await fetchGroup(session, selected.group.id); if (await saveReadGroup(session, updated, () => ownerRef.current === scope, false)) await load(scope); }} />} />
       </>}
       {screen === 'expense' && selected && (!expenseId || expense || reviewInput) && <ExpenseForm key={`${owner}|${groupId}|${expenseId ?? 'new'}`} group={preview ?? selected.group} groupName={fromAddBill ? groupDisplayName(selected.group, session?.userId) : undefined} expense={reviewInput ?? expense} selfId={selfId} busy={busy} autoFocusAmount={focused && !expenseId && !reviewInput} owner={owner} writes={draftWrites} onSave={(value, attachment, onQueued) => saveExpense(value, attachment, () => { onQueued?.(); billQueued(); })} />}
-      {screen === 'expense' && splitDraft && <ExpenseForm key={splitDraft.group.id} group={splitDraft.group} quickSplit reusableSplit={quickDraft?.reusable} selfId={splitDraft.selfId}
-        busy={busy} owner={owner} writes={draftWrites}
+      {screen === 'expense' && splitDraft && <ExpenseForm key={`${owner}|${splitDraft.group.id}`} group={splitDraft.group} quickSplit reusableSplit={splitDraft.reusable} selfId={splitDraft.selfId}
+        busy={busy} owner={owner} writes={draftWrites} quickSplitContext={splitDraft} onDiscard={() => clearQuickSplitDraft(splitDraft.group.id)}
         onSave={(value, attachment, onQueued, startNew) => saveQuickSplit(splitDraft, value, attachment, () => { onQueued?.(); billQueued(); }, startNew)} />}
-      {screen === 'expense' && fromAddBill && !selected && !splitDraft && <ErrorText live>This group or person is unavailable. Go back to choose another.</ErrorText>}
+      {screen === 'expense' && localSplitId && !split && <LoadingSpinner visible label="Opening saved bill" />}
+      {screen === 'expense' && split?.failed && <ErrorText live>Could not restore this saved quick split.</ErrorText>}
+      {screen === 'expense' && (localSplitId ? split && !splitDraft && !split.failed : fromAddBill && !selected) && <ErrorText live>This group or person is unavailable. Go back to choose another.</ErrorText>}
       {screen === 'review' && selected && reviewCommand && <SavedChangeScreen command={reviewCommand} group={selected.group} busy={busy} onApplySetting={() => void resolveSavedSetting(true)} onDiscard={() => groupSettingReview(reviewCommand, selected.group) ? confirm('Keep the current setting?', 'Only this unsent setting change will be removed. Your saved bills will stay and continue syncing.', () => resolveSavedSetting(false), 'Keep current setting') : confirm('Discard this unsent change?', 'Accepted records remain. Your saved change will be removed from this phone.', async () => { await discardCommand(await getDatabase(), owner, reviewCommand.command_id); setReviewCommand(null); navigate('group'); }, 'Discard change')} onEditSaved={value => { setReviewInput(value); navigate('expense', { expenseId: reviewCommand.method === 'PUT' ? value.id : null }); }} />}
       {screen === 'settle' && selected && preview && <SettleForm key={`${owner}|${groupId}`} group={preview} initial={transfer} busy={busy} selfId={selfId} onRemind={online && !pending.length ? remindPayment : undefined} onReviewAttempt={reviewPaymentAttempt} onPrepareUPI={prepareUPI} onCancelUPI={async (id, sender, recipient) => {
         try { await groupAction(`/payment-attempts/${id}/cancel`, {}, false); }

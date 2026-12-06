@@ -22,7 +22,7 @@ import type { PendingMediaUpload } from './media';
 import { clearStagedMedia } from './media';
 import BillPeople from './BillPeople';
 import SplitPersonRow from './SplitPersonRow';
-import { expenseDraftStore } from './expenseDraft';
+import { expenseDraftStore, type QuickSplitDraftContext } from './expenseDraft';
 import { defaultExpenseChoices, defaultPayerAmounts } from './expenseDefaults';
 import { shortPersonName } from './billTargets';
 import type { ExpenseDefaults } from './expenseDefaults';
@@ -39,6 +39,7 @@ export type ExpenseFormDraft = {
 type Props = {
   group: Group; groupName?: string; expense?: Expense; selfId: string; busy: boolean; autoFocusAmount?: boolean; quickSplit?: boolean; reusableSplit?: boolean;
   owner: string; writes: { current: Promise<void> };
+  quickSplitContext?: QuickSplitDraftContext; onDiscard?: () => void;
   onSave: (expense: Expense, attachment?: PendingMediaUpload, onQueued?: () => void, startNew?: boolean) => Promise<void>;
 };
 
@@ -162,7 +163,7 @@ export function SplitFields({ participants, draft, disabled, preserveRemoved, la
   </RowGroup>;
 }
 
-export default function ExpenseForm({ group, groupName = group.name, expense, selfId, busy, autoFocusAmount, onSave, owner, writes, quickSplit = false, reusableSplit = false }: Props) {
+export default function ExpenseForm({ group, groupName = group.name, expense, selfId, busy, autoFocusAmount, onSave, owner, writes, quickSplit = false, reusableSplit = false, quickSplitContext, onDiscard }: Props) {
   const { ui } = useUI();
   const [draft, setDraft] = useState(() => startingDraft(group, expense, selfId)), [error, setError] = useState(''), [saving, setSaving] = useState(false);
   const [fileBusy, setFileBusy] = useState(false);
@@ -187,8 +188,9 @@ export default function ExpenseForm({ group, groupName = group.name, expense, se
   const constrained = contentFrame.width > 0 && !expanded && panel.width < contentFrame.width;
   const storage = useRef<ReturnType<typeof expenseDraftStore> | null>(null);
   if (!storage.current) storage.current = expenseDraftStore(owner, group.id, expense?.id ?? null, writes, getDatabase,
-    async expired => { if (expired.attachment) await clearStagedMedia(expired.attachment.file); });
+    async expired => { if (expired.attachment) await clearStagedMedia(expired.attachment.file); }, Date.now, quickSplitContext);
   const store = storage.current;
+  const discarded = useRef(onDiscard); discarded.current = onDiscard;
   useEffect(() => {
     mounted.current = true;
     const restored = (initial: ExpenseFormDraft | null, saved: boolean) => {
@@ -208,6 +210,7 @@ export default function ExpenseForm({ group, groupName = group.name, expense, se
       try {
         await store.write(null);
         if (draftRef.current.attachment) await clearStagedMedia(draftRef.current.attachment.file);
+        discarded.current?.();
         return true;
       } catch { if (mounted.current) setError('Could not discard this draft. Try again.'); return false; }
       finally { lock.current = false; }

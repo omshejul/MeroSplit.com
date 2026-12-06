@@ -314,12 +314,17 @@ export async function wipeAccount(db: Database, owner: string): Promise<void> {
 export async function enqueueBill(db: Database, owner: string, command: Command): Promise<void> {
   await db.withExclusiveTransactionAsync(async tx => {
     const previous = (await pendingCommands(tx, owner)).find(row => row.group_id === command.group_id && row.body.id === command.body.id && /\/expenses(?:\/[^/]+)?$/.test(row.path));
-    if (!previous) { await enqueue(tx, owner, command); return; }
+    if (!previous) {
+      await enqueue(tx, owner, command);
+      if (command.path === '/quick-splits/expenses') await saveDraft(tx, owner, command.group_id, null);
+      return;
+    }
     if (previous.attempted || previous.state !== 'pending') throw new Error('Reconnect and review this bill before editing an unconfirmed change. Its original saved change is kept.');
     const body: Record<string, unknown> = { ...command.body, command_id: previous.command_id };
     if (previous.method === 'POST') delete body.version;
     else body.version = previous.body.version;
     await tx.runAsync('UPDATE outbox SET body=? WHERE owner=? AND command_id=? AND attempted=0', JSON.stringify(body), owner, previous.command_id);
+    if (command.path === '/quick-splits/expenses') await saveDraft(tx, owner, command.group_id, null);
   });
 }
 

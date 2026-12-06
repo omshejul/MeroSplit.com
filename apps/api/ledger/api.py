@@ -211,7 +211,7 @@ def groups(request):
     photos = {file.icon_group_id: metadata(file) for file in UploadedFile.objects.filter(icon_group_id__in=[row["id"] for row in rows], state="active")}
     for row in rows:
         row["group_photo"] = photos.get(row["id"])
-    return {"groups": rows, "profile_photos": profile_photos(users)}
+    return {"groups": rows, "profile_photos": profile_photos(users), "quick_split_guest_ids": True}
 
 
 
@@ -254,14 +254,15 @@ def group_get(request, group_id: UUID):
         group = visible_group(request.auth, group_id, lock=True)
         state = snapshot(group)
         state["hidden"] = group.participants.filter(user=request.auth, removed=False).values_list("hidden", flat=True).get()
-        accounts = {str(p.id): p.user.email if p.user_id and p.user.is_active and not p.removed else None
-                    for p in group.participants.select_related("user")}
+        members = {str(p.id): p for p in group.participants.select_related("user")}
         for person in state["participants"]:
-            person["account_email"] = accounts[person["id"]]
-        emails = {str(id): email for id, email in group.participants.filter(user__isnull=True, removed=False).values_list("id", "contact_email")}
-        for person in state["participants"]:
-            if person["id"] in emails:
-                person["email"] = emails[person["id"]]
+            member = members[person["id"]]
+            person["account_email"] = member.user.email if member.user_id and member.user.is_active and not member.removed else None
+            person["quick_split_guest_id"] = None
+            if not member.user_id and not member.removed:
+                person["email"] = member.contact_email
+                if member.quick_split_guest_id:
+                    person["quick_split_guest_id"] = str(member.quick_split_guest_id)
         state["invites"] = actionable_invites(group)
         return state
 

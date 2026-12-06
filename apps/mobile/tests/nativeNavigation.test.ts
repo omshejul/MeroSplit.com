@@ -170,15 +170,15 @@ test('App renders each retained route using its own group and record; account ad
   const app = ts.createSourceFile('App.tsx', appText, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   let render: ts.FunctionDeclaration | undefined;
   function visit(node: ts.Node) { if (ts.isFunctionDeclaration(node) && node.name?.text === 'renderScreen') render = node; ts.forEachChild(node, visit); } visit(app);
-  const declarations = render!.body!.statements.slice(0, 11).map(node => node.getText(app)).join('\n');
+  const declarations = render!.body!.statements.slice(0, 13).map(node => node.getText(app)).join('\n');
   const compute = new Function('env', `with(env){ const useLoading = env.useLoading ?? (() => {}), LoadingOverlay = env.LoadingOverlay ?? 'LoadingOverlay';${ts.transpile(declarations + ';return {screen,selected,expense,noticeVisibility,splitDraft};', { target: ts.ScriptTarget.ES2022 })}}`);
   const env = { submissions: { current: new Set() }, route: { name: 'group', params: { groupId: 'behind' } }, focused: false, groups: [{ group: { id: 'behind', participants: [], expenses: [{ id: 'b' }], settlements: [] } }, { group: { id: 'front', participants: [], expenses: [], settlements: [] } }], commands: [], session: { userId: '1' },
     notices: { notices: [], acknowledgeVisible() {} }, authHeld: false, foreground: true, expired: false, alertOpen: false, viewport: null, scrollEpoch: 0, owner: 'account', online: true, groupVersions: { current: '' },
-    quickDraft: { owner: 'account', value: { group: { id: 'quick-draft' } } } };
+    ...routes, quickDraft: { owner: 'account', groupId: 'quick-draft', context: { group: { id: 'quick-draft' } } } };
   assert.equal(compute(env).selected.group.id, 'behind'); assert.equal(compute(env).noticeVisibility.enabled, false);
   assert.equal(compute({ ...env, route: { name: 'expenseDetail', params: { groupId: 'behind', expenseId: 'b' } } }).expense.id, 'b');
   const inDraft = { ...env, route: { name: 'expense', params: { groupId: 'quick-draft' } } };
-  assert.equal(compute(inDraft).splitDraft, env.quickDraft.value);
+  assert.equal(compute(inDraft).splitDraft, env.quickDraft.context);
   assert.equal(compute({ ...inDraft, owner: 'other-account' }).splitDraft, null);
   assert.equal(compute({ ...env, expired: true }).screen, 'login');
   assert.match(source.getText(), /<Stack.Group navigationKey=\{scope\}/);
@@ -224,9 +224,13 @@ test('an uncached browser route attempts resolution once and cannot auto-loop af
   function visit(node: ts.Node) { if (ts.isCallExpression(node) && node.expression.getText(source) === 'useEffect' && node.arguments[0]?.getText(source).includes('resolvedRoute.current === scope')) callback = node.arguments[0]; ts.forEachChild(node, visit); } visit(source);
   let reads = 0;
   const env = { ready: true, session: { token: 'current' }, authHeld: false, expired: false, busy: false, appLink: null, groupId: 'g', expenseId: null, settlementId: null, selected: null, expense: null, settlement: null,
-    screen: 'group', resolvedRoute: { current: '' }, navigation: { route: { key: 'entry-one' } }, setAppLink: () => reads++ };
+    screen: 'group', ...routes, resolvedRoute: { current: '' }, navigation: { route: { key: 'entry-one', name: 'group' } as routes.AppRoute }, setAppLink: () => reads++ };
   const run = new Function('env', `with(env){ const useLoading = env.useLoading ?? (() => {}), LoadingOverlay = env.LoadingOverlay ?? 'LoadingOverlay';${ts.transpile('const handler = ' + callback!.getText(source), { target: ts.ScriptTarget.ES2022 })};return handler;}`)(env);
   run(); run(); assert.equal(reads, 1); env.navigation.route.key = 'entry-two'; run(); assert.equal(reads, 2);
+  env.navigation.route = { key: 'local-draft', name: 'expense', params: { groupId: 'quick-cold' } };
+  env.groupId = 'quick-cold';
+  run();
+  assert.equal(reads, 2, 'a temporary quick-split ID must never reach the API link loader');
 });
 
 
@@ -508,4 +512,12 @@ test('old Me links and new bill draft links get their correct web parents', () =
   assert.deepEqual(names('/app/sign-in-methods'), ['home', 'profile', 'signInMethods']);
   assert.deepEqual(names('/app/groups/trip/draft?fromAddBill=true'), ['home', 'addBill', 'expense']);
   assert.deepEqual(names('/app/groups/trip/draft'), ['home', 'group', 'expense']);
+});
+
+test('a reloaded quick split route restores locally and goes Back to the picker', () => {
+  const { webLinking } = module();
+  const state = webLinking.getStateFromPath('/app/groups/quick-cold/draft', webLinking.config);
+  const route = state.routes.at(-1);
+  assert.equal(routes.quickSplitRouteId(route), 'quick-cold');
+  assert.deepEqual(state.routes.map((entry: routes.AppRoute) => entry.name), ['home', 'addBill', 'expense']);
 });
