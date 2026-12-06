@@ -2,6 +2,7 @@ import StaggerItem, { type ListEntry } from './StaggerItem';
 import { EmptyState, ErrorState } from './UIStates';
 import { StatusChip } from './StatusChip';
 import DateHeader from './DateHeader';
+import { Card } from './Card';
 import PaginationFooter from './PaginationFooter';
 import ListRow from './ListRow';
 import { categoryIcon, categoryMeaning, expenseCategory } from './categoryIcons';
@@ -23,6 +24,7 @@ type Props = {
   onVisibleExpenses?: (refs: ExpenseIconRef[]) => void;
   header?: React.ReactNode;
   footer?: React.ReactNode;
+  bottomClearance?: number;
   items: ActivityItem[];
   busy: boolean;
   emptyVerified?: boolean;
@@ -45,6 +47,7 @@ export default function ActivityScreen({
   onVisibleExpenses,
   header,
   footer,
+  bottomClearance = 0,
   items,
   busy,
   error,
@@ -97,7 +100,7 @@ export default function ActivityScreen({
       scrollEventThrottle={100}
       onEndReachedThreshold={0.3}
       contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={[pageContentStyle, s.listContent]}
+      contentContainerStyle={[pageContentStyle, s.listContent, bottomClearance > 0 && { paddingBottom: bottomClearance }]}
       onRefresh={onRefresh}
       refreshing={false}
       ListHeaderComponent={<>{header}</>}
@@ -106,19 +109,21 @@ export default function ActivityScreen({
           <EmptyState message="No activity yet" illustration={<Mascot size="empty" visible={emptyVerified && !busy} />} style={s.empty} />
         ) : undefined
       }
-      renderItem={({ item, index }) => (
-        <View ref={anchor.rowRef(item.id)} collapsable={false}>
-          <StaggerItem entry={arrivals.current.entries.get(item.id)}>
-            <ActivityRow
-              categoryIcons={categoryIcons}
-              item={item}
-              busy={busy}
-              onOpen={onOpen}
-              showDay={index === 0 || activityDay(items[index - 1].created_at) !== activityDay(item.created_at)}
-            />
-          </StaggerItem>
-        </View>
-      )}
+      renderItem={({ item, index }) => {
+        const day = activityDay(item.created_at);
+        const first = index === 0 || activityDay(items[index - 1].created_at) !== day;
+        const last = index === items.length - 1 || activityDay(items[index + 1].created_at) !== day;
+        return (
+          <View ref={anchor.rowRef(item.id)} collapsable={false}>
+            {first && <DateHeader>{day}</DateHeader>}
+            <StaggerItem entry={arrivals.current.entries.get(item.id)}>
+              <Card segment={{ first, last }}>
+                <ActivityRow categoryIcons={categoryIcons} item={item} busy={busy} onOpen={onOpen} />
+              </Card>
+            </StaggerItem>
+          </View>
+        );
+      }}
       ListFooterComponent={
         <>
           {error && <ErrorState error={error} retryLabel="Try again" disabled={busy} onRetry={onRefresh} style={s.message} />}
@@ -134,13 +139,11 @@ function ActivityRow({
   categoryIcons = {},
   item,
   busy,
-  showDay,
   onOpen,
 }: {
   categoryIcons?: ExpenseIcons;
   item: ActivityItem;
   busy: boolean;
-  showDay: boolean;
   onOpen: Props['onOpen'];
 }) {
   const { ui, palette } = useUI();
@@ -164,42 +167,39 @@ function ActivityRow({
     .filter(Boolean)
     .join(', ');
   return (
-    <>
-      {showDay && <DateHeader>{day}</DateHeader>}
-      <ListRow
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        disabled={busy}
-        onPress={() => onOpen(row.target)}
-        leading={
-          <IconBadge
-            name={
-              item.bill && !item.bill.deleted && !['bill_reversed', 'bill_deleted'].includes(item.kind) ? categoryIcon(category) : row.icon
-            }
-            size={21}
-          />
-        }
-        trailing={
-          <View style={s.trailing}>
-            {row.amount && (
-              <AmountText
-                amount={row.amount}
-                style={{ color: row.cashflow === '0' ? palette.text : balanceColor(row.cashflow, palette) }}
-              />
-            )}
-            <Icon name="next" size={16} color={palette.muted} />
-          </View>
-        }
-      >
-        <Text numberOfLines={1} ellipsizeMode="tail" style={ui.rowTitle}>
-          {row.title}
-        </Text>
-        <Text numberOfLines={1} ellipsizeMode="tail" style={ui.rowSub}>
-          {item.group.name} · {activityTime(item.created_at)}
-        </Text>
-        {reversed && <StatusChip label="Record later reversed" style={s.status} />}
-      </ListRow>
-    </>
+    <ListRow
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      disabled={busy}
+      onPress={() => onOpen(row.target)}
+      leading={
+        <IconBadge
+          name={
+            item.bill && !item.bill.deleted && !['bill_reversed', 'bill_deleted'].includes(item.kind) ? categoryIcon(category) : row.icon
+          }
+          size={21}
+        />
+      }
+      trailing={
+        <View style={s.trailing}>
+          {row.amount && (
+            <AmountText
+              amount={row.amount}
+              style={{ color: row.cashflow === '0' ? palette.text : balanceColor(row.cashflow, palette) }}
+            />
+          )}
+          <Icon name="next" size={16} color={palette.muted} />
+        </View>
+      }
+    >
+      <Text numberOfLines={1} ellipsizeMode="tail" style={ui.rowTitle}>
+        {row.title}
+      </Text>
+      <Text numberOfLines={1} ellipsizeMode="tail" style={ui.rowSub}>
+        {item.group.name} · {activityTime(item.created_at)}
+      </Text>
+      {reversed && <StatusChip label="Record later reversed" style={s.status} />}
+    </ListRow>
   );
 }
 

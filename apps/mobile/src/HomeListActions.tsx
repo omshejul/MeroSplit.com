@@ -13,7 +13,7 @@ const appearance: Record<Action, { icon: IconName; label: string }> = {
   payment: { icon: 'payment', label: 'Review payment' },
 };
 const actionOrder: Action[] = ['archived', 'hidden', 'review', 'payment'];
-const cardSpacing = { marginTop: 24 };
+const cardSpacing = { marginTop: 24, paddingHorizontal: 16 };
 
 function FooterRow({ animate, ...row }: React.ComponentProps<typeof SettingsRow> & { animate: boolean }) {
   const { motion } = useUI();
