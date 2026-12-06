@@ -10,11 +10,12 @@ import { useHomeTabSwipe } from './useHomeTabSwipe';
 
 // Older iOS keeps the rounded app bar. iOS 26+ owns the entire glass control.
 export const usesNativeHomeTabs = Number.parseInt(String(Platform.Version), 10) >= 26;
+// The app's own Hugeicons, pre-rendered by scripts/generate-tab-icons.mjs and tinted by iOS.
 const tabs = [
-  { value: 'Groups', label: 'Groups', symbol: 'person.3', selectedSymbol: 'person.3.fill' },
-  { value: 'Friends', label: 'People', symbol: 'person.2', selectedSymbol: 'person.2.fill' },
-  { value: 'Activity', label: 'Activity', symbol: 'clock', selectedSymbol: 'clock.fill' },
-  { value: 'Account', label: 'Me', symbol: 'person.crop.circle', selectedSymbol: 'person.crop.circle.fill' },
+  { value: 'Groups', label: 'Groups', icon: require('../assets/tab-icons/groups.png'), selectedIcon: require('../assets/tab-icons/groups-selected.png') },
+  { value: 'Friends', label: 'People', icon: require('../assets/tab-icons/people.png'), selectedIcon: require('../assets/tab-icons/people-selected.png') },
+  { value: 'Activity', label: 'Activity', icon: require('../assets/tab-icons/activity.png'), selectedIcon: require('../assets/tab-icons/activity-selected.png') },
+  { value: 'Account', label: 'Me', icon: require('../assets/tab-icons/me.png'), selectedIcon: require('../assets/tab-icons/me-selected.png') },
 ] as const;
 
 export default function HomeTabs({ selected, busy, onSelect, render }: HomeTabsProps) {
@@ -42,7 +43,7 @@ export default function HomeTabs({ selected, busy, onSelect, render }: HomeTabsP
       preventNativeSelection={busy}
       specialEffects={{ repeatedTabSelection: { popToRoot: false, scrollToTop: false } }}
       style={{ backgroundColor: palette.background }}
-      ios={{ overrideScrollViewContentInsetAdjustmentBehavior: false, icon: { type: 'sfSymbol', name: tab.symbol }, selectedIcon: { type: 'sfSymbol', name: tab.selectedSymbol } }}>
+      ios={{ overrideScrollViewContentInsetAdjustmentBehavior: false, icon: { type: 'imageSource', imageSource: tab.icon, renderingMode: 'template' }, selectedIcon: { type: 'imageSource', imageSource: tab.selectedIcon, renderingMode: 'template' } }}>
       <SafeAreaProvider>
         {visited.current.has(tab.value) ? <Animated.View pointerEvents={selected === tab.value ? 'auto' : 'none'} aria-hidden={selected === tab.value ? undefined : true} accessibilityElementsHidden={selected !== tab.value} importantForAccessibility={selected === tab.value ? 'auto' : 'no-hide-descendants'} {...(selected === tab.value ? content : { style: { flex: 1 } })}>{render(tab.value)}</Animated.View> : null}
       </SafeAreaProvider>
