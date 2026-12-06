@@ -66,7 +66,19 @@ export default function PhotoEditor({
   return (
     <View style={{ gap: 10 }}>
       {!session ? (
-        <Text style={ui.caption}>Sign in to add your profile photo.</Text>
+        group ? (
+          <View style={{ gap: 4 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Avatar photo={avatar ?? fallback} size={64} backgroundColor={palette.soft}>
+                <Icon name="groups" size={30} />
+              </Avatar>
+              {children}
+            </View>
+            <Text style={ui.caption}>Sign in to add a group photo.</Text>
+          </View>
+        ) : (
+          <Text style={ui.caption}>Sign in to add your profile photo.</Text>
+        )
       ) : (
         <>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

@@ -128,7 +128,7 @@ export function useMemberActions(
     const saved = person.email ?? '';
     if (disabled || inviteCooldowns[person.id]) return;
     if (!canManage || person.removed || person.user_id != null || !saved || group.archived || (person.id === directPerson?.id && emailChanged)) {
-      setFeedback({ section: `email-invite:${person.id}`, text: 'The group or contact changed. Close and check it before sending.', error: true });
+      setFeedback({ section: `email-invite:${person.id}`, text: 'The group or contact changed. Check the contact details before sending again.', error: true });
       return;
     }
     void perform(`email-invite:${person.id}`, async () => {
@@ -187,7 +187,7 @@ export function useMemberActions(
     void perform(`email-invite:${person.id}`, async () => {
       const email = personEmail.trim().toLowerCase();
       if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new PersonInputError('email', 'Enter a valid email.');
-      if (person.email && person.email.trim().toLowerCase() !== email) throw new Error('This contact changed. Close and check it before sending.');
+      if (person.email && person.email.trim().toLowerCase() !== email) throw new Error('This contact changed. Check the contact details before sending again.');
       const request = pendingContact.current?.personId === person.id && pendingContact.current.email === email
         ? pendingContact.current : { personId: person.id, email, id: Crypto.randomUUID() };
       pendingContact.current = request;

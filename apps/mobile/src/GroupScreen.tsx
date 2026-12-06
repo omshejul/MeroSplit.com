@@ -5,7 +5,6 @@ import { pageContentStyle } from './AppNavigation';
 import BalanceExplanation, { type BalanceSelection } from './BalanceExplanationDialog';
 import BillSearch from './BillSearch';
 import BillTimelineRow, { PaymentRow } from './BillTimelineRow';
-import { Card } from './Card';
 import DetailDialog from './DetailDialog';
 import GroupBalances from './GroupBalances';
 import GroupTimelineSort from './GroupTimelineSort';
@@ -13,10 +12,9 @@ import KeyboardScrollView from './KeyboardScrollView';
 import LegacyPayments from './LegacyPayments';
 import { useLoading } from './LoadingOverlay';
 import PaginationFooter from './PaginationFooter';
-import PersonalTransferRow from './PersonalTransferRow';
+import PersonalTransferRow, { balanceRow } from './PersonalTransferRow';
 import StaggerItem, { type ListEntry } from './StaggerItem';
 import { EmptyState, ErrorState, LoadingState, StatusSlot } from './UIStates';
-import { formatMoney } from './accounting';
 import { balanceKey } from './balanceExplanation';
 import type { GroupScreenProps as Props } from './groupScreenProps';
 import { cachedTimeline, orderTimeline } from './groupTimeline';
@@ -116,6 +114,7 @@ export default function GroupScreen({
     const page: GroupTransaction[] = group.transactions ?? group.expenses.map(bill => ({ kind: 'bill', date: bill.date, bill }));
     return byAdded && !needSnapshot ? orderTimeline(page, true) : page;
   }, [group, search, byAdded, needSnapshot]);
+  const orderedTransfers = [...transfers].sort((a, b) => Number(b.sender === selfId) - Number(a.sender === selfId));
   const payments = personalSettlements(group, selfId);
   const searchable = rows.length >= 5 || !!(historyWindow?.next_cursor || historyWindow?.previous?.length || historyWindow?.query);
   const showSearch = searching;
@@ -225,22 +224,12 @@ export default function GroupScreen({
         {!transfers.length && <EmptyState message={othersStillOwe ? 'You’re settled up' : 'All settled'} />}
         {!!transfers.length && <View style={s.balances}>
           <SectionHeading>Your balances</SectionHeading>
-          {[true, false].map(outgoing => {
-            const rows = transfers.filter(transfer => (transfer.sender === selfId) === outgoing);
-            if (!rows.length) return null;
-            const total = rows.reduce((sum, transfer) => sum + BigInt(transfer.amount), 0n).toString();
-            const title = outgoing ? 'You owe' : 'Owed to you';
-            return <View key={title} role="region" accessibilityLabel={title} style={s.balanceSection}>
-              <View style={s.balanceHeading}>
-                <SectionHeading level={3}>{title}</SectionHeading>
-                {rows.length > 1 && <Text style={[ui.caption, s.balanceTotal]}>{formatMoney(total)}</Text>}
-              </View>
-              <Card>{rows.map(transfer => <PersonalTransferRow key={`${transfer.sender}:${transfer.recipient}`}
-                transfer={transfer} group={group} selfId={selfId} disabled={busy || !!group.archived || pending.length > 0} onSettle={onSettle}
-                onExplain={(transfer, restoreFocus) =>
-                  setExplanation({ group, accepted, commands: pending, selfId, transfer, restoreFocus, load: onLoadBalanceGroup })} />)}</Card>
-            </View>;
-          })}
+          {orderedTransfers.map(transfer => (
+            <PersonalTransferRow key={`${transfer.sender}:${transfer.recipient}`}
+              transfer={transfer} group={group} selfId={selfId} disabled={busy || !!group.archived || pending.length > 0} onSettle={onSettle}
+              onExplain={(transfer, restoreFocus) =>
+                setExplanation({ group, accepted, commands: pending, selfId, transfer, restoreFocus, load: onLoadBalanceGroup })} />
+          ))}
         </View>}
         {othersTransfers.length > 0 && <GroupBalances key={group.id} group={group} transfers={othersTransfers} />}
         <View style={s.logHeading} onLayout={event => setHeadingWidth(event.nativeEvent.layout.width)}>
@@ -289,12 +278,9 @@ export default function GroupScreen({
 const s = StyleSheet.create({
   highlightedCell: { zIndex: 1 },
   sortAction: { paddingHorizontal: 5 },
-  balances: { gap: 16 },
-  balanceSection: { gap: 8 },
-  balanceHeading: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 },
+  balances: { gap: balanceRow.gap },
   content: { gap: 10 },
   logHeading: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
   empty: { alignItems: 'center', paddingVertical: 20 },
   flex: { flex: 1, minWidth: 0 },
-  balanceTotal: { fontVariant: ['tabular-nums'] },
 });

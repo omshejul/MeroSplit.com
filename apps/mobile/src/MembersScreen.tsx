@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import PreviousMembersDialog from './PreviousMembersDialog';
-import RowGroup from './RowGroup';
+import { Card } from './Card';
 import GroupIdentity from './GroupIdentity';
 import BillDefaultsSettings from './BillDefaultsSettings';
 import { StatusSlot } from './UIStates';
@@ -99,17 +99,18 @@ function MemberSettings(props: MemberSettingsProps) {
       )}
       {canManage && !group.is_direct && (
         <View style={s.section}>
-          <Button title="Copy group link" icon="copy" kind="text" disabled={disabled || !!group.archived} onPress={() => void createGroupLink()} />
+          <Button title="Copy group link" icon="copy" kind="tonal" size="regular" disabled={disabled || !!group.archived}
+            onPress={() => void createGroupLink()} />
         </View>
       )}
-      <RowGroup>
+      <Card>
         {group.participants
           .filter((person) => !person.removed)
           .map((person) => (
             <MemberRow key={person.id} group={group} person={person} selfId={selfId} canManage={canManage} disabled={disabled}
               canEditNickname={canManage && !group.archived} onAction={onAction} onInvite={() => setManagedPersonId(person.id)} />
           ))}
-      </RowGroup>
+      </Card>
       {previousMembers.length > 0 && (
         <SettingsRow icon="people" label="Previous members" value={String(previousMembers.length)} onPress={() => setShowPrevious(true)} />
       )}
@@ -184,21 +185,23 @@ function MemberSettings(props: MemberSettingsProps) {
 
       {!group.is_direct && (
         <View style={s.section}>
-          <SwitchRow
-            label="Simplify debts"
-            icon="simplify"
-            value={group.simplify_debts !== false}
-            disabled={disabled || !canManage || !!group.archived || group.can_change_simplify !== true}
-            onValueChange={(simplify_debts) =>
-              void perform(
-                'simplify',
-                async () => {
-                  await onAction('/simplify', { simplify_debts, version: group.version });
-                },
-                'Repayment setting saved.',
-              )
-            }
-          />
+          <Card>
+            <SwitchRow
+              label="Simplify debts"
+              icon="simplify"
+              value={group.simplify_debts !== false}
+              disabled={disabled || !canManage || !!group.archived || group.can_change_simplify !== true}
+              onValueChange={(simplify_debts) =>
+                void perform(
+                  'simplify',
+                  async () => {
+                    await onAction('/simplify', { simplify_debts, version: group.version });
+                  },
+                  'Repayment setting saved.',
+                )
+              }
+            />
+          </Card>
           <StatusSlot
             message={
               group.can_change_simplify === false
