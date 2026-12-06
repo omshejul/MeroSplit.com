@@ -29,7 +29,7 @@ export type Group = {
   id: string; name: string; group_photo?: import('./media').MediaMetadata | null; version: number; participants: Participant[]; expenses: Expense[];
   settlements: Settlement[]; balances: Amounts; transfers: Transfer[]; activity: unknown[];
   simplify_debts?: boolean; debt_checkpoint?: Transfer[]; can_change_simplify?: boolean;
-  is_direct?: boolean; archived?: boolean; hidden?: boolean; owner_id?: number;
+  is_direct?: boolean; quick_split?: boolean; last_activity_at?: string | null; archived?: boolean; hidden?: boolean; owner_id?: number;
   opening_balance?: { id: string; balances: Amounts; source: string; cutoff: string; acknowledgments: Record<string, unknown>; accepted: boolean } | null;
   invites?: { id: string; participant_id: string; claimant_id: number | null; claimant_email: string | null; approved: boolean; revoked: boolean; intended_email?: string; send_state?: string; sent_at?: string | null; expires_at?: string }[];
   totals?: { spending: string; paid: Amounts; shares: Amounts };

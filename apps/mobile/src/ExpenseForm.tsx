@@ -8,7 +8,7 @@ import { currencySymbol } from './currency';
 import Form from './Form';
 import { ScreenDraftDiscard, useScreenRemovalLock } from './screenRemoval';
 import React, { useContext, useEffect, useRef, useState } from 'react';
-import { Platform, StyleSheet, View, useWindowDimensions, type TextInput } from 'react-native';
+import { Platform, StyleSheet, Switch, View, useWindowDimensions, type TextInput } from 'react-native';
 import { Text } from 'react-native-paper';
 import * as Crypto from 'expo-crypto';
 import { adjustmentToPaise, formatMoney, integer, rupeesToPaise, validateExpense } from './accounting';
@@ -33,12 +33,12 @@ export type ExpenseFormDraft = {
   schemaVersion: 1; groupId: string; expenseId: string | null; id: string; expenseVersion: number;
   description: string; amount: string; date: string; time?: string | null; notes: string;
   payerIds: string[]; payerAmounts: Record<string, string>; multiplePayers?: boolean; equalDefaultPayers?: boolean; mode: Split['mode'];
-  attachment?: PendingMediaUpload; participantIds: string[]; splitValues: Record<string, string>;
+  attachment?: PendingMediaUpload; startNew?: boolean; participantIds: string[]; splitValues: Record<string, string>;
 };
 type Props = {
-  group: Group; groupName?: string; expense?: Expense; selfId: string; busy: boolean; autoFocusAmount?: boolean;
+  group: Group; groupName?: string; expense?: Expense; selfId: string; busy: boolean; autoFocusAmount?: boolean; quickSplit?: boolean;
   owner: string; writes: { current: Promise<void> };
-  onSave: (expense: Expense, attachment?: PendingMediaUpload, onQueued?: () => void) => Promise<void>;
+  onSave: (expense: Expense, attachment?: PendingMediaUpload, onQueued?: () => void, startNew?: boolean) => Promise<void>;
 };
 
 const today = () => { const date = new Date(); return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`; };
@@ -161,7 +161,7 @@ export function SplitFields({ participants, draft, disabled, preserveRemoved, la
   </RowGroup>;
 }
 
-export default function ExpenseForm({ group, groupName = group.name, expense, selfId, busy, autoFocusAmount, onSave, owner, writes }: Props) {
+export default function ExpenseForm({ group, groupName = group.name, expense, selfId, busy, autoFocusAmount, onSave, owner, writes, quickSplit = false }: Props) {
   const { ui } = useUI();
   const [draft, setDraft] = useState(() => startingDraft(group, expense, selfId)), [error, setError] = useState(''), [saving, setSaving] = useState(false);
   const [fileBusy, setFileBusy] = useState(false);
@@ -196,7 +196,7 @@ export default function ExpenseForm({ group, groupName = group.name, expense, se
       setReady(true);
     };
     void store.read().then(saved => {
-      if (saved || expense) { restored(saved, !!saved); return; }
+      if (saved || expense || quickSplit) { restored(saved, !!saved); return; }
       return store.readDefaults().then(defaults => restored(startingDraft(group, undefined, selfId, defaults), false));
     }).catch(() => { if (mounted.current) setError('Could not restore this saved bill or its defaults. Your draft is still on this device.'); });
     const remove = async () => {
@@ -273,7 +273,7 @@ export default function ExpenseForm({ group, groupName = group.name, expense, se
       }
       lock.current = true; setSaving(true);
       pendingSave.current = Promise.resolve().then(() => onSave({ id: draft.id, version: draft.expenseVersion, description: draft.description.trim(), total, ...vectors, split,
-        date: draft.date, ...(draft.time !== undefined ? {time: draft.time} : {}), notes: draft.notes, category: expense?.category ?? 'general', category_auto: expense?.category_auto ?? ['', 'general', 'other'].includes((expense?.category ?? '').trim().toLowerCase()), deleted: false }, draft.attachment, () => { handedOff.current = true; void store.write(null).catch(() => {}); }));
+        date: draft.date, ...(draft.time !== undefined ? {time: draft.time} : {}), notes: draft.notes, category: expense?.category ?? 'general', category_auto: expense?.category_auto ?? ['', 'general', 'other'].includes((expense?.category ?? '').trim().toLowerCase()), deleted: false }, draft.attachment, () => { handedOff.current = true; void store.write(null).catch(() => {}); }, draft.startNew));
       await pendingSave.current;
       handedOff.current = true;
       await store.write(null);
@@ -306,7 +306,7 @@ export default function ExpenseForm({ group, groupName = group.name, expense, se
       formFrame.current?.measureInWindow(x => setContentFrame(previous => previous.x === x ? previous : { ...previous, x }));
     }}>
     <View style={[styles.form, constrained && { width: panel.width, marginLeft: panel.x - contentFrame.x }]}>
-    <Text style={ui.caption}>{groupName}</Text>
+    <Text style={ui.caption}>{quickSplit ? `Quick split with ${groupName}` : groupName}</Text>
     {group.archived && <NoticeBanner>Reopen this group in settings before saving a bill.</NoticeBanner>}
     {expense && expense.version !== draft.expenseVersion && <NoticeBanner>A newer edit exists. Review it before saving this older draft.</NoticeBanner>}
     <View testID="bill-columns" style={{ flexDirection: expanded ? 'row' : 'column', alignItems: 'stretch', gap: expanded ? foldGap : 12 }}>
@@ -336,6 +336,10 @@ export default function ExpenseForm({ group, groupName = group.name, expense, se
     </BillPeople>
     <DateField label="Date" value={draft.date} time={draft.time} onChange={(date, time) => change({ date, time })} disabled={disabled} />
     <NotesField value={draft.notes} disabled={disabled} onChange={notes => void change({ notes })} />
+    {quickSplit && <View style={ui.row}>
+      <Text style={[ui.body, { flex: 1 }]}>Start a new quick split</Text>
+      <Switch accessibilityLabel="Start a new quick split" value={!!draft.startNew} disabled={disabled} onValueChange={startNew => change({ startNew })} />
+    </View>}
     {!!error && error !== descriptionError && <ErrorText live>{error}</ErrorText>}
     <Button title={saving ? 'Saving…' : 'Save bill'} onPress={() => void save()} disabled={disabled || group.archived} kind="primary" icon="check" />
     </View>

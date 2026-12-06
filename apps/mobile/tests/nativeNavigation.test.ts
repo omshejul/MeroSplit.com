@@ -171,11 +171,15 @@ test('App renders each retained route using its own group and record; account ad
   let render: ts.FunctionDeclaration | undefined;
   function visit(node: ts.Node) { if (ts.isFunctionDeclaration(node) && node.name?.text === 'renderScreen') render = node; ts.forEachChild(node, visit); } visit(app);
   const declarations = render!.body!.statements.slice(0, 11).map(node => node.getText(app)).join('\n');
-  const compute = new Function('env', `with(env){ const useLoading = env.useLoading ?? (() => {}), LoadingOverlay = env.LoadingOverlay ?? 'LoadingOverlay';${ts.transpile(declarations + ';return {screen,selected,expense,noticeVisibility};', { target: ts.ScriptTarget.ES2022 })}}`);
+  const compute = new Function('env', `with(env){ const useLoading = env.useLoading ?? (() => {}), LoadingOverlay = env.LoadingOverlay ?? 'LoadingOverlay';${ts.transpile(declarations + ';return {screen,selected,expense,noticeVisibility,splitDraft};', { target: ts.ScriptTarget.ES2022 })}}`);
   const env = { submissions: { current: new Set() }, route: { name: 'group', params: { groupId: 'behind' } }, focused: false, groups: [{ group: { id: 'behind', participants: [], expenses: [{ id: 'b' }], settlements: [] } }, { group: { id: 'front', participants: [], expenses: [], settlements: [] } }], commands: [], session: { userId: '1' },
-    notices: { notices: [], acknowledgeVisible() {} }, authHeld: false, foreground: true, expired: false, alertOpen: false, viewport: null, scrollEpoch: 0, owner: 'account', online: true, groupVersions: { current: '' } };
+    notices: { notices: [], acknowledgeVisible() {} }, authHeld: false, foreground: true, expired: false, alertOpen: false, viewport: null, scrollEpoch: 0, owner: 'account', online: true, groupVersions: { current: '' },
+    quickDraft: { owner: 'account', value: { group: { id: 'quick-draft' } } } };
   assert.equal(compute(env).selected.group.id, 'behind'); assert.equal(compute(env).noticeVisibility.enabled, false);
   assert.equal(compute({ ...env, route: { name: 'expenseDetail', params: { groupId: 'behind', expenseId: 'b' } } }).expense.id, 'b');
+  const inDraft = { ...env, route: { name: 'expense', params: { groupId: 'quick-draft' } } };
+  assert.equal(compute(inDraft).splitDraft, env.quickDraft.value);
+  assert.equal(compute({ ...inDraft, owner: 'other-account' }).splitDraft, null);
   assert.equal(compute({ ...env, expired: true }).screen, 'login');
   assert.match(source.getText(), /<Stack.Group navigationKey=\{scope\}/);
   assert.match(appText, /setNavigationScope\(scope => scope \+ 1\)/);
@@ -184,23 +188,34 @@ test('App renders each retained route using its own group and record; account ad
 });
 
 
-test('the actual form commit callback transfers both file ownership and navigation ownership', () => {
+test('both form commit callbacks transfer file ownership and navigation ownership', () => {
   const source = ts.createSourceFile('App.tsx', readFileSync(new URL('../App.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-  let callback: ts.Expression | undefined;
+  const callbacks: { expression: ts.Expression; quick: boolean }[] = [];
   function visit(node: ts.Node) {
     if (ts.isJsxSelfClosingElement(node) && node.tagName.getText(source) === 'ExpenseForm') {
-      const attr = node.attributes.properties.find(node => ts.isJsxAttribute(node) && node.name.getText(source) === 'onSave') as ts.JsxAttribute;
-      callback = (attr.initializer as ts.JsxExpression).expression;
+      const attrs = node.attributes.properties.filter(ts.isJsxAttribute);
+      const attr = attrs.find(attr => attr.name.getText(source) === 'onSave')!;
+      callbacks.push({ expression: (attr.initializer as ts.JsxExpression).expression!, quick: attrs.some(attr => attr.name.getText(source) === 'quickSplit') });
     }
     ts.forEachChild(node, visit);
   } visit(source);
-  const calls: string[] = [], expense = {}, attachment = {};
-  const handler = new Function('env', `with(env){ const useLoading = env.useLoading ?? (() => {}), LoadingOverlay = env.LoadingOverlay ?? 'LoadingOverlay';${ts.transpile('const handler = ' + callback!.getText(source), { target: ts.ScriptTarget.ES2022 })};return handler;}`)({
-    saveExpense: (value: unknown, file: unknown, onQueued: () => void) => { assert.equal(value, expense); assert.equal(file, attachment); calls.push('commit'); onQueued(); },
-    billQueued: () => calls.push('navigation-ownership'),
-  });
-  handler(expense, attachment, () => calls.push('file-ownership'));
-  assert.deepEqual(calls, ['commit', 'file-ownership', 'navigation-ownership']);
+  assert.deepEqual(callbacks.map(callback => callback.quick), [false, true]);
+  const expense = {}, attachment = {}, splitDraft = {};
+  for (const { expression, quick } of callbacks) {
+    const calls: string[] = [];
+    const saveExpense = (value: unknown, file: unknown, onQueued: () => void) => {
+      assert.equal(value, expense); assert.equal(file, attachment); calls.push('commit'); onQueued();
+    };
+    const handler = new Function('env', `with(env){${ts.transpile('const handler = ' + expression.getText(source), { target: ts.ScriptTarget.ES2022 })};return handler;}`)({
+      splitDraft, saveExpense: quick ? undefined : saveExpense,
+      saveQuickSplit: quick ? (draft: unknown, value: unknown, file: unknown, onQueued: () => void, startNew: boolean) => {
+        assert.equal(draft, splitDraft); assert.equal(startNew, true); saveExpense(value, file, onQueued);
+      } : undefined,
+      billQueued: () => calls.push('navigation-ownership'),
+    });
+    handler(expense, attachment, () => calls.push('file-ownership'), true);
+    assert.deepEqual(calls, ['commit', 'file-ownership', 'navigation-ownership']);
+  }
 });
 
 test('an uncached browser route attempts resolution once and cannot auto-loop after a failed load', () => {

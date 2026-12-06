@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { CachedGroup, Group } from '../src/types';
-import { billTargetSections } from '../src/billTargets.ts';
+import { billTargets, namedMatch, quickSplitDraft } from '../src/billTargets.ts';
 
 const self = { id: 'self', name: 'Asha', user_id: 1 };
 const other = { id: 'other', name: 'Priya Shah', user_id: 2 };
@@ -16,9 +16,25 @@ test('Add bill searches eligible groups and direct ledgers by their display name
     row('Removed', { participants: [{ ...self, removed: true }, other] }),
     row('Missing other', { is_direct: true, participants: [self, { ...other, removed: true }] }),
   ];
-  const names = (query: string) => billTargetSections(rows, '1', query).map(section => [section.title, section.data.map(item => item.name)]);
-  assert.deepEqual(names(''), [['Groups', ['Goa trip', 'Local house']], ['People', ['Priya Shah']]]);
-  assert.deepEqual(names('  PRIYA '), [['People', ['Priya Shah']]]);
-  assert.deepEqual(names('goa'), [['Groups', ['Goa trip']]]);
-  assert.deepEqual(names('direct ledger'), []);
+  const targets = billTargets(rows, '1');
+  assert.deepEqual(targets.map(item => item.name), ['Goa trip', 'Local house', 'Priya Shah']);
+  const priya = targets.find(value => value.kind === 'person');
+  assert.equal(priya?.kind === 'person' && priya.direct?.group.id, 'Direct ledger');
+});
+
+test('cached activity orders a mixed list and people from shared groups can seed a draft', () => {
+  const guest = { id: 'guest', name: 'Dev Singh' };
+  const targets = billTargets([
+    row('Flat 402', { participants: [self, other, guest], activity: [{ created_at: '2026-12-04T10:00:00Z' }], transfers: [{ sender: 'guest', recipient: 'self', amount: '500' }] }),
+    row('Goa', { activity: [{ created_at: '2026-12-01T10:00:00Z' }] }),
+  ], '1');
+  const people = targets.filter(value => value.kind === 'person');
+  assert.deepEqual(people.map(value => [value.name, value.balance]), [['Dev Singh', 500n], ['Priya Shah', 0n]]);
+  assert.equal(namedMatch(targets, people, '1')?.row.group.id, 'Flat 402');
+  assert.equal(namedMatch(targets, people.slice(0, 1), '1'), undefined);
+  let id = 0;
+  const draft = quickSplitDraft(people, '1', 'Asha', () => String(++id));
+  assert.equal(draft.group.name, 'Dev & Priya');
+  assert.deepEqual(draft.people.map(person => 'participant_id' in person && person.participant_id), ['guest', 'other']);
+  assert.deepEqual(draft.group.participants.map(person => person.id), ['1', '2', '3']);
 });

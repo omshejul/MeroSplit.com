@@ -215,8 +215,18 @@ export async function replaceCommand(db: Database, owner: string, previousId: st
   });
 }
 
-export async function acceptCommand(db: Database, owner: string, id: string, group: Group): Promise<void> {
+export async function acceptCommand(db: Database, owner: string, id: string, group: Group, quickSplit?: { draftGroupId: string; expenseId: string }): Promise<void> {
   await db.withExclusiveTransactionAsync(async tx => {
+    if (quickSplit) {
+      const suffix = `/expenses/${quickSplit.expenseId}/attachments`;
+      const from = `media-upload:/groups/${quickSplit.draftGroupId}${suffix}`;
+      const upload = await readDraft<Record<string, unknown>>(tx, owner, from);
+      if (upload) {
+        const path = `/groups/${group.id}${suffix}`;
+        await saveDraft(tx, owner, `media-upload:${path}`, { ...upload, path });
+        await saveDraft(tx, owner, from, null);
+      }
+    }
     await saveGroup(tx, owner, group, 'shared');
     await discardCommand(tx, owner, id);
   });

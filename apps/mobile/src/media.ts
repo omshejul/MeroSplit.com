@@ -70,13 +70,29 @@ export async function saveMediaUpload(db: Database, session: Session, upload: Pe
 
 export async function enqueueExpenseWithMedia(db: Database, session: Session, command: Command, upload: PendingMediaUpload, replacing?: string): Promise<void> {
   const snapshot = JSON.parse(JSON.stringify(upload)) as PendingMediaUpload;
-  if (command.method !== 'POST' || command.path !== `/groups/${command.group_id}/expenses` || snapshot.path !== `${command.path}/${command.body.id}/attachments`) throw new Error('This saved file belongs to a different bill.');
+  const billPath = `/groups/${command.group_id}/expenses`;
+  const validPath = command.path === billPath || command.path === '/quick-splits/expenses' && command.group_id.startsWith('quick-');
+  if (command.method !== 'POST' || !validPath || snapshot.path !== `${billPath}/${command.body.id}/attachments`) throw new Error('This saved file belongs to a different bill.');
   await db.withExclusiveTransactionAsync(async tx => {
     await writeMediaUpload(tx, session, snapshot);
     if (replacing) await discardCommand(tx, accountOwner(session), replacing);
     await enqueue(tx, accountOwner(session), command);
     await saveDraft(tx, accountOwner(session), command.group_id, null);
   });
+}
+
+export async function discardQuickSplit(db: Database, session: Session, command: Command): Promise<void> {
+  const path = `/groups/${command.group_id}/expenses/${command.body.id}/attachments`;
+  const discarded: { upload?: PendingMediaUpload } = {};
+  await db.withExclusiveTransactionAsync(async tx => {
+    const upload = await pendingMediaUpload(tx, session, path);
+    await discardCommand(tx, accountOwner(session), command.command_id);
+    if (upload) {
+      await saveDraft(tx, accountOwner(session), uploadDraftKey(path), null);
+      discarded.upload = upload;
+    }
+  });
+  if (discarded.upload) await clearStagedMedia(discarded.upload.file).catch(() => {});
 }
 
 // Foreground retry/removal and background uploads share the same file boundary.
@@ -195,6 +211,7 @@ async function drainAccountMediaUploads(db: Database, session: Session, retry: t
     if (!current()) break;
     const upload = JSON.parse(row.body) as PendingMediaUpload | null;
     if (!upload || !/^\/groups\/[^/]+\/expenses\/[^/]+\/attachments$/.test(upload.path)) continue;
+    if (upload.path.startsWith('/groups/quick-')) continue; // The quick split receipt supplies the canonical path.
     if (upload.rejection) { failed++; continue; }
     try { await retry(db, session, upload.path, undefined, undefined, undefined, current); }
     catch (error) { if (!current() || error instanceof ApiError && error.status === 401) throw error; failed++; }
