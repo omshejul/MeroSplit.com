@@ -21,34 +21,68 @@ class Element {
 }
 
 function widget() {
-  const elements = new Map(['title', 'status', 'balances', 'items', 'refresh', 'open'].map(id => [id, new Element()]));
+  const elements = new Map(['title', 'status', 'balances', 'items', 'refresh', 'open'].map((id) => [id, new Element()]));
   elements.get('title')!.textContent = 'MeroSplit group';
   elements.get('status')!.textContent = 'Waiting for an authorized group.';
   elements.get('refresh')!.disabled = elements.get('open')!.disabled = true;
   const sent: { message: Message; origin: string }[] = [];
   const tags: string[] = [];
-  const parent = { postMessage(message: Message, origin: string) {
-    sent.push({ message: JSON.parse(JSON.stringify(message)), origin });
-  } };
+  const parent = {
+    postMessage(message: Message, origin: string) {
+      sent.push({ message: JSON.parse(JSON.stringify(message)), origin });
+    },
+  };
   let listener: (event: { source: object; origin: string; data: Message }) => void;
-  const forbidden = () => { throw Error('The widget must use only the host bridge'); };
+  const forbidden = () => {
+    throw Error('The widget must use only the host bridge');
+  };
   const document = {
-    getElementById(id: string) { assert.ok(elements.has(id), 'only existing widget elements'); return elements.get(id)!; },
-    createElement(tag: string) { tags.push(tag); return new Element(); },
-    get cookie() { return forbidden(); }
+    getElementById(id: string) {
+      assert.ok(elements.has(id), 'only existing widget elements');
+      return elements.get(id)!;
+    },
+    createElement(tag: string) {
+      tags.push(tag);
+      return new Element();
+    },
+    get cookie() {
+      return forbidden();
+    },
   };
   const window = {
     parent,
-    addEventListener(name: string, callback: typeof listener) { assert.equal(name, 'message'); listener = callback; },
-    get localStorage() { return forbidden(); },
-    get sessionStorage() { return forbidden(); },
-    get location() { return forbidden(); }
+    addEventListener(name: string, callback: typeof listener) {
+      assert.equal(name, 'message');
+      listener = callback;
+    },
+    get localStorage() {
+      return forbidden();
+    },
+    get sessionStorage() {
+      return forbidden();
+    },
+    get location() {
+      return forbidden();
+    },
   };
   runInNewContext(script!, { window, document, fetch: forbidden }, { timeout: 1000, filename: 'mcp_group.html' });
-  function receive(data: Message, origin = hostOrigin, source: object = parent) { listener({ data, origin, source }); }
-  function initialize() { receive({ jsonrpc: '2.0', id: 1, result: { protocolVersion: '2026-01-26' } }); }
-  function result(data: unknown) { receive({ jsonrpc: '2.0', method: 'ui/notifications/tool-result', params: { structuredContent: data } }); }
-  function snapshot() { return [...elements].map(([id, element]) => [id, element.textContent, element.disabled, element.children.map(child => child.textContent)]); }
+  function receive(data: Message, origin = hostOrigin, source: object = parent) {
+    listener({ data, origin, source });
+  }
+  function initialize() {
+    receive({ jsonrpc: '2.0', id: 1, result: { protocolVersion: '2026-01-26' } });
+  }
+  function result(data: unknown) {
+    receive({ jsonrpc: '2.0', method: 'ui/notifications/tool-result', params: { structuredContent: data } });
+  }
+  function snapshot() {
+    return [...elements].map(([id, element]) => [
+      id,
+      element.textContent,
+      element.disabled,
+      element.children.map((child) => child.textContent),
+    ]);
+  }
   return { elements, sent, tags, receive, initialize, result, snapshot };
 }
 

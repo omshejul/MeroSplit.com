@@ -24,24 +24,72 @@ test('currency changes only display symbols, keeping exact amounts and allocatio
   } finally { setDefaultCurrency(DEFAULT_CURRENCY); }
 });
 
-for (const platform of ['native.ts', 'native.web.ts']) test(`${platform} defaults to INR, persists choices and rejects invalid values`, async () => {
-  const source = ts.createSourceFile(platform, readFileSync(new URL(`../src/${platform}`, import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true);
-  const statements = source.statements.filter(n => ts.isFunctionDeclaration(n) && ['savedCurrency','saveCurrency'].includes(n.name?.text ?? '')).map(n => n.getText(source).replace(/^export /, '')).join('\n');
-  let stored: string | null = null;
-  const env = { localStorage: { setItem: (_: string, value: string) => { stored = value; } }, DEFAULT_CURRENCY, isCurrency, CURRENCY_KEY: 'test.currency', SecureStore: { getItemAsync: async () => stored, setItemAsync: async (_: string, value: string) => { stored = value; } }, readPreference: () => stored, writePreference: (_: string, value: string) => { stored = value; } };
-  const prefs = new Function('env', `with(env){${ts.transpile(statements,{target:ts.ScriptTarget.ES2022})};return {savedCurrency,saveCurrency};}`)(env);
-  assert.equal(await prefs.savedCurrency(), 'INR');
-  stored = 'corrupt'; assert.equal(await prefs.savedCurrency(), 'INR');
-  await prefs.saveCurrency('EUR'); assert.equal(await prefs.savedCurrency(), 'EUR');
-  await assert.rejects(() => prefs.saveCurrency('invalid'));
-  assert.equal(stored, 'EUR');
-});
+for (const platform of ['native.ts', 'native.web.ts'])
+  test(`${platform} defaults to INR, persists choices and rejects invalid values`, async () => {
+    const source = ts.createSourceFile(
+      platform,
+      readFileSync(new URL(`../src/${platform}`, import.meta.url), 'utf8'),
+      ts.ScriptTarget.Latest,
+      true,
+    );
+    const statements = source.statements
+      .filter((n) => ts.isFunctionDeclaration(n) && ['savedCurrency', 'saveCurrency'].includes(n.name?.text ?? ''))
+      .map((n) => n.getText(source).replace(/^export /, ''))
+      .join('\n');
+    let stored: string | null = null;
+    const env = {
+      localStorage: {
+        setItem: (_: string, value: string) => {
+          stored = value;
+        },
+      },
+      DEFAULT_CURRENCY,
+      isCurrency,
+      CURRENCY_KEY: 'test.currency',
+      SecureStore: {
+        getItemAsync: async () => stored,
+        setItemAsync: async (_: string, value: string) => {
+          stored = value;
+        },
+      },
+      readPreference: () => stored,
+      writePreference: (_: string, value: string) => {
+        stored = value;
+      },
+    };
+    const prefs = new Function(
+      'env',
+      `with(env){${ts.transpile(statements, { target: ts.ScriptTarget.ES2022 })};return {savedCurrency,saveCurrency};}`,
+    )(env);
+    assert.equal(await prefs.savedCurrency(), 'INR');
+    stored = 'corrupt';
+    assert.equal(await prefs.savedCurrency(), 'INR');
+    await prefs.saveCurrency('EUR');
+    assert.equal(await prefs.savedCurrency(), 'EUR');
+    await assert.rejects(() => prefs.saveCurrency('invalid'));
+    assert.equal(stored, 'EUR');
+  });
 
 test('display preference cannot change the currency or amount in a real UPI link', () => {
   try {
     setDefaultCurrency('USD');
-    const url = new URL(buildUPIUrl({ id:'00000000-0000-4000-8000-000000000001', amount:'12345', currency:'INR', vpa:'name@bank', recipient:'Person', note:'', bank_verified:false, direct_launch_supported:true, expires_at:new Date(Date.now()+60_000).toISOString(), group_version:1 }));
+    const url = new URL(
+      buildUPIUrl({
+        id: '00000000-0000-4000-8000-000000000001',
+        amount: '12345',
+        currency: 'INR',
+        vpa: 'name@bank',
+        recipient: 'Person',
+        note: '',
+        bank_verified: false,
+        direct_launch_supported: true,
+        expires_at: new Date(Date.now() + 60_000).toISOString(),
+        group_version: 1,
+      }),
+    );
     assert.equal(url.searchParams.get('cu'), 'INR');
     assert.equal(url.searchParams.get('am'), '123.45');
-  } finally { setDefaultCurrency(DEFAULT_CURRENCY); }
+  } finally {
+    setDefaultCurrency(DEFAULT_CURRENCY);
+  }
 });

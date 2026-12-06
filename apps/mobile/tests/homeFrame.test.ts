@@ -7,7 +7,14 @@ const React = {
   createElement: (type: unknown, props: unknown, ...children: unknown[]) => ({ type, props, children }),
   isValidElement: (value: any) => !!value && typeof value === 'object' && 'type' in value,
 };
-const source = (path: string) => ts.createSourceFile(path, readFileSync(new URL('../' + path, import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+const source = (path: string) =>
+  ts.createSourceFile(
+    path,
+    readFileSync(new URL('../' + path, import.meta.url), 'utf8'),
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TSX,
+  );
 function fn(file: ts.SourceFile, name: string) {
   let result: ts.FunctionDeclaration | undefined;
   function visit(node: ts.Node) { if (ts.isFunctionDeclaration(node) && node.name?.text === name) result = node; ts.forEachChild(node, visit); }
@@ -37,7 +44,14 @@ test('only the system tab host bypasses screen framing', () => {
 
 test('window-only frame leaves native controllers unpadded, while screen frames own safe areas and keyboard avoidance', () => {
   const file = source('src/AppNavigation.tsx');
-  const render = compile(fn(file, 'AppFrame'), 'AppFrame', { View: 'View', StatusBar: 'StatusBar', SafeAreaView: 'SafeAreaView', KeyboardAvoidingView: 'KeyboardAvoidingView', Platform: { OS: 'ios' }, useUI: () => ({ palette: { background: '#fff' }, dark: false }) });
+  const render = compile(fn(file, 'AppFrame'), 'AppFrame', {
+    View: 'View',
+    StatusBar: 'StatusBar',
+    SafeAreaView: 'SafeAreaView',
+    KeyboardAvoidingView: 'KeyboardAvoidingView',
+    Platform: { OS: 'ios' },
+    useUI: () => ({ palette: { background: '#fff' }, dark: false }),
+  });
   const host = { type: 'NativeTabs' };
   const full = render({ children: host, windowOnly: true });
   assert.equal(full.children[1], host);
@@ -48,8 +62,20 @@ test('window-only frame leaves native controllers unpadded, while screen frames 
 });
 
 test('app stack is mounted inside the unpadded window frame', () => {
-  const file = source('App.tsx'); let frame: ts.JsxOpeningElement | undefined;
-  function visit(node: ts.Node) { if (ts.isJsxOpeningElement(node) && node.tagName.getText(file) === 'AppFrame' && node.attributes.properties.some(p => ts.isJsxAttribute(p) && p.name.getText(file) === 'onTouchStart')) frame = node; ts.forEachChild(node, visit); }
-  visit(file); assert.ok(frame);
-  assert.ok(frame.attributes.properties.some(p => ts.isJsxAttribute(p) && p.name.getText(file) === 'windowOnly' && !p.initializer));
+  const file = source('App.tsx');
+  let frame: ts.JsxOpeningElement | undefined;
+  function visit(node: ts.Node) {
+    if (
+      ts.isJsxOpeningElement(node) &&
+      node.tagName.getText(file) === 'AppFrame' &&
+      node.attributes.properties.some((p) => ts.isJsxAttribute(p) && p.name.getText(file) === 'onTouchStart')
+    )
+      frame = node;
+    ts.forEachChild(node, visit);
+  }
+  visit(file);
+  assert.ok(frame);
+  assert.ok(
+    frame.attributes.properties.some((p) => ts.isJsxAttribute(p) && p.name.getText(file) === 'windowOnly' && !p.initializer),
+  );
 });
