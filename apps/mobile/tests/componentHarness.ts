@@ -63,6 +63,7 @@ export function withSharedUI<T extends Record<string, any>>(input: T): T & Recor
   env.StyleSheet.create ??= (value: any) => value;
   env.StyleSheet.flatten ??= (value: any) => Object.assign({}, ...[value].flat(Infinity).filter(Boolean));
   env.pageGutter ??= pageGutter;
+  env.useSafeAreaInsets ??= () => ({ bottom: 0 });
   env.pageWidthStyle ??= {}; env.radii ??= { control: 12, surface: 16, checkbox: 6 }; env.Platform ??= { OS: 'native' };
   const shared = new Set<Function>(), original = input.React.createElement;
   env.React = { ...input.React, Fragment: input.React.Fragment ?? 'Fragment', createElement(type: any, props: any, ...children: any[]) {

@@ -14,11 +14,13 @@ test('shared home tabs keep previously visited content mounted', () => {
  const source = readFileSync(new URL('../src/FallbackTabLayout.tsx', import.meta.url), 'utf8')
   .replace(/^import .*;\n/gm, '').replace(/^export default /gm, '');
  const slots: any[] = [], calls: string[] = [];
+ const paddings: number[] = [];
  let cursor = 0;
  const React = { createElement: (type: any, props: any, ...children: any[]) => ({ type, props, children }) };
  const env = {
   React, View: 'View', Animated: { View: 'Animated' }, AppTabs: 'AppTabs',
   StyleSheet: { create: (styles: unknown) => styles, absoluteFill: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 } },
+  pageGutter: 16, useSafeAreaInsets: () => ({ bottom: 34 }), useState: (height: number) => [height || 56, () => {}],
   useHomeTabSwipe: () => ({ content: { style: { flex: 1 } } }),
   useRef: (value: any) => slots[cursor++] ??= { current: value },
  };
@@ -27,10 +29,12 @@ test('shared home tabs keep previously visited content mounted', () => {
  const render = (selected: string) => {
   cursor = 0;
   calls.length = 0;
-  return component({ selected, busy: false, onSelect() {}, render: (tab: string) => { calls.push(tab); return tab; } });
+  return component({ selected, busy: false, onSelect() {},
+   render: (tab: string, padding: number) => { calls.push(tab); paddings.push(padding); return tab; } });
  };
  render('Groups');
  assert.deepEqual(calls, ['Groups']);
+ assert.equal(paddings[0], 56 + 34 + 16);
  render('Activity');
  assert.deepEqual(new Set(calls), new Set(['Groups', 'Activity']));
  const tree = render('Groups');
