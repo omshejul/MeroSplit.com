@@ -42,6 +42,7 @@ function picker(
   const env: Record<string, any> = {
     React,
     View: 'View',
+    Card: 'Card',
     Pressable: 'Pressable',
     Text: 'Text',
     Dialog: { Title: 'Title', Actions: 'Actions' },

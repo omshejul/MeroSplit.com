@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { billRow, elements, group, production, text, type Element } from './groupRowsFixtures.ts';
 
-test('balance rows have just one Record or Pay action', () => {
+test('balance rows have one Settle action', () => {
   const render = production('PersonalTransferRow');
   const linked = {
     ...group,
@@ -27,13 +27,13 @@ test('balance rows have just one Record or Pay action', () => {
     });
     const buttons = elements(tree).filter((node) => node.type === 'Button' && node.props.title);
     assert.equal(buttons.length, 1);
-    assert.equal(buttons[0].props.title, outgoing ? 'Pay' : 'Settle');
+    assert.equal(buttons[0].props.title, 'Settle');
     buttons[0].props.onPress();
     assert.equal(opened, true);
   }
 });
 
-test('balance explanation target and Record remain independent siblings with unchanged payment guards', () => {
+test('balance explanation and Settle remain independent siblings with unchanged payment guards', () => {
   const render = production('PersonalTransferRow'),
     transfer = { sender: 'other', recipient: 'self', amount: '501' };
   let explanations = 0,
@@ -53,13 +53,12 @@ test('balance explanation target and Record remain independent siblings with unc
       explanations++;
     },
   };
-  const tree = render(props),
-    content = elements(tree).find((node) => node.props.style?.flexWrap === 'wrap')!;
-  const direct = content.children.filter(Boolean) as Element[];
-  assert.deepEqual(
-    direct.map((node) => node.type),
-    ['Button', 'View'],
-  );
+  const tree = render(props);
+  assert.deepEqual(tree.props.insetSurface, { innerRadius: 22, inset: 10 });
+  const direct = tree.children.flat(Infinity).filter(Boolean) as Element[];
+  assert.equal(direct.length, 2);
+  assert.equal(direct[1].props.title, 'Settle');
+  assert.equal(direct[1].props.style.height, 44);
   const record = (tree: unknown) => elements(tree).find((node) => node.props.title === 'Settle')!;
   direct[0].props.onPress();
   assert.equal(explanations, 1);
@@ -119,7 +118,7 @@ test('local full-history search remains editable and clearable after filtering b
   }
 });
 
-test('group and direct-person UPI actions use the same primary button without changing guards', () => {
+test('group and person balances use the same tonal Settle button without changing guards', () => {
   const render = production('PersonalTransferRow'),
     transfer = { sender: 'self', recipient: 'other', amount: '501' };
   const payable = {
@@ -141,13 +140,13 @@ test('group and direct-person UPI actions use the same primary button without ch
       },
       onExplain() {},
     };
-    const button = elements(render(props)).find((node) => node.props.title === 'Pay')!;
-    assert.equal(button.props.title, 'Pay');
-    assert.equal(button.props.kind, 'primary');
+    const button = elements(render(props)).find((node) => node.props.title === 'Settle')!;
+    assert.equal(button.props.title, 'Settle');
+    assert.equal(button.props.kind, 'tonal');
     assert.equal(button.props.compact, undefined);
     button.props.onPress();
     assert.equal(calls, 1);
-    assert.equal(elements(render({ ...props, disabled: true })).find((node) => node.props.title === 'Pay')!.props.disabled, true);
+    assert.equal(elements(render({ ...props, disabled: true })).find((node) => node.props.title === 'Settle')!.props.disabled, true);
   }
 });
 

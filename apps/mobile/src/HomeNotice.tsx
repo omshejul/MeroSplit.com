@@ -15,9 +15,10 @@ export default function HomeNotice({
 }) {
   const { ui } = useUI();
   return (
-    <Card style={styles.invitation}>
+    <Card insetSurface={{ innerRadius: 22, inset: 10 }} style={styles.invitation}>
       <ListRow
-        leading={<IconBadge name="mail" size={24} />}
+        style={styles.row}
+        leading={<IconBadge name="mail" size={22} diameter={36} radius={18} />}
         trailing={onDismiss && <IconButton icon="close" accessibilityLabel="Dismiss invitation notice" onPress={onDismiss} />}
       >
         <Text style={ui.rowSub} accessibilityLiveRegion="polite">
@@ -28,4 +29,4 @@ export default function HomeNotice({
   );
 }
 
-const styles = StyleSheet.create({ invitation: { marginBottom: 12 } });
+const styles = StyleSheet.create({ invitation: { marginBottom: 12, paddingLeft: 14 }, row: { paddingHorizontal: 0, minHeight: 44 } });

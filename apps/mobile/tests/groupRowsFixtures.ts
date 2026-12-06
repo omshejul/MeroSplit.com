@@ -1,3 +1,4 @@
+import { balanceRow } from '../src/theme.ts';
 import { withSharedUI } from './componentHarness.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -136,6 +137,7 @@ export function production(name: string, overrides: Record<string, any> = {}) {
       DetailDialog: 'DetailDialog',
       BillPeople: 'BillPeople',
       RecordAttribution: 'RecordAttribution',
+      balanceRow,
       PersonalTransferRow: 'PersonalTransferRow',
       PendingChangeRow: 'PendingChangeRow',
       StyleSheet: { create: (styles: unknown) => styles },

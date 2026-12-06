@@ -13,7 +13,7 @@ export default function DetailDialog({ title, children, initialOpen = false, ico
   const close = () => setOpen(false);
   return <>
     <SettingsRow icon={icon} label={title} disabled={busy} onPress={() => setOpen(true)} />
-    <KeyboardDialog visible={open} dismissable={!busy} label={replacement?.title} onDismiss={replacement?.onDismiss ?? close}>
+    <KeyboardDialog visible={open} dismissable={!busy} label={replacement?.title} onDismiss={() => { if (!busy) (replacement?.onDismiss ?? close)(); }}>
       {replacement?.children ?? <>
         <Dialog.Title icon={icon}>{title}</Dialog.Title>
         <DialogScrollBody gap={12}><View style={{ gap: 12 }}>{children}</View></DialogScrollBody>

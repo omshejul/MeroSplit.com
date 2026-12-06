@@ -49,7 +49,7 @@ test('Details open a dialog without expanding or shifting the surrounding row', 
   tree[0].props.onPress();
   tree = render().flat(Infinity);
   assert.equal(tree[1].props.visible, true);
-  assert.equal(tree[1].children[1].children[0].children[0], child);
+  assert.equal(tree[1].children.flat(Infinity)[1].children[0].children[0], child);
   render(true).flat(Infinity)[1].props.onDismiss();
   assert.equal(render(true).flat(Infinity)[1].props.visible, true);
   render().flat(Infinity)[1].props.onDismiss();

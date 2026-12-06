@@ -6,6 +6,7 @@ import { pageGutter } from './pageLayout';
 type Props = React.PropsWithChildren<{ style?: StyleProp<ViewStyle> }>;
 type Action = React.ReactElement<React.ComponentProps<typeof Button>>;
 const gap = 12;
+const bottomClearance = 20;
 
 export default function DialogActions({ children, style }: Props) {
   const [available, setAvailable] = useState(0);
@@ -31,7 +32,7 @@ export default function DialogActions({ children, style }: Props) {
   }
 
   return (
-    <View style={[{ paddingHorizontal: pageGutter, paddingVertical: 12 }, style]}>
+    <View style={[{ paddingHorizontal: pageGutter, paddingTop: 12, paddingBottom: bottomClearance }, style]}>
       <View onLayout={event => setAvailable(event.nativeEvent.layout.width)}>
         {/* Measure at natural width so font scaling and translated labels use the actual button footprint. */}
         <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants"

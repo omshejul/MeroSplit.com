@@ -2,6 +2,7 @@ import React from 'react';
 import { Text } from 'react-native-paper';
 import EditableName from './EditableName';
 import PersonRow from './PersonRow';
+import { concentricRadius, radii } from './theme';
 import { Button, IconAction, useUI } from './ui';
 import type { Group, Participant } from './types';
 import type { MemberSettingsProps } from './memberSettingsTypes';
@@ -37,6 +38,8 @@ export default function MemberRow({
       name={person.name}
       title={title}
       photo={person.profile_photo}
+      avatarRadius={concentricRadius(radii.surface, 12)}
+      style={{ paddingLeft: 0, paddingRight: 8 }}
       titleContent={
         editable ? (
           <EditableName

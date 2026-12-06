@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { expenseBalanceChange, formatMoney } from '../src/accounting.ts';
 import { elements, group, production, text } from './groupRowsFixtures.ts';
 
-test('balances group canonical transfers by direction, sum exact paise, and preserve each payment target', () => {
+test('one balance heading keeps canonical transfers grouped and preserves each settlement target', () => {
   const transfers = [
     { sender: 'other', recipient: 'self', amount: '82834' },
     { sender: 'self', recipient: 'other', amount: '41666' },
@@ -23,19 +23,11 @@ test('balances group canonical transfers by direction, sum exact paise, and pres
   };
   const original = structuredClone(value);
   const nodes = elements(production('GroupScreen')({ group: value, accepted: value, selfId: 'self', pending: [], busy: false }));
-  const sections = nodes.filter((node) => ['You owe', 'Owed to you'].includes(node.props.accessibilityLabel));
+  const headings = nodes.filter(node => node.type === 'SectionHeading' && text(node) === 'Your balances');
+  assert.equal(headings.length, 1);
+  assert.ok(!nodes.some(node => ['You owe', 'Owed to you'].includes(node.props.accessibilityLabel)));
   assert.deepEqual(
-    sections.map((node) => node.props.accessibilityLabel),
-    ['You owe', 'Owed to you'],
-  );
-  assert.ok(text(sections[0]).includes(formatMoney('150747')));
-  assert.ok(text(sections[1]).includes(formatMoney('206367')));
-  assert.deepEqual(
-    sections.flatMap((section) =>
-      elements(section)
-        .filter((node) => node.type === 'PersonalTransferRow')
-        .map((node) => node.props.transfer),
-    ),
+    nodes.filter(node => node.type === 'PersonalTransferRow').map(node => node.props.transfer),
     [transfers[1], transfers[2], transfers[0], transfers[3]],
   );
   assert.deepEqual(value, original);

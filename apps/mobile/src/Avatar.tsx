@@ -1,10 +1,11 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Image, View, type ImageSourcePropType } from 'react-native';
 import type { ProfilePhoto, Session } from './types';
+import { avatarCorner } from './theme';
 import { cachedProfilePhoto, peekProfilePhoto, invalidateProfilePhoto } from './profilePhotoCache';
 
 export const PhotoSession = createContext<Session | null>(null);
-export const avatarShape = (size: number) => ({ width: size, height: size, borderRadius: size / 3 });
+export const avatarShape = (size: number, radius = avatarCorner(size)) => ({ width: size, height: size, borderRadius: radius });
 export default function Avatar({ photo, source, size = 36, radius, children, backgroundColor = 'transparent', label, onError }: { photo?: ProfilePhoto | null;
   source?: ImageSourcePropType; size?: number; radius?: number; children: React.ReactNode; backgroundColor?: string; label?: string; onError?: () => void }) {
   const session = useContext(PhotoSession), [loaded, setLoaded] = useState<{ scope: string; uri: string } | null>(null);
@@ -22,7 +23,7 @@ export default function Avatar({ photo, source, size = 36, radius, children, bac
   }, [scope, retry]);
   const image = source && failedSource !== sourceKey ? source : uri ? { uri } : null;
   return <View accessible={!!label} accessibilityRole={label ? 'image' : undefined} accessibilityLabel={label}
-    style={{ ...avatarShape(size), borderRadius: radius ?? avatarShape(size).borderRadius, backgroundColor, overflow: 'hidden', flexShrink: 0,
+    style={{ ...avatarShape(size, radius), backgroundColor, overflow: 'hidden', flexShrink: 0,
       alignItems: 'center', justifyContent: 'center' }}>
     {image ? <Image accessible={false} source={image} resizeMode="cover" style={{ width: size, height: size }} onError={() => {
       setLoaded(null);

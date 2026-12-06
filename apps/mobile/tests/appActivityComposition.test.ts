@@ -4,26 +4,32 @@ import ts from 'typescript';
 import { React, app, elements, source } from './appCompositionFixtures.ts';
 
 test('Activity discovers unread chats before a bill is opened and resolves the authorized exact conversation', async () => {
-  let expression: ts.JsxExpression | undefined;
+  let expression: ts.Expression | undefined;
   function visit(node: ts.Node) {
-    if (
-      ts.isJsxExpression(node) &&
-      node.expression &&
-      /^screen\s*===\s*['"]home['"]\s*&&\s*tab\s*===\s*['"]Activity['"]\s*&&\s*session\s*&&\s*<ChatInbox\b/.test(node.expression.getText(source))
-    )
-      expression = node;
+    if (ts.isVariableDeclaration(node) && node.name.getText(source) === 'activityView' &&
+      node.initializer && ts.isConditionalExpression(node.initializer)) {
+      const view = node.initializer;
+      assert.match(view.condition.getText(source), /screen === 'home' && tab === 'Activity' && session/);
+      if (ts.isJsxSelfClosingElement(view.whenTrue)) {
+        const footer = view.whenTrue.attributes.properties.find(attr => ts.isJsxAttribute(attr) && attr.name.getText(source) === 'footer');
+        if (footer && ts.isJsxAttribute(footer) && footer.initializer && ts.isJsxExpression(footer.initializer)) {
+          expression = footer.initializer.expression;
+        }
+      }
+    }
     ts.forEachChild(node, visit);
   }
   visit(source);
-  assert.ok(expression?.expression, 'Activity must mount the unread inbox');
+  assert.ok(expression, 'Activity must mount the unread inbox');
   const evaluate = new Function(
     'env',
-    `with(env){${ts.transpile('return (' + expression.expression.getText(source) + ');', { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React })}}`,
+    `with(env){${ts.transpile('return (' + expression.getText(source) + ');', { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React })}}`,
   );
   const selected: any[] = [];
   const tree = evaluate({
     React,
     ChatInbox: 'ChatInbox',
+    paymentReturns: null,
     focused: true,
     screen: 'home',
     tab: 'Activity',
@@ -33,6 +39,7 @@ test('Activity discovers unread chats before a bill is opened and resolves the a
     authHeld: false,
     expired: false,
     online: true,
+    chatInboxEmptyChanged() {},
     busy: false,
     openActivityTarget: async (...args: any[]) => {
       selected.push(args);

@@ -20,7 +20,7 @@ export function BillTargetSuggestion({ card, cardTop, cardHeight, fadeIn, hasSug
   const { palette, ui, dark } = useUI();
   if (!card || cardTop <= 0) return null;
   const inset = 12;
-  const avatarSize = Math.max(40, cardHeight - inset * 2);
+  const avatarSize = 56;
   // The card follows the list until it reaches the pinned gap.
   return (
     <Animated.View

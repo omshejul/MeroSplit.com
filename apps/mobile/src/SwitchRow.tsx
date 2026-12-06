@@ -11,9 +11,10 @@ type Props = React.ComponentProps<typeof Switch> & {
   leading?: React.ReactNode;
   icon?: IconName;
   onLabelPress?: () => void;
+  rowStyle?: React.ComponentProps<typeof ListRow>['style'];
 };
 
-export function SwitchRow({ label, description, divider, leading, icon, onLabelPress, ...control }: Props) {
+export function SwitchRow({ label, description, divider, leading, icon, onLabelPress, rowStyle, ...control }: Props) {
   const { value, ...switchProps } = control;
   const { palette, ui } = useUI();
   const accessory = leading ?? (icon && <IconBadge name={icon} />);
@@ -26,6 +27,7 @@ export function SwitchRow({ label, description, divider, leading, icon, onLabelP
   return (
     <ListRow
       divider={divider}
+      style={rowStyle}
       leading={onLabelPress ? undefined : accessory}
       trailing={
         <Switch

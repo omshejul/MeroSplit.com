@@ -40,14 +40,17 @@ test('home scrollers own tab clearance while stack pages keep their physical ins
   );
 });
 
-test('Activity fits above the shared tabs without extra list padding', () => {
+test('Activity fits above native and custom tabs with measured bottom clearance', () => {
   const source=parse('src/ActivityScreen.tsx');
   const attribute=find(source,node=>ts.isJsxAttribute(node)&&node.name.getText(source)==='ListFooterComponent') as ts.JsxAttribute;
   const expression=(attribute.initializer as ts.JsxExpression).expression!.getText(source);
   assert.equal(count(evaluate(expression,{footer:'Inbox',error:null,PaginationFooter:'PaginationFooter',paging:{},s:{message:{}}})),0);
   const content=find(source,node=>ts.isJsxAttribute(node)&&node.name.getText(source)==='contentContainerStyle') as ts.JsxAttribute;
-  const style=evaluate((content.initializer as ts.JsxExpression).expression!.getText(source),{pageContentStyle:{paddingBottom:24},s:{listContent:{gap:0}}});
-  assert.equal(Object.assign({},...style).paddingBottom,24,'the bar is outside the list viewport');
+  const style = (bottomClearance: number) => evaluate((content.initializer as ts.JsxExpression).expression!.getText(source), {
+    pageContentStyle: { paddingBottom: 24 }, s: { listContent: { gap: 0 } }, bottomClearance,
+  });
+  assert.equal(Object.assign({}, ...style(0)).paddingBottom, 24);
+  assert.equal(Object.assign({}, ...style(89)).paddingBottom, 89);
 });
 
 test('bill list bottom spacing grows with the measured floating action', () => {

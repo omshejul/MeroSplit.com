@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
+import { balanceRow } from './theme';
 import { Card } from './Card';
 import PersonRow from './PersonRow';
 import { formatMoney, type Transfer } from './accounting';
@@ -8,8 +9,6 @@ import { participantName } from './groupParticipants';
 import type { GroupScreenProps as Props } from './groupScreenProps';
 import type { Group } from './types';
 import { AmountText, balanceColor, Button, useUI } from './ui';
-
-export const balanceRow = { height: 64, actionRadius: 22, actionInset: 10, leadingInset: 16, amountGap: 12, gap: 8 } as const;
 
 export default function PersonalTransferRow({
   transfer,

@@ -49,31 +49,32 @@ export default function AttachmentTile({
           <View style={addBadge && { transform: [{ translateX: -3 }, { translateY: 3 }] }}>{symbol}</View>
         )}
       />
-      {!loading && (warning || count > 0 || canAdd) && (
+      {!loading && addBadge && (
+        <View pointerEvents="none" accessible={false} aria-hidden style={{ position: 'absolute', top: 12, right: 12 }}>
+          <Icon name="add" size={14} color={palette.accent} />
+        </View>
+      )}
+      {!loading && (warning || count > 0) && (
         <View
           pointerEvents="none"
           accessible={false}
           aria-hidden
           style={{
             position: 'absolute',
-            top: 8,
-            right: 8,
-            minWidth: addBadge ? 20 : 22,
-            height: addBadge ? 20 : 22,
+            bottom: 5,
+            alignSelf: 'center',
+            minWidth: 22,
+            height: 22,
             paddingHorizontal: 4,
             borderRadius: radii.pill,
-            backgroundColor: warning ? palette.warning : count ? palette.text : palette.accent,
+            backgroundColor: warning ? palette.warning : palette.text,
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          {warning || count ? (
-            <Text maxFontSizeMultiplier={1.2} style={[ui.micro, { fontWeight: '600', color: palette.background }]}>
-              {warning ? '!' : count}
-            </Text>
-          ) : (
-            <Icon name="add" size={12} color={palette.onAccent} />
-          )}
+          <Text maxFontSizeMultiplier={1.2} style={[ui.micro, { fontWeight: '600', color: palette.background }]}>
+            {warning ? '!' : count}
+          </Text>
         </View>
       )}
     </View>

@@ -3,6 +3,7 @@ import type { MediaMetadata } from './media';
 import { ErrorState } from './UIStates';
 
 import Avatar, { PhotoSession } from './Avatar';
+import { avatarCorner, concentricRadius } from './theme';
 import React from 'react';
 import { Text, View } from 'react-native';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -13,7 +14,11 @@ import ProfilePhotoCrop from './ProfilePhotoCrop';
 import type { PickedMedia } from './media';
 import RemoveMediaMenu from './RemoveMediaMenu';
 import type { Session } from './types';
-import { Button, ErrorText, Icon, radii, useUI } from './ui';
+import { Button, ErrorText, Icon, useUI } from './ui';
+
+const previewDiameter = 64;
+const editBadgeDiameter = 22;
+const editBadgeInset = avatarCorner(previewDiameter) - editBadgeDiameter / 2;
 
 export type PhotoEditorProps = {
   session: Session | null;
@@ -69,7 +74,7 @@ export default function PhotoEditor({
         group ? (
           <View style={{ gap: 4 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Avatar photo={avatar ?? fallback} size={64} backgroundColor={palette.soft}>
+              <Avatar photo={avatar ?? fallback} size={previewDiameter} backgroundColor={palette.soft}>
                 <Icon name="groups" size={30} />
               </Avatar>
               {children}
@@ -97,7 +102,7 @@ export default function PhotoEditor({
               style={{
                 flex: compact ? undefined : 1,
                 flexShrink: compact ? 0 : undefined,
-                width: compact ? 64 : undefined,
+                width: compact ? previewDiameter : undefined,
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: 12,
@@ -105,18 +110,21 @@ export default function PhotoEditor({
               }}
             >
               <Avatar label={phase === 'saved' ? `${subject} updated` : undefined} photo={avatar ?? fallback}
-                source={preview ? { uri: preview.file.uri } : undefined} size={64} backgroundColor={palette.soft} >
+                source={preview ? { uri: preview.file.uri } : undefined} size={previewDiameter} backgroundColor={palette.soft} >
                 <Icon name={group ? 'groups' : 'me'} size={30} />
               </Avatar>
               {compact && editable ? (
                 <View
                   style={{
                     position: 'absolute',
-                    right: 0,
-                    bottom: 0,
+                    right: editBadgeInset,
+                    bottom: editBadgeInset,
                     backgroundColor: palette.background,
-                    borderRadius: radii.badge,
-                    padding: 3,
+                    borderRadius: concentricRadius(avatarCorner(previewDiameter), editBadgeInset),
+                    width: editBadgeDiameter,
+                    height: editBadgeDiameter,
+                    alignItems: 'center',
+                    justifyContent: 'center',
                   }}
                 >
                   {loading || working ? (

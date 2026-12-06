@@ -56,7 +56,8 @@ test('the suggestion shares the Recent slot and keeps its key as the split chang
   const avatar = card.props.leading.type(card.props.leading.props);
   assert.equal(avatar.type, 'Avatar');
   assert.equal(avatar.props.photo, photo);
-  assert.equal(avatar.props.size, 44);
+  assert.equal((80 - avatar.props.size) / 2, 12);
+  assert.equal(avatar.props.radius, 8);
   screen.row('Ravi Shah').onPress();
   assert.equal(app.render().suggestion()?.props.key, card.props.key);
   assert.deepEqual(app.durations, [200]);
