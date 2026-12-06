@@ -17,15 +17,21 @@ function compile(body: string, name: string, env: object) {
   return new Function('env', `with(env){${ts.transpile(body, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React })}; return ${name};}`)({ React, ...env });
 }
 
-test('home and stack screens share safe-area framing', () => {
-  const file = source('App.tsx');
-  const body = fn(file, 'renderFramedScreen');
-  for (const type of ['HomeTabs', 'Login', 'Bill', 'Error']) {
-    const content = { type, props: {}, children: [] };
-    const render = compile(body, 'renderFramedScreen', { AppFrame: 'AppFrame', renderScreen: () => content });
-    const tree = render({ name: 'home' }, true, () => {});
-    assert.equal(tree.type, 'AppFrame');
-    assert.equal(tree.children[0], content);
+test('only the system tab host bypasses screen framing', () => {
+  const body = fn(source('App.tsx'), 'renderFramedScreen');
+  for (const usesNativeHomeTabs of [true, false]) {
+    for (const type of ['HomeTabs', 'Login', 'Bill', 'Error']) {
+      const content = { type, props: {}, children: [] };
+      const render = compile(body, 'renderFramedScreen', {
+        HomeTabs: 'HomeTabs', usesNativeHomeTabs, AppFrame: 'AppFrame', renderScreen: () => content,
+      });
+      const tree = render({ name: 'home' }, true, () => {});
+      if (usesNativeHomeTabs && type === 'HomeTabs') assert.equal(tree, content);
+      else {
+        assert.equal(tree.type, 'AppFrame');
+        assert.equal(tree.children[0], content);
+      }
+    }
   }
 });
 

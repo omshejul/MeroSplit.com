@@ -82,36 +82,40 @@ test('fallback tabs remain selectable while a request is loading', () => {
   tree.props.onPress(); assert.deepEqual(selected, ['Activity']);
 });
 
-test('New bill uses the fourth tab slot and fades without changing the tab bar or exposing the action on Activity', () => {
+test('The icon-only New bill circle follows the tab bar height and fades without changing the tab bar or exposing the action on Activity', () => {
   const tabs = ['Groups', 'Friends', 'Activity'].map(label => ({ label, value: label }));
   const motionChanges: any[] = [];
-  const styles = { navigation: 'stable row', tabs: 'stable tabs', actionSlot: 'stable slot', tab: 'tab', tabContent: 'content', tabText: 'label' };
+  const styles = { navigation: 'stable row', tabs: 'stable tabs', actionCircle: 'circle' };
+  let measuredHeight = 65;
   const render = production('AppTabs', {
     React, tabs, TabButton: 'TabButton', TabBarSurface: 'TabBarSurface', BottomSafeArea: 'BottomSafeArea',
     Animated: { View: 'AnimatedView' }, pageWidthStyle: {}, styles, View: 'View', Button: 'Button', Text: 'Text',
+    initialTabBarHeight: 65, newBillGlyphSize: 28, useState: () => [measuredHeight, (value: number) => measuredHeight = value],
     useUI: () => ({ palette: { accent: 'accent', onAccent: 'onAccent' }, motion: { enabled: true } }),
     useMotionValue: (...args: any[]) => { motionChanges.push(args); return 'fade'; },
   }, nav);
   const calls: string[] = [];
   const props = { onSelect: (value: string) => calls.push(value), onAddBill: () => calls.push('Add bill') };
-  const actions = (selected: string, busy = false) => render({ ...props, selected, busy }).children[0].children;
+  const app = (selected: string, busy = false) => render({ ...props, selected, busy }).children[0];
+  const actions = (selected: string, busy = false) => app(selected, busy).children;
+  app('Groups').props.onLayout({ nativeEvent: { layout: { height: 74 } } });
   for (const selected of ['Groups', 'Friends', 'Activity']) {
     const [bar, slot] = actions(selected);
     const addBill = slot.children[0];
-    const [glyph, label] = addBill.children[0].children;
+    const glyph = addBill.props.icon();
     assert.equal(bar.type, 'TabBarSurface');
     assert.equal(bar.props.style, styles.tabs);
     assert.equal(bar.children[0].length, 3);
-    assert.equal(slot.props.style[0], styles.actionSlot);
+    assert.equal(slot.props.style.width, 74);
     assert.equal(slot.props['aria-hidden'], selected === 'Activity');
     assert.deepEqual(motionChanges.at(-1), [selected === 'Activity' ? 0 : 1, true, 150]);
     assert.equal(addBill.props.accessibilityLabel, 'New bill');
     assert.equal(addBill.props.accessibilityRole, 'button');
     assert.equal(addBill.props.style[1].backgroundColor, 'accent');
-    assert.equal(label.children[0], 'New bill');
-    assert.equal(label.props.style[1].color, 'onAccent');
+    assert.equal(addBill.props.iconOnly, true);
+    assert.equal(addBill.props.title, undefined);
     assert.equal(glyph.props.icon, 'NoteEditIcon');
-    assert.equal(glyph.props.size, 26);
+    assert.equal(glyph.props.size, 28);
     assert.equal(glyph.props.color, 'onAccent');
     addBill.props.onPress?.();
   }

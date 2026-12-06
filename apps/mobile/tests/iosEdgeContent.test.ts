@@ -14,6 +14,7 @@ function component(name:string,os:string){
   React, Platform: { OS: os }, View: 'View', SafeAreaView: 'SafeAreaView', BottomSafeArea: 'BottomSafeArea',
   Button: 'Button', AddActionButton: 'AddActionButton', TabBarSurface: 'TabBarSurface', TabButton: 'TabButton',
   tabs: [], styles, pageWidthStyle: {}, Animated: { View: 'View' }, useMotionValue: () => 1,
+  initialTabBarHeight: 65, useState: (value: number) => [value, () => {}],
   useUI: () => ({ palette: {}, motion: { enabled: false } }),
  });
  return new Function('env', 'with(env){' + code + ';return ' + name + ';}')(env);
