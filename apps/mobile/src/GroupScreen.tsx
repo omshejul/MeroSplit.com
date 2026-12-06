@@ -7,7 +7,8 @@ import { BillIconButton } from './BillIconPicker';
 import { useRowDivider } from './rowDividers';
 import RowGroup from './RowGroup';
 import { EmptyState } from './UIStates';
-import { NoticeBanner } from './UIStates';
+import { NoticeBanner, StatusSlot } from './UIStates';
+import { animateLayout } from './layoutTransition';
 import PaginationFooter from './PaginationFooter';
 import PersonRow, { PersonAmountRow } from './PersonRow';
 import BillSummary from './BillSummary';
@@ -61,12 +62,12 @@ const billImpact = (value: string) => BigInt(value) === 0n ? 'No balance impact'
 const participantName = (participants: Participant[], selfId: string, id: string) => id === selfId ? 'You' : participants.find(person => person.id === id)?.name ?? 'Former member';
 
 function GroupBalances({ group, transfers }: { group: Group; transfers: Group['transfers'] }) {
-  const { palette, ui } = useUI();
+  const { palette, ui, motion } = useUI();
   const [expanded, setExpanded] = useState(false);
   const name = (id: string) => group.participants.find(person => person.id === id)?.name ?? 'Former member';
   return <View>
     <Button kind="plain" accessibilityLabel="Group balances" accessibilityState={{ expanded }}
-      onPress={() => setExpanded(value => !value)} style={({ pressed }) => [s.groupBalanceButton, pressed && s.pressed]}>
+      onPress={() => { animateLayout(motion.enabled); setExpanded(value => !value); }} style={({ pressed }) => [s.groupBalanceButton, pressed && s.pressed]}>
       <Text style={[ui.caption, s.groupBalanceLabel]}>Group balances</Text>
       <View aria-hidden style={!expanded && s.closedChevron}><Icon name="down" size={16} color={palette.muted} /></View>
     </Button>
@@ -306,7 +307,7 @@ export default function GroupScreen({ revealRecord, revealRequest, session = nul
     Keyboard.dismiss();
     // A server filter must be removed successfully before hiding its controls.
     if ((historyWindow?.query || searchRequest.current) && !await runSearch('')) return;
-    setSearch(''); setSearching(false);
+    animateLayout(motion.enabled); setSearch(''); setSearching(false);
   }
   const list = useRef<FlatList<GroupTransaction>>(null), frame = useRef<React.ComponentRef<typeof View>>(null);
   const [viewport, setViewport] = useState<{ x: number; y: number; width: number; height: number } | null>(null), [scrollEpoch, setScrollEpoch] = useState(0);
@@ -314,7 +315,7 @@ export default function GroupScreen({ revealRecord, revealRequest, session = nul
   const [headingWidth, setHeadingWidth] = useState(0);
   const compactSort = headingWidth / fontScale < (searchable && !showSearch ? 275 : 205);
   const sortTitle = byAdded ? 'Date added' : 'Bill date';
-  const anchor = useListAnchor(list, group, active, motion.enabled && group !== liveEntryGroup.current, `${group.id}|${historyWindow?.query || ''}`, true);
+  const anchor = useListAnchor(list, group, active, false, `${group.id}|${historyWindow?.query || ''}`);
   const anchorRef = useRef(anchor); anchorRef.current = anchor;
   const transactionKey = (row: GroupTransaction) => row.kind === 'bill' ? `bill:${row.bill.id}` : `payment:${row.payment.id}`;
   const targetIndex = locating && revealRecord ? rows.findIndex(row => transactionKey(row) === revealRecord) : -1;
@@ -350,7 +351,7 @@ export default function GroupScreen({ revealRecord, revealRequest, session = nul
     if (date !== row.date) return created.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', ...(created.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) });
   }
   const visibility = noticeVisibility ? { ...noticeVisibility, viewport, scrollEpoch } : undefined;
-  return <Animated.View ref={frame} role="region" accessibilityLabel={group.name} style={{ flex: 1, opacity }}>
+  return <Animated.View ref={frame} role="main" accessibilityLabel={group.name} style={{ flex: 1, opacity }}>
     <FlatList renderScrollComponent={props => <KeyboardScrollView {...props} refreshControl={props.refreshControl ?? (onRefresh ? <RefreshControl refreshing={refreshing ?? false} onRefresh={onRefresh} /> : undefined)} />} ref={list} contentInsetAdjustmentBehavior="automatic" data={rows} extraData={entryRevision} nestedScrollEnabled scrollEventThrottle={100}
       onEndReached={paging.loadAhead} onEndReachedThreshold={1}
       onLayout={event => { frame.current?.measureInWindow((x, y, width, height) => setViewport({ x, y, width, height })); }}
@@ -368,9 +369,10 @@ export default function GroupScreen({ revealRecord, revealRequest, session = nul
         </View>;
       }}
       ListHeaderComponent={<View style={s.content}>{header}
-    {!!previewError && <Text>{previewError}</Text>}
-    {group !== accepted && <Text style={ui.caption}>Balances show a pending preview.</Text>}
-    {group.archived && <NoticeBanner>Archived. Reopen in settings to make changes.</NoticeBanner>}
+    <StatusSlot error={!!previewError} message={[
+      previewError, group !== accepted ? 'Balances show a pending preview.' : '',
+      group.archived ? 'Archived. Reopen in settings to make changes.' : '',
+    ].filter(Boolean).join(' ')} />
     {!transfers.length && (othersStillOwe
       ? <Text style={ui.caption}>You’re settled up</Text>
       : <Text style={celebrateSettled ? [ui.numeric, s.settled] : ui.caption}>{celebrateSettled ? '🎉 All settled' : 'All settled'}</Text>)}
@@ -395,14 +397,14 @@ export default function GroupScreen({ revealRecord, revealRequest, session = nul
           setSortMenu(false); reveal.cancel(); setCancelledReveal(revealId); setByAdded(added);
         }} />)}
       </Menu>
-      {searchable && !showSearch && <Button kind="text" iconOnly={headingWidth / fontScale < 425} style={s.sortAction} title="Search" icon="search" compact small accessibilityLabel="Search bills" onPress={() => setSearching(true)} />}
+      {searchable && !showSearch && <Button kind="text" iconOnly={headingWidth / fontScale < 425} style={s.sortAction} title="Search" icon="search" compact small accessibilityLabel="Search bills" onPress={() => { animateLayout(motion.enabled); setSearching(true); }} />}
     </View>
-      {needSnapshot && !complete && (readError ? <Button title="Retry loading group history" onPress={() => setRetry(value => value + 1)} /> : <LoadingSpinner visible label="Loading group history" />)}
-      {locating && revealRecord && targetIndex < 0 && (!needSnapshot || complete) && <Text style={ui.caption}>This record is unavailable in the group history.</Text>}
       {showSearch && <BillSearch value={search} onChange={setSearch} onSearch={() => { void runSearch(search.trim()); }} onClose={() => { void closeSearch(); }} showSubmit={group.read_mode === 'summary'} busy={busy} autoFocus={searching} />}
 </View>}
       ListEmptyComponent={needSnapshot && !complete ? undefined : <EmptyState style={s.empty} illustration={<Icon name="bill" size={32} />} message={historyWindow?.next_cursor ? 'No matching records on this page.' : historyWindow?.query || search.trim() ? 'No matching bills' : 'No bills or payments yet'} />}
       ListFooterComponent={<>
+      {needSnapshot && !complete && (readError ? <Button title="Retry loading group history" onPress={() => setRetry(value => value + 1)} /> : <LoadingSpinner visible label="Loading group history" />)}
+      {locating && revealRecord && targetIndex < 0 && (!needSnapshot || complete) && <Text style={ui.caption}>This record is unavailable in the group history.</Text>}
         <PaginationFooter automatic paging={paging} />
         {group.read_mode === 'summary' && group.transactions === undefined && (!!payments.length || !!group.history?.settlements?.next_cursor) && <DetailDialog icon="payment" title="Payment records">
           <LegacyPayments group={group} accepted={accepted} selfId={selfId} busy={busy} onPayment={onPayment} onPrefetchPayment={onPrefetchPayment} onPage={onHistoryPage} scope={pagingScope} enabled={active && online} />

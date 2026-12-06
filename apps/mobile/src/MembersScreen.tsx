@@ -3,7 +3,7 @@ import RowGroup from './RowGroup';
 import GroupIdentity from './GroupIdentity';
 import ExpenseDefaultsSettings from './ExpenseDefaultsSettings';
 import EditableName from './EditableName';
-import { NoticeBanner } from './UIStates';
+import { NoticeBanner, StatusSlot } from './UIStates';
 import { CloseDialogActions } from './DialogParts';
 import FieldDialog from './FieldDialog';
 import { PersonDetailsFields } from './FormFields';
@@ -19,7 +19,7 @@ import KeyboardDialog from './KeyboardDialog';
 import SendInviteDialog from './SendInviteDialog';
 import { GroupMembershipActions } from './GroupMembershipActions';
 import React, { useEffect, useRef, useState } from 'react';
-import { Keyboard, Platform, Share, StyleSheet, Switch, View, useWindowDimensions } from 'react-native';
+import { Keyboard, Platform, ScrollView, Share, StyleSheet, Switch, View, useWindowDimensions } from 'react-native';
 import type { TextInputProps } from 'react-native';
 import { Text } from 'react-native-paper';
 import * as Crypto from 'expo-crypto';
@@ -76,10 +76,14 @@ function MemberRow({ group, person, selfId, canManage, disabled, onInvite, onAct
   // Match EditableName inset while keeping its full tap area inside the header.
   const titleInset = Math.max(0, 44 - 23 * fontScale);
   const title = `${person.name}${self && person.name.toLowerCase() !== 'you' ? ' (you)' : ''}`;
-  return <PersonRow name={person.name} title={title} photo={person.profile_photo} titleContent={<View style={{ flexDirection: 'row', alignItems: 'flex-end', flexWrap: 'wrap', columnGap: 8, zIndex: 1, paddingBottom: titleInset, marginBottom: -titleInset }}>{!group.is_direct ? <EditableName name={person.name} displayName={title} title="Group nickname" label={`Edit nickname for ${person.name}`} path={`/participants/${person.id}/nickname`} version={group.version} busy={disabled} editable={canEditNickname && !person.removed} onAction={onAction} allowEmpty /> : <Text style={ui.rowTitle}>{title}</Text>}{isOwner && <Text style={[ui.rowSub, { fontSize: ui.rowTitle.fontSize, lineHeight: ui.rowTitle.lineHeight }]}>Organizer</Text>}</View>} trailing={canManage && !self && !isOwner && (joined ? <IconAction name="more" label={`Manage ${person.name}`} disabled={disabled} onPress={onInvite} />
+  return <PersonRow name={person.name} title={title} photo={person.profile_photo} titleContent={<View style={{ flexDirection: 'row', alignItems: 'flex-end', flexWrap: 'wrap', columnGap: 8, zIndex: 1, paddingBottom: titleInset, marginBottom: -titleInset }}>{!group.is_direct ? <EditableName name={person.name} displayName={title} title="Group nickname" label={`Edit nickname for ${person.name}`} path={`/participants/${person.id}/nickname`} version={group.version} busy={disabled} editable={canEditNickname && !person.removed} onAction={onAction} allowEmpty /> : <Text numberOfLines={1} style={ui.rowTitle}>{title}</Text>}{isOwner && <Text style={[ui.rowSub, { fontSize: ui.rowTitle.fontSize, lineHeight: ui.rowTitle.lineHeight }]}>Organizer</Text>}</View>} trailing={canManage && !self && !isOwner && (joined ? <IconAction name="more" label={`Manage ${person.name}`} disabled={disabled} onPress={onInvite} />
       : <Button title="Invite" icon="mail" compact accessibilityLabel={`Invite ${person.name}`} disabled={disabled || !!group.archived} onPress={onInvite} />)}>
-      {!!person.account_email && joined && !person.removed && <Text accessibilityLabel={person.account_email} style={ui.rowSub}>{person.account_email}</Text>}
-      {!joined && !isOwner && <Text style={ui.rowSub}>Not joined</Text>}
+      <View style={{ height: Math.ceil(40 * fontScale) }}>
+        <ScrollView nestedScrollEnabled>
+          {person.account_email && joined && !person.removed && <Text accessibilityLabel={person.account_email} style={ui.rowSub}>{person.account_email}</Text>}
+          {!joined && !isOwner && <Text style={ui.rowSub}>Not joined</Text>}
+        </ScrollView>
+      </View>
   </PersonRow>;
 }
 
@@ -196,9 +200,11 @@ function MemberSettings({ group, owner, session, onPhotoChanged, selfId, busy, a
     setFeedback(null);
     try {
       await work();
-      if (success) { setFeedback({ section, text: success, error: false }); if (section !== 'group-link') notify(success); }
+      if (success) { setFeedback({ section, text: success, error: false }); notify(success); }
     } catch (error) {
-      setFeedback({ section, text: error instanceof Error ? error.message : 'Please try again.', error: true });
+      const text = error instanceof Error ? error.message : 'Please try again.';
+      setFeedback({ section, text, error: true });
+      if (['group-link', 'members', 'simplify'].includes(section)) notify(text, true);
     } finally {
       inFlight.current = false;
       setWorking(false);
@@ -352,8 +358,7 @@ function MemberSettings({ group, owner, session, onPhotoChanged, selfId, busy, a
   return <View style={s.content}>
     {!group.is_direct && <GroupIdentity group={group} session={session ?? null} busy={disabled} editable={!!self && !self.removed && self.user_id != null && !group.archived} onAction={onAction} onPhotoChanged={onPhotoChanged} />}
     {canManage && !group.is_direct && <View style={s.section}>
-      <Button title={feedback?.section === 'group-link' && !feedback.error ? 'Copied' : 'Copy group link'} icon={feedback?.section === 'group-link' && !feedback.error ? 'check' : 'copy'} disabled={disabled || !!group.archived} onPress={() => void createGroupLink()} />
-      <FeedbackNote section="group-link" feedback={feedback} />
+      <Button title="Copy group link" icon="copy" disabled={disabled || !!group.archived} onPress={() => void createGroupLink()} />
     </View>}
     <RowGroup>
       {group.participants.filter(person => !person.removed).map(person => <MemberRow key={person.id} group={group} person={person} selfId={selfId} canManage={canManage} disabled={disabled} canEditNickname={!!self && !self.removed && self.user_id != null && !group.archived} onAction={onAction} onInvite={() => setManagedPersonId(person.id)} />)}
@@ -375,14 +380,14 @@ function MemberSettings({ group, owner, session, onPhotoChanged, selfId, busy, a
       onRename={() => { if (managedPerson) editName(managedPerson); }} onRemove={removeManagedPerson}
       onRevoke={revokeInvite} />
     {directPerson && <KeyboardDialog visible={contactOpen} dismissable={!disabled} onDismiss={() => { if (!disabled) setContactOpen(false); }}>
-      <Dialog.Title icon="mail">Contact email</Dialog.Title><DialogScrollBody maxHeight={280} gap={12}>
+      <Dialog.Title icon="mail">Contact email</Dialog.Title><DialogScrollBody fixedHeight maxHeight={280} gap={12}>
       <Field label="Email (optional)" value={email} onChange={value => { setContactEmail(value); setFeedback(null); }} disabled={disabled || !!group.archived} keyboardType="email-address" maxLength={254} />
-      {emailChanged && <Button title="Save contact" disabled={disabled || !!group.archived} onPress={() => void perform('contact', async () => {
+      <Button title="Save contact" disabled={!emailChanged || disabled || !!group.archived} onPress={() => void perform('contact', async () => {
         await onAction(`/participants/${directPerson.id}/contact`, { email: email.trim() });
         setContactEmail(null);
         setEmailRequests(current => { const next = { ...current }; delete next[directPerson.id]; return next; });
         setInviteCooldowns(current => ({ ...current, [directPerson.id]: 0 }));
-      }, 'Contact saved. No invitation was sent.')} />}
+      }, 'Contact saved. No invitation was sent.')} />
       <FeedbackNote section="contact" feedback={feedback} />
       <Text style={ui.caption}>{emailChanged ? 'Save before sending an invitation.' : savedEmail ? 'Only this email can accept the invitation.' : 'Add an email to invite them later.'}</Text>
       {!!group.archived && <Text style={ui.caption}>Reopen this group to change the email or send an invitation.</Text>}
@@ -394,15 +399,14 @@ function MemberSettings({ group, owner, session, onPhotoChanged, selfId, busy, a
     <SendInviteDialog visible={!!invitePerson} email={invitePerson?.email ?? ''} busy={disabled}
       error={feedback?.error && feedback.section === `email-invite:${invitePerson?.id}` ? feedback.text : ''}
       onSend={sendConfirmedInvite} onCancel={() => { if (!disabled) { setInvitePerson(null); setFeedback(null); } }} />
-    <FeedbackNote section="members" feedback={feedback} />
 
     {!group.is_direct && <View style={s.section}>
       <View style={ui.row}><Icon name="simplify" /><Text style={[ui.rowTitle, { flex: 1 }]}>Simplify debts</Text><Switch accessibilityLabel="Simplify debts" value={group.simplify_debts !== false}
         disabled={disabled || !self || !!self.removed || self.user_id == null || !!group.archived || group.can_change_simplify !== true}
         onValueChange={simplify_debts => void perform('simplify', async () => { await onAction('/simplify', { simplify_debts, version: group.version }); }, 'Repayment setting saved.')} /></View>
-      <Text style={ui.caption}>{group.simplify_debts !== false ? "Reduces payments using everyone's net balance." : 'Each person repays the member who paid for them.'}</Text>
-      {group.can_change_simplify === false && <Text style={ui.caption}>Finish pending payments and starting balances before changing this.</Text>}
-      <FeedbackNote section="simplify" feedback={feedback} />
+      <StatusSlot message={group.can_change_simplify === false
+        ? 'Finish pending payments and starting balances before changing this.'
+        : group.simplify_debts !== false ? "Reduces payments using everyone's net balance." : 'Each person repays the member who paid for them.'} />
     </View>}
     {opening && <DetailDialog busy={disabled} icon="payment" title="Previous balances" initialOpen={needsOpeningAgreement}>
         <NoticeBanner tone={opening.accepted ? 'success' : 'warning'}>{opening.accepted ? 'Agreed and included in balances.' : 'Waiting for agreement. Not included in balances yet.'}</NoticeBanner>

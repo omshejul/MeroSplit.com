@@ -18,7 +18,7 @@ export default function BillPeople({ title, sheetTitle, icon, summary, inline, d
   if (inline && !open) return <View style={{ gap: 10 }}><View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}><Icon name={icon} /><SectionHeading>{title}</SectionHeading></View><RowGroup style={{ gap: 10 }}>{content}</RowGroup></View>;
   return <>
     <Button kind="plain" ref={trigger} accessibilityRole="button" accessibilityLabel={`${title}. ${summary}`} disabled={disabled} accessibilityState={{ disabled }} onPress={() => { if (!disabled) setOpen(true); }} style={ui.row}>
-      <Icon name={icon} /><View style={ui.rowBody}><Text style={ui.label}>{title}</Text><Text style={ui.body}>{summary}</Text></View><Icon name="next" size={18} />
+      <Icon name={icon} /><View style={ui.rowBody}><Text style={ui.label}>{title}</Text><Text numberOfLines={1} style={ui.body}>{summary}</Text></View><Icon name="next" size={18} />
     </Button>
     <PeopleSheet visible={open} onDismiss={close} title={sheetTitle ?? (icon === 'people' ? 'Split expense' : title)} icon={icon} total={total} count={count} disabled={disabled} maxHeight={Math.max(0, height - top - bottom)}>{content}</PeopleSheet>
   </>;

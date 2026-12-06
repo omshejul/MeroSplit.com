@@ -47,6 +47,10 @@ function picker() {
     Fragment: 'Fragment',
     createElement: (type: string, props: any, ...children: unknown[]) => ({ type, props: props ?? {}, children }),
     useMemo: (compute: () => unknown) => compute(),
+    useRef: (initial: unknown) => {
+      const index = slot++;
+      return state[index] ??= { current: initial };
+    },
     useState: (initial: any) => {
       const index = slot++;
       if (!(index in state)) state[index] = typeof initial === 'function' ? initial() : initial;
@@ -55,20 +59,21 @@ function picker() {
   };
   const modules: Record<string, unknown> = {
     react,
-    'react-native': { FlatList: 'FlatList', Keyboard: { dismiss() {} }, ScrollView: 'ScrollView', StyleSheet: { create: (value: unknown) => value }, View: 'View' },
+    'react-native': { Animated: { View: 'AnimatedView' }, FlatList: 'FlatList', Keyboard: { dismiss() {} }, ScrollView: 'ScrollView', StyleSheet: { create: (value: unknown) => value }, View: 'View' },
     'react-native-safe-area-context': { useSafeAreaInsets: () => ({ bottom: 34 }) },
     'react-native-paper': { Text: 'Text' },
     'expo-crypto': { randomUUID: () => 'guest' },
     './accounting': accounting,
     './billTargets': targets,
     './BottomSafeArea': 'BottomSafeArea',
+    './dialogTransition': { useDialogTransition: (present: boolean) => ({ present, opacity: 1, translateY: 0 }) },
     './FieldDialog': 'FieldDialog',
     './FormFields': { PersonDetailsFields: 'PersonDetailsFields' },
     './KeyboardInput': 'KeyboardInput',
     './ListRow': 'ListRow',
     './pageLayout': { pageWidthStyle: {} },
     './ui': { Avatar: 'Avatar', Button: 'Button', Icon: 'Icon', SectionHeading: 'SectionHeading', balanceColor: () => '',
-      radii: { navigation: 999 }, useUI: () => ({ palette: {}, ui: {}, currency: 'INR' }) },
+      radii: { navigation: 999 }, useUI: () => ({ palette: {}, ui: {}, currency: 'INR', motion: { enabled: false } }) },
   };
   const exports: Record<string, any> = {};
   new Function('require', 'exports', source)((key: string) => {
@@ -107,10 +112,13 @@ test('people toggle from Recent and the list, stay selected through search, and 
   assert.ok(all(recentDev).some(node => node.type === 'Text' && node.props.numberOfLines === 1 && node.children[0] === 'Dev'), 'Recent shows a person by first name so labels never collide');
   recentDev.props.onPress();
   screen = app.render();
-  assert.ok(!screen.header.some(node => node.type === 'ScrollView'));
+  const checkedRecentDev = screen.header.find(node => node.props.accessibilityLabel === 'Dev, selected');
+  assert.ok(checkedRecentDev);
+  assert.ok(all(checkedRecentDev).some(node => node.props.badge && node.props.checked));
+  assert.ok(screen.header.some(node => node.type === 'SectionHeading' && node.children.includes('All')));
   assert.equal(screen.row('Dev Singh').accessibilityLabel, 'Dev, selected');
   assert.deepEqual(screen.row('Dev Singh').accessibilityState, { selected: true });
-  assert.equal(screen.row('Dev Singh').accessibilityHint, 'Adds Dev to this bill');
+  assert.equal(screen.row('Dev Singh').accessibilityHint, 'Removes Dev from this bill');
   assert.equal(screen.continueButton().title, 'Continue with Dev');
   screen.byLabel('Search groups and people').onChangeText('Neha');
   screen = app.render();
@@ -119,13 +127,20 @@ test('people toggle from Recent and the list, stay selected through search, and 
   screen.row('Neha Patel').onPress();
   screen = app.render();
   assert.equal(screen.continueButton().title, 'Continue with 2');
-  assert.ok(screen.header.some(node => node.props.accessibilityLabel === 'Use Flat 402?'));
-  const actionArea = find(screen.tree, node => node.type === 'BottomSafeArea');
-  assert.ok((screen.tree as Element).children.includes(actionArea));
-  assert.ok(actionArea.props.style[0].minHeight + screen.list.props.ListFooterComponent.props.style.height >= 96);
+  assert.ok(!screen.header.some(node => node.props.title === 'Use Flat 402?'));
+  const overlay = find(screen.tree, node => node.type === 'AnimatedView');
+  const actionArea = find(overlay, node => node.type === 'BottomSafeArea');
+  const chipRow = find(actionArea, node => node.type === 'ScrollView');
+  assert.ok(all(chipRow).some(node => node.props.accessibilityLabel === 'Remove Dev Singh'));
+  assert.ok(all(actionArea).some(node => node.props.title === 'Use Flat 402?'));
+  assert.ok(overlay.props.style.some((style: any) => style.position === 'absolute'));
+  assert.equal(overlay.props.pointerEvents, 'box-none');
+  actionArea.props.onLayout({ nativeEvent: { layout: { height: 134 } } });
+  screen = app.render();
+  assert.equal(screen.list.props.ListFooterComponent.props.style.height, 146);
   screen.byLabel('Search groups and people').onChangeText('');
   screen = app.render();
-  assert.ok(!screen.header.some(node => node.type === 'ScrollView'));
+  assert.ok(screen.header.some(node => node.type === 'ScrollView'));
   screen.byLabel('Remove Dev Singh').onPress();
   screen = app.render();
   assert.equal(screen.continueButton().title, 'Continue with Neha');
@@ -133,6 +148,7 @@ test('people toggle from Recent and the list, stay selected through search, and 
   screen = app.render();
   assert.equal(screen.continueButton(), undefined);
   assert.ok(screen.header.some(node => node.type === 'ScrollView'));
+  assert.equal(screen.list.props.ListFooterComponent.props.style.height, 146, 'deselecting at the end retains the scrollable clearance');
 });
 
 test('Continue opens a direct ledger or creates a draft for the selected people', () => {
@@ -156,7 +172,7 @@ test('groups remain immediate actions and close discards the selection silently'
   assert.equal(quickSplit.trailing.children[0], 'Quick split');
   quickSplit.onPress();
   app.render().row('Neha Patel').onPress();
-  const suggestion = app.render().header.find(node => node.props.accessibilityLabel === 'Use Flat 402?');
+  const suggestion = all(app.render().tree).find(node => node.props.title === 'Use Flat 402?');
   assert.ok(suggestion);
   suggestion.props.onPress();
   assert.deepEqual(app.opened, ['flat', 'split', 'flat']);

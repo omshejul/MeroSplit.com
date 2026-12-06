@@ -1,8 +1,7 @@
 import { useLoading } from './LoadingOverlay';
 import RowGroup from './RowGroup';
-import PersonChoice from './PersonChoice';
 import PersonRow from './PersonRow';
-import { NoticeBanner } from './UIStates';
+import { StatusSlot } from './UIStates';
 import { animateLayout } from './layoutTransition';
 import { currencySymbol } from './currency';
 import Form from './Form';
@@ -14,7 +13,7 @@ import * as Crypto from 'expo-crypto';
 import { adjustmentToPaise, formatMoney, integer, rupeesToPaise, validateExpense } from './accounting';
 import type { Split } from './accounting';
 import type { Expense, Group } from './types';
-import { Button, DateField, ErrorText, Icon, SettingsRow, useUI } from './ui';
+import { Button, DateField, Icon, SettingsRow, useUI } from './ui';
 import { AmountField, TextField } from './FormFields';
 import DraftAttachment from './DraftAttachment';
 import NotesField from './NotesField';
@@ -80,7 +79,7 @@ function PayerAdjustment({ difference, name, onPress }: { difference: bigint; na
   const { ui } = useUI(), adding = difference > 0n, amount = formatMoney((adding ? difference : -difference).toString());
   return <Button kind="plain" accessibilityRole="button" accessibilityLabel={`${adding ? 'Add' : 'Subtract'} ${amount} ${adding ? 'to' : 'from'} ${name}`} onPress={onPress} style={styles.adjustTouch}>
     <View style={[styles.adjustChip, { backgroundColor: adding ? '#4ADE80' : '#F87171' }]}>
-      <Text style={[ui.caption, styles.adjustText, { color: adding ? '#052E16' : '#450A0A' }]}>{adding ? '+' : '−'}{amount}</Text>
+      <Text numberOfLines={1} style={[ui.caption, styles.adjustText, { color: adding ? '#052E16' : '#450A0A' }]}>{adding ? '+' : '−'}{amount}</Text>
     </View>
   </Button>;
 }
@@ -91,7 +90,8 @@ function SelectionButton({ participants, selected, disabled, label, onChange }: 
   const selectable = participants.filter(person => !person.removed).map(person => person.id);
   const all = selectable.length > 0 && selectable.every(id => selected.includes(id));
   const title = all ? 'Clear All' : 'Select All';
-  return <Button title={title} accessibilityLabel={`${title} ${label}`} kind="outlined" compact disabled={disabled || !selectable.length} style={{ alignSelf: 'flex-end' }} onPress={() => {
+  const { fontScale } = useWindowDimensions();
+  return <Button title={title} accessibilityLabel={`${title} ${label}`} kind="outlined" compact disabled={disabled || !selectable.length} numberOfLines={1} style={{ alignSelf: 'flex-end', width: 72 + 44 * fontScale, maxWidth: '100%' }} onPress={() => {
     if (disabled) return;
     const locked = selected.filter(id => participants.some(person => person.id === id && person.removed));
     onChange([...locked, ...(all ? [] : selectable)]);
@@ -104,28 +104,37 @@ function PayerFields({ participants, draft, disabled, preserveRemoved, label, on
   const people = participants.filter(person => !person.removed || draft.payerIds.includes(person.id));
   const locked = preserveRemoved && people.some(person => person.removed && draft.payerIds.includes(person.id));
   const singlePayer = draft.payerIds.find(id => people.some(person => person.id === id && !person.removed)) ?? people.find(person => !person.removed)?.id;
-  if (!usesPayerAmounts(draft)) return <RowGroup style={styles.reveal}>
+  const multiple = usesPayerAmounts(draft);
+  const modeSwitch = (multiple || people.length > 1) && <SettingsRow icon="people"
+    label={multiple ? 'One person' : 'Multiple people'} disabled={disabled || multiple && (locked || !singlePayer)}
+    onPress={() => {
+      if (disabled || multiple && (locked || !singlePayer)) return;
+      animateLayout(!!motion?.enabled);
+      if (multiple && singlePayer) onChange({ multiplePayers: false, payerIds: [singlePayer] });
+      else onChange({ multiplePayers: true, payerAmounts: draft.payerIds.length === 1
+        ? { ...draft.payerAmounts, [draft.payerIds[0]]: draft.amount } : draft.payerAmounts });
+    }} />;
+  if (!multiple) return <RowGroup style={styles.reveal}>
+    {modeSwitch}
     <View accessibilityRole="radiogroup" accessibilityLabel="Choose payer">
       {people.map(person => <PersonRow key={person.id} name={person.name} photo={person.profile_photo} title={label(person.id)} accessibilityRole="radio" accessibilityLabel={label(person.id)}
         accessibilityState={{ checked: draft.payerIds.includes(person.id), disabled: disabled || locked || !!person.removed }} disabled={disabled || locked || !!person.removed}
         trailing={draft.payerIds.includes(person.id) ? <Icon name="tick" /> : undefined}
         onPress={() => { if (disabled || locked || person.removed) return; onToggle(person.id); onDone?.(); }} />)}
     </View>
-    {people.length > 1 && <SettingsRow icon="people" label="Multiple people" disabled={disabled} onPress={() => onChange({ multiplePayers: true,
-      payerAmounts: draft.payerIds.length === 1 ? { ...draft.payerAmounts, [draft.payerIds[0]]: draft.amount } : draft.payerAmounts })} />}
   </RowGroup>;
   return <RowGroup style={styles.reveal}>
-    <SettingsRow icon="me" label="One person" disabled={disabled || locked || !singlePayer} onPress={() => { if (disabled || locked || !singlePayer) return; onChange({ multiplePayers: false, payerIds: [singlePayer] }); }} />
+    {modeSwitch}
     {locked && <Text style={ui.caption}>Keep removed people's paid amounts unchanged.</Text>}
     <SelectionButton participants={participants} selected={draft.payerIds} disabled={disabled} label="payers" onChange={payerIds => onChange({ payerIds })} />
     {people.map(person => <SplitPersonRow key={`payer-${person.id}`} person={person} title={label(person.id)} mode="exact"
       selected={draft.payerIds.includes(person.id)} disabled={disabled || (preserveRemoved && !!person.removed)} editable={!disabled && !person.removed}
       inputLabel={`Paid by ${label(person.id)} (${currencySymbol()})`} value={draft.payerAmounts[person.id] ?? ''}
-      onToggle={() => { animateLayout(!!motion?.enabled); onToggle(person.id); }}
+      onToggle={() => onToggle(person.id)}
       onChange={value => onChange({ payerAmounts: { ...draft.payerAmounts, [person.id]: value } })}
       right={draft.payerIds.includes(person.id) && !disabled && !person.removed && difference !== null && difference !== 0n && integer(paise(draft.payerAmounts[person.id] || '0')) + difference >= 0n
         ? <PayerAdjustment difference={difference} name={label(person.id)} onPress={() => onAdjust(person.id)} /> : null} />)}
-    {!!status && <Text accessibilityLiveRegion="polite" style={ui.caption}>{status}</Text>}
+    <StatusSlot message={status} lines={1} />
   </RowGroup>;
 }
 
@@ -147,24 +156,20 @@ export function SplitFields({ participants, draft, disabled, preserveRemoved, la
         <Text style={[ui.caption, { color: draft.mode === mode ? palette.accent : palette.text, textAlign: 'center' }]}>{mode === 'equal' ? 'Equally' : mode === 'exact' ? 'Amounts' : mode === 'percent' ? 'Percent' : mode === 'adjustment' ? 'Adjust' : 'Shares'}</Text>
       </Button>)}
     </View>
-    <Text style={ui.caption}>{!draft.participantIds.length ? 'Choose who to include.' : draft.mode === 'equal' ? `Split equally between ${draft.participantIds.length} ${draft.participantIds.length === 1 ? 'person' : 'people'}.` : draft.mode === 'exact' ? 'Enter what each person owes.' : draft.mode === 'percent' ? 'Enter each person’s percentage.' : draft.mode === 'adjustment' ? 'Add or subtract an amount per person. The rest is split equally.' : 'Enter each person’s number of shares.'}</Text>
+    <StatusSlot message={!draft.participantIds.length ? 'Choose who to include.' : draft.mode === 'equal' ? `Split equally between ${draft.participantIds.length} ${draft.participantIds.length === 1 ? 'person' : 'people'}.` : draft.mode === 'exact' ? 'Enter what each person owes.' : draft.mode === 'percent' ? 'Enter each person’s percentage.' : draft.mode === 'adjustment' ? 'Add or subtract an amount per person. The rest is split equally.' : 'Enter each person’s number of shares.'} lines={3} />
     <SelectionButton participants={participants} selected={draft.participantIds} disabled={disabled} label="people to split" onChange={participantIds => onChange({ participantIds })} />
-    {participants.filter(person => !person.removed || draft.participantIds.includes(person.id)).map(person => draft.mode !== 'equal' ? <SplitPersonRow key={`share-${person.id}`} person={person} title={label(person.id)}
+    {participants.filter(person => !person.removed || draft.participantIds.includes(person.id)).map(person => <SplitPersonRow key={`share-${person.id}`} person={person} title={label(person.id)}
       selected={draft.participantIds.includes(person.id)} disabled={disabled || (preserveRemoved && !!person.removed)} editable={!disabled && !person.removed}
       amount={!draft.participantIds.includes(person.id) ? 'Not included' : shares[person.id] !== undefined ? formatMoney(shares[person.id]) : undefined}
       mode={draft.mode} value={draft.splitValues[person.id] ?? ''}
       onToggle={() => { onChange({ participantIds: draft.participantIds.includes(person.id) ? draft.participantIds.filter(id => id !== person.id) : [...draft.participantIds, person.id] }); }}
-      onChange={value => onChange({ splitValues: { ...draft.splitValues, [person.id]: value } })} /> : <View key={`share-${person.id}`} style={styles.field}>
-      <PersonChoice person={person} amount={!draft.participantIds.includes(person.id) ? 'Not included' : shares[person.id] !== undefined ? formatMoney(shares[person.id]) : undefined} title={label(person.id)} selected={draft.participantIds.includes(person.id)} disabled={disabled || (preserveRemoved && !!person.removed)}
-        onPress={() => { onChange({ participantIds: draft.participantIds.includes(person.id) ? draft.participantIds.filter(id => id !== person.id) : [...draft.participantIds, person.id] }); }} />
-    </View>)}
-    {!!previewError && <ErrorText live>{previewError}</ErrorText>}
-    {draft.mode !== 'equal' && !!status && <Text accessibilityLiveRegion="polite" style={ui.caption}>{status}</Text>}
+      onChange={value => onChange({ splitValues: { ...draft.splitValues, [person.id]: value } })} />)}
+    <StatusSlot message={previewError || status} error={draft.mode === 'adjustment'} />
   </RowGroup>;
 }
 
 export default function ExpenseForm({ group, groupName = group.name, expense, selfId, busy, autoFocusAmount, onSave, owner, writes, quickSplit = false, reusableSplit = false, quickSplitContext, onDiscard }: Props) {
-  const { ui } = useUI();
+  const { ui, motion } = useUI();
   const [draft, setDraft] = useState(() => startingDraft(group, expense, selfId)), [error, setError] = useState(''), [saving, setSaving] = useState(false);
   const [fileBusy, setFileBusy] = useState(false);
   const [addingNote, setAddingNote] = useState(false);
@@ -260,7 +265,7 @@ export default function ExpenseForm({ group, groupName = group.name, expense, se
     if (!ready || lock.current || busy || fileBusy || handedOff.current || group.archived) return;
     setError('');
     try {
-      if (!draft.description.trim() || draft.description.trim().length > 200) { descriptionInput.current?.focus(); throw new Error(descriptionError); }
+      if (!draft.description.trim() || draft.description.trim().length > 200) throw new Error(descriptionError);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.date) || Number.isNaN(Date.parse(draft.date)) || new Date(draft.date).toISOString().slice(0, 10) !== draft.date) throw new Error('Choose a valid date.');
       if (draft.notes.length > 2000) throw new Error('Notes can contain up to 2,000 characters.');
       const total = rupeesToPaise(draft.amount);
@@ -305,7 +310,7 @@ export default function ExpenseForm({ group, groupName = group.name, expense, se
   if (difference !== null) payerStatus = difference === 0n ? 'Adds up to the bill.' : `${formatMoney((difference < 0n ? -difference : difference).toString())} ${difference > 0n ? 'still to add' : 'too much'}.`;
   let formattedTotal: string | undefined;
   try { formattedTotal = formatMoney(rupeesToPaise(draft.amount)); } catch { /* Keep incomplete input editable. */ }
-  const compactAttachment = quickSplit && !draft.attachment;
+  const compactAttachment = quickSplit;
   return <Form label="Bill" style={styles.form} onSubmit={() => { if (!disabled && !group.archived) void save(); }}>
     <View ref={formFrame} testID="bill-frame" onLayout={event => {
       const width = event.nativeEvent.layout.width;
@@ -314,8 +319,8 @@ export default function ExpenseForm({ group, groupName = group.name, expense, se
     }}>
     <View style={[styles.form, constrained && { width: panel.width, marginLeft: panel.x - contentFrame.x }]}>
     {!quickSplit && <Text style={ui.caption}>{groupName}</Text>}
-    {group.archived && <NoticeBanner>Reopen this group in settings before saving a bill.</NoticeBanner>}
-    {expense && expense.version !== draft.expenseVersion && <NoticeBanner>A newer edit exists. Review it before saving this older draft.</NoticeBanner>}
+    {(expense || !quickSplit) && <StatusSlot error message={group.archived ? 'Reopen this group in settings before saving a bill.'
+      : expense && expense.version !== draft.expenseVersion ? 'A newer edit exists. Review it before saving this older draft.' : undefined} />}
     <View testID="bill-columns" style={{ flexDirection: expanded ? 'row' : 'column', alignItems: 'stretch', gap: expanded ? foldGap : 12 }}>
     <View style={[styles.column, expanded && { width: firstWidth }]}>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: 12 }}>
@@ -328,7 +333,7 @@ export default function ExpenseForm({ group, groupName = group.name, expense, se
     </View>
     <View style={styles.field}>
       <TextField ref={descriptionInput} autoCorrect={false} label="Description" value={draft.description} onChangeText={description => change({ description })} placeholder="What was it for?" maxLength={200} editable={!disabled} style={quickSplit && [ui.filledInput, styles.filledDescription]} />
-      {error === descriptionError && <ErrorText live>{error}</ErrorText>}
+      <StatusSlot error message={error === descriptionError ? error : undefined} />
     </View>
     </View>
     <View style={[styles.column, expanded && { width: secondWidth }]}>
@@ -343,14 +348,14 @@ export default function ExpenseForm({ group, groupName = group.name, expense, se
     </BillPeople>
     <DateField label="Date" value={draft.date} time={draft.time} onChange={(date, time) => change({ date, time })} disabled={disabled} filled={quickSplit} />
     {quickSplit && !addingNote && !draft.notes
-      ? <SettingsRow icon="add" label="Add note" chevron={false} divider={false} disabled={disabled} onPress={() => setAddingNote(true)} />
+      ? <SettingsRow icon="add" label="Add note" chevron={false} divider={false} disabled={disabled} onPress={() => { animateLayout(!!motion?.enabled); setAddingNote(true); }} />
       : <NotesField value={draft.notes} disabled={disabled} onChange={notes => void change({ notes })} filled={quickSplit} autoFocus={addingNote} />}
     {reusableSplit && <View style={[ui.row, { borderBottomWidth: 0 }]}>
       <Text style={[ui.caption, { flex: 1 }]}>Save as a separate quick split</Text>
       <Switch accessibilityLabel="Save as a separate quick split" value={!!draft.startNew} disabled={disabled} onValueChange={startNew => change({ startNew })} />
     </View>}
-    {!!error && error !== descriptionError && <ErrorText live>{error}</ErrorText>}
-    <Button title={saving ? 'Saving…' : 'Save bill'} onPress={() => void save()} disabled={disabled || group.archived} kind="primary" icon="check" />
+    <StatusSlot error message={error !== descriptionError ? error : undefined} />
+    <Button title={saving ? 'Saving…' : 'Save bill'} numberOfLines={1} onPress={() => void save()} disabled={disabled || group.archived} kind="primary" icon="check" />
     </View>
     </View>
     </View>

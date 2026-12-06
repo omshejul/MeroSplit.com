@@ -1,5 +1,6 @@
 import { currencySymbol } from '../src/currency.ts';
 import test from 'node:test';
+import { withSharedUI } from './componentHarness.ts';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -32,7 +33,7 @@ function form(db: any, options: any = {}) {
   };
   const source=ts.createSourceFile('ExpenseForm.tsx',readFileSync(new URL('../src/ExpenseForm.tsx',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
   const body=source.statements.filter(n=>!ts.isImportDeclaration(n)).map(n=>n.getText(source).replace(/^export (?:default )?/, '')).join('\n');
-  const component=new Function('env',`with(env){ const useLoading = env.useLoading ?? (() => {}), LoadingOverlay = env.LoadingOverlay ?? 'LoadingOverlay';${ts.transpile(body,{target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.React})};return ExpenseForm;}`)(env);
+  const component=new Function('env',`with(env){ const useLoading = env.useLoading ?? (() => {}), LoadingOverlay = env.LoadingOverlay ?? 'LoadingOverlay';${ts.transpile(body,{target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.React})};return ExpenseForm;}`)(withSharedUI(env));
   const props={group,selfId:'self',owner:'account-a',writes,busy:false,onSave:async(...args:any[])=>{saves.push(args);args[2]?.()},...options};
   const render=()=>{cursor=0;return component(props)};
   const settle=async()=>{for(let i=0;i<5;i++){render();effects.splice(0).forEach(fn=>fn());await tick()}return render()};
@@ -156,14 +157,14 @@ test('save clears only after durable handoff and duplicate taps cannot enqueue t
  const app=form(db);const tree=await app.settle();const save=button(tree,'Save bill');save.props.onPress();save.props.onPress();await tick();await app.writes.current;assert.equal(app.saves.length,1);assert.equal(await readDraft(db,'account-a',group.id),null);app.unmount();raw.close();
 });
 
-test('invalid Save focuses Description with one nearby error, preserves the draft and saves after correction',async()=>{
+test('invalid Save shows a reserved Description error without moving focus, preserves the draft and saves after correction',async()=>{
  const {raw,db}=await memory(),saved=snapshot({description:'',mode:'equal',splitValues:{}});
  await seed(db,'account-a',group.id,saved);
  const app=form(db);let tree=await app.settle();let focused=0;
  const description=field(tree,'TextField','Description');assert.ok(description.props.ref,'Description exposes its native focus target');
  description.props.ref.current={focus:()=>focused++};
  button(tree,'Save bill').props.onPress();await tick();tree=app.render();
- assert.equal(focused,1);assert.equal(app.saves.length,0);assert.equal(app.discard.hasDraft,true);
+ assert.equal(focused,0);assert.equal(app.saves.length,0);assert.equal(app.discard.hasDraft,true);
  assert.deepEqual({...await readDraft<any>(db,'account-a',group.id),savedAt:undefined},{...saved,savedAt:undefined});
  assert.equal(field(tree,'AmountField','Amount (₹)').props.value,'31');
  const input=field(tree,'TextField','Description'),siblings=allNodes(tree);
@@ -172,14 +173,14 @@ test('invalid Save focuses Description with one nearby error, preserves the draf
  assert.equal(siblings.filter((node:any)=>node?.type==='ErrorText').length,1,'description validation must not repeat at the Save footer');
  input.props.onChangeText('Dinner');await app.writes.current;tree=app.render();assert.equal(field(tree,'ErrorText',null),null);
  button(tree,'Save bill').props.onPress();await tick();await app.writes.current;
- assert.equal(app.saves.length,1);assert.equal(app.saves[0][0].description,'Dinner');assert.equal(app.saves[0][0].total,'3100');assert.equal(focused,1);
+ assert.equal(app.saves.length,1);assert.equal(app.saves[0][0].description,'Dinner');assert.equal(app.saves[0][0].total,'3100');assert.equal(focused,0);
  assert.equal(await readDraft(db,'account-a',group.id),null);app.unmount();raw.close();
 });
 
 test('a failed bill save preserves draft and attachment for the next cold mount',async()=>{
  const {raw,db}=await memory();await seed(db,'account-a',group.id,snapshot({mode:'equal',splitValues:{}}));const app=form(db,{onSave:async()=>{throw Error('Synthetic queue failure')}});const tree=await app.settle();button(tree,'Save bill').props.onPress();await tick();await app.writes.current;
  assert.equal((await readDraft<any>(db,'account-a',group.id))?.amount,'31');
- const failed=app.render(),error=field(failed,'ErrorText',null);assert.equal(error.children.join(''),'Synthetic queue failure');assert.ok(allNodes(failed).some(node=>node.children.flat(Infinity).includes(error)&&node.children.flat(Infinity).includes(button(failed,'Save bill'))),'general save errors remain beside Save');
+ const failed=app.render(),error=field(failed,'ErrorText',null);assert.equal(error.children.join(''),'Synthetic queue failure');const slot=allNodes(failed).find(node=>node.type==='View'&&allNodes(node).includes(error)&&!allNodes(node).includes(button(failed,'Save bill')));assert.ok(slot);
  app.unmount();assert.equal(app.media.length,0);raw.close();
 });
 
