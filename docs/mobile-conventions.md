@@ -32,6 +32,10 @@ These rules keep `apps/mobile` consistent and easy to change. Follow them for ev
 - Screen titles and their context chips align to the left.
 - The shared bottom bar gives New bill one tab-width slot with the same height, pill radius, icon size, and label baseline.
   Keep the slot in place on Activity while the action fades out for 150ms. Reduce Motion removes the fade.
+- On Groups, put New group after the list. When footer actions apply, put them in one Card with a 24pt gap above it.
+  Use 52pt SettingsRow controls with icon tiles and dividers. Append newly available actions below existing rows and fade them
+  in over 150ms, or show them immediately with Reduce Motion. The footer scrolls with the list.
+  Use the measured tab bar height, bottom safe-area inset, and 16pt for the Groups list's bottom padding.
 - Render formatted notes with shared app typography, themed fills and dividers, and rounded cards for block content.
 - Colours come from `palette` only.
 

@@ -1,3 +1,4 @@
+import EyeOffIcon from '@hugeicons/core-free-icons/EyeOffIcon';
 import Calendar01Icon from '@hugeicons/core-free-icons/Calendar01Icon';
 import Camera01Icon from '@hugeicons/core-free-icons/Camera01Icon';
 import BanknoteIcon from '@hugeicons/core-free-icons/BanknoteIcon';
@@ -148,6 +149,7 @@ const icons = {
   thumbsUp: ThumbsUpIcon,
   attachment: Attachment01Icon,
   archive: Archive01Icon,
+  hidden: EyeOffIcon,
   add: Add01Icon,
   down: ArrowDown01Icon,
   back: ArrowLeft01Icon,

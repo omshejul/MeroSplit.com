@@ -48,9 +48,9 @@ test('Create footer keeps the existing route, appears on Groups/People only, and
   const scrollView = find(node => ts.isJsxElement(node) && node.openingElement.tagName.getText(app) === 'ScrollView' && node.getText(app).includes(createRow.getText(app)));
   assert.ok(createRow.pos < scrollView.getEnd());
   const groupList = find(node => ts.isJsxSelfClosingElement(node) && node.tagName.getText(app) === 'GroupList');
-  const archiveLink = find(node => ts.isJsxSelfClosingElement(node) && node.getText(app).startsWith('<Button title="Archived groups"'));
+  const archiveLink = find(node => ts.isJsxSelfClosingElement(node) && node.tagName.getText(app) === 'HomeListActions');
   assert.ok(groupList.end < createRow.pos && createRow.end < archiveLink.pos);
-  assert.equal(createRow.parent.parent.parent, archiveLink.parent.parent.parent, 'footer actions remain independent scroll children');
+  assert.ok(createRow.parent.parent.parent === archiveLink.parent, 'the footer card follows New group inside the scroll view');
   assert.match((scrollView as ts.JsxElement).openingElement.getText(app), /maintainVisibleContentPosition/);
   assert.doesNotMatch((scrollView as ts.JsxElement).openingElement.getText(app), /bottomClearance=/);
   const press = createRow.attributes.properties.find(p => ts.isJsxAttribute(p) && p.name.getText(app) === 'onPress') as ts.JsxAttribute;
@@ -58,8 +58,9 @@ test('Create footer keeps the existing route, appears on Groups/People only, and
   new Function('navigate', `return ${((press.initializer as ts.JsxExpression).expression!).getText(app)}`)((name: string) => calls.push(name))();
   assert.deepEqual(calls, ['create']);
   const padding = find(node => ts.isJsxAttribute(node) && node.name.getText(app) === 'contentContainerStyle' && node.getText(app).includes('showAddBill')) as ts.JsxAttribute;
-  const styles = new Function('showAddBill', 'pageContentStyle', 'screen', `return ${(padding.initializer as ts.JsxExpression).expression!.getText(app)}`);
-  assert.equal(styles(false, {}, 'home')[1], false);
+  const styles = new Function('showAddBill', 'pageContentStyle', 'screen', 'homeBottomPadding',
+    `return ${(padding.initializer as ts.JsxExpression).expression!.getText(app)}`);
+  assert.equal(styles(false, {}, 'home', 98)[2].paddingBottom, 98);
   assert.equal(styles(true, {}, 'group')[1].paddingBottom, 120);
 });
 

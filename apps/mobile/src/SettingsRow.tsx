@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import { useRowDivider } from './rowDividers';
-import { Button, Icon, useUI, type IconName } from './ui';
+import { Button, Icon, IconBadge, useUI, type IconName } from './ui';
 
 export function SettingsRow({
   icon,
@@ -17,8 +17,10 @@ export function SettingsRow({
   chevron = true,
   external = false,
   divider,
+  iconTile = false,
 }: {
   divider?: boolean;
+  iconTile?: boolean;
   icon: IconName;
   label: string;
   value?: string;
@@ -41,8 +43,8 @@ export function SettingsRow({
       disabled={disabled}
       onPress={onPress}
       style={{
-        minHeight: 48,
-        paddingVertical: 10,
+        minHeight: iconTile ? 52 : 48,
+        paddingVertical: iconTile ? 7 : 10,
         flexDirection: 'row',
         alignItems: 'center',
         gap: 12,
@@ -50,14 +52,14 @@ export function SettingsRow({
         borderBottomColor: palette.line,
       }}
     >
-      <Icon name={icon} size={20} color={danger ? palette.error : palette.muted} />
+      {iconTile ? <IconBadge name={icon} size={20} /> : <Icon name={icon} size={20} color={danger ? palette.error : palette.muted} />}
       <View
         style={[
           { flex: 1, minWidth: 0, gap: 3 },
           wrapValue && { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', columnGap: 12 },
         ]}
       >
-        <Text style={[ui.body, danger && { color: palette.error }]}>{label}</Text>
+        <Text style={[iconTile ? ui.rowTitle : ui.body, danger && { color: palette.error }]}>{label}</Text>
         {!!description && <Text style={ui.caption}>{description}</Text>}
         {wrapValue && value !== undefined && <Text style={[ui.caption, { maxWidth: '100%' }]}>{value}</Text>}
       </View>

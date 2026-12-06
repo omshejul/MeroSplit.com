@@ -105,11 +105,13 @@ export function AppTabs({
   busy,
   onSelect,
   onAddBill,
+  onHeight,
 }: {
   selected: string;
   busy: boolean;
   onSelect: (value: string) => void;
   onAddBill: () => void;
+  onHeight?: (height: number) => void;
 }) {
   const { palette, motion } = useUI();
   const showAddBill = selected !== 'Activity';
@@ -122,7 +124,7 @@ export function AppTabs({
       pointerEvents="box-none"
       style={pageWidthStyle}
     >
-      <View pointerEvents="box-none" style={styles.navigation}>
+      <View pointerEvents="box-none" style={styles.navigation} onLayout={event => onHeight?.(event.nativeEvent.layout.height + styles.navigation.marginBottom)}>
         <TabBarSurface style={styles.tabs}>
           {tabs.map((item) => (
             <TabButton key={item.value} item={item} selected={selected === item.value} busy={busy} onSelect={onSelect} />

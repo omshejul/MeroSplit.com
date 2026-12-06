@@ -6,7 +6,7 @@ export type HomeTabsProps = {
   busy: boolean;
   onSelect: (tab: string) => void;
   onAddBill: () => void;
-  render: (tab: string) => React.ReactNode;
+  render: (tab: string, bottomPadding: number) => React.ReactNode;
 };
 
 export default function HomeTabs({ selected, busy, onSelect, onAddBill, render }: HomeTabsProps) {

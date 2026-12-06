@@ -175,7 +175,12 @@ test('FloatingActionContainer keeps stack actions above the physical safe area a
 });
 
 test('FallbackTabLayout renders only the selected screen and forwards tab selection and swipe state', () => {
-  const f = fixture(); const rendered: string[] = []; const select = () => {}; const tree = f.render('FallbackTabLayout', { selected: 'Friends', busy: true, onSelect: select, render: (tab: string) => { rendered.push(tab); return 'People screen'; } }); assert.deepEqual(rendered, ['Friends']); const tabs = f.find(tree, n => n.type === 'AppTabs'); assert.equal(tabs.props.selected, 'Friends'); assert.equal(tabs.props.busy, true); assert.equal(tabs.props.onSelect, select);
+  const f = fixture({ useState: (initial: unknown) => [initial, () => {}] });
+  const rendered: string[] = []; const select = () => {};
+  const tree = f.render('FallbackTabLayout', { selected: 'Friends', busy: true, onSelect: select,
+    render: (tab: string) => { rendered.push(tab); return 'People screen'; } });
+  assert.deepEqual(rendered, ['Friends']); const tabs = f.find(tree, n => n.type === 'AppTabs'); assert.equal(tabs.props.selected, 'Friends');
+  assert.equal(tabs.props.busy, true); assert.equal(tabs.props.onSelect, select);
 });
 
 function fields(extra: Record<string, any> = {}) {
