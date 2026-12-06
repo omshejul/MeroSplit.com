@@ -59,6 +59,7 @@ test('balance explanation and Settle remain independent siblings with unchanged 
   assert.equal(direct.length, 2);
   assert.equal(direct[1].props.title, 'Settle');
   assert.equal(direct[1].props.style.height, 44);
+  assert.match(JSON.stringify(direct[0].props.style({ pressed: false })), /"paddingVertical":0/);
   const record = (tree: unknown) => elements(tree).find((node) => node.props.title === 'Settle')!;
   direct[0].props.onPress();
   assert.equal(explanations, 1);

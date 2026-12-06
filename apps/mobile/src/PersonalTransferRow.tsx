@@ -46,6 +46,7 @@ export default function PersonalTransferRow({
         accessibilityLabel={removed ? `${explanationLabel}, removed member` : explanationLabel}
         onPress={() => onExplain(transfer, () => row.current?.focus())}
         style={s.identity}
+        bodyStyle={s.identityBody}
         trailing={
           <AmountText
             amount={transfer.amount}
@@ -77,6 +78,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     gap: balanceRow.amountGap,
   },
-  identity: { flex: 1, minWidth: 0, minHeight: 44, paddingHorizontal: 0, gap: 8 },
+  identity: { flex: 1, minWidth: 0, minHeight: 44, paddingVertical: 0, paddingHorizontal: 0, gap: 8 },
+  identityBody: { gap: 1 },
   action: { height: balanceRow.height - 2 * balanceRow.actionInset, borderRadius: balanceRow.actionRadius, paddingVertical: 0 },
 });
