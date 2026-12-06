@@ -9,11 +9,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useScreenRemovalLock } from './screenRemoval';
 import { Linking, Platform, StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
-import { Alert } from './alerts';
 import { isPersonalPayment } from './personalBalances';
 import { addSettlement, formatMoney, integer, rupeesToPaise } from './accounting';
 import type { Group } from './types';
-import { Avatar, Button, Icon, useUI } from './ui';
+import { Button, useUI } from './ui';
+import SettlePeople from './SettlePeople';
+import { useAppConfirmation } from './useAppConfirmation';
 import { Card } from './Card';
 import { SectionHeading } from './SectionHeading';
 import { pageGutter } from './pageLayout';
@@ -62,6 +63,9 @@ export default function SettleForm({
   const [chooser, setChooser] = useState<{ payment: Payment; target: { vpa: string; name: string }; apps: UPIApp[] } | null>(null);
   const [webQuote, setWebQuote] = useState<{ quote: UPILaunchQuote; url: string; target: { vpa: string; name: string } } | null>(null);
   const lock = useRef(false), mounted = useRef(true), handedOff = useRef(false), disabled = busy || saving || !!chooser || handedOff.current;
+  const { confirm: requestConfirmation, confirmation } = useAppConfirmation(
+    `${group.id}|${sender}|${recipient}|${amount}`, !group.archived, disabled, action => void action(),
+  );
   useLoading(saving);
   useScreenRemovalLock(saving || !!chooser);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
@@ -176,9 +180,8 @@ export default function SettleForm({
       const payment = value ?? { sender, recipient, amount: rupeesToPaise(amount) };
       addSettlement(group.balances, sender, recipient, payment.amount);
       setError('');
-      Alert.alert('Record this payment?', `${label(payment.sender)} paid ${label(payment.recipient)} ${formatMoney(payment.amount)}.`, [
-        { text: 'Cancel', style: 'cancel' }, { text: 'Record payment', onPress: () => void save(payment) },
-      ]);
+      requestConfirmation('Record this payment?', `${label(payment.sender)} paid ${label(payment.recipient)} ${formatMoney(payment.amount)}.`,
+        () => save(payment), 'Record payment', 'primary');
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Check the people and payment amount.'); }
   }
   const profile = group.participants.find(person => person.id === recipient)?.payment_profile;
@@ -208,6 +211,7 @@ export default function SettleForm({
         ? `Did you pay ${pendingReturn.payeeName} ${formatMoney(pendingReturn.amount, 'INR')}?`
         : `${formatMoney(pendingReturn.amount, 'INR')} to ${pendingReturn.payeeName}`}</SectionHeading>
       <PaymentAddress name={pendingReturn.payeeName} vpa={pendingReturn.vpa} />
+      <StatusSlot error message={returnError} />
       {returnReview ? <Button title="Review balance" kind="primary" onPress={onCancel} disabled={disabled} />
         : pendingReturn.decision !== null && !answering ? (
         <Button title={saving ? 'Confirming update…' : 'Try again'} kind="primary"
@@ -221,7 +225,6 @@ export default function SettleForm({
         <Button title="Review payment" kind="primary" onPress={review}
           disabled={disabled || pendingReturn.launch === 'opening' && Platform.OS !== 'web'} />
       )}
-      <StatusSlot error message={returnError} />
       <PaymentHelpDialog visible={failureHelp} name={pendingReturn.payeeName} vpa={pendingReturn.vpa} onClose={() => setFailureHelp(false)} />
     </View>;
   }
@@ -239,6 +242,7 @@ export default function SettleForm({
     <Text style={ui.caption}>{previousAttempt.state === 'reported'
       ? 'This payment was reported as paid. Check your UPI app before recording it.'
       : 'Check your UPI app before starting another payment.'}</Text>
+    <StatusSlot error={!!error} message={error || notice} />
     <Button title={savingAction === 'record' ? 'Recording…' : 'Yes, I paid'} kind="primary" disabled={disabled || group.archived}
       onPress={() => confirm({
         sender: previousAttempt.sender, recipient: previousAttempt.recipient, amount: previousAttempt.amount, attemptId: previousAttempt.id,
@@ -250,14 +254,10 @@ export default function SettleForm({
         disabled={disabled}
         onPress={() => void cancelAttempt(previousAttempt.id)} />}
     <Button title="Not sure" kind="text" disabled={disabled} onPress={() => setNotice('Check your UPI app, then come back.')} />
-    <StatusSlot error={!!error} message={error || notice} />
+    {confirmation}
   </View>;
   return <View style={styles.form}>
-    <View style={styles.paymentPeople}>
-      <View style={styles.paymentPerson}><Avatar size={72} name={label(sender)} photo={group.participants.find(person => person.id === sender)?.profile_photo} /><Text numberOfLines={1} style={[ui.rowTitle, styles.personName]}>From {label(sender)}</Text></View>
-      <View style={{ height: 72, justifyContent: 'center' }}><Icon name="direction" size={32} color={colors.muted} /></View>
-      <View style={styles.paymentPerson}><Avatar size={72} name={label(recipient)} photo={group.participants.find(person => person.id === recipient)?.profile_photo} /><Text numberOfLines={1} style={[ui.rowTitle, styles.personName]}>To {label(recipient)}</Text></View>
-    </View>
+    <SettlePeople group={group} sender={sender} recipient={recipient} label={label} />
     <AmountField label={`Amount (${currencySymbol()})`} value={amount}
       onChangeText={value => { setAmount(value); setError(''); setWebQuote(null); }} editable={!disabled && !webQuote} placeholder="0" />
     <DetailDialog busy={disabled} title="Change people" icon="people">
@@ -269,23 +269,24 @@ export default function SettleForm({
     <Card style={[styles.info, { backgroundColor: colors.accentTint }]}>
       <Text style={ui.body}>Recording a payment only updates your balance. No money will be moved.</Text>
     </Card>
-    <Button title={savingAction === 'record' ? 'Recording…' : 'Record payment'} numberOfLines={1}
+    <StatusSlot error={!!error}
+      message={error || notice || (group.archived ? 'Reopen this group in settings before recording a payment.' : undefined)} />
+    <Button title={savingAction === 'record' ? 'Recording…' : 'Record payment'} size="large" numberOfLines={1}
       accessibilityLabel={amountLabel ? `Record ${amountLabel} to ${label(recipient)}` : 'Record payment'} onPress={() => confirm()}
       disabled={disabled || group.archived || !isPersonalPayment(group, selfId, sender, recipient)}
       kind={canPay ? 'tonal' : 'primary'} icon="check" />
     {canPay && <><Text style={ui.caption}>Pay up to {formatMoney(debt!.amount, 'INR')}.</Text>
-      <Button title={savingAction === 'pay' ? 'Preparing…' : 'Pay with UPI'} numberOfLines={1} kind="primary" icon="pay" disabled={disabled || !amountLabel} onPress={() => void pay()} /></>}
+      <Button title={savingAction === 'pay' ? 'Preparing…' : 'Pay with UPI'} numberOfLines={1} size="large" kind="primary" icon="pay" disabled={disabled || !amountLabel} onPress={() => void pay()} /></>}
     {canRemind && <Button title={savingAction === 'remind' ? 'Sending…' : 'Remind'} numberOfLines={1} kind="text" icon="notifications" accessibilityLabel={`Remind ${label(sender)} about ${formatMoney(debt!.amount)}`} disabled={disabled} onPress={() => void remind()} />}
     {otherPerson?.payment_profile && <PaymentAddress name={label(otherPerson.id)} vpa={otherPerson.payment_profile.vpa} />}
     {sender === selfId && debt && !profile && <Text style={ui.caption}>Ask {label(recipient)} to {group.participants.find(person => person.id === recipient)?.user_id != null ? 'add a UPI address' : 'join and add a UPI address'}.</Text>}
-    <StatusSlot error={!!error}
-      message={error || notice || (group.archived ? 'Reopen this group in settings before recording a payment.' : undefined)} />
     <KeyboardDialog visible={!!webQuote} label="Pay with UPI" dismissable={!saving} onDismiss={() => { if (!saving) setWebQuote(null); }}>
       <Dialog.Title>Pay with UPI</Dialog.Title>
       <DialogScrollBody>{!!error && <DialogError message={error} />}{webQuote && <WebPaymentQuote quote={webQuote.quote} url={webQuote.url} disabled={disabled}
         onCopy={text => void copy(text)} onOpen={openWebPayment} onReview={() => void reviewWebPayment()} />}</DialogScrollBody>
       <CloseDialogActions onClose={() => setWebQuote(null)} disabled={saving} />
     </KeyboardDialog>
+    {confirmation}
     <UPIAppChooser apps={chooser?.apps ?? null} recipient={chooser?.target ?? null} disabled={busy || saving} onChoose={app => void pay(app)} onDismiss={() => { if (!busy && !saving) setChooser(null); }} />
   </View>;
 }
@@ -293,7 +294,4 @@ export default function SettleForm({
 const styles = StyleSheet.create({
   form: { gap: 12 },
   info: { paddingHorizontal: pageGutter, paddingVertical: pageGutter },
-  paymentPeople: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'center', gap: 16, paddingVertical: 20 },
-  paymentPerson: { flex: 1, maxWidth: 160, minWidth: 0, alignItems: 'center', gap: 12 },
-  personName: { textAlign: 'center', flexShrink: 1 },
 });

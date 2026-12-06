@@ -68,8 +68,9 @@ test('UPI chooser dispatches the selected app on the first handled tap and retai
   const props = { disabled: false, onChoose: (value: unknown) => chosen.push(value), onDismiss: () => dismissed++ };
   const hidden = render({ ...props, apps: null }); assert.equal(hidden.type, 'KeyboardDialog'); assert.equal(hidden.props.visible, false);
   const shown = render({ ...props, apps: [app] }); assert.equal(shown.type, hidden.type);
-  assert.equal(one(shown, 'ScrollView').props.keyboardShouldPersistTaps, 'handled');
-  const choose = elements(shown).find(node => node.type === 'Button' && node.props.title === app.name)!;
+  const rows = elements(shown).filter(node => node.type === 'ScrollView');
+  assert.ok(rows.length && rows.every(node => node.props.keyboardShouldPersistTaps === 'handled'));
+  const choose = elements(shown).find(node => node.type === 'Button' && node.props.accessibilityLabel === app.name)!;
   choose.props.onPress(); assert.deepEqual(chosen, [app]); assert.equal(chosen[0], app);
   const done = elements(one(shown, Dialog.Actions)).find(node => node.props.title === 'Done')!;
   done.props.onPress(); assert.equal(dismissed, 1); assert.equal(chosen.length, 1);

@@ -11,6 +11,7 @@ import { copyText } from './clipboard';
 import UPIAppIcon from './UPIAppIcon';
 import { useToast } from './Toast';
 import { Chip } from './Chip';
+import { ChipRow } from './ChipRow';
 
 export function PaymentAddress({ name, vpa, tonalCopy = false }: { name: string; vpa: string; tonalCopy?: boolean }) {
   const { ui } = useUI();
@@ -55,14 +56,14 @@ export function UPIAppChooser({ apps, recipient, disabled, onChoose, onDismiss }
     <Dialog.Title aria-level={2} icon="pay">Pay with UPI</Dialog.Title>
     <DialogScrollBody>
       {apps?.map(app => (
-        <View key={app.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Button title={app.name} accessibilityLabel={app.name} icon={() => <UPIAppIcon app={app.id} />}
-            kind="tonal" style={{ flex: 1, justifyContent: 'flex-start' }} disabled={disabled} onPress={() => onChoose(app)} />
+        <ChipRow key={app.id}>
+          <Chip label={app.name} singleLine leadingIcon={({ size }) => <UPIAppIcon app={app.id} size={size} />}
+            disabled={disabled} onPress={() => onChoose(app)} />
           {app.id === 'google-pay' && recipient && (
-            <Chip label="Might fail" leadingIcon="info" accessibilityLabel="Why Google Pay might fail"
+            <Chip label="Might fail" singleLine leadingIcon="info" accessibilityLabel="Why Google Pay might fail"
               disabled={disabled} onPress={() => setHelp(true)} />
           )}
-        </View>
+        </ChipRow>
       ))}
     </DialogScrollBody>
     <CloseDialogActions disabled={disabled} onClose={onDismiss} />

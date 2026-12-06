@@ -43,6 +43,7 @@ function harness(file: string, name: string, extra: Record<string, any> = {}) {
   };
   env.PreviousMembersDialog ??= 'PreviousMembersDialog';
   env.PaymentPersonChoices ??= 'PaymentPersonChoices';
+  env.SettlePeople ??= 'SettlePeople';
   env.AppState ??= { currentState: 'active', addEventListener: () => ({ remove() {} }) };
   if (name === 'BillForm') {
     env.PayerFields ??= 'PayerFields';
@@ -52,7 +53,7 @@ function harness(file: string, name: string, extra: Record<string, any> = {}) {
   const body = file === 'src/BillForm.tsx'
     ? componentSource(...(name === 'BillForm' ? billFormSources : billSelectionSources))
     : file === 'src/BillAttachments.tsx' ? componentSource('src/useBillAttachments.ts',file)
-    : file === 'src/SettleForm.tsx' ? componentSource('src/useSettleReturn.ts', file) : componentSource(file);
+    : file === 'src/SettleForm.tsx' ? componentSource('src/useSettleReturn.ts', 'src/useAppConfirmation.tsx', file) : componentSource(file);
   const code = ts.transpile(body, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React });
   const render = new Function('env', `with(env){ const StaggerItem = 'StaggerItem';${code}; return ${name};}`)(withSharedUI(env));
   return { render: (props: any) => {
@@ -1093,10 +1094,8 @@ test('first-split UPI copy stays optional and saves only a valid address', async
 
 test('a pending automatic payment review leaves amount, people and Record usable without a spinner', async () => {
   let finishReview!: () => void, finishSave!: () => void, saves = 0;
-  let confirmation: any[] = [];
   const env = { useMemo: (fn: () => unknown) => fn(), useUI: () => ({ ui: {}, palette: {} }), isPersonalPayment, paymentReturnNeedsConfirmation, addSettlement: () => {},
     AppState: { currentState: 'active', addEventListener: () => ({ remove() {} }) },
-    Alert: { alert: (_title: string, _body: string, actions: any[]) => confirmation = actions },
     PaymentAddress: 'PaymentAddress', PaymentHelpDialog: 'PaymentHelpDialog', UPIAppChooser: 'UPIAppChooser', WebPaymentQuote: 'WebPaymentQuote' };
   const app = harness('src/SettleForm.tsx', 'SettleForm', env);
   const props = { group: { ...group, transfers: [], balances: { self: '20000', other: '-20000' } }, selfId: 'self', busy: false,
@@ -1108,8 +1107,11 @@ test('a pending automatic payment review leaves amount, people and Record usable
   assert.equal(nodes(tree).find(n => n.type === 'DetailDialog')!.props.busy, false);
   const record = nodes(tree).find(n => n.props.title?.startsWith('Record '))!;
   assert.equal(record.props.disabled, false); assert.ok(!nodes(tree).some(n => n.type === 'LoadingSpinner'));
-  record.props.onPress(); confirmation.find(action => action.text === 'Record payment').onPress();
-  confirmation.find(action => action.text === 'Record payment').onPress(); assert.equal(saves, 1);
+  record.props.onPress();
+  const confirmation = nodes(app.render(props)).find(node => node.type === 'ConfirmDialog')!;
+  assert.equal(confirmation.props.action, 'Record payment');
+  confirmation.props.onConfirm(); confirmation.props.onConfirm();
+  assert.equal(saves, 1);
   tree = app.render(props); assert.ok(find(tree, 'title', 'Recording…').props.disabled);
   finishSave(); await tick(); tree = app.render(props);
   assert.equal(nodes(tree).find(n => n.type === 'AmountField')!.props.editable, true);

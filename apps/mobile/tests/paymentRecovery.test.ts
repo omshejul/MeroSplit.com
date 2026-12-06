@@ -67,7 +67,10 @@ function screen(overrides: Record<string, any> = {}) {
     useState: (initial: any) => { const id = cursor++; if (!(id in states)) states[id] = initial; return [states[id], (value: any) => { states[id] = typeof value === 'function' ? value(states[id]) : value; }]; },
     useRef: (initial: any) => states[cursor++] ??= { current: initial }, useEffect() {}, useMemo: (fn: Function) => fn(), useLoading() {}, useScreenRemovalLock() {}, useToast: () => () => {}, useUI: () => ({ palette: {}, ui: {} }), StyleSheet: { create: (value: any) => value },
     formatMoney, integer, rupeesToPaise, isPersonalPayment, paymentReturnNeedsConfirmation, UPIPaymentReviewError: ReviewError,
-    currencySymbol: () => '₹', Platform: { OS: 'ios' }, Alert: { alert: (_title: string, _body: string, actions: any[]) => actions.find(action => action.text === 'Record payment')?.onPress() }, addSettlement() {},
+    currencySymbol: () => '₹', Platform: { OS: 'ios' }, SettlePeople: 'SettlePeople', addSettlement() {},
+    useAppConfirmation: (_scope: string, _active: boolean, _busy: boolean, launch: Function) => ({
+      confirm: (_title: string, _message: string, action: Function) => launch(action),
+    }),
   };
   const body = componentSource('src/useSettleReturn.ts', 'src/SettleForm.tsx');
   Object.assign(env, { PaymentPersonChoices: 'PaymentPersonChoices', Card: 'Card', SectionHeading: 'SectionHeading', pageGutter: 16, pageWidthStyle: {} });
