@@ -184,7 +184,8 @@ export default function ExpenseForm({ group, expense, selfId, busy, autoFocusAmo
   const expanded = windowHeight >= 480 && divisions.length <= 1 && (!!division || panel.width === contentFrame.width) && Math.min(firstWidth, secondWidth) >= 320 * Math.max(1, fontScale);
   const constrained = contentFrame.width > 0 && !expanded && panel.width < contentFrame.width;
   const storage = useRef<ReturnType<typeof expenseDraftStore> | null>(null);
-  if (!storage.current) storage.current = expenseDraftStore(owner, group.id, expense?.id ?? null, writes, getDatabase);
+  if (!storage.current) storage.current = expenseDraftStore(owner, group.id, expense?.id ?? null, writes, getDatabase,
+    async expired => { if (expired.attachment) await clearStagedMedia(expired.attachment.file); });
   const store = storage.current;
   useEffect(() => {
     mounted.current = true;

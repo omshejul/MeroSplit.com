@@ -89,25 +89,9 @@ test('Activity discovers unread chats before a bill is opened and resolves the a
   await open(selected[0][0], true); assert.deepEqual(calls, ['group-read', 'bill-read-b', 'publish-group', 'billChat']);
 });
 
-test('Leaving chat keeps the existing account-wide temporary-tab guard honest about all saved work', async () => {
-  let callback: ts.Expression | undefined;
-  function visit(node: ts.Node): void {
-    if (ts.isJsxSelfClosingElement(node) && node.tagName.getText(source) === 'BillChatScreen') {
-      const attr = node.attributes.properties.find(row => ts.isJsxAttribute(row) && row.name.getText(source) === 'onUnsentChange') as ts.JsxAttribute;
-      callback = (attr.initializer as ts.JsxExpression).expression;
-    }
-    ts.forEachChild(node, visit);
-  }
-  visit(main); assert.ok(callback);
-  let pending = 2, flag = false;
-  const ownerRef = { current: 'one' };
-  const handler = new Function('env', `with(env){${ts.transpile('const handler=' + callback.getText(source) + ';return handler;', { target: ts.ScriptTarget.ES2022 })}}`)({ owner: 'one', ownerRef, setHasDrafts: (value: boolean) => { flag = value; }, flushChatWrites: async () => {}, getDatabase: async () => ({ getFirstAsync: async () => ({ n: pending }) }) });
-  handler(true); assert.equal(flag, true);
-  handler(false); for (let i = 0; i < 20; i++) await Promise.resolve(); assert.equal(flag, true, 'another saved draft keeps the host guard after leaving chat');
-  pending = 0; handler(false); for (let i = 0; i < 20; i++) await Promise.resolve(); assert.equal(flag, false);
-  ownerRef.current = 'two'; handler(true); assert.equal(flag, false, 'old account cannot change the new account guard');
+test('bill chat drafts stay inside the chat and never feed the app sync status', () => {
+  assert.doesNotMatch(source.getText(), /onUnsentChange|hasDrafts/);
 });
-
 
 test('Chat empty verification is scoped to the current account and session and cannot be restored by an old response', () => {
   const declaration = app.body!.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === 'chatInboxEmptyChanged')!;

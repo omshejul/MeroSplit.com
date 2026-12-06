@@ -5,7 +5,7 @@ import { syncStatus } from './syncState';
 import DialogFocus from './DialogFocus';
 import { Button, Icon, useUI } from './ui';
 
-export default function SyncStatus(props: { commands: Command[]; pendingFiles: number; drafts: boolean; confirmedAt: string | null; durable: boolean; syncing: boolean; problem: boolean; online?: boolean; reviewRequired?: boolean; updatesAvailable?: boolean; onShowUpdates?: () => void; onExport?: () => void; onRetry?: () => void; onPress: () => void }) {
+export default function SyncStatus(props: { commands: Command[]; pendingFiles: number; confirmedAt: string | null; durable: boolean; syncing: boolean; problem: boolean; online?: boolean; reviewRequired?: boolean; updatesAvailable?: boolean; onShowUpdates?: () => void; onRetry?: () => void; onPress: () => void }) {
   const { ui, palette } = useUI(), status = syncStatus(props), [open, setOpen] = useState(false);
   const updates = props.updatesAvailable && ['Synced', 'Online'].includes(status.label);
   const label = updates ? 'Updates available' : status.label;
@@ -23,7 +23,6 @@ export default function SyncStatus(props: { commands: Command[]; pendingFiles: n
       {props.updatesAvailable && <Button title="Show updates" kind="text" onPress={() => { setOpen(false); props.onShowUpdates?.(); }} />}
       {props.commands.length > 0 && <Button title="View saved changes" kind="text" onPress={() => { setOpen(false); props.onPress(); }} />}
       {!!props.pendingFiles && props.onRetry && <Button title="Retry uploads" kind="text" disabled={props.syncing || props.online === false} onPress={() => { setOpen(false); props.onRetry?.(); }} />}
-      {!props.durable && props.drafts && !props.commands.length && props.onExport && <Button title="Export saved work" kind="text" onPress={() => { setOpen(false); props.onExport?.(); }} />}
     </DialogFocus>
   </Menu>;
 }

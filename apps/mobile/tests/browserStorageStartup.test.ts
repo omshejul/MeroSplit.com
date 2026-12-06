@@ -28,7 +28,7 @@ test('browser startup uses the deployed WASM URL for persistent storage and its 
  }
 });
 
-test('temporary commands, drafts and uploads guard page unload; an untouched tab does not', () => {
+test('temporary commands and uploads guard page unload; drafts and an untouched tab do not', () => {
  const source=ts.createSourceFile('App.tsx',readFileSync(new URL('../App.tsx',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
  let callback:ts.Node|undefined;
  function visit(node:ts.Node){if(ts.isCallExpression(node)&&node.expression.getText(source)==='useEffect'&&node.arguments[0]?.getText(source).includes("addEventListener('beforeunload'"))callback=node.arguments[0];ts.forEachChild(node,visit);}visit(source);assert.ok(callback);
@@ -37,7 +37,7 @@ test('temporary commands, drafts and uploads guard page unload; an untouched tab
   const env={...work,Platform:{OS:'web'},storageIsDurable:()=>false,window:{addEventListener:(_name:string,fn:any)=>listener=fn,removeEventListener:()=>{removed=true;}}};
   // Evaluate the actual production effect rather than copying its guard.
   const run=new Function('env',`with(env){${ts.transpile(`const effect=${callback.getText(source)};`,{target:ts.ScriptTarget.ES2022})};return effect();}`);
-  const cleanup=run(env),hasWork=!!(work.commands.length||work.hasDrafts||work.pendingFiles);
+  const cleanup=run(env),hasWork=!!(work.commands.length||work.pendingFiles);
   assert.equal(!!listener,hasWork);
   if(listener){let prevented=false;listener({preventDefault(){prevented=true;},returnValue:undefined});assert.equal(prevented,true);cleanup();assert.equal(removed,true);}
  }

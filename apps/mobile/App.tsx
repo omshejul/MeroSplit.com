@@ -140,7 +140,7 @@ function AppContent() {
     const frame = requestAnimationFrame(() => { void SplashScreen.hideAsync().catch(() => {}); });
     return () => cancelAnimationFrame(frame);
   }, [ready, launchIcon]);
-  const [storageError, setStorageError] = useState(''), [hasDrafts, setHasDrafts] = useState(false);
+  const [storageError, setStorageError] = useState('');
   const [verifiedEmptyOwner, setVerifiedEmptyOwner] = useState(''), [emptyChatScope, setEmptyChatScope] = useState('');
   const [online, setOnline] = useState(isOnline);
   const [lastConfirmed, setLastConfirmed] = useState<string | null>(null), [syncProblem, setSyncProblem] = useState(false), [syncing, setSyncing] = useState(false), [pendingFiles, setPendingFiles] = useState(0), [downloadingOwner, setDownloadingOwner] = useState('');
@@ -326,7 +326,7 @@ function AppContent() {
     const view = `${isOnline()}|${activeGroupRef.current}`;
     if (publishedStorage.current.scope === scope && publishedStorage.current.view === view && publishedStorage.current.changes === revision) return;
     const generation = ++loadGeneration.current;
-    const [rows, queue, older, backups, hidden, draftCount, savedReturns] = await Promise.all([listGroups(db, scope), pendingCommands(db, scope), listLegacyGroups(db), listLegacyRecoveries(db, scope), listUnavailableGroups(db, scope), db.getFirstAsync<{ n: number }>('SELECT count(*) AS n FROM drafts WHERE owner=? AND body<>?', scope, 'null'), listPaymentReturns(db, scope)]);
+    const [rows, queue, older, backups, hidden, savedReturns] = await Promise.all([listGroups(db, scope), pendingCommands(db, scope), listLegacyGroups(db), listLegacyRecoveries(db, scope), listUnavailableGroups(db, scope), listPaymentReturns(db, scope)]);
     if (ownerRef.current === scope) {
       const full = !isOnline() && activeGroupRef.current ? await readGroup(db, scope, activeGroupRef.current) : null;
       if (ownerRef.current !== scope || generation !== loadGeneration.current) return;
@@ -351,7 +351,7 @@ function AppContent() {
       });
       setCommands(previous => same(previous, queue) ? previous : queue);
       setLegacy(previous => same(previous, older) ? previous : older); setRecoveries(previous => same(previous, backups) ? previous : backups);
-      setUnavailable(previous => same(previous, hidden) ? previous : hidden); setHasDrafts(!!draftCount?.n); setReturns(previous => same(previous, savedReturns) ? previous : savedReturns);
+      setUnavailable(previous => same(previous, hidden) ? previous : hidden); setReturns(previous => same(previous, savedReturns) ? previous : savedReturns);
       publishedStorage.current = { scope, view, changes: revision };
     }
   }
@@ -719,7 +719,7 @@ function AppContent() {
     if (ownerRef.current !== scope || activeSessionRef.current?.token !== active.token) throw new Error('Sign in again to continue.');
     await savePaymentReturn(db, scope, record);
     setReturnAttemptId(record.attemptId);
-    if (ownerRef.current === scope && activeSessionRef.current?.token === active.token) { setReturns(values => [...values.filter(value => value.attemptId !== record.attemptId), record]); setHasDrafts(true); }
+    if (ownerRef.current === scope && activeSessionRef.current?.token === active.token) { setReturns(values => [...values.filter(value => value.attemptId !== record.attemptId), record]); }
     return record;
   }
   async function persistPaymentReturn(next: PaymentReturn | null) {
@@ -730,7 +730,6 @@ function AppContent() {
     else if (returnPayment) await clearPaymentReturn(db, scope, returnPayment.attemptId);
     if (activeSessionRef.current?.token !== active.token) return;
     setReturns(values => next ? [...values.filter(value => value.attemptId !== next.attemptId), next] : values.filter(value => value.attemptId !== returnPayment?.attemptId));
-    if (next) setHasDrafts(true);
   }
   async function finishPaymentReturn(record: PaymentReturn, paid: boolean) {
     await perform(async () => {
@@ -806,11 +805,11 @@ function AppContent() {
     return () => { listener.remove(); if (Platform.OS === 'web') { document.removeEventListener('visibilitychange', update); window.removeEventListener('resize', measureViewport); window.removeEventListener('pointerdown', engage, true); window.removeEventListener('keydown', engage, true); } };
   }, []);
   useEffect(() => {
-    if (Platform.OS !== 'web' || storageIsDurable() || !commands.length && !hasDrafts && !pendingFiles) return;
+    if (Platform.OS !== 'web' || storageIsDurable() || !commands.length && !pendingFiles) return;
     const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ''; };
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
-  }, [commands.length, hasDrafts, pendingFiles]);
+  }, [commands.length, pendingFiles]);
   useEffect(() => {
     const update = () => setOnline(isOnline());
     if (Platform.OS !== 'web') return subscribeConnection(update);
@@ -1492,7 +1491,7 @@ function AppContent() {
     disabled={busy || authHeld || expired || selected.group.archived || !!expense.deleted || pending.some(row => row.body.id === expense.id && (row.attempted || row.state !== 'pending'))}
     onSelect={(category, onQueued) => changeExpenseIcon(expense, category, onQueued)} onClose={() => navigation.complete('expenseDetail', { groupId, expenseId })} />
     : <View style={pageContentStyle}><ErrorText live>Bill unavailable. Close this picker and reopen the bill.</ErrorText><Button title="Close icon picker" onPress={() => navigation.complete('group', { groupId })} /></View>;
-  const mascotEligible = online && isOnline() && !busy && !expired && !notice && !commands.length && !hasDrafts && !legacy.length && !recoveries.length && !unavailable.length && !returns.length;
+  const mascotEligible = online && isOnline() && !busy && !expired && !notice && !commands.length && !legacy.length && !recoveries.length && !unavailable.length && !returns.length;
   const activityEmptyVerified = mascotEligible && !activityError && activity?.firstPage === true && activityOwner.current === owner && emptyChatScope === `${owner}|${session?.token}`;
   const direct = tab === 'Friends';
   const hiddenGroups = groups.filter(row => row.group.hidden);
@@ -1522,7 +1521,7 @@ function AppContent() {
         <Button title="Need help signing in?" kind="text" style={{ minHeight: 48 }} onPress={() => launch(() => Linking.openURL(`${APP_ORIGIN}/support`))} />
   </SignInLayout>;
     return <>
-    {screen !== 'login' && <ScreenHeader title={title} showTitle={screen !== 'expenseDetail'} brand={!session} busy={busyRoutes.length > 0 || reading > 0} onFeedback={session && !authHeld && !expired && screen === 'home' && ['Groups', 'Friends', 'Activity'].includes(tab) ? () => setFeedbackOpen(true) : undefined} onBack={screen === 'home' && tab === 'Groups' && (showArchived || showHidden) || screen !== 'home' ? back : undefined} status={session ? <SyncStatus key={owner} confirmedAt={lastConfirmed} commands={commands} pendingFiles={pendingFiles} drafts={hasDrafts} durable={storageIsDurable()} syncing={syncing} problem={syncProblem} online={online} reviewRequired={expired || authHeld || !!unavailable.length} updatesAvailable={screen === 'group' && ledgerUpdates} onShowUpdates={() => setLedgerRevision(value => value + 1)} onExport={() => open(exportData)} onRetry={() => launch(sync)} onPress={() => navigate('savedChanges')} /> : undefined}>
+    {screen !== 'login' && <ScreenHeader title={title} showTitle={screen !== 'expenseDetail'} brand={!session} busy={busyRoutes.length > 0 || reading > 0} onFeedback={session && !authHeld && !expired && screen === 'home' && ['Groups', 'Friends', 'Activity'].includes(tab) ? () => setFeedbackOpen(true) : undefined} onBack={screen === 'home' && tab === 'Groups' && (showArchived || showHidden) || screen !== 'home' ? back : undefined} status={session ? <SyncStatus key={owner} confirmedAt={lastConfirmed} commands={commands} pendingFiles={pendingFiles} durable={storageIsDurable()} syncing={syncing} problem={syncProblem} online={online} reviewRequired={expired || authHeld || !!unavailable.length} updatesAvailable={screen === 'group' && ledgerUpdates} onShowUpdates={() => setLedgerRevision(value => value + 1)} onRetry={() => launch(sync)} onPress={() => navigate('savedChanges')} /> : undefined}>
 
       {screen === 'group' && selected && <IconAction name="settings" label="Group settings" disabled={busy} onPress={() => open(() => browse(`members:${selected.group.id}`, async current => {
         if (session && isOnline()) {
@@ -1535,7 +1534,7 @@ function AppContent() {
       {screen === 'members' && selected && !selected.group.is_direct && !selected.group.archived && selected.group.participants.some(person => person.id === selfId && !person.removed && person.user_id != null) && <IconAction name="personAdd" label="Add person" disabled={busy} onPress={() => setAddPersonRequest(value => value + 1)} />}
     </ScreenHeader>}
     <SceneTransition changeKey={`${screen}|${tab}|${groupId ?? ''}|${expenseId ?? ''}|${settlementId ?? ''}|${screen === 'login' && challenge ? 'code' : 'entry'}`} active={focused && !insideHomeTabs}>
-    {screen === 'login' ? loginContent : groupView ? groupView : activityView ? activityView : screen === 'billChat' && session && selected && expense ? <BillChatScreen key={`${owner}|${groupId}|${expense.id}`} session={session} groupId={selected.group.id} expenseId={expense.id} billTitle={expense.description} billAmount={formatMoney(expense.total)} onOpenBill={() => navigate('expenseDetail')} active={focused && foreground && !authHeld && !expired} online={online} onRead={() => void push.clearReadPrompts().catch(() => {})} onUnsentChange={unsent => { if (ownerRef.current !== owner) return; if (unsent) { setHasDrafts(true); return; } void flushChatWrites().then(() => getDatabase()).then(db => db.getFirstAsync<{ n: number }>('SELECT count(*) AS n FROM drafts WHERE owner=? AND body<>?', owner, 'null')).then(value => { if (ownerRef.current === owner) setHasDrafts(!!value?.n); }).catch(() => {}); }} /> : screen === 'expenseVersions' && session && selected && expense ? <ExpenseVersionHistory key={`${owner}|${session.token}|${expense.id}`} session={session} groupId={selected.group.id} expenseId={expense.id} groupVersion={selected.group.version} activityEditId={activityEditId} title={expense.description} onInvalidated={() => { if (ownerRef.current === owner && activeSessionRef.current?.token === session.token) { setLastConfirmed(null); setSyncProblem(true); } }} active={focused && foreground && !authHeld && !expired} online={online} /> : <ScrollView role="main" home={screen === 'home'} bottomClearance={showCreate ? createClearance : 0} ref={focused ? scroll : undefined} onLayout={focused ? measureViewport : undefined} onScroll={event => { if (screen === 'home' && tab === 'Groups' && !showArchived && !showHidden) homeGroupOffset.current = { owner, y: event.nativeEvent.contentOffset.y }; setScrollEpoch(value => value + 1); }} scrollEventThrottle={100} key={`${owner}|${screen}|${groupId ?? ''}`} contentContainerStyle={[pageContentStyle, showAddExpense && { paddingBottom: 120 }]} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
+    {screen === 'login' ? loginContent : groupView ? groupView : activityView ? activityView : screen === 'billChat' && session && selected && expense ? <BillChatScreen key={`${owner}|${groupId}|${expense.id}`} session={session} groupId={selected.group.id} expenseId={expense.id} billTitle={expense.description} billAmount={formatMoney(expense.total)} onOpenBill={() => navigate('expenseDetail')} active={focused && foreground && !authHeld && !expired} online={online} onRead={() => void push.clearReadPrompts().catch(() => {})} /> : screen === 'expenseVersions' && session && selected && expense ? <ExpenseVersionHistory key={`${owner}|${session.token}|${expense.id}`} session={session} groupId={selected.group.id} expenseId={expense.id} groupVersion={selected.group.version} activityEditId={activityEditId} title={expense.description} onInvalidated={() => { if (ownerRef.current === owner && activeSessionRef.current?.token === session.token) { setLastConfirmed(null); setSyncProblem(true); } }} active={focused && foreground && !authHeld && !expired} online={online} /> : <ScrollView role="main" home={screen === 'home'} bottomClearance={showCreate ? createClearance : 0} ref={focused ? scroll : undefined} onLayout={focused ? measureViewport : undefined} onScroll={event => { if (screen === 'home' && tab === 'Groups' && !showArchived && !showHidden) homeGroupOffset.current = { owner, y: event.nativeEvent.contentOffset.y }; setScrollEpoch(value => value + 1); }} scrollEventThrottle={100} key={`${owner}|${screen}|${groupId ?? ''}`} contentContainerStyle={[pageContentStyle, showAddExpense && { paddingBottom: 120 }]} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
       contentInsetAdjustmentBehavior={Platform.OS === 'ios' ? 'automatic' : undefined}
       refreshControl={session && !expired && (screen === 'home' || screen === 'group') ? <RefreshControl refreshing={false} tintColor={colors.accent} colors={[colors.accent]} onRefresh={pullToRefresh} /> : undefined}>
       {listNotice}

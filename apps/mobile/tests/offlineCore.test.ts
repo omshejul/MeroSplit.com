@@ -74,7 +74,6 @@ test('status derives from durable pending work, conflicts, actual persisted ackn
   await migrate(db); assert.equal(syncStatus(base).label, 'Online');
   assert.equal(syncStatus({ ...base, commands: [bill] }).label, 'Saved on device');
   assert.equal(syncStatus({ ...base, pendingFiles: 1 }).label, 'Saved on device');
-  assert.equal(syncStatus({ ...base, drafts: true }).label, 'Saved on device');
   assert.equal(syncStatus({ ...base, pendingFiles: 1, problem: true }).label, 'Needs attention');
   assert.equal(syncStatus({ ...base, pendingFiles: 1, problem: true }).detail, 'Files are waiting to upload. Your saved files are kept on this device.');
   assert.equal(syncStatus({ ...base, pendingFiles: 1, problem: true, commands: [{ ...bill, state: 'rejected' }] }).detail, 'A saved change needs review. Later changes are kept on this device.');
@@ -154,12 +153,12 @@ test('auth-held and revoked access require attention even with pending work; off
 });
 
 test('temporary storage alone does not demand attention; unsent work still does', () => {
- const idle = { commands: [] as Command[], pendingFiles: 0, drafts: false, confirmedAt: '2026-10-26T10:00:00Z', durable: false, syncing: false, problem: false };
+ const idle = { commands: [] as Command[], pendingFiles: 0, confirmedAt: '2026-10-26T10:00:00Z', durable: false, syncing: false, problem: false };
  assert.equal(syncStatus(idle).label, 'Synced');
  assert.doesNotMatch(syncStatus(idle).detail, /export|keep this tab open|temporary/i);
  assert.equal(syncStatus({ ...idle, syncing: true }).label, 'Syncing');
  assert.equal(syncStatus({ ...idle, online: false }).label, 'Offline');
- for (const localWork of [{ commands: [bill] }, { drafts: true }, { pendingFiles: 1 }]) {
+ for (const localWork of [{ commands: [bill] }, { pendingFiles: 1 }]) {
   const status = syncStatus({ ...idle, ...localWork });
   assert.equal(status.label, 'Needs attention');
   assert.match(status.detail, /closing or reloading/);
@@ -170,7 +169,7 @@ test('temporary storage alone does not demand attention; unsent work still does'
 
 
 test('incomplete offline downloads never imply an unsent user action', () => {
- const idle = { commands: [] as Command[], drafts: false, pendingFiles: 0, confirmedAt: null, durable: false, syncing: false, problem: true };
+ const idle = { commands: [] as Command[], pendingFiles: 0, confirmedAt: null, durable: false, syncing: false, problem: true };
  assert.equal(syncStatus(idle).label, 'Online');
  assert.match(syncStatus(idle).detail, /Nothing is waiting to sync/);
  assert.equal(syncStatus({ ...idle, online: false }).label, 'Offline');

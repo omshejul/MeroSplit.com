@@ -46,6 +46,8 @@ test('actual new bill field callbacks survive background/unmount and real SQLite
   raw=new DatabaseSync(file);db=sqliteAdapter(raw);const cold=form(db);tree=await cold.settle();assert.equal(field(tree,'AmountField','Amount (₹)').props.value,'31');assert.equal(field(tree,'TextField','Description').props.value,'Cold launch draft');assert.equal(field(tree,'DateField','Date').props.time,'14:09');assert.equal(field(tree,'NotesField',null).props.value,'**Raw notes**\n\n| Item | Amount |\n| --- | ---: |\n| Dinner | ₹500 |');assert.equal(cold.saves.length,0,'restoring must not enqueue financial writes');cold.unmount();raw.close();rmSync(dir,{recursive:true,force:true});
 });
 
+// Drafts written by the form carry savedAt; seeded rows need it too or they count as expired.
+const seed = (db:any,owner:string,key:string,value:any) => saveDraft(db,owner,key,{...value,savedAt:Date.now()});
 const snapshot = (changes:any={}) => ({schemaVersion:1,groupId:group.id,expenseId:null,id:'draft-fixed-id',expenseVersion:0,description:'Draft',amount:'31',date:'2026-10-27',notes:'Keep these notes',payerIds:['self'],payerAmounts:{self:'31'},mode:'shares',participantIds:['self','other'],splitValues:{self:'2',other:'1'},...changes});
 const memory = async () => {const raw=new DatabaseSync(':memory:'),db=sqliteAdapter(raw);await migrate(db);return{raw,db}};
 const allNodes = (tree:any):any[] => Array.isArray(tree) ? tree.flatMap(allNodes) : tree?.children ? [tree,...tree.children.flatMap(allNodes)] : [];
@@ -110,7 +112,7 @@ test('field edits protect pending writes immediately and restored drafts stay pr
 });
 
 test('failed restoration keeps an unknown saved draft protected',async()=>{
- const {raw,db}=await memory();await saveDraft(db,'account-a',group.id,snapshot({groupId:'wrong-group'}));
+ const {raw,db}=await memory();await seed(db,'account-a',group.id,snapshot({groupId:'wrong-group'}));
  const app=form(db);await app.settle();assert.notEqual(app.discard.hasDraft,false);app.unmount();raw.close();
 });
 
@@ -136,32 +138,32 @@ test('deferred database acquisition serializes writes and cannot resurrect a dis
 });
 
 test('a late hydration read never overwrites a newer draft revision',async()=>{
- const {raw,db}=await memory(),writes={current:Promise.resolve()};await saveDraft(db,'a',group.id,snapshot({amount:'3'}));let release!:()=>void;const gate=new Promise<void>(r=>release=r);
+ const {raw,db}=await memory(),writes={current:Promise.resolve()};await seed(db,'a',group.id,snapshot({amount:'3'}));let release!:()=>void;const gate=new Promise<void>(r=>release=r);
  const delayed={...db,getFirstAsync:async<T>(sql:string,...args:any[])=>{const row=await db.getFirstAsync<T>(sql,...args);if(sql.startsWith('SELECT body'))await gate;return row}};
  const store=persistence.expenseDraftStore('a',group.id,null,writes,async()=>delayed);const loading=store.read();await tick();await store.write(snapshot({amount:'31'}));release();assert.equal(await loading,null);assert.equal((await store.read())?.amount,'31');raw.close();
 });
 
 test('normal unmount retains owned attachment, explicit discard removes only that scoped draft and file',async()=>{
  const {raw,db}=await memory();const attachment={id:'file-one',path:'/groups/group-one/expenses/draft-fixed-id/attachments',file:{uri:'file:///synthetic/merosplit-upload-file-one.pdf',name:'Draft.pdf',type:'application/pdf',size:4}};
- await saveDraft(db,'account-a',group.id,snapshot({attachment}));await saveDraft(db,'account-b',group.id,snapshot({description:'Keep account B'}));
+ await seed(db,'account-a',group.id,snapshot({attachment}));await seed(db,'account-b',group.id,snapshot({description:'Keep account B'}));
  const first=form(db);await first.settle();first.unmount();await tick();assert.equal(first.media.length,0);assert.deepEqual((await readDraft<any>(db,'account-a',group.id))?.attachment,attachment);
  const second=form(db);await second.settle();assert.equal(second.discard.hasDraft,true);assert.equal(await second.discard.current?.(),true);assert.equal(await readDraft(db,'account-a',group.id),null);assert.equal((await readDraft<any>(db,'account-b',group.id))?.description,'Keep account B');assert.deepEqual(second.media,[attachment.file]);second.unmount();raw.close();
 });
 
 test('save clears only after durable handoff and duplicate taps cannot enqueue twice',async()=>{
- const {raw,db}=await memory();await saveDraft(db,'account-a',group.id,snapshot({mode:'equal',splitValues:{}}));
+ const {raw,db}=await memory();await seed(db,'account-a',group.id,snapshot({mode:'equal',splitValues:{}}));
  const app=form(db);const tree=await app.settle();const save=button(tree,'Save bill');save.props.onPress();save.props.onPress();await tick();await app.writes.current;assert.equal(app.saves.length,1);assert.equal(await readDraft(db,'account-a',group.id),null);app.unmount();raw.close();
 });
 
 test('invalid Save focuses Description with one nearby error, preserves the draft and saves after correction',async()=>{
  const {raw,db}=await memory(),saved=snapshot({description:'',mode:'equal',splitValues:{}});
- await saveDraft(db,'account-a',group.id,saved);
+ await seed(db,'account-a',group.id,saved);
  const app=form(db);let tree=await app.settle();let focused=0;
  const description=field(tree,'TextField','Description');assert.ok(description.props.ref,'Description exposes its native focus target');
  description.props.ref.current={focus:()=>focused++};
  button(tree,'Save bill').props.onPress();await tick();tree=app.render();
  assert.equal(focused,1);assert.equal(app.saves.length,0);assert.equal(app.discard.hasDraft,true);
- assert.deepEqual(await readDraft(db,'account-a',group.id),saved);
+ assert.deepEqual({...await readDraft<any>(db,'account-a',group.id),savedAt:undefined},{...saved,savedAt:undefined});
  assert.equal(field(tree,'AmountField','Amount (₹)').props.value,'31');
  const input=field(tree,'TextField','Description'),siblings=allNodes(tree);
  const descriptionGroup=siblings.find((node:any)=>node?.children?.includes(input));assert.ok(descriptionGroup,'Description and its feedback share a field group');
@@ -174,18 +176,18 @@ test('invalid Save focuses Description with one nearby error, preserves the draf
 });
 
 test('a failed bill save preserves draft and attachment for the next cold mount',async()=>{
- const {raw,db}=await memory();await saveDraft(db,'account-a',group.id,snapshot({mode:'equal',splitValues:{}}));const app=form(db,{onSave:async()=>{throw Error('Synthetic queue failure')}});const tree=await app.settle();button(tree,'Save bill').props.onPress();await tick();await app.writes.current;
+ const {raw,db}=await memory();await seed(db,'account-a',group.id,snapshot({mode:'equal',splitValues:{}}));const app=form(db,{onSave:async()=>{throw Error('Synthetic queue failure')}});const tree=await app.settle();button(tree,'Save bill').props.onPress();await tick();await app.writes.current;
  assert.equal((await readDraft<any>(db,'account-a',group.id))?.amount,'31');
  const failed=app.render(),error=field(failed,'ErrorText',null);assert.equal(error.children.join(''),'Synthetic queue failure');assert.ok(allNodes(failed).some(node=>node.children.flat(Infinity).includes(error)&&node.children.flat(Infinity).includes(button(failed,'Save bill'))),'general save errors remain beside Save');
  app.unmount();assert.equal(app.media.length,0);raw.close();
 });
 
 test('a malformed or mismatched persisted scope is retained and blocks unsafe restore',async()=>{
- const {raw,db}=await memory(),writes={current:Promise.resolve()};await saveDraft(db,'a',group.id,snapshot({groupId:'other-group'}));const store=persistence.expenseDraftStore('a',group.id,null,writes,async()=>db);await assert.rejects(store.read(),/Could not restore/);assert.equal((await readDraft<any>(db,'a',group.id))?.groupId,'other-group');raw.close();
+ const {raw,db}=await memory(),writes={current:Promise.resolve()};await seed(db,'a',group.id,snapshot({groupId:'other-group'}));const store=persistence.expenseDraftStore('a',group.id,null,writes,async()=>db);await assert.rejects(store.read(),/Could not restore/);assert.equal((await readDraft<any>(db,'a',group.id))?.groupId,'other-group');raw.close();
 });
 
 test('SQLite persistence failure keeps prior draft and the next revision can recover without financial commands',async()=>{
- const {raw,db}=await memory();await saveDraft(db,'a',group.id,snapshot({amount:'3'}));let fail=true;const failing={...db,runAsync:async(sql:string,...args:any[])=>{if(fail&&sql.startsWith('INSERT INTO drafts')){fail=false;throw Error('Synthetic storage failure')}return db.runAsync(sql,...args)}};
+ const {raw,db}=await memory();await seed(db,'a',group.id,snapshot({amount:'3'}));let fail=true;const failing={...db,runAsync:async(sql:string,...args:any[])=>{if(fail&&sql.startsWith('INSERT INTO drafts')){fail=false;throw Error('Synthetic storage failure')}return db.runAsync(sql,...args)}};
  const store=persistence.expenseDraftStore('a',group.id,null,{current:Promise.resolve()},async()=>failing);await assert.rejects(store.write(snapshot({amount:'31'})),/Synthetic/);assert.equal((await readDraft<any>(db,'a',group.id))?.amount,'3');await store.write(snapshot({amount:'32'}));assert.equal((await store.read())?.amount,'32');assert.equal((await db.getFirstAsync<{n:number}>('SELECT count(*) AS n FROM outbox'))?.n,0);raw.close();
 });
 
@@ -213,7 +215,7 @@ test('actual field revisions remain durable when SQLite is deferred across backg
 test('a stale discard callback cannot remove a file after its durable queue handoff', async () => {
   const {raw,db} = await memory();
   const attachment = {id:'owned',path:'/groups/group-one/expenses/draft-fixed-id/attachments',file:{uri:'file:///synthetic/queued.pdf',name:'queued.pdf',type:'application/pdf',size:4}};
-  await saveDraft(db,'account-a',group.id,snapshot({mode:'equal',splitValues:{},attachment}));
+  await seed(db,'account-a',group.id,snapshot({mode:'equal',splitValues:{},attachment}));
   const app = form(db,{onSave:async (_value:any,_file:any,onQueued:()=>void) => { onQueued(); throw Error('Refresh failed after queue commit'); }});
   const tree = await app.settle(); button(tree,'Save bill').props.onPress(); await tick(); await app.writes.current;
   assert.equal(await app.discard.current?.(),true); assert.equal(app.media.length,0,'the durable queue now owns the bytes');
@@ -226,13 +228,13 @@ test('multiple payer mode survives a draft reload with one selected payer', asyn
  const store=persistence.expenseDraftStore('a',group.id,null,writes,async()=>db);
  const saved=snapshot({multiplePayers:true,payerIds:['self'],payerAmounts:{self:'12.50'}});
  await store.write(saved);assert.deepEqual(await store.read(),saved);
- await saveDraft(db,'a',group.id,snapshot({multiplePayers:'invalid'}));
+ await seed(db,'a',group.id,snapshot({multiplePayers:'invalid'}));
  await assert.rejects(store.read(),/Could not restore/);raw.close();
 });
 
 test('adjustment draft restores signed inputs and saves canonical paise with exact shares', async () => {
  const {raw,db}=await memory();
- await saveDraft(db,'account-a',group.id,snapshot({amount:'31',mode:'adjustment',splitValues:{self:'1',other:'-2'}}));
+ await seed(db,'account-a',group.id,snapshot({amount:'31',mode:'adjustment',splitValues:{self:'1',other:'-2'}}));
  const app=form(db);const tree=await app.settle();button(tree,'Save bill').props.onPress();await tick();await app.writes.current;
  assert.equal(app.saves.length,1);assert.deepEqual(app.saves[0][0].split,{mode:'adjustment',values:{self:'100',other:'-200'}});
  assert.equal(await readDraft(db,'account-a',group.id),null);app.unmount();raw.close();
@@ -260,4 +262,16 @@ test('multiple default payers follow total changes until paid amounts are edited
  const payer=(()=>{const walk=(n:any):any=>n?.props?.title==='Who paid?'?n:Array.isArray(n)?n.map(walk).find(Boolean):(n?.children??[]).map(walk).find(Boolean);return walk(tree)})();
  payer.children[0](()=>{}).props.onChange({payerAmounts:{self:'12',other:'8'}});tree=cold.render();field(tree,'AmountField','Amount (₹)').props.onChangeText('30');await cold.writes.current;
  saved=await readDraft<any>(db,'account-a',group.id);assert.deepEqual(saved.payerAmounts,{self:'12',other:'8'});assert.equal(saved.equalDefaultPayers,false);cold.unmount();raw.close();
+});
+
+test('bill drafts lapse after a day, including untimed drafts, and release their staged file',async()=>{
+ const {raw,db}=await memory(),writes={current:Promise.resolve()},expired:any[]=[];let clock=Date.parse('2026-12-06T10:00:00Z');
+ const store=persistence.expenseDraftStore('a',group.id,null,writes,async()=>db,async(draft:any)=>{expired.push(draft)},()=>clock);
+ await store.write(snapshot({amount:'42'}));
+ clock+=persistence.EXPENSE_DRAFT_TTL_MS;assert.equal((await store.read())?.amount,'42','a draft is kept for a full day');
+ assert.equal((await readDraft<any>(db,'a',group.id))?.savedAt,Date.parse('2026-12-06T10:00:00Z'));
+ clock+=1;assert.equal(await store.read(),null);assert.equal(await readDraft(db,'a',group.id),null);
+ assert.equal(expired.length,1);assert.equal(expired[0].amount,'42');assert.equal(expired[0].savedAt,undefined);
+ await saveDraft(db,'a',group.id,snapshot({amount:'7'}));assert.equal(await store.read(),null,'drafts saved before timestamps existed are dropped');
+ assert.equal(await readDraft(db,'a',group.id),null);raw.close();
 });
