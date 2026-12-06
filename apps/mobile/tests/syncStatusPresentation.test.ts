@@ -7,7 +7,7 @@ const source=readFileSync(new URL('../src/SyncStatus.tsx',import.meta.url),'utf8
 const code=ts.transpile(source.replace(/^import .*$/mg,''),{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.React});
 function render(changes:Record<string,unknown>={},all=false){
  const React={createElement:(type:unknown,props:any,...children:any[])=>({type,props:props??{},children})};
- const env={React,syncStatus,useState:()=>[true,()=>{}],useUI:()=>({ui:{},palette:{}}),Menu:'Menu',DialogFocus:'DialogFocus',Pressable:'Pressable',ActivityIndicator:'ActivityIndicator',Icon:'Icon',Text:'Text',Button:'Button'};
+ const env={React,syncStatus,useState:()=>[true,()=>{}],useUI:()=>({ui:{},palette:{}}),Menu:'Menu',View:'View',DialogFocus:'DialogFocus',Pressable:'Pressable',ActivityIndicator:'ActivityIndicator',Icon:'Icon',Text:'Text',Button:'Button'};
  const module={exports:{} as any};
  new Function('env','module','exports',`with(env){${code}}`)(env,module,module.exports);
  const tree=module.exports.default({commands:[],pendingFiles:0,confirmedAt:null,durable:false,syncing:false,problem:true,online:true,onPress(){},...changes});
@@ -27,8 +27,9 @@ test('actual queued changes open their list; file actions do their named work',(
 
 
 test('routine background sync has no visible progress while actionable errors remain available',()=>{
- assert.deepEqual(render({syncing:true},true),[]);
- assert.deepEqual(render({confirmedAt:'2026-10-28T00:00:00Z',durable:true,problem:false},true),[]);
+ const placeholder = [{type:'View',props:{'aria-hidden':true,style:{width:44,height:44}},children:[]}];
+ assert.deepEqual(render({syncing:true},true),placeholder);
+ assert.deepEqual(render({confirmedAt:'2026-10-28T00:00:00Z',durable:true,problem:false},true),placeholder);
  assert.ok(render({commands:[{state:'conflict'}],syncing:true},true).some(n=>n.type==='Menu'));
  assert.ok(!render({commands:[{state:'conflict'}],syncing:true},true).some(n=>n.type==='ActivityIndicator'));
 });

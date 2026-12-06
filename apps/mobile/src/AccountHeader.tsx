@@ -9,7 +9,7 @@ export default function AccountHeader({ session, name, busy, onBusyChange, onPho
   const { ui } = useUI();
   return <View style={{ paddingVertical: 8 }}>
     <ProfilePhoto compact session={session} busy={busy} onBusyChange={onBusyChange} onChanged={onPhotoChanged}>
-      <View style={{ flex: 1, minWidth: 0 }}><Text style={ui.section} numberOfLines={2}>{name}</Text><Text style={ui.caption} numberOfLines={2}>{session.email}</Text></View>
+      <View style={{ flex: 1, minWidth: 0 }}><Text style={ui.section} numberOfLines={1}>{name}</Text><Text style={ui.caption} numberOfLines={1}>{session.email}</Text></View>
     </ProfilePhoto>
   </View>;
 }

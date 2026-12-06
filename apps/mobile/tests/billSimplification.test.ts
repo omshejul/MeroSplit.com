@@ -678,23 +678,21 @@ test('quick answer shows the other person\'s share when you paid an unequal bill
   assert.ok(nodes(partialTree).some(node => node.children.includes('Your share ') && node.children.includes('₹12.50')));
 });
 
-test('payment address stays selectable, copies the full ID and recovers from clipboard denial', async () => {
-  const copied: string[] = [];
+test('payment address stays selectable and reports copy results without changing button geometry', async () => {
+  const copied: string[] = [], messages: string[] = [];
   let denied = false;
-  const app = harness('src/PaymentPanels.tsx', 'PaymentAddress', { copyText: async (value: string) => { if (denied) throw Error('Denied'); copied.push(value); } });
-  const props = { name: 'Asha', vpa: `${'long'.repeat(12)}@example` };
+  const app = harness('src/PaymentPanels.tsx', 'PaymentAddress', { useToast: () => (message: string) => messages.push(message),
+    copyText: async (value: string) => { if (denied) throw Error('Denied'); copied.push(value); } });
+  const props = { name: 'Dev', vpa: 'full.dev.address@example' };
   let tree = app.render(props);
   assert.ok(nodes(tree).some(node => node.props.selectable && node.children.includes(props.vpa)));
-  find(tree, 'accessibilityLabel', "Copy Asha's UPI ID").props.onPress(); await tick();
-  assert.deepEqual(copied, [props.vpa]); assert.ok(find(app.render(props), 'title', 'Copied'));
-  const changed = { name: 'Noor', vpa: 'noor@example' };
-  tree = app.render(changed); assert.ok(find(tree, 'title', 'Copy'), 'copy feedback belongs to the displayed address');
-  denied = true; find(tree, 'title', 'Copy').props.onPress(); await tick();
-  tree = app.render(changed);
-  assert.ok(nodes(tree).some(node => node.type === 'ErrorText' && node.props.live));
-  assert.ok(nodes(tree).some(node => node.props.selectable && node.children.includes(changed.vpa)));
-  denied = false; find(tree, 'title', 'Copy').props.onPress(); await tick();
-  tree = app.render(changed); assert.ok(find(tree, 'title', 'Copied')); assert.ok(!nodes(tree).some(node => node.type === 'ErrorText'));
+  find(tree, 'title', 'Copy').props.onPress(); await tick();
+  assert.deepEqual(copied, [props.vpa]); assert.deepEqual(messages, ['Copied UPI ID.']);
+  tree = app.render(props);
+  denied = true;
+  find(tree, 'title', 'Copy').props.onPress(); await tick();
+  assert.equal(messages.at(-1), 'Could not copy. Select the UPI ID to copy it.');
+  assert.ok(find(app.render(props), 'title', 'Copy'));
 });
 
 test('payment page shows the other person’s address in both directions and the frozen payee on return', () => {

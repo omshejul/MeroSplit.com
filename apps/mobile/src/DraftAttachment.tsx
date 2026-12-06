@@ -9,7 +9,8 @@ import * as Crypto from 'expo-crypto';
 import { clearPickedMedia, clearStagedMedia, pickMedia, stageMediaUpload } from './media';
 import type { PendingMediaUpload, MediaSource } from './media';
 import LocalAttachment from './LocalAttachment';
-import { Button, ErrorText, useUI } from './ui';
+import { Button, useUI } from './ui';
+import { StatusSlot } from './UIStates';
 
 export default function DraftAttachment({ value, path, disabled, onChange, onBusy, onError, compact = false }: {
   value?: PendingMediaUpload; path: string; disabled: boolean; compact?: boolean;
@@ -35,15 +36,15 @@ export default function DraftAttachment({ value, path, disabled, onChange, onBus
     } finally { await clearPickedMedia(picked); if (staged && !saved) await clearStagedMedia(staged); }
   }
   return <>
-    <AttachmentPicker visible={sourceOpen} disabled={disabled || working} onDismiss={() => setSourceOpen(false)} onPick={source => void run(() => add(source))} anchor={<AttachmentTile triggerRef={trigger} thumbnail={value ? <LocalAttachment file={value.file} disabled={disabled || working} onError={fail} thumbnailOnly size={80} /> : undefined}
+    <AttachmentPicker visible={sourceOpen} disabled={disabled || working} onDismiss={() => setSourceOpen(false)} onPick={source => void run(() => add(source))} anchor={<AttachmentTile triggerRef={trigger} thumbnail={value ? <LocalAttachment file={value.file} disabled={disabled || working} onError={fail} thumbnailOnly size={compact ? 44 : 80} /> : undefined}
       count={value ? 1 : 0} warning={!!error} loading={working} canAdd={!value} compact={compact} disabled={disabled || working} label={value ? `Draft attachment, ${value.file.name}` : 'Add attachment'}
       onPress={() => { if (disabled || working) return; if (value || error) setOpen(true); else setSourceOpen(true); }} />} />
     <KeyboardDialog visible={open} label="Attachment" placement="bottom" dismissable={!disabled && !working} onDismiss={close}>
-      <Dialog.Title icon="attachment">Attachment</Dialog.Title><DialogScrollBody gap={12}>
+      <Dialog.Title icon="attachment">Attachment</Dialog.Title><DialogScrollBody fixedHeight maxHeight={320} gap={12}>
         {value ? <><LocalAttachment file={value.file} disabled={disabled || working} onError={fail} /><Text style={ui.caption}>This file will be added when you save the bill.</Text>
           <Button title="Remove file" icon="remove" kind="text" disabled={disabled || working} onPress={() => void run(async () => { await onChange(undefined); await clearStagedMedia(value.file); })} /></>
           : <AttachmentOptions disabled={disabled || working} onPick={photo => void run(() => add(photo))} />}
-        {!!error && <ErrorText live>{error}</ErrorText>}
+        <StatusSlot error message={error} />
       </DialogScrollBody><CloseDialogActions title="Done" disabled={disabled || working} onClose={close} />
     </KeyboardDialog>
   </>;

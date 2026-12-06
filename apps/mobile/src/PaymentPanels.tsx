@@ -9,16 +9,17 @@ import { Text } from 'react-native-paper';
 import QRCode from 'react-native-qrcode-svg';
 import { formatMoney } from './accounting';
 import type { UPIApp, UPILaunchQuote } from './upi';
-import { Button, ErrorText, Icon, radii, useUI } from './ui';
+import { Button, Icon, radii, useUI } from './ui';
 import { copyText } from './clipboard';
 import UPIAppIcon from './UPIAppIcon';
+import { useToast } from './Toast';
 
 export function PaymentAddress({ name, vpa }: { name: string; vpa: string }) {
   const { ui } = useUI();
-  const [result, setResult] = useState<{ vpa: string; copied: boolean } | null>(null);
+  const notify = useToast();
   async function copy() {
-    try { await copyText(vpa); setResult({ vpa, copied: true }); }
-    catch { setResult({ vpa, copied: false }); }
+    try { await copyText(vpa); notify('Copied UPI ID.'); }
+    catch { notify('Could not copy. Select the UPI ID to copy it.', true); }
   }
   return <View style={{ gap: 4 }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -26,9 +27,8 @@ export function PaymentAddress({ name, vpa }: { name: string; vpa: string }) {
         <Text style={ui.caption}>{name}'s UPI ID</Text>
         <Text selectable style={ui.body}>{vpa}</Text>
       </View>
-      <Button title={result?.vpa === vpa && result.copied ? 'Copied' : 'Copy'} kind="text" accessibilityLabel={`Copy ${name}'s UPI ID`} onPress={() => void copy()} />
+      <Button title="Copy" kind="text" accessibilityLabel={`Copy ${name}'s UPI ID`} onPress={() => void copy()} />
     </View>
-    {result?.vpa === vpa && !result.copied && <ErrorText live>Could not copy. Select the UPI ID to copy it.</ErrorText>}
   </View>;
 }
 
@@ -55,7 +55,7 @@ export function UPIAppChooser({ apps, recipient, disabled, onChoose, onDismiss }
   useEffect(() => { if (!apps) setHelp(false); }, [apps]);
   return <KeyboardDialog visible={apps !== null} onDismiss={onDismiss}>
     <Dialog.Title aria-level={2}>Pay with UPI</Dialog.Title>
-    <DialogScrollBody maxHeight={360} paddingVertical={8} paddingHorizontal={8} gap={8}>
+    <DialogScrollBody maxHeight={360} fixedHeight paddingVertical={8} paddingHorizontal={8} gap={8}>
       {apps?.map(app => app.id === 'google-pay' ? <View key={app.id} style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', backgroundColor: palette.soft, borderRadius: radii.button, opacity: disabled ? 0.5 : 1 }}>
         <Button kind="plain" accessibilityRole="button" accessibilityLabel={app.name} disabled={disabled} onPress={() => onChoose(app)} style={{ maxWidth: '100%', borderRadius: radii.button }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8, paddingVertical: 4, minHeight: 44 }}>

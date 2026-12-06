@@ -1,7 +1,7 @@
 import TextInput from './KeyboardInput';
 import { useLoading } from './LoadingOverlay';
 import { DialogScrollBody } from './DialogParts';
-import { ErrorText } from './ui';
+import { StatusSlot } from './UIStates';
 import { Avatar } from './ui';
 
 import PaginationFooter from './PaginationFooter';
@@ -39,7 +39,7 @@ export function BillChatEntry({ session, groupId, expenseId, active, disabled, o
     }
     void read(); return () => { stopped = true; clearTimeout(timer); controller?.abort(); };
   }, [session.baseUrl, session.userId, session.token, path, active]);
-  return <SettingsRow label="Chat" icon="feedback" value={unread ? `${unread} unread` : undefined} disabled={disabled} onPress={onOpen} />;
+  return <SettingsRow label="Chat" icon="feedback" reserveValue value={unread ? `${unread} unread` : undefined} disabled={disabled} onPress={onOpen} />;
 }
 function ChatMessageArrival({ pending, children, style }: { pending: boolean; children: React.ReactNode; style: import('react-native').StyleProp<import('react-native').ViewStyle> }) {
   const animate = useRef(pending).current, Surface = animate ? MotionReveal : View;
@@ -58,10 +58,10 @@ export function ChatMessageRow({ message, own, showDate, active, onReport, onBlo
         <View style={{ alignSelf: own ? 'flex-end' : 'flex-start', maxWidth: '100%', paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18, borderBottomRightRadius: own ? 5 : 18, borderBottomLeftRadius: own ? 18 : 5, backgroundColor: own ? palette.accent : palette.soft }}>
           <Text selectable style={[ui.body, own && { color: palette.background }]}>{message.text}</Text>
         </View>
-        <View style={{ flexDirection: 'row', justifyContent: own ? 'flex-end' : 'flex-start', alignItems: 'center', flexWrap: 'wrap', gap: 5, minHeight: 20 }}>
+        <View style={{ flexDirection: 'row', justifyContent: own ? 'flex-end' : 'flex-start', alignItems: 'center', flexWrap: 'wrap', gap: 5, minHeight: own ? 32 : 20 }}>
           {Number.isFinite(date.getTime()) && <Text style={[ui.caption, { fontSize: 12 }]}>{date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</Text>}
           {own && <View accessible accessibilityLabel={status} accessibilityHint={failed ? pending?.error : undefined} accessibilityLiveRegion="polite"><Icon name={pending ? failed ? 'info' : 'history' : 'check'} size={14} color={failed ? palette.error : palette.muted} /></View>}
-          {pending && (failed || waiting) && <Text style={[ui.caption, { fontSize: 12, color: failed ? palette.error : palette.muted }]}>{status}</Text>}
+          {pending && (failed || waiting) && <Text style={[ui.caption, { fontSize: 12, color: failed ? palette.error : palette.muted }]} numberOfLines={1}>{status}</Text>}
           {pending && !sending && failed && <Button title={pending.rejected ? 'Edit message' : 'Retry'} kind="text" disabled={!active || (!pending.rejected && !online)} onPress={onRetry} hitSlop={6} style={{ minHeight: 32, paddingHorizontal: 4 }} />}
         </View>
         {failed && pending?.rejected && pending.error && <Text accessibilityRole="alert" style={[ui.caption, { color: palette.error }]}>{pending.error}</Text>}
@@ -72,11 +72,10 @@ export function ChatMessageRow({ message, own, showDate, active, onReport, onBlo
 }
 export function ChatComposer({ text, disabled, sendDisabled, onChange, onSend }: { text: string; disabled: boolean; sendDisabled?: boolean; onChange: (text: string) => void; onSend: () => void }) {
   const { ui, palette, inputColors } = useUI(), { fontScale = 1 } = useWindowDimensions();
-  const [expanded, setExpanded] = useState(false);
-  return <ChatComposerSurface style={{ flexDirection: 'row', alignItems: expanded ? 'flex-end' : 'center', gap: 4, padding: 4, borderRadius: expanded ? 18 : 28, borderWidth: 1, borderColor: palette.line }}>
+  return <ChatComposerSurface style={{ flexDirection: 'row', alignItems: 'center', gap: 4, padding: 4, borderRadius: 28, borderWidth: 1, borderColor: palette.line }}>
     <TextInput {...inputColors} accessibilityLabel="Message" placeholder="Message…" placeholderTextColor={palette.muted}
-      multiline onLayout={event => setExpanded(event.nativeEvent.layout.height > (ui.body?.lineHeight ?? 23) * fontScale + 25)} maxLength={2000} value={text} onChangeText={onChange} editable={!disabled} underlineColorAndroid="transparent"
-      style={[ui.body, { flex: 1, minWidth: 0, minHeight: 44, maxHeight: 144, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 10, backgroundColor: 'transparent', textAlignVertical: 'top' }]} />
+      multiline scrollEnabled maxLength={2000} value={text} onChangeText={onChange} editable={!disabled} underlineColorAndroid="transparent"
+      style={[ui.body, { flex: 1, minWidth: 0, height: Math.max(44, Math.ceil((ui.body?.lineHeight ?? 23) * fontScale + 20)), paddingHorizontal: 14, paddingTop: 10, paddingBottom: 10, backgroundColor: 'transparent', textAlignVertical: 'top' }]} />
     <Button iconOnly icon={({ color }) => <Icon name="send" size={22} color={color} />}
       accessibilityLabel="Send message" kind="primary" disabled={disabled || sendDisabled || !text.trim()} onPress={onSend}
       hitSlop={0} style={{ width: 44, height: 44, borderRadius: 22 }} />
@@ -234,6 +233,7 @@ export default function BillChatScreen({ session, groupId, expenseId, active, on
     <View style={{ flexDirection: 'row', paddingHorizontal: 16, alignItems: 'center' }}><Button kind="plain" accessibilityLabel={`View bill, ${billTitle ?? 'Bill'}${billAmount ? `, ${billAmount}` : ''}`} disabled={!onOpenBill} onPress={onOpenBill} style={{ flex: 1, minWidth: 0, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
       <Icon name="bill" size={20} color={palette.muted} /><Text numberOfLines={1} style={[ui.body, { flex: 1, fontWeight: '500' }]}>{billTitle ?? 'Bill'}</Text>{billAmount && <Text style={ui.caption}>{billAmount}</Text>}{onOpenBill && <Icon name="next" size={16} color={palette.muted} />}
     </Button><IconAction name="settings" label="Chat settings" disabled={!active} onPress={() => setSettings(true)} /></View>
+    <View style={{ flex: 1 }}>
     <FlatList ref={list} inverted={newestFirst.length > 0} data={newestFirst} keyExtractor={row => row.sender_id === session.userId ? `own:${row.client_id}` : row.id} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 12, ...(!newestFirst.length ? { flexGrow: 1 } : {}) }}
       maintainVisibleContentPosition={{ minIndexForVisible: 0 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
       onViewableItemsChanged={onViewable.current} viewabilityConfig={viewability.current}
@@ -247,14 +247,16 @@ export default function BillChatScreen({ session, groupId, expenseId, active, on
           if (item.pending?.rejected) void getDatabase().then(db => editRejectedChat(db, session, path, item.client_id)).then(value => { if (current()) { draft.current = value.draft; setWork(value); } }).catch(cause => setError(cause.message));
           else void retry(item.client_id);
         }} />} />
-    {newMessages && <Button title="New messages" kind="text" onPress={showNew} />}
-    <BottomSafeArea style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 8, gap: 8 }}>
-
-      {!!error && !work.pending.some(row => row.error === error) && <ErrorText live>{error}</ErrorText>}
-      {temporaryUnsent && <Text accessibilityLiveRegion="polite" style={ui.caption}>Unsent text lasts only in this tab.</Text>}
-      {!online && <Text style={ui.caption}>{durable ? 'Offline. Your draft stays here.' : 'Offline. Retry when connected.'}</Text>}
-      {page && !page.can_send ? <Text style={ui.caption}>This conversation is read-only.</Text> : <ChatComposer text={work.draft} disabled={!ready || !active || denied} sendDisabled={!page?.can_send || !!sending} onChange={typed} onSend={() => void send()} />}
-      {denied && <Text style={ui.caption}>This conversation is unavailable. Your unsent text is saved.</Text>}
+    {newMessages && <Button title="New messages" kind="secondary" onPress={showNew}
+      style={{ position: 'absolute', bottom: 8, alignSelf: 'center', backgroundColor: palette.surface }} />}
+    </View>
+    <BottomSafeArea style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 8 }}>
+      <StatusSlot lines={1} error={!!error && !work.pending.some(row => row.error === error)}
+        message={error && !work.pending.some(row => row.error === error) ? error : denied ? 'This conversation is unavailable. Your unsent text is saved.'
+          : page && !page.can_send ? 'This conversation is read-only.' : temporaryUnsent ? 'Unsent text lasts only in this tab.'
+          : !online ? durable ? 'Offline. Your draft stays here.' : 'Offline. Retry when connected.' : undefined} />
+      <ChatComposer text={work.draft} disabled={!ready || !active || denied || page?.can_send === false}
+        sendDisabled={!page?.can_send || !!sending} onChange={typed} onSend={() => void send()} />
     </BottomSafeArea>
     <KeyboardDialog visible={policy} onDismiss={() => setPolicy(false)} dismissable={!working} maxHeight={height * 0.85}>
       <Dialog.Title aria-level={2}>Before your first message</Dialog.Title><DialogScrollBody paddingHorizontal={24} maxHeight={height * 0.65}><Text style={ui.body}>Group members can read this chat. Only people included in this bill get notifications. Keep chat respectful. No harassment, threats, illegal or sexual content. You can report messages and block chat users. Agree to send this message.</Text><Button title="Read chat policy" kind="text" onPress={() => void Linking.openURL(APP_ORIGIN + '/chat-policy')} /></DialogScrollBody>

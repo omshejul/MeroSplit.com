@@ -9,7 +9,7 @@ type Conversation = { group_id: string; expense_id: string; group: string; bill:
 type Inbox = { conversations: Conversation[]; next_cursor: string | null };
 export default function ChatInbox({ session, active, busy, onOpen, onEmptyChange }: { session: Session; active: boolean; busy: boolean; onOpen: (group: string, bill: string) => void; onEmptyChange?: (empty: boolean) => void }) {
   const { ui } = useUI(), [before, setBefore] = useState<string | null>(null), [error, setError] = useState(''), [paging, setPaging] = useState(false);
-  const scope = JSON.stringify([session.baseUrl, session.userId, session.token, before]);
+  const scope = JSON.stringify([session.baseUrl, session.userId, session.token]);
   const [saved, setSaved] = useState<{ scope: string; page: Inbox } | null>(null);
   const page = saved?.scope === scope ? saved.page : null;
   const emptyHandler = useRef(onEmptyChange); emptyHandler.current = onEmptyChange;
@@ -34,9 +34,9 @@ export default function ChatInbox({ session, active, busy, onOpen, onEmptyChange
   return <View role="region" accessibilityLabel="Unread chats" style={{ gap: 8 }}>
     <View style={{ gap: 8 }}>
     <SectionHeading>Unread chats</SectionHeading>
-    <View>{page?.conversations.map(row => <SettingsRow key={`${row.group_id}|${row.expense_id}`} icon="people" label={`${row.bill} · ${row.group}`} value={`${row.unread} unread`} disabled={busy || !active} onPress={() => onOpen(row.group_id, row.expense_id)} />)}</View>
-    {before && <Button title="Latest chats" kind="text" disabled={busy || !active} onPress={() => changePage(null)} />}
-    {page?.next_cursor && <Button title="Older chats" kind="text" disabled={busy || !active} onPress={() => changePage(page.next_cursor)} />}
+    <View>{page?.conversations.map(row => <SettingsRow key={`${row.group_id}|${row.expense_id}`} icon="people" label={`${row.bill} · ${row.group}`} value={`${row.unread} unread`} disabled={busy || paging || !active} onPress={() => onOpen(row.group_id, row.expense_id)} />)}</View>
+    {before && <Button title="Latest chats" kind="text" disabled={busy || paging || !active} onPress={() => changePage(null)} />}
+    {page?.next_cursor && <Button title="Older chats" kind="text" disabled={busy || paging || !active} onPress={() => changePage(page.next_cursor)} />}
     {!!error && <Text style={ui.caption}>{error}</Text>}
     </View>
   </View>;

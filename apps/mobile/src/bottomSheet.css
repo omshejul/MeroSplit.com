@@ -17,3 +17,12 @@
 .mero-sheet-popup[data-motion=off], .mero-sheet-overlay[data-motion=off] { transition:none; }
 @supports (-webkit-touch-callout:none) { .mero-sheet-overlay { position:absolute; } }
 @media (prefers-reduced-motion:reduce) { .mero-sheet-popup, .mero-sheet-overlay { transition:none; } }
+
+/* Keep a changing payer title or split total on its existing line. */
+.mero-sheet-title,
+.mero-sheet-summary {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

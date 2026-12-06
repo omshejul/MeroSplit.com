@@ -23,7 +23,7 @@ test('home scrollers own tab clearance while stack pages keep their physical ins
 test('Activity consumes its native tab inset inside the list content',()=>{
  const source=parse('src/ActivityScreen.tsx');const attribute=find(source,node=>ts.isJsxAttribute(node)&&node.name.getText(source)==='ListFooterComponent') as ts.JsxAttribute;
  const expression=(attribute.initializer as ts.JsxExpression).expression!.getText(source);
- assert.equal(count(evaluate(expression,{footer:'Inbox',PaginationFooter:'PaginationFooter',paging:{},s:{message:{}}})),0);
+ assert.equal(count(evaluate(expression,{footer:'Inbox',error:null,PaginationFooter:'PaginationFooter',paging:{},s:{message:{}}})),0);
  const content=find(source,node=>ts.isJsxAttribute(node)&&node.name.getText(source)==='contentContainerStyle') as ts.JsxAttribute;
  const style=evaluate((content.initializer as ts.JsxExpression).expression!.getText(source),{pageContentStyle:{paddingBottom:24},bottom:83});
  assert.equal(Object.assign({},...style).paddingBottom,107,'the viewport stays full height while the last row clears native navigation');
