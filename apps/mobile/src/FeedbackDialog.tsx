@@ -1,11 +1,8 @@
-import DialogError from './DialogError';
+import KeyboardDialog, { DialogError, Dialog, CancelDialogActions, DialogScrollBody } from './KeyboardDialog';
 import { useLoading } from './LoadingOverlay';
-import { Dialog } from './DialogParts';
 import React, { useEffect, useRef, useState } from 'react';
 import * as Crypto from 'expo-crypto';
-import KeyboardDialog from './KeyboardDialog';
 
-import { CancelDialogActions, DialogScrollBody } from './DialogParts';
 import { TextField } from './FormFields';
 import { Button } from './ui';
 import { useToast } from './Toast';

@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Text, useWindowDimensions } from 'react-native';
-import KeyboardDialog from './KeyboardDialog';
-import { Dialog, DialogScrollBody } from './DialogParts';
+import KeyboardDialog, { Dialog, DialogScrollBody } from './KeyboardDialog';
 import { Button, ErrorText, useUI } from './ui';
 import type { PickedMedia } from './media';
 

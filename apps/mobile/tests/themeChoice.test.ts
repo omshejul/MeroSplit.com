@@ -107,7 +107,7 @@ test('Appearance dialog offers four colors and three modes, applies each at once
   assert.equal(row.props.value, 'Cove · System'); assert.equal(row.props.wrapValue, true); row.props.rowRef.current = { focus: () => focus.push('row') }; row.props.onPress();
   tree = render();
   const dialog = nodes(tree).find(node => node.type === 'KeyboardDialog')!, body = nodes(tree).find(node => node.type === 'DialogScrollBody')!;
-  assert.equal(dialog.props.maxHeight, 400, 'the card is bounded to the window, so the choices scroll on small or large-text screens');
+  assert.equal(dialog.props.visible, true);
   assert.equal(body.props.maxHeight, 440); assert.equal(nodes(body).filter(node => node.type === 'RadioChoice').length, 8);
   const actions = nodes(tree).find(node => node.type === 'Actions')!;
   assert.ok(!nodes(body).includes(actions) && nodes(actions).some(node => node.type === 'Button' && node.props.title === 'Close appearance'), 'Close appearance stays pinned outside the scroll body');
@@ -123,7 +123,7 @@ test('Appearance dialog offers four colors and three modes, applies each at once
   assert.deepEqual(calls, ['color rose', 'mode dark']);
   assert.deepEqual(synced, [], 'trying colors does not change the icon');
   tree = render(); assert.equal(nodes(tree).find(node => node.type === 'KeyboardDialog')!.props.visible, true, 'choices do not close the dialog');
-  assert.ok(!nodes(tree).some(node => node.type === 'CancelDialogActions'), 'nothing to cancel once applied');
+  assert.ok(!nodes(dialog).some(node => node.type === 'CancelDialogActions'), 'nothing to cancel once applied');
   const done = nodes(tree).find(node => node.type === 'Button' && node.props.title === 'Close appearance')!; done.props.onPress();
   tree = render(); assert.equal(nodes(tree).find(node => node.type === 'KeyboardDialog')!.props.visible, false); assert.deepEqual(focus, ['row']);
   assert.deepEqual(synced, ['cove'], 'closing Appearance syncs the icon once');
@@ -144,7 +144,7 @@ test('Appearance dialog offers four colors and three modes, applies each at once
   assert.deepEqual(calls, ['color basic'], 'leaving Obsidian writes only the color; the appearance key is untouched');
 });
 
-test('web Appearance starts on the selected color, keeps Tab inside Color, Mode and Close appearance, and Escape restores the row', async () => {
+test('web Appearance starts on the selected color and restores its trigger on dismissal', async () => {
   let states: any[] = [], cursor = 0, effects: (() => any)[] = [], deps: Record<number, any[]> = {}, active: any = null;
   const listeners: Record<string, ((event: any) => void)[]> = {};
   const element = (name: string, group?: any) => ({ name, disabled: false, focus() { active = this; }, getAttribute: () => null, closest: () => group ?? null });
@@ -167,22 +167,12 @@ test('web Appearance starts on the selected color, keeps Tab inside Color, Mode 
   tree = render();
   const refs = nodes(tree).filter(node => node.type === 'View' && node.props.ref).map(node => node.props.ref);
   refs[0].current = { querySelector: (selector: string) => selector.includes('color') ? color : selector.includes('mode') ? mode : null };
-  refs[1].current = { querySelector: () => done };
   commit();
   assert.equal(active, color, 'focus starts on the selected color');
-  const press = (shiftKey = false) => { const event = { key: 'Tab', shiftKey, prevented: false, preventDefault() { this.prevented = true; } }; listeners.keydown.forEach(fn => fn(event)); return event.prevented; };
-  assert.equal(press(), true); assert.equal(active, mode);
-  press(); assert.equal(active, done);
-  press(); assert.equal(active, color, 'Tab wraps inside the dialog');
-  press(true); assert.equal(active, done, 'Shift+Tab wraps backwards');
-  active = otherColor; press(); assert.equal(active, mode, 'any radio in a group counts as that stop');
-  active = null; press(); assert.equal(active, color, 'focus outside the dialog returns to the first stop');
-  done.disabled = true; color.disabled = true; mode.disabled = true; active = null; assert.equal(press(), true); assert.equal(active, null, 'a saving dialog still holds Tab');
-  done.disabled = false;
-  const escape = { key: 'Escape', preventDefault() {}, stopPropagation() {} }; listeners.keydown.forEach(fn => fn(escape));
-  tree = render(); commit(); cleanups.forEach(fn => typeof fn === 'function' && fn());
-  assert.equal(active, row, 'Escape closes and restores the Appearance row');
-  assert.equal(nodes(tree).find(node => node.type === 'KeyboardDialog')!.props.visible, false);
+  assert.equal(listeners.keydown?.length ?? 0, 0, 'the modal owns key handling');
+  nodes(tree).find(node => node.type === 'KeyboardDialog')!.props.onDismiss();
+  assert.equal(active, row, 'dismissal restores the Appearance row');
+  assert.equal(nodes(render()).find(node => node.type === 'KeyboardDialog')!.props.visible, false);
 });
 
 function appFunction(name: string, env: Record<string, any>) {

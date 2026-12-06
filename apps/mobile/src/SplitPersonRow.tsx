@@ -39,11 +39,10 @@ export default function SplitPersonRow({ person, title, selected, disabled, edit
       </View>
       <Avatar name={person.name} photo={person.profile_photo} size={30} />
       <View style={{ flex: 1 }}><Text numberOfLines={1} style={[ui.body, styles.name]}>{title}</Text>
-        {right === undefined && <Text aria-hidden={!preview} numberOfLines={1} style={[ui.caption, styles.preview]}>{preview ?? ' '}</Text>}
+        {!!preview && <Text numberOfLines={1} style={[ui.caption, styles.preview]}>{preview}</Text>}
       </View>
     </Button>
-    {mode === 'equal' ? <View style={[styles.control, { width: controlWidth, borderWidth: 0 }]} />
-      : <View style={[styles.control, { width: controlWidth, borderColor: palette.outline, paddingHorizontal: shares ? 0 : 6, opacity: canEdit ? 1 : 0.5 }]}>
+    {mode !== 'equal' && <View style={[styles.control, { width: controlWidth, borderColor: palette.outline, paddingHorizontal: shares ? 0 : 6, opacity: canEdit ? 1 : 0.5 }]}>
       {shares && <Button kind="plain" accessibilityLabel={`Decrease shares for ${title}`} disabled={!canEdit || minus === null || atZero}
         onPress={() => { if (canEdit && minus !== null) onChange(minus); }} style={styles.step}>
         <Icon name="subtract" size={18} color={!canEdit || minus === null || atZero ? palette.muted : palette.accent} />
@@ -59,7 +58,7 @@ export default function SplitPersonRow({ person, title, selected, disabled, edit
         <Icon name="add" size={18} color={!canEdit || plus === null ? palette.muted : palette.accent} />
       </Button>}
     </View>}
-    {right !== undefined && <View style={styles.adjustment}>{right}</View>}
+    {right && <View style={styles.adjustment}>{right}</View>}
   </View>;
 }
 

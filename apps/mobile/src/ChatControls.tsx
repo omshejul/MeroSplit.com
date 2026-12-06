@@ -1,14 +1,12 @@
 import { EmptyState } from './UIStates';
-import { DialogScrollBody } from './DialogParts';
+import KeyboardDialog, { DialogScrollBody, Dialog } from './KeyboardDialog';
 import { ErrorText } from './ui';
 import OverflowMenu from './OverflowMenu';
-import { Dialog } from './DialogParts';
 import React, { useState } from 'react';
 import { Linking, View, useWindowDimensions } from 'react-native';
 import { Text } from 'react-native-paper';
 import type { ChatMessage } from './billChat';
 import { TextField } from './FormFields';
-import KeyboardDialog from './KeyboardDialog';
 import { Icon, Button, SettingsRow, useUI } from './ui';
 
 export function ChatMenu({ own, disabled, onReport, onBlock }: { own: boolean; disabled: boolean; onReport: (kind: 'message' | 'user') => void; onBlock: () => void }) {
@@ -26,7 +24,7 @@ export default function ChatControls({ report, blocked, policyUrl, busy, error, 
   onClose: () => void; onReport: (reason: string) => void; onUnblock: (id: string) => void;
 }) {
   const { ui } = useUI(), { height } = useWindowDimensions(), [reason, setReason] = useState('');
-  return <KeyboardDialog visible={!!report || blocked !== null} onDismiss={onClose} dismissable={!busy} maxHeight={height * 0.9}>
+  return <KeyboardDialog visible={!!report || blocked !== null} onDismiss={onClose} dismissable={!busy}>
     <Dialog.Title aria-level={2}>{report ? `Report ${report.kind}` : 'Chat settings'}</Dialog.Title>
     <DialogScrollBody maxHeight={height * 0.7}>
       {report ? <><Text style={ui.body}>Tell support what happened. Reports are private.</Text><TextField label="Reason" multiline maxLength={500} value={reason} onChangeText={setReason} editable={!busy} /></> : <>

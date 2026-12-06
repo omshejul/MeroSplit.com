@@ -1,13 +1,12 @@
 import TextInput from './KeyboardInput';
 import { useLoading } from './LoadingOverlay';
-import { DialogScrollBody } from './DialogParts';
+import KeyboardDialog, { DialogScrollBody, Dialog } from './KeyboardDialog';
 import { StatusSlot } from './UIStates';
 import { Avatar } from './ui';
 
 import PaginationFooter from './PaginationFooter';
 import ChatLoadingState from './ChatLoadingState';
 import BottomSafeArea from './BottomSafeArea';
-import { Dialog } from './DialogParts';
 import { useScrollPagination } from './useScrollPagination';
 import { APP_ORIGIN } from './appLinks';
 import React, { useEffect, useRef, useState } from 'react';
@@ -21,7 +20,6 @@ import type { ChatDisplayMessage, ChatMessage, ChatPage, ChatWork } from './bill
 import ChatControls, { ChatMenu } from './ChatControls';
 import ChatComposerSurface from './ChatComposerSurface';
 import MotionReveal from './MotionReveal';
-import KeyboardDialog from './KeyboardDialog';
 import { getDatabase, storageIsDurable } from './native';
 import type { Session } from './types';
 import { Button, Icon, IconAction, SettingsRow, useUI } from './ui';
@@ -258,7 +256,7 @@ export default function BillChatScreen({ session, groupId, expenseId, active, on
       <ChatComposer text={work.draft} disabled={!ready || !active || denied || page?.can_send === false}
         sendDisabled={!page?.can_send || !!sending} onChange={typed} onSend={() => void send()} />
     </BottomSafeArea>
-    <KeyboardDialog visible={policy} onDismiss={() => setPolicy(false)} dismissable={!working} maxHeight={height * 0.85}>
+    <KeyboardDialog visible={policy} onDismiss={() => setPolicy(false)} dismissable={!working}>
       <Dialog.Title aria-level={2}>Before your first message</Dialog.Title><DialogScrollBody paddingHorizontal={24} maxHeight={height * 0.65}><Text style={ui.body}>Group members can read this chat. Only people included in this bill get notifications. Keep chat respectful. No harassment, threats, illegal or sexual content. You can report messages and block chat users. Agree to send this message.</Text><Button title="Read chat policy" kind="text" onPress={() => void Linking.openURL(APP_ORIGIN + '/chat-policy')} /></DialogScrollBody>
       <Dialog.Actions><View style={{ flex: 1, gap: 8 }}><Button title="Agree" kind="primary" disabled={working || !online} onPress={() => void control(async () => { await request(session, '/me/chat-policy', 'PUT', { version: page?.policy_version ?? 1 }); if (current()) { setPage(previous => previous ? { ...previous, policy_accepted: true } : previous); setPolicy(false); await send(true); } })} /><Button title="Cancel" kind="text" disabled={working} onPress={() => setPolicy(false)} /></View></Dialog.Actions>
     </KeyboardDialog>

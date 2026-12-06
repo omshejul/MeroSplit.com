@@ -1,8 +1,8 @@
 import React, { useRef, useState } from 'react';
-import { Keyboard, StyleSheet, useWindowDimensions } from 'react-native';
+import { StyleSheet, useWindowDimensions } from 'react-native';
 import { Text } from 'react-native-paper';
 import * as Crypto from 'expo-crypto';
-import FieldDialog from './FieldDialog';
+import { FieldDialog } from './KeyboardDialog';
 import { TextField } from './FormFields';
 import { Button, Icon, useUI } from './ui';
 
@@ -18,7 +18,7 @@ export default function EditableName({ name, displayName = name, title, label, p
   // Keep the 44pt tap area while removing unused space above and below the title.
   const bottomInset = Math.max(0, 44 - lineHeight * fontScale);
   const disabled = busy || saving || !editable;
-  function close() { Keyboard.dismiss(); setOpen(false); }
+  function close() { setOpen(false); }
   async function save() {
     const trimmed = value.trim();
     if (inFlight.current || disabled || (!allowEmpty && !trimmed) || (!buttonTitle && trimmed === initial.current)) return;

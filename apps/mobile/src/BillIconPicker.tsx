@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Modal, SectionList, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useDialogRegistration } from './dialogRegistration';
+import { useDialogRegistration } from './KeyboardDialog';
 import { TextField } from './FormFields';
 import { categoryIcon, manualCategory, expenseIconGroups } from './categoryIcons';
 import { useScreenRemovalLock } from './screenRemoval';

@@ -1,10 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Pressable, useWindowDimensions, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Dialog, Text } from 'react-native-paper';
 import Svg, { G, Path, Rect } from 'react-native-svg';
-import { DialogScrollBody } from './DialogParts';
+import KeyboardDialog, { DialogScrollBody } from './KeyboardDialog';
 import { RadioChoice } from './FormFields';
-import KeyboardDialog from './KeyboardDialog';
 import { applyAppIcon, availableAppIcons } from './appIcon';
 import { appIconLabel, appIcons, markPaths, markTransform, themeAppIcon, type AppIcon, type AppIconChoice, type AppIconId } from './appIcons';
 import { savedAppIcon, saveAppIcon } from './native';
@@ -28,7 +27,6 @@ const failure = (cause: unknown) => {
 // because iOS shows an alert after every change.
 export default function AppIconSettings({ busy }: { busy: boolean }) {
   const { ui, palette, colorFamily } = useUI();
-  const { height } = useWindowDimensions();
   const [available, setAvailable] = useState<AppIconId[]>([]);
   const [choice, changeChoice] = useSavedChoice<AppIconChoice>('match', savedAppIcon, saveAppIcon);
   const [open, setOpen] = useState(false), [saving, setSaving] = useState(false), [error, setError] = useState('');
@@ -66,7 +64,7 @@ export default function AppIconSettings({ busy }: { busy: boolean }) {
   }
   return <>
     <SettingsRow divider rowRef={row} icon="appIcon" label="App icon" value={choice === 'match' ? 'Match color' : appIconLabel(choice)} disabled={busy} onPress={() => { setError(''); setOpen(true); }} />
-    <KeyboardDialog visible={open} onDismiss={() => void finish()} dismissable={!saving} maxHeight={height}>
+    <KeyboardDialog visible={open} onDismiss={() => void finish()} dismissable={!saving}>
       <Dialog.Title aria-level={2}>App icon</Dialog.Title>
       <DialogScrollBody maxHeight={440} gap={0} paddingVertical={0}>
         <View role="radiogroup" aria-label="App icon" aria-disabled={saving || undefined}>

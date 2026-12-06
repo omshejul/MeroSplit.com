@@ -1,13 +1,11 @@
 import { useLoading } from './LoadingOverlay';
-import { Dialog } from './DialogParts';
+import KeyboardDialog, { Dialog, CancelDialogActions } from './KeyboardDialog';
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
 import { NavigationContainer, StackActions, getPathFromState, getStateFromPath, useIsFocused, useNavigationContainerRef, usePreventRemove, type NavigationAction } from '@react-navigation/native';
 import { createNativeStackNavigator, type NativeStackScreenProps } from '@react-navigation/native-stack';
-import KeyboardDialog from './KeyboardDialog';
 
-import { CancelDialogActions } from './DialogParts';
 import { Button, useUI } from './ui';
 import { ScreenDraftDiscard, ScreenRemovalLock, type DraftDiscard } from './screenRemoval';
 import { contentRoute, destination, routeParents, routePaths, sameRoute, screenNames, type AppRoute, type RouteParams, type Routes, type Screen } from './routes';

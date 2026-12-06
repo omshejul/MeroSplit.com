@@ -15,7 +15,7 @@ import ChoiceGroup from '../../src/ChoiceGroup';
 import { getDatabase } from '../../src/native';
 import { expenseDraftStore } from '../../src/expenseDraft';
 import PeopleSheet from '../../src/PeopleSheet';
-import FieldDialog from '../../src/FieldDialog';
+import { FieldDialog } from '../../src/KeyboardDialog';
 import { EmptyState, ErrorState, LoadingState, NoticeBanner } from '../../src/UIStates';
 import PaginationFooter from '../../src/PaginationFooter';
 import AttachmentPicker from '../../src/AttachmentPicker';

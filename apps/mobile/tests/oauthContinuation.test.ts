@@ -20,8 +20,8 @@ function component() {
   const modules: Record<string, unknown> = {
     react: { ...React, default: React }, 'react-native': { View: 'View', StyleSheet: { absoluteFill: {}, create: (value: unknown) => value }, useWindowDimensions: () => ({ width: 390, height: 640 }) }, 'react-native-paper': { Text: 'Text', Dialog: { Title: 'Title' } },
     './api': { request: async (_: unknown, path: string) => { requests.push(path); return { authorization_url: await replies.shift() }; } },
-    './EmailLinkScreens': { NameOnlyForm: 'NameOnlyForm' }, './DialogFocus': 'DialogFocus', './KeyboardDialog': 'KeyboardDialog',
-    './DialogParts': { Dialog: { Title: 'Title', Actions: 'Actions' }, CancelDialogActions: 'Actions', DialogScrollBody: 'Body' },
+    './EmailLinkScreens': { NameOnlyForm: 'NameOnlyForm' },
+    './KeyboardDialog': { __esModule: true, default: 'KeyboardDialog', Dialog: { Title: 'Title', Actions: 'Actions' }, CancelDialogActions: 'Actions', DialogScrollBody: 'Body' },
     './ui': { Button: 'Button', ErrorText: 'ErrorText', useUI: () => ({ ui: { body: {}, caption: {} } }) },
   };
   // Run the production hook so an early return cannot hide a hook-order crash.

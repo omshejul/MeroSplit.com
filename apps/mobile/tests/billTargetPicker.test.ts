@@ -83,7 +83,7 @@ function picker(motionEnabled = false) {
     './billTargets': targets,
     './BottomSafeArea': 'BottomSafeArea',
     './usePickerTransition': { usePickerTransition: (present: boolean) => ({ present, opacity: 1, translateY: 0 }) },
-    './FieldDialog': 'FieldDialog',
+    './KeyboardDialog': { FieldDialog: 'FieldDialog' },
     './FormFields': { PersonDetailsFields: 'PersonDetailsFields' },
     './KeyboardInput': 'KeyboardInput',
     './ListRow': 'ListRow',

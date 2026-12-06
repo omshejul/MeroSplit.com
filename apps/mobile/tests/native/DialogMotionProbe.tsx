@@ -10,7 +10,7 @@ import {SafeAreaProvider,initialWindowMetrics} from 'react-native-safe-area-cont
 import {UIProvider,useUI,Button} from '../../src/ui';
 import {LoadingProvider} from '../../src/LoadingOverlay';
 import AccountNotifications from '../../src/AccountNotifications';
-import FieldDialog from '../../src/FieldDialog';
+import { FieldDialog } from '../../src/KeyboardDialog';
 import {TextField} from '../../src/FormFields';
 import type {PushControls} from '../../src/PushSettings';
 import type {Session} from '../../src/types';

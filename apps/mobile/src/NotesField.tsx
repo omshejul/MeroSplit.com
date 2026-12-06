@@ -3,8 +3,7 @@ import { Keyboard, View, useWindowDimensions } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Text } from 'react-native-paper';
 import { Button, useUI } from './ui';
-import KeyboardDialog from './KeyboardDialog';
-import { CloseDialogActions, Dialog, DialogScrollBody } from './DialogParts';
+import KeyboardDialog, { CloseDialogActions, Dialog, DialogScrollBody } from './KeyboardDialog';
 import { TextField } from './FormFields';
 
 // Markdown Mark by Dustin Curtis, dedicated to the public domain (CC0).

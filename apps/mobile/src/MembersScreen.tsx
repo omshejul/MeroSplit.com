@@ -4,22 +4,18 @@ import GroupIdentity from './GroupIdentity';
 import ExpenseDefaultsSettings from './ExpenseDefaultsSettings';
 import EditableName from './EditableName';
 import { NoticeBanner, StatusSlot } from './UIStates';
-import { CloseDialogActions } from './DialogParts';
-import FieldDialog from './FieldDialog';
+import KeyboardDialog, { CloseDialogActions, FieldDialog, Dialog, DialogScrollBody, CancelDialogActions } from './KeyboardDialog';
 import { PersonDetailsFields } from './FormFields';
 import PersonRow, { PersonAmountRow } from './PersonRow';
 import PersonInviteDialog from './PersonInviteDialog';
 import { useToast } from './Toast';
 import DetailDialog from './DetailDialog';
-import { Dialog } from './DialogParts';
 import { confirmedGroupInvite, publicAppUrl } from './appLinks';
 import { copyText } from './clipboard';
-import { DialogScrollBody, CancelDialogActions } from './DialogParts';
-import KeyboardDialog from './KeyboardDialog';
 import SendInviteDialog from './SendInviteDialog';
 import { GroupMembershipActions } from './GroupMembershipActions';
 import React, { useEffect, useRef, useState } from 'react';
-import { Keyboard, Platform, ScrollView, Share, StyleSheet, Switch, View, useWindowDimensions } from 'react-native';
+import { Platform, ScrollView, Share, StyleSheet, Switch, View, useWindowDimensions } from 'react-native';
 import type { TextInputProps } from 'react-native';
 import { Text } from 'react-native-paper';
 import * as Crypto from 'expo-crypto';
@@ -78,18 +74,17 @@ function MemberRow({ group, person, selfId, canManage, disabled, onInvite, onAct
   const title = `${person.name}${self && person.name.toLowerCase() !== 'you' ? ' (you)' : ''}`;
   return <PersonRow name={person.name} title={title} photo={person.profile_photo} titleContent={<View style={{ flexDirection: 'row', alignItems: 'flex-end', flexWrap: 'wrap', columnGap: 8, zIndex: 1, paddingBottom: titleInset, marginBottom: -titleInset }}>{!group.is_direct ? <EditableName name={person.name} displayName={title} title="Group nickname" label={`Edit nickname for ${person.name}`} path={`/participants/${person.id}/nickname`} version={group.version} busy={disabled} editable={canEditNickname && !person.removed} onAction={onAction} allowEmpty /> : <Text numberOfLines={1} style={ui.rowTitle}>{title}</Text>}{isOwner && <Text style={[ui.rowSub, { fontSize: ui.rowTitle.fontSize, lineHeight: ui.rowTitle.lineHeight }]}>Organizer</Text>}</View>} trailing={canManage && !self && !isOwner && (joined ? <IconAction name="more" label={`Manage ${person.name}`} disabled={disabled} onPress={onInvite} />
       : <Button title="Invite" icon="mail" compact accessibilityLabel={`Invite ${person.name}`} disabled={disabled || !!group.archived} onPress={onInvite} />)}>
-      <View style={{ height: Math.ceil(40 * fontScale) }}>
+      {((person.account_email && joined && !person.removed) || (!joined && !isOwner)) && <View style={{ maxHeight: Math.ceil(40 * fontScale) }}>
         <ScrollView nestedScrollEnabled>
           {person.account_email && joined && !person.removed && <Text accessibilityLabel={person.account_email} style={ui.rowSub}>{person.account_email}</Text>}
           {!joined && !isOwner && <Text style={ui.rowSub}>Not joined</Text>}
         </ScrollView>
-      </View>
+      </View>}
   </PersonRow>;
 }
 
-function PreviousMembersDialog({ people, onClose }: { people: Participant[]; onClose: () => void }) {
-  const { ui } = useUI();
-  return <KeyboardDialog visible onDismiss={onClose} maxHeight={480}>
+function PreviousMembersDialog({ visible, people, onClose }: { visible: boolean; people: Participant[]; onClose: () => void }) {
+  return <KeyboardDialog visible={visible} onDismiss={onClose}>
     <Dialog.Title aria-level={2}>Previous members</Dialog.Title>
     <DialogScrollBody maxHeight={300} gap={0}>
       <RowGroup>{people.filter(person => person.removed).map(person => <PersonRow key={person.id} name={person.name} photo={person.profile_photo} />)}</RowGroup>
@@ -105,7 +100,7 @@ function AddPersonDialog({ visible, disabled, working, archived, name, email, on
   const error = feedback?.section === 'add-person' && feedback.error ? feedback : null;
   const copied = feedback?.section === 'group-link' && !feedback.error;
   return <FieldDialog visible={visible} title="Add person" icon="personAdd" disabled={disabled} canSave={!!name.trim() && !archived}
-    saveLabel="Add person" workingLabel={working ? 'Adding…' : 'Add person'} onClose={onClose} onDismissed={onDismissed} onSave={onSave}
+    saveLabel={working ? 'Adding…' : 'Add person'} onClose={onClose} onDismissed={onDismissed} onSave={onSave}
     error={error?.field ? undefined : error?.text}>
     <PersonDetailsFields name={{ label: 'Name', value: name, onChangeText: onName, editable: !disabled, maxLength: 120, error: error?.field === 'name' ? error.text : undefined }}
       email={{ label: 'Email (optional)', value: email, onChangeText: onEmail, editable: !disabled, maxLength: 254, error: error?.field === 'email' ? error.text : undefined }} />
@@ -149,17 +144,17 @@ function MemberSettings({ group, owner, session, onPhotoChanged, selfId, busy, a
   const [newName, setNewName] = useState(''), [newEmail, setNewEmail] = useState(''), [addingPerson, setAddingPerson] = useState(false);
   const pendingPerson = useRef<AddPersonRequest | null>(null), lastAddRequest = useRef(addPersonRequest);
   const addTrigger = useRef<HTMLElement | null>(null);
-  function closeAddPerson() { Keyboard.dismiss(); setAddingPerson(false); requestAnimationFrame(() => addTrigger.current?.focus()); }
+  function closeAddPerson() { setAddingPerson(false); requestAnimationFrame(() => addTrigger.current?.focus()); }
   const [namePersonId, setNamePersonId] = useState<string | null>(null), [personName, setPersonName] = useState('');
   const nameTrigger = useRef<HTMLElement | null>(null), pendingName = useRef<{ personId: string; name: string; id: string } | null>(null);
   const namePerson = group.participants.find(person => person.id === namePersonId);
-  function closeName() { Keyboard.dismiss(); setNamePersonId(null); requestAnimationFrame(() => nameTrigger.current?.focus()); }
+  function closeName() { setNamePersonId(null); requestAnimationFrame(() => nameTrigger.current?.focus()); }
   const [emailPersonId, setEmailPersonId] = useState<string | null>(null), [personEmail, setPersonEmail] = useState('');
   const pendingContact = useRef<{ personId: string; email: string; id: string } | null>(null), emailTrigger = useRef<HTMLElement | null>(null), latestGroup = useRef(group), latestAction = useRef(onAction), mounted = useRef(true);
   latestGroup.current = group; latestAction.current = onAction;
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const emailPerson = group.participants.find(person => person.id === emailPersonId);
-  function closePersonEmail() { Keyboard.dismiss(); setEmailPersonId(null); requestAnimationFrame(() => emailTrigger.current?.focus()); }
+  function closePersonEmail() { setEmailPersonId(null); requestAnimationFrame(() => emailTrigger.current?.focus()); }
   const groupLinkCommand = useRef<string | null>(null);
   const [inviteLink, setInviteLink] = useState<InviteLink | null>(null);
   const [invitePerson, setInvitePerson] = useState<Participant | null>(null);
@@ -384,7 +379,7 @@ function MemberSettings({ group, owner, session, onPhotoChanged, selfId, busy, a
       {group.participants.filter(person => !person.removed).map(person => <MemberRow key={person.id} group={group} person={person} selfId={selfId} canManage={canManage} disabled={disabled} canEditNickname={!!self && !self.removed && self.user_id != null && !group.archived} onAction={onAction} onInvite={() => setManagedPersonId(person.id)} />)}
     </RowGroup>
     {previousMembers.length > 0 && <SettingsRow icon="people" label="Previous members" value={String(previousMembers.length)} onPress={() => setShowPrevious(true)} />}
-    {showPrevious && previousMembers.length > 0 && <PreviousMembersDialog people={previousMembers} onClose={() => setShowPrevious(false)} />}
+    <PreviousMembersDialog visible={showPrevious && previousMembers.length > 0} people={previousMembers} onClose={() => setShowPrevious(false)} />
     <PersonInviteDialog person={managedPerson} invites={managedInvites} busy={disabled}
       canInvite={canManage && !group.archived && managedPerson?.user_id == null}
       canEditContact={!!directPerson && directPerson.id === managedPersonId}

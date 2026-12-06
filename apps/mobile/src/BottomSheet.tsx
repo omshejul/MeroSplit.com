@@ -6,7 +6,7 @@ import React, { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useDialogRegistration } from './dialogRegistration';
+import { useDialogRegistration } from './KeyboardDialog';
 import NativeSheet from './NativeSheet';
 import { Button, Icon, useUI, type IconName } from './ui';
 

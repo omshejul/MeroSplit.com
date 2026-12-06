@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
 import { TextInput } from 'react-native';
-import { useDialogInput } from './dialogInputs';
+import { useDialogInput } from './KeyboardDialog';
 
 export default function KeyboardInput({ ref, autoFocus, ...props }: React.ComponentPropsWithRef<typeof TextInput>) {
   const input = useRef<React.ComponentRef<typeof TextInput>>(null);

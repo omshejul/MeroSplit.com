@@ -1,6 +1,6 @@
 import React, { useContext, useEffect, useRef } from 'react';
 import { StyleSheet, TextInput } from 'react-native';
-import { useDialogInput } from './dialogInputs';
+import { useDialogInput } from './KeyboardDialog';
 import { KeyboardVisibility } from './KeyboardScrollView';
 
 // All field variants inherit focus tracking. The nearest scroller owns movement,

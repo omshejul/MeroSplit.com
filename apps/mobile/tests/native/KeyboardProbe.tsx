@@ -12,7 +12,7 @@ import KeyboardScrollView from '../../src/KeyboardScrollView';
 import { TextField } from '../../src/FormFields';
 import { UIProvider } from '../../src/ui';
 import { LoadingProvider } from '../../src/LoadingOverlay';
-import FieldDialog from '../../src/FieldDialog';
+import { FieldDialog } from '../../src/KeyboardDialog';
 import PeopleSheet from '../../src/PeopleSheet';
 import SignInLayout from '../../src/SignInLayout';
 import { ChatComposer } from '../../src/BillChatScreen';

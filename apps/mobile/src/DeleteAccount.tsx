@@ -1,16 +1,13 @@
 import { useLoading } from './LoadingOverlay';
-import { DialogScrollBody } from './DialogParts';
-import { Dialog } from './DialogParts';
+import KeyboardDialog, { DialogScrollBody, Dialog } from './KeyboardDialog';
 import React, { useRef, useState } from 'react';
-import { useWindowDimensions } from 'react-native';
 import { Text } from 'react-native-paper';
 import { accountDeletionInput } from './accountDeletion';
 import { EmailField, TextField } from './FormFields';
-import KeyboardDialog from './KeyboardDialog';
 import { Button, ErrorText, SettingsRow, useUI } from './ui';
 
 export default function DeleteAccount({ email: currentEmail, busy, onDelete }: { email: string; busy: boolean; onDelete: (body: { confirmation: 'delete'; email: string }) => Promise<void> }) {
-  const { ui } = useUI(), { height } = useWindowDimensions();
+  const { ui } = useUI();
   const [open, setOpen] = useState(false), [confirmation, setConfirmation] = useState(''), [email, setEmail] = useState(''), [error, setError] = useState(''), [working, setWorking] = useState(false);
   const lock = useRef(false), disabled = busy || working;
   let valid = false;
@@ -26,7 +23,7 @@ export default function DeleteAccount({ email: currentEmail, busy, onDelete }: {
   }
   return <>
     <SettingsRow label="Delete account" icon="remove" danger chevron={false} disabled={busy} onPress={() => { setConfirmation(''); setEmail(''); setError(''); setOpen(true); }} />
-    <KeyboardDialog visible={open} onDismiss={() => { if (!disabled) setOpen(false); }} dismissable={!disabled} maxHeight={height}>
+    <KeyboardDialog visible={open} onDismiss={() => { if (!disabled) setOpen(false); }} dismissable={!disabled}>
       <Dialog.Title aria-level={2}>Delete account?</Dialog.Title>
       <DialogScrollBody>
         <Text style={ui.body}>Export first. Your account, files and unsent work will be deleted. Other members keep anonymous amounts and payment history.</Text>

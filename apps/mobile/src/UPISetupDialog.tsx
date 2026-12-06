@@ -1,11 +1,9 @@
 import { useLoading } from './LoadingOverlay';
-import { Dialog } from './DialogParts';
+import KeyboardDialog, { Dialog, DialogScrollBody } from './KeyboardDialog';
 import { Text } from 'react-native-paper';
 import React, { useEffect, useRef, useState } from 'react';
 
-import KeyboardDialog from './KeyboardDialog';
 
-import { DialogScrollBody } from './DialogParts';
 import { UPIAddressField } from './FormFields';
 import { Button, ErrorText, useUI } from './ui';
 import { validUPIAddress } from './upi';

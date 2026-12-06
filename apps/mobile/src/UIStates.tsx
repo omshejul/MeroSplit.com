@@ -9,14 +9,13 @@ export function NoticeBanner({ tone, style, ...props }: React.ComponentProps<typ
   const { ui } = useUI();
   return <Text accessibilityLiveRegion="polite" accessibilityRole={tone === 'error' ? 'alert' : undefined} {...props} style={[ui.notice, tone && ui[tone], style]} />;
 }
-// Keep feedback in one place when it appears or wraps. Long messages can scroll in the slot.
+// Long feedback can scroll without taking over the form.
 export function StatusSlot({ message, error = false, lines = 2 }: { message?: string; error?: boolean; lines?: number }) {
   const { ui } = useUI(), { fontScale } = useWindowDimensions();
-  return <View style={{ height: Math.ceil(22 * (fontScale ?? 1) * lines), flexShrink: 0 }}>
-    <ScrollView nestedScrollEnabled scrollEnabled={!!message} keyboardShouldPersistTaps="handled" accessibilityElementsHidden={!message} aria-hidden={!message}>
-    {message ? error ? <ErrorText live>{message}</ErrorText> : <Text style={ui.caption} accessibilityLiveRegion="polite">{message}</Text> : null}
-    </ScrollView>
-  </View>;
+  if (!message) return null;
+  return <ScrollView style={{ flexGrow: 0, flexShrink: 0, maxHeight: Math.ceil(22 * (fontScale ?? 1) * lines) }} nestedScrollEnabled keyboardShouldPersistTaps="handled">
+    {error ? <ErrorText live>{message}</ErrorText> : <Text style={ui.caption} accessibilityLiveRegion="polite">{message}</Text>}
+  </ScrollView>;
 }
 export function ErrorState({ error, onRetry, retryLabel = 'Retry', disabled = false, retryAccessibilityLabel, style }: { error: string; onRetry?: () => void; retryLabel?: string; retryAccessibilityLabel?: string; disabled?: boolean; style?: ViewStyle }) {
   return <View style={[{ gap: 12 }, style]}><ErrorText live>{error}</ErrorText>{onRetry && <Button title={retryLabel} accessibilityLabel={retryAccessibilityLabel ?? retryLabel} kind="text" disabled={disabled} onPress={onRetry} />}</View>;
