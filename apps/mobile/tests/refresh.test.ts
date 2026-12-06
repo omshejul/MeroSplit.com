@@ -86,3 +86,26 @@ test('Photo metadata refreshes at equal ledger version without downloading group
     assert.equal((await readGroup(db, owner, 'a'))?.group.version, 1); assert.equal(requests, 2);
   } finally { raw.close(); globalThis.fetch = original; }
 });
+
+test('same-version guest rows refresh once when the API adds canonical identities', async () => {
+  const raw = new DatabaseSync(':memory:'), db = sqliteAdapter(raw), original = globalThis.fetch;
+  const guest = { id: 'copy', name: 'Dev', recorded_name: 'Dev', account_email: null, user_id: null };
+  const old = { ...group('a', 1), quick_split: true, participants: [guest] };
+  let upgraded = false, details = 0;
+  try {
+    await migrate(db);
+    await saveGroup(db, owner, old, 'shared');
+    globalThis.fetch = async url => {
+      if (String(url).endsWith('/groups')) return Response.json({ groups: [{ id: 'a', version: 1 }], ...(upgraded ? { quick_split_guest_ids: true } : {}) });
+      details++;
+      return Response.json({ ...old, participants: [{ ...guest, quick_split_guest_id: 'original' }] });
+    };
+    await refreshGroups(db, session);
+    assert.equal(details, 0);
+    upgraded = true;
+    await refreshGroups(db, session);
+    await refreshGroups(db, session);
+    assert.equal(details, 1);
+    assert.equal((await readGroup(db, owner, 'a'))?.group.participants[0].quick_split_guest_id, 'original');
+  } finally { raw.close(); globalThis.fetch = original; }
+});

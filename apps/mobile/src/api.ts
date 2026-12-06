@@ -174,7 +174,7 @@ export async function retainHistoryWindow(session: Session, group: Group, previo
 // The complete authorized index is the pruning boundary. Changed groups still
 // use complete snapshots; unchanged first-page windows need no extra GET or write.
 export async function refreshGroups(db: Database, session: Session, mode: 'full' | 'summary' = 'full', acceptedMembership?: AcceptedMembership, options: { groupIds?: string[]; current?: () => boolean } = {}): Promise<string[]> {
-  const owner = accountOwner(session), before = await groupCacheHeads(db, owner), index = await request<{ profile_photos?: Record<string, import("./types").ProfilePhoto>; groups: { id: string; version: number; hidden?: boolean }[] }>(session, '/groups');
+  const owner = accountOwner(session), before = await groupCacheHeads(db, owner), index = await request<{ quick_split_guest_ids?: boolean; profile_photos?: Record<string, import("./types").ProfilePhoto>; groups: { id: string; version: number; hidden?: boolean }[] }>(session, '/groups');
   if (!Array.isArray(index.groups) || new Set(index.groups.map(row => row.id)).size !== index.groups.length || index.groups.some(row => !row.id || !Number.isSafeInteger(row.version) || (row.hidden !== undefined && typeof row.hidden !== 'boolean'))) throw new Error('The group refresh was incomplete. Try again.');
   const snapshots: Group[] = [];
   const complete = (group: Group | undefined): group is Group => !!group && Array.isArray(group.participants) && Array.isArray(group.expenses) && Array.isArray(group.settlements) && Array.isArray(group.transfers) && Array.isArray(group.activity) && !!group.balances;
@@ -186,9 +186,11 @@ export async function refreshGroups(db: Database, session: Session, mode: 'full'
   for (const row of index.groups) {
     const cached = await (mode === 'summary' ? readVisibleGroup : readGroup)(db, owner, row.id);
     if (options.current && !options.current()) throw new Error('The signed-in account changed.');
-    if (options.groupIds && !options.groupIds.includes(row.id) && cached?.kind === 'shared' && complete(cached.group)) { snapshots.push(withVisibility(cached.group, row.hidden === true)); continue; }
+    const needsGuestIds = index.quick_split_guest_ids === true && cached?.group.participants?.some(person =>
+      !person.removed && person.user_id == null && person.quick_split_guest_id === undefined);
+    if (!needsGuestIds && options.groupIds && !options.groupIds.includes(row.id) && cached?.kind === 'shared' && complete(cached.group)) { snapshots.push(withVisibility(cached.group, row.hidden === true)); continue; }
     // An older or filtered browsing page is not the unfiltered first page.
-    if (cached?.kind === 'shared' && complete(cached.group) && cached.group.id === row.id && cached.group.version === row.version && cached.group.attribution_version === 1 && typeof cached.group.simplify_debts === 'boolean' && cached.group.participants.every(person => typeof person.recorded_name === 'string' && person.account_email !== undefined) && (mode === 'summary' ? cached.group.read_mode === 'summary' && Array.isArray(cached.group.transactions) && !!cached.group.history?.transactions && !cached.group.history.transactions.cursor && !cached.group.history.transactions.query : !cached.group.read_mode)) snapshots.push(withVisibility(cached.group, row.hidden === true));
+    if (!needsGuestIds && cached?.kind === 'shared' && complete(cached.group) && cached.group.id === row.id && cached.group.version === row.version && cached.group.attribution_version === 1 && typeof cached.group.simplify_debts === 'boolean' && cached.group.participants.every(person => typeof person.recorded_name === 'string' && person.account_email !== undefined) && (mode === 'summary' ? cached.group.read_mode === 'summary' && Array.isArray(cached.group.transactions) && !!cached.group.history?.transactions && !cached.group.history.transactions.cursor && !cached.group.history.transactions.query : !cached.group.read_mode)) snapshots.push(withVisibility(cached.group, row.hidden === true));
     else {
       const group = await fetchGroup(session, row.id, mode);
       if (!complete(group) || group.id !== row.id || group.version < row.version) throw new Error('The group refresh was incomplete. Try again.');

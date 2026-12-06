@@ -42,7 +42,7 @@ function harness() {
     challenge: { challengeId: 'qa-code' }, email: fresh.email, code: '0000',
     pauseAccountRequests: async () => { state.paused = true; events.push('pause'); },
     resumeAccountRequests: () => { state.paused = false; events.push('resume'); },
-    savedSession: async () => state.persisted,
+    savedSession: async () => state.persisted, resumeQuickSplit: ref(''),
     saveSession: async (value: Session) => { events.push(`persist:${value.userId}`); state.persisted = value; },
     getDatabase: async () => ({}), retireSyncPause: async () => {},
     resolveNativeEmailLink: async (...args: unknown[]) => { events.push('resolve'); resolved.push(args); return state.result; },

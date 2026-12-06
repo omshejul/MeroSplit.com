@@ -28,12 +28,16 @@ export function sameRoute(left: AppRoute, right: AppRoute) {
     && left.params?.expenseId === right.params?.expenseId && left.params?.settlementId === right.params?.settlementId;
 }
 
+export function quickSplitRouteId({ name, params }: AppRoute): string | null {
+  return name === 'expense' && !params?.expenseId && params?.groupId?.startsWith('quick-') ? params.groupId : null;
+}
+
 // Used only to fill missing parents on cold links. The navigator owns the live stack.
 export function routeParents(route: AppRoute): AppRoute[] {
   const params = route.params ?? {}, home: AppRoute = { name: 'home', params: { tab: params.tab ?? 'Groups' } };
   if (route.name === 'home' || route.name === 'login') return [];
   if (route.name === 'signInMethods' || route.name === 'import') return [home, destination(home, 'profile')];
-  if (route.name === 'expense' && params.fromAddBill) return [home, destination(home, 'addBill')];
+  if (route.name === 'expense' && (params.fromAddBill || quickSplitRouteId(route))) return [home, destination(home, 'addBill')];
   if (!grouped.includes(route.name) || !params.groupId) return [home];
   const group = destination(route, 'group');
   if (route.name === 'group') return [home];

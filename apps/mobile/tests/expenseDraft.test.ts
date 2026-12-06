@@ -7,9 +7,10 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import ts from 'typescript';
 import { sqliteAdapter } from './sqlite.ts';
-import { migrate, readDraft, saveDraft } from '../src/storage.ts';
+import { confirmSync, enqueueBill, migrate, pendingCommands, readDraft, saveDraft } from '../src/storage.ts';
 import * as accounting from '../src/accounting.ts';
 import * as defaults from '../src/expenseDefaults.ts';
+import { shortPersonName } from '../src/billTargets.ts';
 import { usableFoldRegion } from '../src/foldGeometry.ts';
 
 const group: any = { id:'group-one', name:'Trip', version:1, participants:[{id:'self',name:'You'},{id:'other',name:'Other'}],expenses:[],settlements:[],balances:{},transfers:[],activity:[] };
@@ -20,7 +21,7 @@ function form(db: any, options: any = {}) {
   let cursor=0; const state:any[]=[], deps:any[][]=[], cleanup:any[]=[], effects:(()=>void)[]=[];
   const writes={current:Promise.resolve()}, discard={current:null as null|(()=>Promise<boolean>),hasDraft:undefined as boolean|undefined};
   const media:any[]=[], saves:any[]=[];
-  const env:any={animateLayout() {}, currencySymbol,...accounting,...persistence,...defaults, React:{createElement:(type:any,props:any,...children:any[])=>({type,props:props||{},children})},
+  const env:any={animateLayout() {}, currencySymbol, shortPersonName, SettingsRow: 'SettingsRow', Switch: 'Switch',...accounting,...persistence,...defaults, React:{createElement:(type:any,props:any,...children:any[])=>({type,props:props||{},children})},
     useState:(initial:any)=>{const id=cursor++;if(!(id in state))state[id]=typeof initial==='function'?initial():initial;return[state[id],(v:any)=>{state[id]=typeof v==='function'?v(state[id]):v}]},
     useRef:(initial:any)=>{const id=cursor++;return state[id]??={current:initial}},
     useContext:()=>discard, useId:()=> 'amount-accessory', Platform:{OS:'ios'}, InputAccessoryView:'InputAccessoryView', ScreenDraftDiscard:{},
@@ -274,4 +275,59 @@ test('bill drafts lapse after a day, including untimed drafts, and release their
  assert.equal(expired.length,1);assert.equal(expired[0].amount,'42');assert.equal(expired[0].savedAt,undefined);
  await saveDraft(db,'a',group.id,snapshot({amount:'7'}));assert.equal(await store.read(),null,'drafts saved before timestamps existed are dropped');
  assert.equal(await readDraft(db,'a',group.id),null);raw.close();
+});
+
+test('a killed quick split restores its bill and original people from the saved route or native launch', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'merosplit-quick-draft-')), file = join(dir, 'draft.sqlite');
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const context = { group: { ...group, id: 'quick-cold', quick_split: true }, selfId: 'self',
+    people: [{ id: 'other', participant_id: 'original-guest' }], reusable: true };
+  let raw = new DatabaseSync(file), db = sqliteAdapter(raw);
+  await migrate(db);
+  const app = form(db, { group: context.group, quickSplit: true, quickSplitContext: context });
+  const tree = await app.settle();
+  field(tree, 'AmountField', 'Amount (₹)').props.onChangeText('31');
+  field(app.render(), 'TextField', 'Description').props.onChangeText('Quick lunch');
+  await app.writes.current;
+  assert.equal((await pendingCommands(db, 'account-a')).length, 0);
+  assert.equal(await confirmSync(db, 'account-a'), true);
+  app.unmount(); raw.close();
+
+  raw = new DatabaseSync(file); db = sqliteAdapter(raw);
+  t.after(() => raw.close());
+  const writes = { current: Promise.resolve() };
+  const restore = (owner: string, groupId: string | null) => persistence.readQuickSplitDraft(owner, groupId, writes, async () => db);
+  assert.equal(await restore('account-b', context.group.id), null);
+  assert.equal(await restore('account-a', 'quick-other'), null);
+  assert.deepEqual(await restore('account-a', null), context);
+  const saved = await restore('account-a', context.group.id);
+  assert.deepEqual(saved, context);
+  const cold = form(db, { group: saved.group, selfId: saved.selfId, quickSplit: true, quickSplitContext: saved });
+  assert.equal(field(await cold.settle(), 'TextField', 'Description').props.value, 'Quick lunch');
+  assert.equal(field(cold.render(), 'AmountField', 'Amount (₹)').props.value, '31');
+  assert.equal(await cold.discard.current?.(), true);
+  assert.equal(await restore('account-a', context.group.id), null);
+  assert.equal(await restore('account-a', null), null);
+  cold.unmount();
+});
+
+test('expired and queued quick splits leave no recoverable draft context', async () => {
+  const { raw, db } = await memory(), writes = { current: Promise.resolve() };
+  const context = { group: { ...group, id: 'quick-test', quick_split: true }, selfId: 'self',
+    people: [{ id: 'other', name: 'Guest' }], reusable: false };
+  const { id } = context.group;
+  const stored = snapshot({ groupId: id, quickSplitContext: context });
+  try {
+    await saveDraft(db, 'a', id, { ...stored, savedAt: Date.now() - persistence.EXPENSE_DRAFT_TTL_MS - 1 });
+    let expired = false;
+    assert.equal(await persistence.readQuickSplitDraft('a', null, writes, async () => db, async () => { expired = true; }), null);
+    assert.equal(expired, true);
+    assert.equal(await readDraft(db, 'a', id), null);
+
+    await saveDraft(db, 'a', id, { ...stored, savedAt: Date.now() });
+    await enqueueBill(db, 'a', { command_id: 'cmd', group_id: id, method: 'POST', path: '/quick-splits/expenses',
+      body: { id: stored.id }, state: 'pending', error: null });
+    assert.equal((await pendingCommands(db, 'a')).length, 1);
+    assert.equal(await persistence.readQuickSplitDraft('a', id, writes, async () => db), null);
+  } finally { raw.close(); }
 });

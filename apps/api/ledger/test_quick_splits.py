@@ -105,9 +105,19 @@ def test_reuse_by_account_and_guest_source_or_email_but_never_by_name(client):
 
 def test_guest_reference_needs_membership_and_distinct_email_less_guests_stay_distinct(client):
     guest = {"id": uid(), "name": "Dev"}
-    shared_group(client, guest)
+    named = shared_group(client, guest)
     ref = {"participant_id": guest["id"]}
-    created = save(client, quick_bill(ref))
+    bill = quick_bill(ref)
+    created = save(client, bill)
+    copy_id = created["participant_ids"][bill["people"][0]["id"]]
+    assert copy_id != guest["id"]
+    for suffix in ("", "/summary"):
+        copied_people = send(client, "get", f"/groups/{created['id']}{suffix}").json()["participants"]
+        assert next(person for person in copied_people if person["id"] == copy_id)["quick_split_guest_id"] == guest["id"]
+        named_people = send(client, "get", f"/groups/{named}{suffix}").json()["participants"]
+        assert next(person for person in named_people if person["id"] == guest["id"])["quick_split_guest_id"] is None
+    assert send(client, "get", "/groups").json()["quick_split_guest_ids"] is True
+    assert send(client, "post", path, quick_bill(ref, {"participant_id": copy_id})).status_code == 422
     assert save(client, quick_bill(ref))["id"] == created["id"]
     assert save(client, quick_bill({"name": "Dev"}))["id"] != created["id"]
     outsider = verified_person()
