@@ -202,7 +202,7 @@ test('background sync never drives the pull spinner; a user pull shows it until 
 test('header keeps action positions unchanged while automatic work is pending', () => {
   const env: Record<string, any> = { React, View: 'View', Text: 'Text', ActivityIndicator: 'ActivityIndicator', IconAction: 'IconAction', useUI: () => ({ palette: { text: 'text' } }) };
   const header = new Function('env', `with(env){ const StaggerItem = 'StaggerItem';${source('src/AppNavigation.tsx', ['ScreenHeader'])};return ScreenHeader;}`)(withSharedUI(env));
-  const styles = new Function('env', `with(env){ const StaggerItem = 'StaggerItem';const pageWidthStyle={};const radii={};const Platform=env.Platform??{OS:"web"};const StyleSheet={create:v=>v};${source('src/AppNavigation.tsx', ['styles'])};return styles;}`)(withSharedUI(env)); env.styles=styles;
+  const styles = new Function('env', `with(env){ const StaggerItem = 'StaggerItem';const pageWidthStyle={};const radii={};const Platform=env.Platform??{OS:"web"};const StyleSheet={create:v=>v};${source('src/AppNavigation.tsx', ['addBillDiameter', 'addBillOverhang', 'styles'])};return styles;}`)(withSharedUI(env)); env.styles=styles;
   const props={title:'Goa trip',onBack(){},children:React.createElement('IconAction',{name:'add'})};
   const idle=header({...props,busy:false}),busy=header({...props,busy:true});
   const shape=(tree:Element)=>tree.children.flat().filter(Boolean).map((n:Element)=>n.type);

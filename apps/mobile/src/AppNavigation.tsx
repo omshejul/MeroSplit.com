@@ -8,10 +8,12 @@ import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { Text } from 'react-native-paper';
-import Svg, { Path } from 'react-native-svg';
+import { HugeiconsIcon } from '@hugeicons/react-native';
+import NoteEditIcon from '@hugeicons/core-free-icons/NoteEditIcon';
 import { Button, Icon, IconAction, radii, useUI } from './ui';
-import { newBillGlyphPath, newBillGlyphSize, newBillGlyphStroke } from './newBillGlyph';
+import { newBillGlyphSize, newBillGlyphStroke } from './newBillGlyph';
 import TabBarSurface from './TabBarSurface';
+import { accentForeground } from './theme';
 
 export function AppFrame({ children, onTouchStart, windowOnly = false }: { children: React.ReactNode; onTouchStart?: () => void; windowOnly?: boolean }) {
   const { palette, dark } = useUI();
@@ -66,19 +68,21 @@ function TabButton({ item, selected, busy, onSelect }: { item: typeof tabs[numbe
     </View>
   </Button>;
 }
+const addBillDiameter = 56;
+// Extend the action into the space above the bar while preserving the row's footprint.
+const addBillOverhang = addBillDiameter - 30;
+
 export function AppTabs({ selected, busy, onSelect, onAddBill }: { selected: string; busy: boolean; onSelect: (value: string) => void; onAddBill: () => void }) {
-  const { palette } = useUI();
-  return <BottomSafeArea testID="home-tabs" role="navigation" accessibilityLabel="Main navigation" style={pageWidthStyle}>
-    <View style={styles.navigation}>
+  const { palette, dark } = useUI();
+  return <BottomSafeArea testID="home-tabs" role="navigation" accessibilityLabel="Main navigation" pointerEvents="box-none" style={[pageWidthStyle, styles.navigationInset]}>
+    <View pointerEvents="box-none" style={styles.navigation}>
       <TabBarSurface style={styles.tabs}>
         {tabs.map(item => <TabButton key={item.value} item={item} selected={selected === item.value} busy={busy} onSelect={onSelect} />)}
       </TabBarSurface>
       <Button testID="add-bill" kind="plain" accessibilityLabel="New bill" disabled={busy} onPress={onAddBill}
         style={({ pressed }) => [styles.addBill, { opacity: pressed || busy ? 0.55 : 1 }]}>
-        <View accessible={false} aria-hidden>
-          <Svg width={newBillGlyphSize} height={newBillGlyphSize} viewBox={`0 0 ${newBillGlyphSize} ${newBillGlyphSize}`}>
-            <Path d={newBillGlyphPath} stroke={palette.accent} strokeWidth={newBillGlyphStroke} strokeLinecap="round" />
-          </Svg>
+        <View accessible={false} aria-hidden style={[styles.addBillCircle, { backgroundColor: palette.accent }]}>
+          <HugeiconsIcon icon={NoteEditIcon} size={newBillGlyphSize} color={accentForeground(dark)} strokeWidth={newBillGlyphStroke} absoluteStrokeWidth />
         </View>
         <Text style={[styles.tabText, styles.addBillText, { color: palette.accent }]}>New bill</Text>
       </Button>
@@ -100,9 +104,11 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   centeredTitle: { fontWeight: '600', textAlign: 'center' },
   subtitle: { alignSelf: 'center', marginHorizontal: 52, textAlign: 'center', borderRadius: radii.navigation, overflow: 'hidden', paddingHorizontal: 10, paddingVertical: 2 },
+  navigationInset: { marginTop: -addBillOverhang },
   navigation: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 16, marginBottom: 8, gap: 8 },
-  tabs: { flex: 1, flexDirection: 'row', borderRadius: radii.navigation, padding: 4, gap: 4 },
-  addBill: { minWidth: 64, maxWidth: '30%', minHeight: 56, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', padding: 4, gap: 2, borderRadius: radii.control },
+  tabs: { flex: 1, flexDirection: 'row', borderRadius: radii.navigation, padding: 4, gap: 4, marginTop: addBillOverhang },
+  addBill: { minWidth: 64, maxWidth: '30%', minHeight: 56 + addBillOverhang, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', padding: 4, gap: 2, borderRadius: radii.control },
+  addBillCircle: { width: addBillDiameter, height: addBillDiameter, borderRadius: addBillDiameter / 2, alignItems: 'center', justifyContent: 'center' },
   addBillText: { textAlign: 'center' },
   tab: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: radii.navigation, paddingVertical: 6 },
   tabContent: { zIndex: 1, alignItems: 'center', gap: Platform.OS === 'ios' ? 4 : 1 },
