@@ -35,7 +35,7 @@ function elements(value: unknown): Element[] {
 function one(tree: unknown, type: unknown) { const matches = elements(tree).filter(node => node.type === type); assert.equal(matches.length, 1); return matches[0]; }
 
 test('Members Add person preserves field values and action guards', () => {
-  const render = production('MembersScreen.tsx', 'AddPersonDialog');
+  const render = production('AddPersonDialog.tsx', 'AddPersonDialog');
   let closed = 0, saved = 0, email = '';
   const onSave = () => saved++, onClose = () => closed++, onEmail = (value: string) => { email = value; };
   const base = { visible: false, disabled: false, working: false, archived: false, name: 'Noor', email: 'noor@example.invalid', onName() {}, onEmail, onClose, onSave, feedback: { section: 'add-person', text: 'Try again', error: true } };

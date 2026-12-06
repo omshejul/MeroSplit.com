@@ -4,6 +4,7 @@ import { Text } from 'react-native-paper';
 import type { Group } from './types';
 import { Button, ErrorText, SectionHeading, SettingsRow, useUI } from './ui';
 import KeyboardDialog, { CancelDialogActions, Dialog, DialogScrollBody } from './KeyboardDialog';
+import { ConfirmDialog } from './ConfirmDialog';
 import PersonRow from './PersonRow';
 import { SplitFields } from './SplitFields';
 import { startingDraft } from './billFormModel';
@@ -28,6 +29,7 @@ function DefaultsEditor({
   const [choices, setChoices] = useState<ExpenseDefaults | null>(null),
     [error, setError] = useState(''),
     [saving, setSaving] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
   const [template] = useState(() => startingDraft(group, undefined, selfId));
   const lock = useRef(false),
     mounted = useRef(true);
@@ -140,7 +142,7 @@ function DefaultsEditor({
               }}
             />
             {choices.mode === 'exact' && <Text style={ui.caption}>Exact amounts must add up to each new bill's total.</Text>}
-            <Button title="Reset defaults" icon="refresh" kind="text" disabled={saving} onPress={() => void save(true)} />
+            <Button title="Reset defaults" kind="destructive" disabled={saving} onPress={() => setConfirmReset(true)} />
           </>
         ) : !error ? (
           <Text style={ui.caption}>Loading defaults…</Text>
@@ -157,6 +159,18 @@ function DefaultsEditor({
           onPress={() => void save()}
         />
       </CancelDialogActions>
+      <ConfirmDialog
+        visible={confirmReset}
+        title="Reset bill defaults?"
+        message="New bills will use the group's starting settings."
+        action="Reset defaults"
+        disabled={saving}
+        onCancel={() => setConfirmReset(false)}
+        onConfirm={() => {
+          setConfirmReset(false);
+          void save(true);
+        }}
+      />
     </KeyboardDialog>
   );
 }

@@ -60,7 +60,8 @@ function harness(file: string, name: string, extra: Record<string, any> = {}) {
       'src/BalanceExplanationBody.tsx', file,
     )
     : file === 'src/BillAttachments.tsx' ? componentSource('src/useBillAttachments.ts', file)
-    : file === 'src/SettleForm.tsx' ? componentSource('src/useSettleReturn.ts', 'src/useAppConfirmation.tsx', file) : componentSource(file);
+    : file === 'src/SettleForm.tsx' ? componentSource('src/useSettleReturn.ts', 'src/useAppConfirmation.tsx', file)
+    : name === 'MemberSettings' ? componentSource('src/useMemberActions.ts', file) : componentSource(file);
   const code = ts.transpile(body, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React });
   const render = new Function('env', `with(env){ const StaggerItem = 'StaggerItem';${code}; return ${name};}`)(withSharedUI(env));
   return { render: (props: any) => {

@@ -1678,7 +1678,9 @@ function AppContent() {
         await clearPaymentReturn(await getDatabase(), owner, id); await load();
       }} returnPayment={returnPayment} onArmReturn={armPaymentReturn} onReturnPaymentChange={persistPaymentReturn} onResolveReturn={finishPaymentReturn} onSave={savePayment} onCancel={() => { setReturnAttemptId(null); back(); }} />}
       {screen === 'paymentDetail' && selected && settlement && <PaymentDetail onShowInGroup={() => navigate('group', { groupId, revealRecord: `payment:${settlement.id}` })} payment={settlement} group={preview ?? selected.group} selfId={selfId} busy={busy} canReverse={!pending.length && !selected.group.archived} onReverse={() => confirm('Reverse payment record?', 'This removes the payment from the group’s balances.', () => reversePayment(settlement), 'Reverse payment')} />}
-      {screen === 'members' && selected && <MembersScreen key={`${owner}|${groupId}`} owner={owner} session={session} onPhotoChanged={sync} group={preview ?? selected.group} selfId={selfId} busy={busy} onAction={groupAction} onMembership={action => { if (action === 'restore') launch(() => changeMembership(action)); else confirm('Delete group?', 'Leave this group and remove it from your list. Shared balances and history stay. Your saved drafts are kept.', () => changeMembership(action), 'Delete group'); }} addPersonRequest={addPersonRequest} />}
+      {screen === 'members' && selected && <MembersScreen key={`${owner}|${groupId}`} owner={owner} session={session} onPhotoChanged={sync}
+        group={preview ?? selected.group} selfId={selfId} busy={busy} onAction={groupAction}
+        onMembership={action => launch(() => changeMembership(action))} addPersonRequest={addPersonRequest} />}
 
       {screen === 'savedChanges' && (commands.length ? savedChangesView : <Text>Nothing is waiting to sync.</Text>)}
       {screen === 'import' && session && <SplitwiseImportScreen key={owner} session={session} busy={busy}

@@ -2,19 +2,21 @@ import React from 'react';
 import { Switch, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import ListRow from './ListRow';
-import { Button, useUI } from './ui';
+import { Button, IconBadge, type IconName, useUI } from './ui';
 
 type Props = React.ComponentProps<typeof Switch> & {
   label: string;
   description?: string;
   divider?: boolean;
   leading?: React.ReactNode;
+  icon?: IconName;
   onLabelPress?: () => void;
 };
 
-export function SwitchRow({ label, description, divider, leading, onLabelPress, ...control }: Props) {
+export function SwitchRow({ label, description, divider, leading, icon, onLabelPress, ...control }: Props) {
   const { value, ...switchProps } = control;
   const { palette, ui } = useUI();
+  const accessory = leading ?? (icon && <IconBadge name={icon} />);
   const labelContent = (
     <>
       <Text style={ui.body}>{label}</Text>
@@ -24,7 +26,7 @@ export function SwitchRow({ label, description, divider, leading, onLabelPress, 
   return (
     <ListRow
       divider={divider}
-      leading={onLabelPress ? undefined : leading}
+      leading={onLabelPress ? undefined : accessory}
       trailing={
         <Switch
           accessibilityLabel={label}
@@ -48,7 +50,7 @@ export function SwitchRow({ label, description, divider, leading, onLabelPress, 
           onPress={onLabelPress}
           style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', gap: 12, minHeight: 44 }}
         >
-          {leading}
+          {accessory}
           <View style={ui.rowBody}>{labelContent}</View>
         </Button>
       ) : (

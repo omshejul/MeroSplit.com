@@ -14,6 +14,8 @@ function inbox(send: any) {
     useState: (initial: any) => { const id = cursor++; if (!(id in states)) states[id] = initial; return [states[id], (value: any) => { states[id] = typeof value === 'function' ? value(states[id]) : value; }]; },
     useRef: (initial: any) => { const id = cursor++; return states[id] ??= { current: initial }; },
     useEffect: (fn: () => any, values: any[]) => { const id = cursor++; if (!deps[id] || values.some((value, i) => value !== deps[id][i])) { effects.push(() => { cleanups[id]?.(); cleanups[id] = fn(); }); deps[id] = values; } } };
+  Object.assign(env, { ListRow: 'ListRow', RowGroup: 'RowGroup', Icon: 'Icon', Chip: 'Chip', ErrorState: 'ErrorState',
+    useUI: () => ({ ui: {}, palette: {} }) });
   const source = ts.createSourceFile('ChatInbox.tsx', readFileSync(new URL('../src/ChatInbox.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const body = source.statements.filter(node => !ts.isImportDeclaration(node)).map(node => node.getText(source).replace(/^export (?:default )?/, '')).join('\n');
   const render = new Function('env', `with(env){ const useLoading = env.useLoading ?? (() => {}), LoadingOverlay = env.LoadingOverlay ?? 'LoadingOverlay'; const StaggerItem = 'StaggerItem';${ts.transpile(body, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React })}; return ChatInbox;}`)(env);
@@ -27,13 +29,13 @@ test('Unread Activity rows open the exact conversation and fetch never acknowled
   const props = { onOpen: (group: string, bill: string) => opened.push([group, bill]) };
   try {
     app.render(props); await app.commit(); const tree = app.render(props); await app.commit();
-    const row = nodes(tree).find(node => node.type === 'SettingsRow')!;
-    const rowList = nodes(tree).find((node: any) => node !== tree && node?.type === 'View' && node.props.style === undefined);
+    const row = nodes(tree).find(node => node.type === 'ListRow')!;
+    const rowList = nodes(tree).find((node: any) => node !== tree && node?.type === 'RowGroup');
     assert.ok(rowList, 'mapped rows share one section container'); assert.equal(rowList.props.style, undefined);
-    assert.equal(nodes(rowList).filter(node => node.type === 'SettingsRow').length, 2);
+    assert.equal(nodes(rowList).filter(node => node.type === 'ListRow').length, 2);
     assert.equal(tree.children.filter((node: any) => node?.type === 'SettingsRow').length, 0);
     assert.deepEqual(tree.props.style, { gap: 8 });
-    assert.equal(row.props.value, '2 unread'); row.props.onPress(); assert.deepEqual(opened, [['group', 'bill']]);
+    assert.equal(row.props.trailing.props.label, '2 unread'); row.props.onPress(); assert.deepEqual(opened, [['group', 'bill']]);
     assert.deepEqual(calls, ['/me/chat-conversations?limit=20']); assert.equal(typeof app.timer(), 'function');
   } finally { app.unmount(); }
 });
@@ -45,9 +47,9 @@ test('offline pause retains downloaded unread chats without polling or changing 
     app.render(); await app.commit();
     app.render({ active: false }); await app.commit();
     const tree = app.render({ active: false });
-    const row = nodes(tree).find(node => node.type === 'SettingsRow');
+    const row = nodes(tree).find(node => node.type === 'ListRow');
     assert.ok(row, 'downloaded chats must not disappear on disconnect');
-    assert.equal(row.props.value, '2 unread'); assert.equal(row.props.disabled, true);
+    assert.equal(row.props.trailing.props.label, '2 unread'); assert.equal(row.props.disabled, true);
     assert.equal(nodes(tree).find(node => node.props.title === 'Older chats')!.props.disabled, true);
     assert.equal(calls, 1); assert.equal(app.timer(), undefined);
     assert.equal(app.render({ active: false, session: { baseUrl: 'https://example.test', userId: '2', token: 'two' } }), null, 'cached rows never cross accounts');
@@ -110,7 +112,7 @@ test('retrying a failed older page starts immediately and leaves the displayed p
   });
   function pressOlder() {
     const controls = nodes(app.render());
-    assert.equal(controls.find(node => node.type === 'SettingsRow')?.props.label, 'Lunch · Trip');
+    assert.equal(controls.find(node => node.type === 'ListRow')?.props.accessibilityLabel, 'Lunch, Trip, 1 unread');
     controls.find(node => node.props.title === 'Older chats')!.props.onPress();
   }
   try {
@@ -120,6 +122,6 @@ test('retrying a failed older page starts immediately and leaves the displayed p
     failOlder = false;
     pressOlder(); app.render(); await app.commit();
     assert.equal(paths.filter(path => path.endsWith('before=older')).length, 2);
-    assert.equal(nodes(app.render()).find(node => node.type === 'SettingsRow')?.props.label, 'Coffee · Trip');
+    assert.equal(nodes(app.render()).find(node => node.type === 'ListRow')?.props.accessibilityLabel, 'Coffee, Trip, 1 unread');
   } finally { app.unmount(); }
 });
