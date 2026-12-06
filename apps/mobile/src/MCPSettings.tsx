@@ -52,9 +52,9 @@ export default function MCPSettings({ session, busy, onBusyChange }: { session: 
   }
   return <>
     <SettingsRow rowRef={row} icon="link" label="Connect MCP" disabled={disabled} onPress={() => { if (!disabled && !inFlight.current) { setCopied(false); setOpen(true); void load(); } }} />
-    <KeyboardDialog visible={open} dismissable={!disabled} onDismiss={close}>
+    <KeyboardDialog closeInTitle visible={open} dismissable={!disabled} onDismiss={close}>
       <Dialog.Title aria-level={2}>Connect MCP</Dialog.Title>
-      <DialogScrollBody maxHeight={440} gap={20} paddingVertical={20}>
+      <DialogScrollBody gap={20} paddingVertical={20}>
         <Text style={ui.caption}>Paste the prompt into your assistant to connect MeroSplit.</Text>
         <View accessibilityLiveRegion="polite"><Button title={copied ? 'Copied' : 'Copy prompt'} icon={copied ? 'check' : 'copy'} kind="primary" disabled={disabled} onPress={() => void copyPrompt()} style={{ minHeight: 48 }} /></View>
         <Text accessibilityRole="header" aria-level={3} style={ui.label}>Connected assistants</Text>
@@ -62,7 +62,14 @@ export default function MCPSettings({ session, busy, onBusyChange }: { session: 
         {connections?.map(value => <View key={value.id} style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 12, padding: 12, borderRadius: 12, backgroundColor: palette.soft }}>
           <Icon name="software" />
           <View style={{ flex: 1, minWidth: 100, gap: 2 }}><Text style={ui.rowTitle}>{value.client_name}</Text><Text style={ui.caption}>Connected</Text></View>
-          <Button title="Disconnect" accessibilityLabel={`Disconnect ${value.client_name}`} kind="text" small disabled={disabled || loading} onPress={() => void disconnect(value.id)} style={{ minHeight: 44 }} />
+          <Button
+              title="Disconnect"
+              accessibilityLabel={`Disconnect ${value.client_name}`}
+              kind="text"
+              size="small"
+              disabled={disabled || loading}
+              onPress={() => void disconnect(value.id)}
+              style={{ minHeight: 44 }} />
         </View>)}
         {connections?.length === 0 && !loading && <EmptyState message="No assistants connected" />}
         {!!error && <ErrorText live>{error}</ErrorText>}

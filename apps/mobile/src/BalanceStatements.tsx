@@ -57,11 +57,24 @@ export default function BalanceStatements({ session, visible, channels, busy }: 
   return <View role="region" accessibilityLabel="Balance statements" style={{ gap: 8 }}>
     <Text style={[ui.caption, { paddingTop: 8 }]}>Balance statements</Text>
     <SettingsRow icon="history" label="Frequency" value={!preferences?.statement_enabled ? 'Not scheduled' : preferences.statement_frequency === 'weekly' ? 'Weekly' : 'Monthly'} disabled={busy} onPress={() => setFrequencyOpen(true)} />
-    <Button title="Email statement now" icon="mail" kind="outlined" disabled={busy || working || ['pending', 'sending'].includes(delivery?.state ?? '')} onPress={() => void send()} />
+    <Button
+        title="Email statement now"
+        icon="mail"
+        kind="tonal"
+        disabled={busy || working || ['pending', 'sending'].includes(delivery?.state ?? '')}
+        onPress={() => void send()} />
     {working && <Text accessibilityLiveRegion="polite" style={ui.caption}>Sending…</Text>}
     <StatementDelivery delivery={delivery} />
     {!!error && <ErrorState error={error} />}
-    <KeyboardDialog label="Statement frequency" placement="bottom" visible={frequencyOpen} dismissable={!busy} onDismiss={() => setFrequencyOpen(false)}><Dialog.Title icon="history">Statement frequency</Dialog.Title><DialogScrollBody maxHeight={Math.min(height * .6, 240)}>
+    <KeyboardDialog closeInTitle
+        label="Statement frequency"
+        placement="bottom"
+        visible={frequencyOpen}
+        dismissable={!busy}
+        onDismiss={() => setFrequencyOpen(false)}>
+      <Dialog.Title
+        icon="history">Statement frequency</Dialog.Title>
+      <DialogScrollBody>
       <ChoiceGroup group="statement-frequency" options={[{ value: 'monthly', label: 'Monthly' }, { value: 'weekly', label: 'Weekly' }]} selected={preferences?.statement_enabled ? preferences.statement_frequency : ''} disabled={busy} onChoose={statement_frequency => { setFrequencyOpen(false); void channels.change({ statement_frequency: statement_frequency as 'weekly' | 'monthly' }).catch(() => {}); }} />
     </DialogScrollBody></KeyboardDialog>
   </View>;

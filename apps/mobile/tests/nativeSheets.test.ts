@@ -41,30 +41,47 @@ test('busy sheets block user dismissal and replay an app action only after the l
 });
 
 
-test('person sheets keep Done in the header on every platform and disable empty selections',()=>{
- const source=ts.createSourceFile('BottomSheet.tsx',readFileSync(new URL('../src/BottomSheet.tsx',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
- const code=ts.transpile(source.statements.filter(node=>!ts.isImportDeclaration(node)).map(node=>node.getText(source).replace(/^export (?:default )?/, '')).join('\n'),{target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.React});
- const nodes=(value:any):any[]=>Array.isArray(value)?value.flatMap(nodes):value&&typeof value==='object'?[value,...nodes(value.children)]:[];
- for(const OS of ['android','ios','web']){
-  const env={ScrollPrefetch:{Provider:'Provider'},useRef:(value:any)=>({current:value}),React:{createElement:(type:any,props:any,...children:any[])=>({type,props:props??{},children})},Platform:{OS},NativeSheet:'NativeSheet',Modal:'Modal',useDialogRegistration(){},KeyboardAvoidingView:'KeyboardAvoidingView',ScrollView:'ScrollView',View:'View',Text:'Text',Icon:'Icon',Button:'Button',RowGroup:'RowGroup',StyleSheet:{absoluteFill:{},hairlineWidth:1},useState:(value:any)=>[value,()=>{}],useWindowDimensions:()=>({height:852,width:393}),useSafeAreaInsets:()=>({top:44,bottom:34}),useUI:()=>({ui:{},palette:{},motion:{enabled:false}})};
-  const component=new Function('env',`with(env){ const useLoading = env.useLoading ?? (() => {}), LoadingOverlay = env.LoadingOverlay ?? 'LoadingOverlay';${code};return BottomSheet;}`)(env);
-  const tree=component({visible:true,onDismiss(){},title:'Split expense',icon:'people',count:0,disabled:false,maxHeight:800,children:'rows'});
-  const body=nodes(tree);if(OS==='android')assert.equal(tree.type,'NativeSheet');if(OS==='ios'){assert.equal(tree.type,'Modal');assert.equal(tree.props.presentationStyle,'pageSheet');assert.equal(tree.props.visible,true);assert.equal(tree.props.allowSwipeDismissal,true);}const done=body.find(node=>node.props.accessibilityLabel==='Apply split');assert.equal(done.props.title,'Done');assert.equal(done.props.disabled,true);assert.ok(body.find(node=>node.type==='ScrollView').props.nestedScrollEnabled);assert.equal(body.find(node=>node.type==='ScrollView').props.contentContainerStyle.paddingHorizontal,20,'content keeps the native scroll indicator clear of trailing amounts');assert.equal(body.find(node=>node.type==='ScrollView').props.style.paddingHorizontal,undefined);assert.equal(body.find(node=>node.type==='ScrollView').props.contentContainerStyle.paddingBottom,46,'modal rows clear the physical bottom inset without a native-stack provider');
-  const gallery=component({visible:true,onDismiss(){},title:'Photos & documents',icon:'attachment',count:0,closeIconOnly:true,doneAccessibilityLabel:'Close attachments',disabled:false,maxHeight:800,children:'previews'});
-  const close=nodes(gallery).find(node=>node.props.accessibilityLabel==='Close attachments');assert.equal(close.props.icon,'close');assert.equal(close.props.iconOnly,true);assert.equal(close.props.title,undefined);assert.equal(close.props.disabled,false);
-  if(OS==='web')assert.equal(component({visible:false,disabled:false,maxHeight:800}),null);
-  if(OS==='ios'){
-   let dismissals=0;
-   const busy=component({visible:true,onDismiss:()=>dismissals++,title:'Split expense',icon:'people',count:3,disabled:true,maxHeight:800,children:'rows'});
-   assert.equal(busy.props.allowSwipeDismissal,false);busy.props.onRequestClose();assert.equal(dismissals,0);
-   const ready=component({visible:true,onDismiss:()=>dismissals++,title:'Who paid?',icon:'pay',count:2,disabled:false,maxHeight:800,children:'rows'});
-   ready.props.onRequestClose();assert.equal(dismissals,1);
-   nodes(ready).find(node=>node.props.accessibilityLabel==='Apply payers').props.onPress();assert.equal(dismissals,2);
-   const closed=component({visible:false,disabled:false,maxHeight:800});assert.equal(closed.type,'Modal');assert.equal(closed.props.visible,false,'iOS owns hiding and unmounting its native presentation');
+test('split Done reserves the feedback row and fades the error without moving the actions', () => {
+  const source = readFileSync(new URL('../src/SheetActions.tsx', import.meta.url), 'utf8')
+    .replace(/^import .*$/gm, '').replace(/^export /gm, '');
+  const code = ts.transpile(source, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React });
+  let attempted = false, dismissals = 0, motionEnabled = true;
+  const motion: [number, boolean][] = [];
+  const render = new Function('env', `with(env){${code}; return SheetActions;}`)({
+    React: { createElement: (type: any, props: any, ...children: any[]) => ({ type, props: props ?? {}, children }) },
+    Button: 'Button', ErrorText: 'ErrorText', View: 'View', Animated: { View: 'AnimatedView' },
+    useUI: () => ({ motion: { enabled: motionEnabled } }),
+    useMotionValue: (target: number, enabled: boolean) => { motion.push([target, enabled]); return target; },
+    useState: () => [attempted, (value: boolean) => { attempted = value; }],
+  });
+  const actions = (count: number, requireSelection = true) => render({
+    count, requireSelection, disabled: false, onDone: () => dismissals++,
+  }).children;
+  const [empty, done] = actions(0);
+  assert.equal(empty.type, 'AnimatedView');
+  assert.equal(empty.props['aria-hidden'], true);
+  assert.equal(empty.props.style.opacity, 0);
+  assert.equal(empty.children[0].type, 'ErrorText');
+  assert.equal(empty.children[0].props.animate, false);
+  assert.deepEqual(empty.children[0].children, ['Choose at least one person.']);
+  assert.equal(done.props.title, 'Done');
+  assert.ok(!done.props.disabled);
+  done.props.onPress();
+  assert.equal(dismissals, 0);
+  assert.equal(actions(0)[0].props['aria-hidden'], false);
+  assert.deepEqual(motion.at(-1), [1, true]);
+  motionEnabled = false;
+  assert.equal(actions(1)[0].props['aria-hidden'], true);
+  assert.deepEqual(motion.at(-1), [0, false]);
+  assert.equal(actions(1, false)[0], false);
+  actions(1)[1].props.onPress();
+  assert.equal(dismissals, 1);
+  for (const file of ['BottomSheet.tsx', 'BottomSheet.web.tsx']) {
+    const source = readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8');
+    assert.match(source, /<SheetHeader/);
+    assert.ok(source.indexOf('<SheetActions') > source.indexOf('<SheetHeader'));
   }
- }
 });
-
 
 test('native Back notifies the form once and owner cleanup cannot issue a second pop from stale state',()=>{
  const store=createNativeSheetStore<any>(),owner=harness(store),screen=harness(store);let dismissed=0;const props={visible:true,disabled:false,onDismiss:()=>dismissed++,children:'fields'};
@@ -72,16 +89,47 @@ test('native Back notifies the form once and owner cleanup cannot issue a second
  owner.render('NativeSheet',{...props,visible:false});assert.equal(owner.actions.length,1,'only the original push, even when owner getState still contains the removed sheet');owner.unmount();
 });
 
-test('iOS page sheets compensate for their measured screen origin when avoiding the keyboard',()=>{
- const source=ts.createSourceFile('BottomSheet.tsx',readFileSync(new URL('../src/BottomSheet.tsx',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
- const fn=source.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==='BottomSheet')!;
- let cursor=0;const state:any[]=[];
- const env={ScrollPrefetch:{Provider:'Provider'},useRef:(value:any)=>({current:value}),React:{createElement:(type:any,props:any,...children:any[])=>({type,props:props??{},children})},Platform:{OS:'ios'},Modal:'Modal',useDialogRegistration(){},KeyboardAvoidingView:'KeyboardAvoidingView',ScrollView:'ScrollView',View:'View',Text:'Text',Icon:'Icon',Button:'Button',RowGroup:'RowGroup',LoadingOverlay:'LoadingOverlay',useState:(initial:any)=>{const i=cursor++;if(!(i in state))state[i]=initial;return[state[i],(value:any)=>{state[i]=value;}];},useWindowDimensions:()=>({height:844,width:390}),useSafeAreaInsets:()=>({top:47,bottom:34}),useUI:()=>({ui:{},palette:{},motion:{enabled:false}})};
- const component=new Function('env',`with(env){${ts.transpile(fn.getText(source).replace('export default ',''),{target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.React})};return BottomSheet;}`)(env);
- const render=()=>{cursor=0;return component({visible:true,disabled:false,maxHeight:844,children:'fields'});};
- const nodes=(value:any):any[]=>Array.isArray(value)?value.flatMap(nodes):value&&typeof value==='object'?[value,...nodes(value.children)]:[];
- let tree=render();tree.children[0].props.onLayout({nativeEvent:{layout:{height:797}}});tree=render();
- assert.equal(nodes(tree).find(node=>node.type==='KeyboardAvoidingView').props.keyboardVerticalOffset,47);
- tree.children[0].props.onLayout({nativeEvent:{layout:{height:844}}});tree=render();
- assert.equal(nodes(tree).find(node=>node.type==='KeyboardAvoidingView').props.keyboardVerticalOffset,0,'full-height presentations do not add a second offset');
+test('iOS uses a 24pt sheet mask within the full-screen modal and compensates for the safe-area top with the keyboard', () => {
+  const input = new URL('../src/BottomSheet.tsx', import.meta.url);
+  const source = readFileSync(input, 'utf8').replace(/^import .*$/gm, '').replace(/^export default /gm, '');
+  const code = ts.transpile(source, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React });
+  let top = 47;
+  const env = {
+    Button: 'Button', pageGutter: 16, SheetHeader: 'SheetHeader', SheetActions: 'SheetActions',
+    sheetHandle: { width: 36, height: 4 }, ScrollPrefetch: { Provider: 'Provider' },
+    useRef: (current: unknown) => ({ current }), useState: (initial: () => unknown) => [initial()],
+    React: { createElement: (type: any, props: any, ...children: any[]) => ({ type, props: props ?? {}, children }) },
+    Platform: { OS: 'ios' }, Modal: 'Modal', useDialogRegistration() {}, KeyboardAvoidingView: 'KeyboardAvoidingView',
+    ScrollView: 'ScrollView', View: 'View', RowGroup: 'RowGroup', LoadingOverlay: 'LoadingOverlay', radii: { sheet: 24 },
+    StyleSheet: { create: (styles: any) => styles, absoluteFill: {} },
+    PanResponder: { create: (handlers: unknown) => ({ panHandlers: handlers }) },
+    useSafeAreaInsets: () => ({ top, bottom: 34, left: 0, right: 0 }),
+    useWindowDimensions: () => ({ height: 844 }),
+    useUI: () => ({ palette: { scrim: 'scrim' }, motion: { enabled: false } }),
+  };
+  const component = new Function('env', `with(env){${code};return BottomSheet;}`)(env);
+  let dismissed = 0;
+  const render = (disabled = false) => component({ visible: true, disabled, onDismiss: () => dismissed++, children: 'fields' });
+  const nodes = (value: any): any[] => Array.isArray(value) ? value.flatMap(nodes)
+    : value && typeof value === 'object' ? [value, ...nodes(value.children)] : [];
+  const tree = render();
+  assert.equal(tree.props.presentationStyle, 'overFullScreen');
+  assert.equal(tree.props.transparent, true);
+  const viewport = tree.children[1];
+  const sheet = viewport.children[0].props.style;
+  assert.equal(sheet[0].borderTopLeftRadius, 24);
+  assert.equal(sheet[0].borderTopRightRadius, 24);
+  assert.equal(sheet[0].flexShrink, 1);
+  assert.equal(viewport.props.style[0].justifyContent, 'flex-end');
+  assert.equal(viewport.props.style[1].marginTop, 47);
+  assert.equal(viewport.props.behavior, 'padding');
+  assert.equal(tree.children[0].props.style[1].backgroundColor, 'scrim');
+  assert.equal(nodes(tree).find(node => node.type === 'SheetHeader').props.onDone, undefined);
+  assert.ok(nodes(tree).find(node => node.type === 'SheetActions'));
+  nodes(tree).find(node => node.props.onPanResponderRelease).props.onPanResponderRelease(null, { dy: 64, vy: 0 });
+  assert.equal(dismissed, 1);
+  top = 0;
+  assert.equal(render().children[1].props.style[1].marginTop, 0);
+  render(true).props.onRequestClose();
+  assert.equal(dismissed, 1, 'a busy sheet stays open');
 });

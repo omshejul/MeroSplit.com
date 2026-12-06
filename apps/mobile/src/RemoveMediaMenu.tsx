@@ -8,6 +8,6 @@ export default function RemoveMediaMenu({ open, disabled, label, removeLabel, on
   onOpen: () => void; onClose: () => void; onRemove: () => void;
 }) {
   return <OverflowMenu open={open} onClose={onClose} onOpen={onOpen} disabled={disabled} label={label}>
-    <Button kind="menu" icon="remove" title={removeLabel} disabled={disabled} onPress={() => { onClose(); onRemove(); }} />
+    <Button layout="menu" icon="remove" title={removeLabel} disabled={disabled} onPress={() => { onClose(); onRemove(); }} />
   </OverflowMenu>;
 }

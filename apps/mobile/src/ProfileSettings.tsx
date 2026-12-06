@@ -1,4 +1,5 @@
-import KeyboardDialog, { DialogError, FieldDialog, Dialog, DialogScrollBody } from './KeyboardDialog';
+import type { FieldInput } from './TextField';
+import KeyboardDialog, { CloseDialogActions, DialogError, FieldDialog, Dialog, DialogScrollBody } from './KeyboardDialog';
 import AppIconSettings from './AppIconSettings';
 import { syncAppIcon } from './appIcon';
 import { useLoading } from './LoadingOverlay';
@@ -8,10 +9,10 @@ import ChoiceGroup from './ChoiceGroup';
 import { currencies, type Currency } from './currency';
 import { validUPIAddress } from './upi';
 import React, { useEffect, useRef, useState } from 'react';
-import { Keyboard, Platform, TextInput, useWindowDimensions, View } from 'react-native';
+import { Keyboard, Platform, useWindowDimensions, View } from 'react-native';
 
 import { colorFamilies, isDarkOnly } from './theme';
-import { Button, SettingsRow, useUI, type AppearancePreference, type ColorFamily } from './ui';
+import { SettingsRow, useUI, type AppearancePreference, type ColorFamily } from './ui';
 
 const modes = [{ value: 'system', label: 'System' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }] as const;
 export default function ProfileSettings({ name, vpa, busy, onSaveName, onSaveUPI, onAppearance, onColorFamily, onCurrency }: {
@@ -20,7 +21,9 @@ export default function ProfileSettings({ name, vpa, busy, onSaveName, onSaveUPI
   const { ui, inputColors, appearance, colorFamily, currency } = useUI();
   const mode = modes.find(value => value.value === appearance)!.label, family = colorFamilies.find(value => value.value === colorFamily)!.label, darkOnly = isDarkOnly(colorFamily);
   const [editing, setEditing] = useState<'name' | 'upi' | 'appearance' | 'currency' | null>(null), [draft, setDraft] = useState(''), [error, setError] = useState(''), [saving, setSaving] = useState(false);
-  const nameRow = useRef<React.ComponentRef<typeof View>>(null), upiRow = useRef<React.ComponentRef<typeof View>>(null), appearanceRow = useRef<React.ComponentRef<typeof View>>(null), currencyRow = useRef<React.ComponentRef<typeof View>>(null), input = useRef<React.ComponentRef<typeof TextInput>>(null), inFlight = useRef(false);
+  const nameRow = useRef<React.ComponentRef<typeof View>>(null), upiRow = useRef<React.ComponentRef<typeof View>>(null);
+  const appearanceRow = useRef<React.ComponentRef<typeof View>>(null), currencyRow = useRef<React.ComponentRef<typeof View>>(null);
+  const input = useRef<FieldInput>(null), inFlight = useRef(false);
   const initialChoiceFocused = useRef(false);
   const choices = useRef<React.ComponentRef<typeof View>>(null), { height } = useWindowDimensions();
   const disabled = busy || saving, isName = editing === 'name', isAppearance = editing === 'appearance', isCurrency = editing === 'currency', isChoice = isAppearance || isCurrency;
@@ -59,11 +62,19 @@ export default function ProfileSettings({ name, vpa, busy, onSaveName, onSaveUPI
     <RowGroup><SettingsRow rowRef={nameRow} icon="edit" label="Name" value={name} disabled={busy} onPress={() => open('name')} />
     <SettingsRow rowRef={upiRow} icon="pay" label="UPI ID" value={vpa || 'Not set'} disabled={busy} onPress={() => open('upi')} />
     <SettingsRow rowRef={currencyRow} icon="currency" label="Default currency" value={currency} disabled={busy} onPress={() => open('currency')} />
-    <SettingsRow divider rowRef={appearanceRow} icon="appearance" label="Appearance" wrapValue minLines={2} value={darkOnly ? family : colorFamily === 'basic' ? mode : `${family} · ${mode}`} disabled={busy} onPress={() => open('appearance')} />
+    <SettingsRow
+        divider
+        rowRef={appearanceRow}
+        icon="appearance"
+        label="Appearance"
+        wrapValue
+        value={darkOnly ? family : colorFamily === 'basic' ? mode : `${family} · ${mode}`}
+        disabled={busy}
+        onPress={() => open('appearance')} />
     <AppIconSettings busy={busy} /></RowGroup>
     <KeyboardDialog visible={!!editing && isChoice} onDismiss={() => { if (!disabled) close(); }} dismissable={!disabled}>
       <Dialog.Title aria-level={2}>{isCurrency ? 'Default currency' : 'Appearance'}</Dialog.Title>
-      {isChoice && <><DialogScrollBody maxHeight={Platform.OS === 'web' ? Math.min(560, Math.max(0, height - 224)) : 440} gap={0} paddingVertical={0}><View ref={choices} onLayout={focusInitialChoice}>
+      {isChoice && <><DialogScrollBody longList gap={0} paddingVertical={0}><View ref={choices} onLayout={focusInitialChoice}>
           {isCurrency ? <ChoiceGroup group="currency" options={currencies.map(option => ({ value: option.value, label: `${option.symbol} ${option.name} (${option.value})` }))} selected={currency} disabled={disabled}
             onChoose={value => void save(() => onCurrency(value)).then(() => focusChoice('currency'))} /> : <>
           <ChoiceGroup label="Color" group="color" options={colorFamilies} selected={colorFamily} disabled={disabled} onChoose={value => void save(() => onColorFamily(value)).then(() => focusChoice('color'))} />
@@ -71,7 +82,7 @@ export default function ProfileSettings({ name, vpa, busy, onSaveName, onSaveUPI
           </>}
           {!!error && <DialogError message={error} />}
         </View></DialogScrollBody>
-        <Dialog.Actions><Button title={editing === 'currency' ? 'Close currency settings' : 'Close appearance'} kind="text" disabled={disabled} onPress={close} /></Dialog.Actions></>}
+        <CloseDialogActions disabled={disabled} onClose={close} /></>}
     </KeyboardDialog>
     <FieldDialog visible={!!editing && !isChoice} title={isName ? 'Name' : 'UPI ID'} disabled={disabled} canSave={valid && draft.trim() !== (isName ? name : vpa)} saveLabel={saving ? 'Saving…' : isName ? 'Save name' : 'Save UPI ID'} onClose={close} onSave={() => void save()} error={error}>
       {React.createElement(isName ? TextField : UPIAddressField, { ref: input, hideLabel: true, autoFocus: true, label: isName ? 'Name' : 'UPI ID', value: draft, maxLength: isName ? 120 : 254, autoCorrect: false, autoCapitalize: isName ? 'words' : 'none', autoComplete: isName ? 'name' : 'off', keyboardType: isName ? 'default' : 'email-address', returnKeyType: 'done', editable: !disabled, onChangeText: (text: string) => { setDraft(text); setError(''); }, onSubmitEditing: () => void save() })}

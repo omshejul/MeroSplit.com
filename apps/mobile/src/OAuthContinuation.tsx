@@ -53,7 +53,7 @@ export default function OAuthContinuation({ session, busy, onSaveName, beforeCon
   return <KeyboardDialog label="Review agent access" visible dismissable={false} onDismiss={dismiss}>
 
       <Dialog.Title aria-level={2}>Review agent access</Dialog.Title>
-      <DialogScrollBody maxHeight={Math.min(360, Math.max(40, height - 220))} gap={12}>
+      <DialogScrollBody gap={12}>
         <Text style={ui.body}>An agent is asking to connect to MeroSplit as {session.email}. Review what it can do before allowing it.</Text>
         {!session.displayName?.trim() && <NameOnlyForm autoFocus={!disabled} busy={disabled} onSave={saveName} />}
         {!!error && <ErrorText>{error}</ErrorText>}

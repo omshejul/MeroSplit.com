@@ -1,6 +1,6 @@
 import RowGroup from './RowGroup';
 import { useRowDivider } from './rowDividers';
-import { PersonSelectionList } from './PersonChoice';
+import PersonSelectionList from './PersonSelectionList';
 import DetailDialog from './DetailDialog';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';

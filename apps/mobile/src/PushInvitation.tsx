@@ -1,6 +1,7 @@
+import { hasFocusedInput } from './KeyboardInput';
 import { useLoading } from './LoadingOverlay';
 import React, { useEffect, useRef, useState } from 'react';
-import { Keyboard, Platform, TextInput } from 'react-native';
+import { Keyboard, Platform } from 'react-native';
 import { Text } from 'react-native-paper';
 import KeyboardDialog, { hasOpenDialogs, Dialog, DialogScrollBody } from './KeyboardDialog';
 import { claimPushInvitation } from './native';
@@ -30,9 +31,9 @@ export default function PushInvitation({ owner, session, eligible, push, onVisib
     let stopped = false;
     const controller = new AbortController();
     const timer = setTimeout(() => {
-      if (hasOpenDialogs() || Keyboard.isVisible() || TextInput.State.currentlyFocusedInput()) return;
+      if (hasOpenDialogs() || Keyboard.isVisible() || hasFocusedInput()) return;
       void request<{ expense_updates: boolean }>(session, '/me/notifications/preferences', 'GET', undefined, 'json', controller.signal).then(async preferences => {
-        if (stopped || preferences.expense_updates !== true || hasOpenDialogs() || Keyboard.isVisible() || TextInput.State.currentlyFocusedInput()) return;
+        if (stopped || preferences.expense_updates !== true || hasOpenDialogs() || Keyboard.isVisible() || hasFocusedInput()) return;
         const first = await claimPushInvitation(owner);
         if (!stopped) { offered.current = true; if (first) setVisible(true); }
       }).catch(() => {});

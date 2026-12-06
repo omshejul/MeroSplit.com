@@ -1,3 +1,4 @@
+import { componentSource, billFormSources, billSelectionSources } from './sourceHarness.ts';
 import { withSharedUI } from './componentHarness.ts';
 import { currencySymbol } from '../src/currency.ts';
 import { categoryIcon, expenseCategory, categoryKey } from '../src/categoryIcons.ts';
@@ -40,15 +41,22 @@ function harness(file: string, name: string, extra: Record<string, any> = {}) {
     useRef: (initial: any) => { const id = cursor++; return states[id] ??= { current: initial }; },
     useEffect: (fn: () => any, values: any[]) => { const id = cursor++; if (!deps[id] || values.some((value, i) => value !== deps[id][i])) { effects.push(() => { cleanups[id]?.(); cleanups[id] = fn(); }); deps[id] = values; } },
   };
+  env.PreviousMembersDialog ??= 'PreviousMembersDialog';
+  env.PaymentPersonChoices ??= 'PaymentPersonChoices';
+  if (name === 'BillForm') {
+    env.PayerFields ??= 'PayerFields';
+    env.SplitFields ??= 'SplitFields';
+  }
   const readUI = env.useUI; env.useUI = () => ({ motion: { enabled: false }, palette: {}, ...readUI() });
-  const source = ts.createSourceFile(file, readFileSync(new URL(`../${file}`, import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-  const body = source.statements.filter(node => !ts.isImportDeclaration(node) && !ts.isExportDeclaration(node)).map(node => node.getText(source).replace(/^export (?:default )?/, '')).join('\n');
+  const body = file === 'src/BillForm.tsx'
+    ? componentSource(...(name === 'BillForm' ? billFormSources : billSelectionSources))
+    : file === 'src/BillAttachments.tsx' ? componentSource('src/useBillAttachments.ts',file) : componentSource(file);
   const code = ts.transpile(body, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React });
   const render = new Function('env', `with(env){ const StaggerItem = 'StaggerItem';${code}; return ${name};}`)(withSharedUI(env));
   return { render: (props: any) => {
     cursor = 0; let tree = render(props);
     // Arithmetic/render tests hydrate an empty draft immediately. Real SQLite recovery is covered in expenseDraft.test.ts.
-    if (name === 'ExpenseForm' && effects.length) { const pending = effects; effects = []; pending.forEach(fn => fn()); cursor = 0; tree = render(props); }
+    if (name === 'BillForm' && effects.length) { const pending = effects; effects = []; pending.forEach(fn => fn()); cursor = 0; tree = render(props); }
     return tree;
   }, commit: () => { const pending = effects; effects = []; pending.forEach(fn => fn()); }, unmount: () => Object.values(cleanups).forEach(fn => fn?.()), env };
 }
@@ -69,10 +77,12 @@ test('One Export data action invokes once, has no chooser and blocks repeats unt
 function appAction(name: string, env: Record<string, any>) {
   env.navigation ??= { complete: env.navigate };
   if (name === 'saveExpense') env.vpa ??= 'already@bank';
-  const source = ts.createSourceFile('App.tsx', readFileSync(new URL('../App.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const path = name === 'withBill' ? '../src/billRoutes.ts' : '../App.tsx';
+  const source = ts.createSourceFile(path, readFileSync(new URL(path, import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true);
   const app = source.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === 'AppContent') as ts.FunctionDeclaration;
-  const fn = app.body!.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === name)!;
-  return new Function('env', `with(env){ const StaggerItem = 'StaggerItem';${ts.transpile(fn.getText(source), { target: ts.ScriptTarget.ES2022 })};return ${name};}`)(withSharedUI(env));
+  const fn = (app?.body?.statements ?? source.statements).find(node => ts.isFunctionDeclaration(node) && node.name?.text === name)!;
+  const code = ts.transpile(fn.getText(source).replace(/^export /, ''), { target: ts.ScriptTarget.ES2022 });
+  return new Function('env', `with(env){ const StaggerItem = 'StaggerItem';${code};return ${name};}`)(withSharedUI(env));
 }
 
 test('combined export flushes saved work and never shares a stale account result', async () => {
@@ -89,7 +99,7 @@ test('combined export flushes saved work and never shares a stale account result
 const group = { id: 'g', name: 'Example', expenses: [], participants: [{ id: 'self', name: 'Example' }, { id: 'other', name: 'Jordan' }] };
 
 test('a new bill focuses Amount once, with no iOS keyboard accessory', () => {
-  const app = harness('src/ExpenseForm.tsx', 'ExpenseForm', { Platform: { OS: 'ios' }, InputAccessoryView: 'InputAccessoryView', useId: () => 'amount-accessory' });
+  const app = harness('src/BillForm.tsx', 'BillForm', { Platform: { OS: 'ios' }, InputAccessoryView: 'InputAccessoryView', useId: () => 'amount-accessory' });
   const props = { group, selfId: 'self', busy: false, autoFocusAmount: true, onSave: async () => {} };
   const focus: string[] = [];
   const tree = app.render(props);
@@ -104,7 +114,7 @@ test('a new bill focuses Amount once, with no iOS keyboard accessory', () => {
   assert.equal(amount.props.returnKeyType, undefined);
   assert.equal(amount.props.onSubmitEditing, undefined);
 
-  const android = harness('src/ExpenseForm.tsx', 'ExpenseForm', { Platform: { OS: 'android' } }).render(props);
+  const android = harness('src/BillForm.tsx', 'BillForm', { Platform: { OS: 'android' } }).render(props);
   const androidAmount = nodes(android).find(node => node.type === 'AmountField')!;
   find(android, 'label', 'Description').props.ref.current = { focus: () => focus.push('description') };
   assert.equal(androidAmount.props.returnKeyType, 'next');
@@ -114,7 +124,7 @@ test('a new bill focuses Amount once, with no iOS keyboard accessory', () => {
 });
 
 test('form keeps one selected payer changeable when other people are eligible and retains values through dialog close', async () => {
-  const app = harness('src/ExpenseForm.tsx', 'ExpenseForm'), drafts: any[] = [], saves: any[] = [];
+  const app = harness('src/BillForm.tsx', 'BillForm'), drafts: any[] = [], saves: any[] = [];
   const props = { group, selfId: 'self', busy: false, onSave: async (value: any) => saves.push(value), onDraftChange: (value: any) => drafts.push(value) };
   let tree = app.render(props);
   let paid = find(tree, 'title', 'Who paid?'); assert.equal(paid.props.inline, false);
@@ -125,21 +135,22 @@ test('form keeps one selected payer changeable when other people are eligible an
   assert.equal(saves.length, 0); find(tree, 'title', 'Save bill').props.onPress(); await tick();
   assert.equal(saves.length, 1); assert.deepEqual(saves[0].paid, { self: '600', other: '400' });
   assert.equal(drafts.length, 0, 'typing and saving never autosave a form draft');
-  const single = harness('src/ExpenseForm.tsx', 'ExpenseForm').render({ ...props, group: { ...group, participants: [group.participants[0]] } });
-  assert.equal(find(single, 'title', 'Who paid?').props.inline, true); assert.equal(find(single, 'title', 'Split between').props.inline, true);
-  assert.ok(nodes(single).some(node => node.type === 'NotesField' && node.props.value === ''));
+  const single = harness('src/BillForm.tsx', 'BillForm').render({ ...props, group: { ...group, participants: [group.participants[0]] } });
+  assert.equal(find(single, 'title', 'Who paid?').props.inline, false);
+  assert.equal(find(single, 'title', 'Split between').props.inline, false);
+  assert.ok(find(single, 'title', 'Add note'));
 });
 
 test('all split modes still validate through the actual form and preserve draft-shaped amounts', async () => {
   for (const [mode, values] of [['equal', {}], ['exact', { self: '3.00', other: '7.00' }], ['percent', { self: '30', other: '70' }], ['shares', { self: '3', other: '7' }]] as const) {
-    const saves: any[] = [], app = harness('src/ExpenseForm.tsx', 'ExpenseForm');
+    const saves: any[] = [], app = harness('src/BillForm.tsx', 'BillForm');
     const props = { group, selfId: 'self', busy: false, onSave: async (value: any) => saves.push(value) };
     let tree = app.render(props); find(tree, 'title', 'Split between').children[0].props.onChange({ amount: '10.00', description: 'Lunch', mode, splitValues: values });
     tree = app.render(props); assert.equal(saves.length, 0); find(tree, 'title', 'Save bill').props.onPress(); await tick();
     assert.equal(saves.length, 1); assert.equal(saves[0].split.mode, mode);
     assert.deepEqual(saves[0].shares, mode === 'equal' ? { self: '500', other: '500' } : { self: '300', other: '700' });
   }
-  const app = harness('src/ExpenseForm.tsx', 'ExpenseForm'); let saved = 0;
+  const app = harness('src/BillForm.tsx', 'BillForm'); let saved = 0;
   const props = { group, selfId: 'self', busy: false, onSave: async () => saved++ };
   let tree = app.render(props); find(tree, 'title', 'Split between').children[0].props.onChange({ amount: '10', description: 'Lunch', mode: 'exact', splitValues: { self: '1', other: '1' } });
   tree = app.render(props); find(tree, 'title', 'Save bill').props.onPress(); await tick();
@@ -148,13 +159,13 @@ test('all split modes still validate through the actual form and preserve draft-
 
 function payerFields(app: ReturnType<typeof harness>, props: any) {
   const selection = payerContent(app.render(props));
-  const tree = harness('src/ExpenseForm.tsx', 'PayerFields', { SplitPersonRow: 'SplitPersonRow' }).render(selection.props);
+  const tree = harness('src/BillForm.tsx', 'PayerFields', { SplitPersonRow: 'SplitPersonRow' }).render(selection.props);
   return { ...selection.props, fields: nodes(tree).filter(node => node.type === 'SplitPersonRow' && node.props.selected) };
 }
 
 test('payer difference chips keep local values and save through existing validation', async () => {
   for (const id of ['self', 'other']) {
-    const app = harness('src/ExpenseForm.tsx', 'ExpenseForm'), drafts: any[] = [], saves: any[] = [];
+    const app = harness('src/BillForm.tsx', 'BillForm'), drafts: any[] = [], saves: any[] = [];
     const props = { group, selfId: 'self', busy: false, onSave: async (expense: any) => saves.push(expense), onDraftChange: (draft: any) => drafts.push(draft) };
     payerFields(app, props).onChange({ amount: '285', description: 'Lunch', payerIds: ['self', 'other'], payerAmounts: { self: '90', other: '192' } });
     const before = payerFields(app, props);
@@ -167,7 +178,7 @@ test('payer difference chips keep local values and save through existing validat
     assert.ok(after.fields.every((field: Element) => field.props.right === null));
     assert.equal(saves.length, 0);
     assert.equal(drafts.length, 0, 'editing stays in the mounted form');
-    const reopened = harness('src/ExpenseForm.tsx', 'ExpenseForm');
+    const reopened = harness('src/BillForm.tsx', 'BillForm');
     assert.deepEqual(payerFields(reopened, props).draft.payerAmounts, {});
     find(app.render(props), 'title', 'Save bill').props.onPress(); await tick();
     assert.deepEqual(saves[0].paid, id === 'self' ? { self: '9300', other: '19200' } : { self: '9000', other: '19500' });
@@ -175,7 +186,7 @@ test('payer difference chips keep local values and save through existing validat
 });
 
 test('payer subtraction chips never make a contribution negative and handle zero exactly', () => {
-  const app = harness('src/ExpenseForm.tsx', 'ExpenseForm'), props = { group, selfId: 'self', busy: false, onSave: async () => {} };
+  const app = harness('src/BillForm.tsx', 'BillForm'), props = { group, selfId: 'self', busy: false, onSave: async () => {} };
   payerFields(app, props).onChange({ amount: '285', payerIds: ['self', 'other'], payerAmounts: { self: '1', other: '287' } });
   let fields = payerFields(app, props);
   assert.equal(fields.fields[0].props.right, null);
@@ -191,7 +202,7 @@ test('payer subtraction chips never make a contribution negative and handle zero
 });
 
 test('payer chips support a one-paise difference, empty amounts and three payers without touching shares', () => {
-  const app = harness('src/ExpenseForm.tsx', 'ExpenseForm');
+  const app = harness('src/BillForm.tsx', 'BillForm');
   const props = { group: { ...group, participants: [...group.participants, { id: 'third', name: 'Noor' }] }, selfId: 'self', busy: false, onSave: async () => {} };
   payerFields(app, props).onChange({ amount: '285', payerIds: ['self', 'other', 'third'], payerAmounts: { self: '90', other: '194.99', third: '' }, mode: 'exact', splitValues: { self: '1' } });
   let fields = payerFields(app, props);
@@ -205,7 +216,7 @@ test('payer chips support a one-paise difference, empty amounts and three payers
 });
 
 test('invalid input, a single payer, locked forms and removed people cannot be adjusted', () => {
-  const app = harness('src/ExpenseForm.tsx', 'ExpenseForm');
+  const app = harness('src/BillForm.tsx', 'BillForm');
   const props = { group: { ...group, participants: [...group.participants, { id: 'removed', name: 'Former', removed: true }] }, selfId: 'self', busy: false, onSave: async () => {} };
   const draft = { amount: '285', payerIds: ['self', 'other', 'removed'], payerAmounts: { self: '90', other: '191', removed: '1' } };
   payerFields(app, props).onChange(draft);
@@ -233,7 +244,7 @@ test('invalid input, a single payer, locked forms and removed people cannot be a
 });
 
 test('adjustment action uses an explicit sign and screen-reader action for either direction', () => {
-  const render = harness('src/ExpenseForm.tsx', 'PayerAdjustment', { TouchableRipple: 'TouchableRipple' });
+  const render = harness('src/BillForm.tsx', 'PayerAdjustment', { TouchableRipple: 'TouchableRipple' });
   for (const [difference, title, label] of [[300n, '+₹3.00', 'Add ₹3.00 to Jordan'], [-1n, '−₹0.01', 'Subtract ₹0.01 from Jordan']] as const) {
     let tapped = 0;
     const tree = render.render({ difference, name: 'Jordan', onPress: () => tapped++ });
@@ -256,18 +267,14 @@ test('people dialog opens/closes/reopens without changing its existing inputs an
   }
 });
 
-test('people dialog adapts to short viewports and Done dismisses the keyboard while retaining inputs', () => {
-  const viewport = { height: 667 }, safe = { top: 20, bottom: 0 }; let dismisses = 0;
-  const people = harness('src/BillPeople.tsx', 'BillPeople', { useWindowDimensions: () => viewport, useSafeAreaInsets: () => safe, Keyboard: { dismiss: () => dismisses++ } });
+test('closing the people sheet dismisses the keyboard and retains inputs', () => {
+  let dismisses = 0;
+  const people = harness('src/BillPeople.tsx', 'BillPeople', { Keyboard: { dismiss: () => dismisses++ } });
   const child = React.createElement('Input', { value: '700.00' });
   const props = { title: 'Who paid?', icon: 'pay', summary: '2 people', inline: false, disabled: false, children: child };
-  for (const [height, top, bottom] of [[667, 20, 0], [844, 47, 34], [375, 0, 21]]) {
-    Object.assign(viewport, { height }); Object.assign(safe, { top, bottom });
-    assert.equal(nodes(people.render(props)).find(node => node.type === 'PeopleSheet')!.props.maxHeight, height - top - bottom);
-  }
   let tree = people.render(props); people.commit(); nodes(tree).find(node => node.type === 'Button')!.props.onPress();
   tree = people.render(props); people.commit(); nodes(tree).find(node => node.type === 'PeopleSheet')!.props.onDismiss();
-  assert.equal(dismisses, 1); assert.equal(nodes(people.render(props)).find(node => node.type === 'Input'), child);
+  assert.equal(dismisses, 2); assert.equal(nodes(people.render(props)).find(node => node.type === 'Input'), child);
 });
 
 test('widening with a people sheet open keeps it open until Done and never reopens it on folding', () => {
@@ -294,7 +301,7 @@ test('accepted attachment action reuses one load/picker path and preserves permi
   };
   const app = await make(); let tree = app.render(props); app.commit();
   assert.equal(reads, 1); assert.equal(nodes(tree).find(node => node.type === 'BottomSheet' && node.props.title === 'Photos & documents')!.props.visible, false);
-  find(tree, 'accessibilityLabel', 'Add attachment').props.onPress(); assert.equal(picks, 0); find(app.render(props), 'title', 'Choose file').props.onPress(); await tick(); assert.equal(picks, 1); assert.equal(uploads, 0); assert.equal(reads, 1);
+  find(tree, 'accessibilityLabel', 'Add attachment').props.onPress(); assert.equal(picks, 0); find(app.render(props), 'accessibilityLabel', 'Choose file').props.onPress(); await tick(); assert.equal(picks, 1); assert.equal(uploads, 0); assert.equal(reads, 1);
   tree = app.render({ ...props, busy: true }); find(tree, 'accessibilityLabel', 'Add attachment').props.onPress(); await tick(); assert.equal(picks, 1);
   assert.ok(!find(app.render({ ...props, readOnly: true }), 'accessibilityLabel', 'Add attachment'));
   for (const [items, canModify, pending] of [[[], false, null], [[], true, { file: { name: 'Retained pending file' } }], [Array.from({ length: 10 }, (_, i) => ({ id: String(i), name: 'Synthetic.pdf', content_type: 'application/pdf' })), true, null]] as any[]) {
@@ -366,16 +373,16 @@ test('web PDFs use the shared private thumbnail while web photos retain the exis
 test('removed payer controls stay locked and changing historical amounts is still rejected', async () => {
   const existing = { id: 'old-bill', version: 3, description: 'Lunch', total: '1000', paid: { self: '500', other: '500' }, shares: { self: '500', other: '500' }, split: { mode: 'equal', values: { self: '1', other: '1' } }, date: '2026-10-18', notes: '', category: 'general', deleted: false };
   const editedGroup = { ...group, participants: [group.participants[0], { ...group.participants[1], removed: true }], expenses: [existing] };
-  let saved = 0; const app = harness('src/ExpenseForm.tsx', 'ExpenseForm');
+  let saved = 0; const app = harness('src/BillForm.tsx', 'BillForm');
   const props = { group: editedGroup, expense: existing, selfId: 'self', busy: false, onSave: async () => saved++ };
   let tree = app.render(props); const fields = payerContent(tree);
-  const controls = fields.type(fields.props);
+  const controls = harness('src/BillForm.tsx', 'PayerFields').render(fields.props);
   assert.equal(find(controls, 'accessibilityLabel', 'Jordan (removed)').props.disabled, true);
-  assert.equal(find(controls, 'label', 'One person').props.disabled, true);
+  assert.equal(find(controls, 'accessibilityLabel', 'One person').props.disabled, true);
   fields.props.onChange({ payerAmounts: { self: '6.00', other: '4.00' } });
   tree = app.render(props); find(tree, 'title', 'Save bill').props.onPress(); await tick(); assert.equal(saved, 0);
-  const error = nodes(app.render(props)).find(node => node.type === 'ErrorText')!;
-  assert.ok(error.children.join('').includes('Keep removed people'));
+  const error = nodes(app.render(props)).find(node => node.type === 'ErrorText' && node.children.join('').includes('Keep removed people'));
+  assert.ok(error);
 });
 
 
@@ -399,10 +406,14 @@ test('pre-save file picker stages privately before the durable draft, previews a
     clearPickedMedia: async () => events.push('clear picker'), clearStagedMedia: async () => events.push('clear staged') });
   let value: any, error = '';
   const props = { path: '/groups/g/expenses/e/attachments', disabled: false, onBusy() {}, onError: (message: string) => { error = message; }, onChange: async (next: any) => { events.push(next ? 'persist file' : 'persist removal'); value = next; } };
-  find(app.render(props), 'accessibilityLabel', 'Add attachment').props.onPress(); find(app.render(props), 'title', 'Choose file').props.onPress(); await tick();
+  find(app.render(props), 'accessibilityLabel', 'Add attachment').props.onPress(); find(app.render(props), 'accessibilityLabel', 'Choose file').props.onPress(); await tick();
   assert.deepEqual(events, ['pick', 'stage', 'persist file', 'clear picker']); assert.equal(value.file.uri, staged.uri);
   const tree = app.render({ ...props, value }); assert.equal(nodes(tree).find(node => node.type === 'LocalAttachment')!.props.file, staged);
-  find(tree, 'title', 'Remove file').props.onPress(); await tick();
+  find(tree, 'title', 'Remove file').props.onPress();
+  const confirm = nodes(app.render({ ...props, value })).find(node => node.type === 'ConfirmDialog');
+  assert.equal(confirm?.props.visible, true);
+  confirm!.props.onConfirm();
+  await tick();
   assert.equal(value, undefined); assert.deepEqual(events.slice(-2), ['persist removal', 'clear staged']); assert.equal(error, '');
 });
 
@@ -599,12 +610,14 @@ test('shared radio keeps Paper on native and a labelled standard input on web', 
 });
 
 
-test('notification body uses spare desktop height while retaining compact phones and the native cap', () => {
-  for (const [os, height, expected] of [['web', 900, 520], ['web', 667, 443], ['web', 500, 276], ['native', 900, 400]] as const) {
+test('the notification dialog uses the shared long-list height cap', () => {
+  for (const [os, height] of [['web', 900], ['web', 667], ['web', 500], ['native', 900]] as const) {
     const { app, props } = notificationPanel({ expense_updates: true, email_reminders: true });
     app.env.Platform.OS = os; app.env.useWindowDimensions = () => ({ height });
     const tree = app.render(props);
-    assert.equal(nodes(tree).find(node => node.type === 'DialogScrollBody')!.props.maxHeight, expected);
+    const body = nodes(tree).find(node => node.type === 'DialogScrollBody')!;
+    assert.equal(body.props.longList, true);
+    assert.equal(body.props.maxHeight, undefined);
     app.unmount();
   }
 });
@@ -634,7 +647,7 @@ test('balance sheet hides changed calculations, ignores late closed loads, and s
   const changed = app.render({ ...props, currentKey: 'newer group' }); app.commit();
   assert.ok(!nodes(changed).some(node => typeof node.type === 'function' && node.type.name === 'ExplanationBody'));
   assert.ok(nodes(changed).some(node => node.props.accessibilityRole === 'alert'));
-  find(tree, 'doneAccessibilityLabel', 'Close explanation').props.onDismiss(); assert.equal(closes, 1); assert.equal(restores, 1);
+  nodes(tree).find(node => node.type === 'BottomSheet')!.props.onDismiss(); assert.equal(closes, 1); assert.equal(restores, 1);
   assert.doesNotThrow(() => app.render({ ...props, selection: null }), 'closing renders safely before effects clear the loaded result');
   app.commit();
   const next = { ...selection };
@@ -746,7 +759,7 @@ test('clipboard uses the native write boundary on phones and awaits browser succ
   await assert.rejects(web.render('unsupported@example'));
 });
 
-test('feedback has one field, blocks blank/double submission and keeps its form and reports Sent only after acknowledgment', async () => {
+test('feedback has one field, blocks blank/double submission and keeps its form and offers Done only after acknowledgment', async () => {
   const sent: any[] = [];
   let finish!: () => void, closes = 0;
   const app = harness('src/FeedbackDialog.tsx', 'FeedbackDialog', { DialogFocus: 'DialogFocus', CancelDialogActions: 'CancelDialogActions' });
@@ -758,13 +771,13 @@ test('feedback has one field, blocks blank/double submission and keeps its form 
   tree = app.render(props);
   find(tree, 'title', 'Send feedback').props.onPress(); find(tree, 'title', 'Send feedback').props.onPress();
   assert.equal(sent.length, 1); assert.equal(sent[0].text, 'Make lunch easier');
-  tree = app.render(props); assert.equal(find(tree, 'title', 'Sending').props.disabled, true);
+  tree = app.render(props); assert.equal(find(tree, 'title', 'Sending…').props.disabled, true);
   nodes(tree).find(node => node.type === 'KeyboardDialog')!.props.onDismiss(); assert.equal(closes, 0);
   assert.ok(!nodes(tree).some(node => node.type?.name === 'FeedbackThanks'));
   finish(); await tick(); tree = app.render(props);
-  const sentButton = find(tree, 'title', 'Sent');
-  assert.ok(sentButton.props.disabled); assert.ok(nodes(tree).some(node => node.type === 'TextField'));
-  nodes(tree).find(node => node.type === 'CancelDialogActions')!.props.onCancel(); assert.equal(closes, 1);
+  const done = find(tree, 'title', 'Done');
+  assert.ok(!done.props.disabled); assert.ok(nodes(tree).some(node => node.type === 'TextField'));
+  done.props.onPress(); assert.equal(closes, 1);
   assert.equal(find(app.render(props), 'label', 'Your feedback').props.value, '');
 });
 
@@ -783,14 +796,14 @@ test('uncertain feedback preserves the exact submission through close/reopen and
   app.render({ ...props, visible: false }); tree = app.render(props);
   find(tree, 'title', 'Send feedback').props.onPress(); await tick();
   assert.equal(sent.length, 2); assert.equal(sent[1], sent[0]);
-  assert.ok(find(app.render(props), 'title', 'Sent').props.disabled);
+  assert.ok(find(app.render(props), 'title', 'Done'));
   app.unmount();
 });
 
 test('header keeps Feedback rightmost without a global spinner or empty slot', () => {
   let opens = 0;
   const env = { IconAction: 'IconAction', ActivityIndicator: 'ActivityIndicator', radii: { navigation: 20, surface: 16 }, pageWidthStyle: {}, useUI: () => ({ palette: {} }) };
-  const app = harness('src/AppNavigation.tsx', 'ScreenHeader', env), props = { title: 'Groups', busy: false, onFeedback: () => opens++ };
+  const app = harness('src/ScreenHeader.tsx', 'ScreenHeader', env), props = { title: 'Groups', busy: false, onFeedback: () => opens++ };
   let tree = app.render(props);
   find(tree, 'label', 'Feedback').props.onPress(); assert.equal(opens, 1);
   assert.ok(!nodes(tree).some(node => node.type === 'ActivityIndicator'));
@@ -819,7 +832,7 @@ test('Payment failed opens frozen-address help without answering or changing the
   help.props.onClose(); assert.equal(nodes(app.render(props)).find(node => node.type === 'PaymentHelpDialog')!.props.visible, false);
   assert.equal(writes, 0);
   const dialog = harness('src/PaymentPanels.tsx', 'PaymentHelpDialog', { DialogFocus: 'DialogFocus' }).render({ visible: true, name: 'Original payee', vpa: 'original@example', onClose() {} });
-  assert.deepEqual(nodes(dialog).filter(node => node.type === 'Button').map(node => node.props.title), ['Close payment help']);
+  assert.deepEqual(nodes(dialog).filter(node => node.type === 'Button').map(node => node.props.title), ['Done']);
   assert.ok(nodes(dialog).some(node => typeof node.type === 'function' && node.type.name === 'PaymentAddress' && node.props.vpa === 'original@example'));
 });
 
@@ -887,9 +900,9 @@ test('Failed optional UPI save retains the address and never dismisses as saved'
 });
 
 test('Shared Button forwards Paper dialog spacing without changing disabled or press behavior', () => {
-  const source = ts.createSourceFile('ui.tsx', readFileSync(new URL('../src/ui.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const source = ts.createSourceFile('Button.tsx', componentSource('src/Button.tsx'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const declaration = source.statements.find(node => ts.isVariableStatement(node) && node.declarationList.declarations.some(value => value.name.getText(source) === 'Button'))!;
-  const code = ts.transpile(declaration.getText(source).replace(/^export /, ''), { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React });
+  const code = ts.transpile(source.getFullText(), { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React });
   const env = { tapHaptic() {}, animateLayout() {}, React: { ...React, forwardRef: (render: any) => render }, useState: () => [false, () => {}], View: 'View', Text: 'Text', Pressable: 'Pressable', useUI: () => ({ palette: {}, ui: {} }), usePressFeedback: () => ({ pressedStyle: {} }), PaperButton: 'PaperButton', Icon: 'Icon', radii: { button: 8 }, Platform: { OS: 'ios' } };
   const Button = new Function('env', `with(env){ const StaggerItem = 'StaggerItem';${code};return Button;}`)(withSharedUI(env));
   const injected = [{ marginRight: 8 }], onPress = () => {};
@@ -927,13 +940,13 @@ test('Back asks to discard the bill, Cancel retains the form and Discard leaves 
   assert.ok(nodes(tree).some(node => node.children.includes('Do you want to discard the draft?')));
   nodes(tree).find(node => node.type === 'CancelDialogActions')!.props.onCancel();
   assert.equal(open, false); assert.deepEqual(screens, [], 'Cancel keeps the same form mounted');
-  const discard = find(tree, 'title', 'Discard'); assert.equal(discard.props.kind, 'danger'); assert.equal(discard.props.icon, 'remove');
+  const discard = find(tree, 'title', 'Discard'); assert.equal(discard.props.kind, 'destructive'); assert.equal(discard.props.icon, 'remove');
   discard.props.onPress(); await tick(); assert.deepEqual(screens, ['group']);
 });
 
 test('unmount retains a recoverable staged file and a submitted file stays with its queued bill', async () => {
   for (const submit of [false, true]) {
-    const cleared: any[] = [], app = harness('src/ExpenseForm.tsx', 'ExpenseForm', { clearStagedMedia: async (file: any) => { cleared.push(file); } });
+    const cleared: any[] = [], app = harness('src/BillForm.tsx', 'BillForm', { clearStagedMedia: async (file: any) => { cleared.push(file); } });
     const props = { group, selfId: 'self', busy: false, onSave: async () => {} };
     let tree = app.render(props); app.commit();
     const attachment = { id: 'file', file: { uri: 'file:///synthetic.png' } };
@@ -966,7 +979,7 @@ test('actual bill save transfers file ownership at commit, retaining exact queue
         requireConnectionForTemporaryStorage() {}, load: async () => { if (phase === 'after commit' && failing) throw Error('Projection read failed'); },
         setReviewCommand() {}, setReviewInput() {}, navigate: (screen: string) => screens.push(screen), isOnline: () => false };
       env.command = appAction('command', env); env.queue = appAction('queue', env); env.saveExpense = appAction('saveExpense', env);
-      const app = harness('src/ExpenseForm.tsx', 'ExpenseForm', { clearStagedMedia: async (value: any) => { unlinkSync(fileURLToPath(value.uri)); } });
+      const app = harness('src/BillForm.tsx', 'BillForm', { clearStagedMedia: async (value: any) => { unlinkSync(fileURLToPath(value.uri)); } });
       const props = { group, selfId: 'self', busy: false, onSave: (...args: any[]) => { const saving = env.saveExpense(...args); completion = saving.then(() => {}, () => {}); return saving; } };
       let tree = app.render(props); app.commit();
       await nodes(tree).find(node => node.type === 'DraftAttachment')!.props.onChange(attachment);
@@ -1019,7 +1032,7 @@ async function unmountBeforeBillCommit(commits: boolean) {
       requireConnectionForTemporaryStorage() {}, load: async () => {}, setReviewCommand() {}, setReviewInput() {}, navigate() {}, isOnline: () => false };
     env.command = appAction('command', env); env.queue = appAction('queue', env); env.saveExpense = appAction('saveExpense', env);
     let completion: Promise<unknown> | undefined, cleanups = 0;
-    const app = harness('src/ExpenseForm.tsx', 'ExpenseForm', { clearStagedMedia: async (value: any) => { cleanups++; unlinkSync(fileURLToPath(value.uri)); } });
+    const app = harness('src/BillForm.tsx', 'BillForm', { clearStagedMedia: async (value: any) => { cleanups++; unlinkSync(fileURLToPath(value.uri)); } });
     const props = { group, selfId: 'self', busy: false, onSave: (...args: any[]) => { const pending = env.saveExpense(...args); completion = pending.then(() => {}, () => {}); return pending; } };
     const tree = app.render(props); app.commit();
     await nodes(tree).find(node => node.type === 'DraftAttachment')!.props.onChange(attachment);
@@ -1132,38 +1145,38 @@ test('attachment reveal commits the loaded layout in one animated update and res
   }
 });
 
-for (const section of ['PayerFields','SplitFields']) test(`${section} bulk selection switches only all-selected to Clear All`,()=>{
+for (const section of ['PayerFields','SplitFields']) test(`${section} bulk selection switches only all-selected to Clear all`,()=>{
  const participants=[{id:'a',name:'Asha'},{id:'b',name:'Bharat'},{id:'c',name:'Charu'}];
  let draft:any={amount:'120',payerIds:['a'],multiplePayers:true,payerAmounts:{a:'120'},participantIds:['a'],splitValues:{},mode:'equal'};
  const render=()=>{
-  const tree=harness('src/ExpenseForm.tsx',section).render({participants,draft,disabled:false,preserveRemoved:false,label:(id:string)=>id,onChange:(patch:any)=>{draft={...draft,...patch};},onToggle:()=>{},onAdjust:()=>{},status:''});
-  const selection=nodes(tree).find(node=>typeof node.type==='function'&&node.type.name==='SelectionButton')!;
+  const tree=harness('src/BillForm.tsx',section).render({participants,draft,disabled:false,preserveRemoved:false,label:(id:string)=>id,onChange:(patch:any)=>{draft={...draft,...patch};},onToggle:()=>{},onAdjust:()=>{},status:''});
+  const selection=nodes(tree).find(node=>typeof node.type==='function'&&node.type.name==='SelectAllButton')!;
   return selection.type(selection.props);
  };
- let toggle=render();assert.equal(toggle.props.title,'Select All');toggle.props.onPress();
+ let toggle=render();assert.equal(toggle.props.title,'Select all');toggle.props.onPress();
  const key=section==='PayerFields'?'payerIds':'participantIds';assert.deepEqual(draft[key],['a','b','c']);
  if(section==='PayerFields')assert.equal(draft.payerAmounts.a,'120','keep the sole payer contribution before showing multiple payers');
- toggle=render();assert.equal(toggle.props.title,'Clear All');toggle.props.onPress();assert.deepEqual(draft[key],[]);
- toggle=render();assert.equal(toggle.props.title,'Select All');toggle.props.onPress();assert.deepEqual(draft[key],['a','b','c']);
+ toggle=render();assert.equal(toggle.props.title,'Clear all');toggle.props.onPress();assert.deepEqual(draft[key],[]);
+ toggle=render();assert.equal(toggle.props.title,'Select all');toggle.props.onPress();assert.deepEqual(draft[key],['a','b','c']);
 });
 
 test('bulk actions preserve locked removed members and saved amounts',()=>{
- const app=harness('src/ExpenseForm.tsx','SelectionButton');let selected=['a','b','removed'];
+ const app=harness('src/BillForm.tsx','SelectAllButton');let selected=['a','b','removed'];
  const props={participants:[{id:'a'},{id:'b'},{id:'removed',removed:true}],selected,disabled:false,label:'payers',onChange:(ids:string[])=>{selected=ids;}};
- let button=app.render(props);assert.equal(button.props.title,'Clear All');button.props.onPress();assert.deepEqual(selected,['removed']);
- button=app.render({...props,selected});assert.equal(button.props.title,'Select All');button.props.onPress();assert.deepEqual(selected,['removed','a','b']);
+ let button=app.render(props);assert.equal(button.props.title,'Clear all');button.props.onPress();assert.deepEqual(selected,['removed']);
+ button=app.render({...props,selected});assert.equal(button.props.title,'Select all');button.props.onPress();assert.deepEqual(selected,['removed','a','b']);
  button=app.render({...props,selected,disabled:true});button.props.onPress();assert.deepEqual(selected,['removed','a','b']);
 });
 
 test('sheet triggers and share controls do not start an implicit global layout transaction', () => {
-  const source=ts.createSourceFile('ui.tsx',readFileSync(new URL('../src/ui.tsx',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+  const source=ts.createSourceFile('Button.tsx',componentSource('src/Button.tsx'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
   const declaration=source.statements.find(node=>ts.isVariableStatement(node)&&node.declarationList.declarations.some(value=>value.name.getText(source)==='Button'))!;
-  const code=ts.transpile(declaration.getText(source).replace(/^export /,''),{target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.React});
+  const code=ts.transpile(source.getFullText(),{target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.React});
   let animations=0,presses=0;
-  const env={tapHaptic(){},React:{...React,forwardRef:(render:any)=>render},useState:()=>[false,()=>{}],View:'View',Text:'Text',Pressable:'Pressable',Icon:'Icon',Platform:{OS:'ios'},
+  const env={radii:{pill:999},tapHaptic(){},React:{...React,forwardRef:(render:any)=>render},useState:()=>[false,()=>{}],View:'View',Text:'Text',Pressable:'Pressable',Icon:'Icon',Platform:{OS:'ios'},
     useUI:()=>({palette:{},ui:{},motion:{enabled:true,active:true}}),usePressFeedback:()=>({}),animateLayout:()=>animations++};
   const Button=new Function('env',`with(env){${code};return Button;}`)(env);
-  for(const title of ['Split between','Clear All','Increase shares for Anishk']) {
+  for(const title of ['Split between','Clear all','Increase shares for Anishk']) {
     Button({title,kind:'plain',onPress:()=>presses++}).props.onPress({});
   }
   Button({title:'Done',disabled:true,onPress:()=>presses++}).props.onPress({});
@@ -1264,15 +1277,15 @@ test('rejected attachments explain recovery and suppress a futile retry after re
 
 
 test('new bills replace the sole payer and expose multiple people only as an explicit option', async () => {
-  const saves: any[] = [], app = harness('src/ExpenseForm.tsx', 'ExpenseForm');
+  const saves: any[] = [], app = harness('src/BillForm.tsx', 'BillForm');
   const props = { group, selfId: 'self', busy: false, onSave: async (value: any) => saves.push(value) };
   let fields = payerContent(app.render(props)); fields.props.onChange({ amount: '100', description: 'Lunch' });
   fields = payerContent(app.render(props));
   let closed = 0;
-  let tree = harness('src/ExpenseForm.tsx', 'PayerFields').render({ ...fields.props, onDone: () => closed++ });
+  let tree = harness('src/BillForm.tsx', 'PayerFields').render({ ...fields.props, onDone: () => closed++ });
   assert.equal(nodes(tree).filter(node => node.props.accessibilityRole === 'radio').length, 2);
   assert.equal(nodes(tree).filter(node => node.type === 'TextField').length, 0);
-  assert.ok(find(tree, 'label', 'Multiple people'));
+  assert.ok(find(tree, 'accessibilityLabel', 'Multiple people'));
   find(tree, 'accessibilityLabel', 'Jordan').props.onPress();
   fields = payerContent(app.render(props)); assert.deepEqual(fields.props.draft.payerIds, ['other']); assert.equal(closed, 1);
   find(app.render(props), 'title', 'Save bill').props.onPress(); await tick();
@@ -1280,11 +1293,11 @@ test('new bills replace the sole payer and expose multiple people only as an exp
 });
 
 test('multiple payer mode preserves entered amounts even with one selected and validates their sum', async () => {
-  const saves: any[] = [], app = harness('src/ExpenseForm.tsx', 'ExpenseForm');
+  const saves: any[] = [], app = harness('src/BillForm.tsx', 'BillForm');
   const props = { group, selfId: 'self', busy: false, onSave: async (value: any) => saves.push(value) };
   payerContent(app.render(props)).props.onChange({ amount: '100', description: 'Lunch' });
-  const renderFields = () => harness('src/ExpenseForm.tsx', 'PayerFields').render(payerContent(app.render(props)).props);
-  find(renderFields(), 'label', 'Multiple people').props.onPress();
+  const renderFields = () => harness('src/BillForm.tsx', 'PayerFields').render(payerContent(app.render(props)).props);
+  find(renderFields(), 'accessibilityLabel', 'Multiple people').props.onPress();
   assert.equal(payerContent(app.render(props)).props.draft.payerAmounts.self, '100');
   assert.equal(nodes(renderFields()).filter(node => node.type === 'TextField' && node.props.editable).length, 1);
   payerContent(app.render(props)).props.onChange({ payerAmounts: { self: '60' } });
@@ -1311,7 +1324,7 @@ test('receipt tile opens the attachment sheet and keeps confirmed counts separat
   const props={session:{token:'owner'},groupId:'g',expenseId:'e',busy:false,onBusyChange(){}};
   app.render(props);app.commit();await tick();let tree=app.render(props);
   const action=find(tree,'accessibilityLabel',pending?'Attachments, 1 saved file, needs attention':'Attachments, 1 file');
-  assert.ok(action);assert.equal(action.props.disabled,false);assert.equal(nodes(tree).find(n=>n.type==='PrivateMediaImage'&&n.props.size===80)!.props.interactive,false);
+  assert.ok(action);assert.equal(action.props.disabled,false);assert.equal(nodes(tree).find(n=>n.type==='PrivateMediaImage'&&n.props.size===64)!.props.interactive,false);
   assert.equal(nodes(tree).find(n=>n.type==='BottomSheet')!.props.visible,false);
   action.props.onPress();tree=app.render(props);assert.equal(nodes(tree).find(n=>n.type==='BottomSheet')!.props.visible,true);
   assert.ok(find(tree,'accessibilityLabel','Open Photo 1 of 1'));
@@ -1325,14 +1338,14 @@ test('empty receipt tile opens source choices before the file picker; cancellati
  const app=harness('src/BillAttachments.tsx','BillAttachments',{Platform:{OS:'web'},accountOwner:()=> 'owner',pendingMediaUpload:async()=>null,request:async()=>({attachments:[],can_modify:true}),pickMedia:async()=>{picks++;return null;}});
  const props={session:{token:'owner'},groupId:'g',expenseId:'e',busy:false,onBusyChange(){}};
  app.render(props);app.commit();await tick();let tree=app.render(props);
- find(tree,'accessibilityLabel','Add attachment').props.onPress();assert.equal(picks,0);find(app.render(props),'title','Choose file').props.onPress();await tick();tree=app.render(props);assert.equal(picks,1);assert.equal(nodes(tree).find(n=>n.type==='BottomSheet')!.props.visible,false);
+ find(tree,'accessibilityLabel','Add attachment').props.onPress();assert.equal(picks,0);find(app.render(props),'accessibilityLabel','Choose file').props.onPress();await tick();tree=app.render(props);assert.equal(picks,1);assert.equal(nodes(tree).find(n=>n.type==='BottomSheet')!.props.visible,false);
  find(app.render({...props,busy:true}),'accessibilityLabel','Add attachment').props.onPress();await tick();assert.equal(picks,1);app.unmount();
 });
 
 test('rejected picker input opens recovery feedback without increasing the confirmed attachment count', async () => {
  const app=harness('src/BillAttachments.tsx','BillAttachments',{Platform:{OS:'web'},accountOwner:()=> 'owner',pendingMediaUpload:async()=>null,request:async()=>({attachments:[],can_modify:true}),pickMedia:async()=>{throw Error('Choose a still image.');}});
  const props={session:{token:'owner'},groupId:'g',expenseId:'e',busy:false,onBusyChange(){}};
- app.render(props);app.commit();await tick();find(app.render(props),'accessibilityLabel','Add attachment').props.onPress();find(app.render(props),'title','Choose file').props.onPress();await tick();const tree=app.render(props);
+ app.render(props);app.commit();await tick();find(app.render(props),'accessibilityLabel','Add attachment').props.onPress();find(app.render(props),'accessibilityLabel','Choose file').props.onPress();await tick();const tree=app.render(props);
  assert.equal(nodes(tree).find(n=>n.type==='BottomSheet')!.props.visible,true);assert.ok(find(tree,'accessibilityLabel','Attachments, 0 saved files, needs attention'));
  assert.ok(nodes(tree).some(n=>n.children.includes('Choose a still image.')));app.unmount();
 });
@@ -1405,10 +1418,12 @@ test('gallery shrinks its preview for large text and keeps selected thumbnails r
  const strip=nodes(tree).find(n=>n.type==='ScrollView'&&n.props.horizontal)!;strip.props.ref.current={scrollTo:(v:any)=>moves.push(v)};strip.props.onContentSizeChange();assert.deepEqual(moves,[{x:152,animated:false}]);
 });
 test('removing the selected gallery attachment confirms without filenames and selects its next neighbour',async()=>{
- let confirmation:any;const removed:string[]=[];const props={session:{token:'owner'},groupId:'g',expenseId:'e',busy:false,onBusyChange(){}};
- const app=harness('src/BillAttachments.tsx','BillAttachments',{accountOwner:()=> 'owner',pendingMediaUpload:async()=>null,request:async(_session:any,path:string,method:string)=>{if(method==='DELETE'){removed.push(path);return {};}return {attachments:galleryItems,can_modify:true};},PrivateMediaImage:'PrivateMediaImage',RemoveMediaMenu:'RemoveMediaMenu',clearMediaPreview:async()=>{},Alert:{alert:(...args:any[])=>confirmation=args}});
+ const removed:string[]=[];const props={session:{token:'owner'},groupId:'g',expenseId:'e',busy:false,onBusyChange(){}};
+ const app=harness('src/BillAttachments.tsx','BillAttachments',{accountOwner:()=> 'owner',pendingMediaUpload:async()=>null,request:async(_session:any,path:string,method:string)=>{if(method==='DELETE'){removed.push(path);return {};}return {attachments:galleryItems,can_modify:true};},PrivateMediaImage:'PrivateMediaImage',RemoveMediaMenu:'RemoveMediaMenu',clearMediaPreview:async()=>{}});
  app.render(props);app.commit();await tick();let tree=app.render(props);find(tree,'accessibilityLabel','Select PDF 2 of 3').props.onPress();tree=app.render(props);
- find(tree,'accessibilityLabel','Options for PDF 2 of 3').props.onPress();assert.equal(confirmation[1],'Remove this PDF from the bill?');confirmation[2].find((v:any)=>v.text==='Remove attachment').onPress();await tick();tree=app.render(props);
+ find(tree,'accessibilityLabel','Options for PDF 2 of 3').props.onPress();const confirm = nodes(app.render(props)).find(node => node.type === 'ConfirmDialog');
+ assert.equal(confirm?.props.visible, true); assert.equal(confirm?.props.message, 'Remove this PDF from the bill?');
+ confirm!.props.onConfirm();await tick();tree=app.render(props);
  assert.ok(find(tree,'accessibilityLabel','Open Photo 2 of 2'));assert.deepEqual(removed,['/groups/g/expenses/e/attachments/pdf-two']);assert.ok(!find(tree,'title','Done'));app.unmount();
 });
 test('pending and read-only gallery states preserve recovery while preventing new uploads or removal',async()=>{

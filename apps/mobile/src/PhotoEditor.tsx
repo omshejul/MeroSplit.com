@@ -95,7 +95,15 @@ export default function PhotoEditor({ session, busy, onChanged, compact = false,
   return <View style={{ gap: 10 }}>
     {!session ? <Text style={ui.caption}>Sign in to add your profile photo.</Text> : <>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Button kind="plain" accessibilityRole="button" accessibilityLabel={working ? `Updating ${subject}` : group ? 'Edit group photo' : avatar ? 'Change profile photo' : 'Choose profile photo'} accessibilityState={{ disabled, busy: loading || working }} disabled={disabled} onPress={() => { if (group) setOptionsOpen(true); else void run(choose); }} style={{ flex: compact ? undefined : 1, flexShrink: compact ? 0 : undefined, width: compact ? 64 : undefined, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64 }}>
+        <Button
+            layout="bare"
+            accessibilityRole="button"
+            accessibilityLabel={working ? `Updating ${subject}` : group ? 'Edit group photo' : avatar ? 'Change profile photo' : 'Choose profile photo'}
+            accessibilityState={{ disabled, busy: loading || working }}
+            disabled={disabled}
+            onPress={() => { if (group) setOptionsOpen(true); else void run(choose); }}
+            style={{ flex: compact ? undefined : 1, flexShrink: compact ? 0 : undefined, width: compact ? 64 : undefined,
+              flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64 }}>
           <Avatar label={phase === 'saved' ? `${subject} updated` : undefined} photo={avatar ?? fallback} source={preview ? { uri: preview.file.uri } : undefined} size={64} backgroundColor={palette.soft}><Icon name={group ? 'groups' : 'me'} size={30} /></Avatar>
           {compact && editable ? <View style={{ position: 'absolute', right: 0, bottom: 0, backgroundColor: palette.background, borderRadius: 12, padding: 3 }}>{loading || working ? <LoadingSpinner visible label={loading ? `Loading ${subject}` : phase === 'uploading' ? `Uploading ${subject}` : `Updating ${subject}`}  color={palette.accent} /> : <Icon name={!group && phase === 'saved' ? 'check' : 'edit'} size={16} />}</View> : !compact && <Text style={[ui.body, { flex: 1 }]}>{phase === 'uploading' ? 'Uploading photo…' : working ? 'Updating photo…' : phase === 'saved' ? 'Photo updated' : loading ? 'Loading photo…' : avatar ? 'Change photo' : 'Choose photo'}</Text>}
         </Button>
@@ -105,9 +113,9 @@ export default function PhotoEditor({ session, busy, onChanged, compact = false,
       </View>
       {(!!error || phase === 'failed') && <ErrorState error={error || 'Photo not saved. Retry the upload.'} retryLabel={phase === 'failed' ? 'Retry upload' : 'Refresh'} retryAccessibilityLabel={phase === 'failed' ? 'Retry photo upload' : 'Refresh photo'} disabled={busy || working || !editable} onRetry={() => void run(async () => { if (phase === 'failed' && preview) await upload(preview); else await load(); })} />}
     </>}
-    {group && <KeyboardDialog label="Group photo" visible={optionsOpen} onDismiss={() => setOptionsOpen(false)}>
+    {group && <KeyboardDialog closeInTitle label="Group photo" visible={optionsOpen} onDismiss={() => setOptionsOpen(false)}>
       <Dialog.Title icon="attachment">Group photo</Dialog.Title>
-      <DialogScrollBody maxHeight={320} gap={12}>
+      <DialogScrollBody gap={12}>
         <PhotoSession.Provider value={session}><View style={{ alignItems: 'center' }}><Avatar photo={avatar} size={112} backgroundColor={palette.soft}><Icon name="groups" size={48} /></Avatar></View></PhotoSession.Provider>
         <Button title={avatar ? 'Change photo' : 'Choose photo'} icon="attachment" disabled={disabled} onPress={() => { setOptionsOpen(false); void run(choose); }} />
         {!!avatar && <Button title="Remove photo" icon="remove" disabled={disabled} onPress={() => { setOptionsOpen(false); remove(); }} />}

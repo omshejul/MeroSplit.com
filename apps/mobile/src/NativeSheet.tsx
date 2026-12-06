@@ -46,6 +46,6 @@ export function NativeSheetScreen({ route, navigation, blocked }: NativeStackScr
     store?.remove(id);
     current?.onDismiss();
   }, [store, id]);
-  return entry?.children ?? <Button title="Close" onPress={() => navigation.goBack()} />;
+  return entry?.children ?? <Button title="Done" onPress={() => navigation.goBack()} />;
 }
 

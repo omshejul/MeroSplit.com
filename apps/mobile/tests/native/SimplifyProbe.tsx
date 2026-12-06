@@ -24,7 +24,14 @@ const chain:Group={...empty,version:3,expenses,balances:{A:'-50000',B:'0',C:'500
 function Probe(){
  const [screen,setScreen]=useState('settings'),[group,setGroup]=useState(empty),[status,setStatus]=useState('');
  useEffect(()=>{void SplashScreen.hideAsync();},[]);
- const controls=<View style={{gap:4,padding:12}}><View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}>{['create','settings','member','outstanding','locked','balances'].map(name=><Button key={name} title={name} compact small onPress={()=>{setScreen(name);setStatus('');}} />)}</View><Text>{status}</Text></View>;
+ const controls = <View style={{ gap: 4, padding: 12 }}>
+   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+     {['create', 'settings', 'member', 'outstanding', 'locked', 'balances'].map(name => (
+       <Button key={name} title={name} size="small" onPress={() => { setScreen(name); setStatus(''); }} />
+     ))}
+   </View>
+   <Text>{status}</Text>
+ </View>;
  if(screen==='balances')return <View style={{flex:1}}>{controls}<GroupScreen group={chain} accepted={chain} selfId="B" pending={[]} busy={false} onExpense={()=>{}} onPayment={()=>{}} onSettle={()=>{}} onReverse={()=>{}} /></View>;
  return <KeyboardScrollView contentContainerStyle={{padding:16,gap:12}}>{controls}{screen==='create'?<CreateGroupForm direct={false} busy={false} onCreate={values=>{report.write(JSON.stringify({created:values}));setStatus(values.simplify_debts?'Created with Simplify on':'Created with Simplify off');}} />:<MembersScreen group={screen==='locked'?{...chain,can_change_simplify:false}:screen==='outstanding'?{...chain,simplify_debts:group.simplify_debts}:group} selfId={screen==='member'?'A':'B'} busy={false} onMembership={()=>{}} onAction={async(path,body)=>{if(path!=='/simplify')throw Error('Unexpected action');report.write(JSON.stringify({path,body}));setGroup(value=>({...value,simplify_debts:body.simplify_debts as boolean,version:value.version+1}));setStatus('Setting saved');return {id:group.id,version:group.version+1};}} />}</KeyboardScrollView>;
 }

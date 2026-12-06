@@ -1,3 +1,4 @@
+import { componentSource, billSelectionSources } from './sourceHarness.ts';
 import { withSharedUI } from './componentHarness.ts';
 import { currencySymbol } from '../src/currency.ts';
 import test from 'node:test';
@@ -6,12 +7,20 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import * as accounting from '../src/accounting.ts';
 
-const source = ts.createSourceFile('ExpenseForm.tsx', readFileSync(new URL('../src/ExpenseForm.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-const body = source.statements.filter(n => !ts.isImportDeclaration(n) && !ts.isExportDeclaration(n)).map(n => n.getText(source).replace(/^export (?:default )?/, '')).join('\n');
+const body = componentSource(...billSelectionSources);
 const env: any = { animateLayout() {}, Icon: 'Icon', currencySymbol, ...accounting, React: { createElement: (type: any, props: any, ...children: any[]) => ({ type, props: props ?? {}, children }) },
   StyleSheet: { create: (value: any) => value, hairlineWidth: 1 }, View: 'View', Text: 'Text', Button: 'Button', SettingsRow: 'SettingsRow', Avatar: 'Avatar', TextField: 'TextField',
   useUI: () => ({ ui: {}, palette: { line: '#ddd', accent: '#639', outline: '#888' }, dark: false }) };
-const { PersonChoice, SplitFields, PayerFields } = new Function('env', `with(env){${ts.transpile(body, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React })};return {PersonChoice, SplitFields, PayerFields};}`)(withSharedUI(env));
+const code = ts.transpile(body, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React });
+const { PersonRow, SplitFields, PayerFields } = new Function(
+  'env', `with(env){${code};return {PersonRow, SplitFields, PayerFields};}`,
+)(withSharedUI(env));
+const importCode = ts.transpile(componentSource('src/SplitwiseImportScreen.tsx'), {
+  target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React,
+});
+const { ImportChoice, ImportIdentity, ImportPayer } = new Function(
+  'env', `with(env){${importCode};return {ImportChoice,ImportIdentity,ImportPayer};}`,
+)(env);
 function nodes(tree: any, type: any): any[] {
   if (Array.isArray(tree)) return tree.flatMap(n => nodes(n, type));
   if (!tree) return [];
@@ -43,7 +52,9 @@ test('payer rows keep multiple payer fields and removed participant protection',
 });
 
 test('person row exposes checkbox semantics and respects disabled state', () => {
-  const row = PersonChoice({ person: participants[0], title: 'Asha', selected: true, disabled: true, amount: '₹5.01', onPress: () => {} });
+  const row = PersonRow({
+    name: 'Asha', accessibilityLabel: 'Asha, ₹5.01', selection: { role: 'checkbox', checked: true }, disabled: true, onPress() {},
+  });
   assert.equal(row.props.accessibilityRole, 'checkbox');
   assert.deepEqual(row.props.accessibilityState, { checked: true, disabled: true });
   assert.equal(row.props.disabled, true);
@@ -54,4 +65,24 @@ test('exact split previews retain zero shares and hide incomplete allocations', 
   const exact = { ...draft, mode: 'exact', splitValues: { a: '0', b: '10.01' } };
   assert.deepEqual(nodes(SplitFields({ ...props, draft: exact }), 'Button').map(row => row.props.accessibilityLabel), ['a, ₹0.00', 'b, ₹10.01']);
   assert.ok(nodes(SplitFields({ ...props, draft: { ...exact, splitValues: { a: '', b: '10.01' } } }), 'Button').every(row => !row.props.accessibilityLabel.includes('₹')));
+});
+
+test('split methods keep five single-line chips inside one horizontal row', () => {
+  const [row] = nodes(SplitFields(props), 'ScrollView');
+  assert.equal(row.props.horizontal, true);
+  const labels = nodes(row, 'Text');
+  assert.deepEqual(labels.map(label => label.children.join('')), ['Equally', 'Amounts', 'Percent', 'Shares', 'Adjust']);
+  assert.ok(labels.every(label => label.props.numberOfLines === 1));
+});
+
+test('Splitwise identity and unresolved payer choices expose single-selection radios', () => {
+  const onSelect = () => {};
+  const pick = { members: ['Asha', 'Dev'], selected: 1, disabled: false, onSelect };
+  const identity = ImportIdentity({ ...pick, balances: ['0', '0'] });
+  const payer = ImportPayer({ ...pick, row: { amount: '100', description: 'Lunch', date: '2026-12-06', row: 2 } });
+  for (const group of [identity, payer]) {
+    const choices = nodes(group, ImportChoice).map(choice => ImportChoice(choice.props));
+    assert.deepEqual(choices.map(choice => choice.props.accessibilityRole), ['radio', 'radio']);
+    assert.deepEqual(choices.map(choice => choice.props.accessibilityState.checked), [false, true]);
+  }
 });

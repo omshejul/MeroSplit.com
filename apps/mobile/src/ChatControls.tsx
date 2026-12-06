@@ -1,9 +1,9 @@
 import { EmptyState } from './UIStates';
-import KeyboardDialog, { DialogScrollBody, Dialog } from './KeyboardDialog';
+import KeyboardDialog, { CloseDialogActions, DialogScrollBody, Dialog } from './KeyboardDialog';
 import { ErrorText } from './ui';
 import OverflowMenu from './OverflowMenu';
 import React, { useState } from 'react';
-import { Linking, View, useWindowDimensions } from 'react-native';
+import { Linking, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import type { ChatMessage } from './billChat';
 import { TextField } from './FormFields';
@@ -13,9 +13,9 @@ export function ChatMenu({ own, disabled, onReport, onBlock }: { own: boolean; d
   const [open, setOpen] = useState(false);
   if (own) return null;
   return <OverflowMenu open={open} onClose={() => setOpen(false)} onOpen={() => setOpen(true)} disabled={disabled} label="Message options">
-    <Button kind="menu" icon="feedback" title="Report message" onPress={() => { setOpen(false); onReport('message'); }} />
-    <Button kind="menu" icon="me" title="Report user" onPress={() => { setOpen(false); onReport('user'); }} />
-    <Button kind="menu" icon="privacy" title="Block chat user" onPress={() => { setOpen(false); onBlock(); }} />
+    <Button layout="menu" icon="feedback" title="Report message" onPress={() => { setOpen(false); onReport('message'); }} />
+    <Button layout="menu" icon="me" title="Report user" onPress={() => { setOpen(false); onReport('user'); }} />
+    <Button layout="menu" icon="privacy" title="Block chat user" onPress={() => { setOpen(false); onBlock(); }} />
   </OverflowMenu>;
 }
 export default function ChatControls({ report, blocked, policyUrl, busy, error, onClose, onReport, onUnblock }: {
@@ -23,10 +23,10 @@ export default function ChatControls({ report, blocked, policyUrl, busy, error, 
   blocked: { id: string; name: string }[] | null; policyUrl: string; busy: boolean; error: string;
   onClose: () => void; onReport: (reason: string) => void; onUnblock: (id: string) => void;
 }) {
-  const { ui } = useUI(), { height } = useWindowDimensions(), [reason, setReason] = useState('');
+  const { ui } = useUI(), [reason, setReason] = useState('');
   return <KeyboardDialog visible={!!report || blocked !== null} onDismiss={onClose} dismissable={!busy}>
     <Dialog.Title aria-level={2}>{report ? `Report ${report.kind}` : 'Chat settings'}</Dialog.Title>
-    <DialogScrollBody maxHeight={height * 0.7}>
+    <DialogScrollBody>
       {report ? <><Text style={ui.body}>Tell support what happened. Reports are private.</Text><TextField label="Reason" autoFocus={!busy} multiline maxLength={500} value={reason} onChangeText={setReason} editable={!busy} /></> : <>
         <SettingsRow icon="privacy" label="Chat policy" external onPress={() => void Linking.openURL(policyUrl)} />
         <SettingsRow icon="help" label="Support" external onPress={() => void Linking.openURL('mailto:mail@merosplit.com')} />
@@ -36,6 +36,18 @@ export default function ChatControls({ report, blocked, policyUrl, busy, error, 
       </>}
       {!!error && <ErrorText live>{error}</ErrorText>}
     </DialogScrollBody>
-    <Dialog.Actions>{report && <Button title="Cancel" kind="text" disabled={busy} onPress={onClose} />}<Button title={report ? 'Send report' : 'Close chat settings'} icon={report ? 'feedback' : 'check'} kind={report ? 'primary' : 'secondary'} disabled={busy || !!report && !reason.trim()} onPress={() => report ? onReport(reason) : onClose()} /></Dialog.Actions>
+    {report ? (
+      <Dialog.Actions>
+        <Button title="Cancel" kind="text" disabled={busy} onPress={onClose} />
+        <Button
+          title={busy ? 'Sending…' : 'Send report'}
+          icon="feedback"
+          kind="primary"
+          numberOfLines={1} style={{ width: 148, maxWidth: '60%' }}
+          disabled={busy || !reason.trim()}
+          onPress={() => onReport(reason)}
+        />
+      </Dialog.Actions>
+    ) : <CloseDialogActions disabled={busy} onClose={onClose} />}
   </KeyboardDialog>;
 }

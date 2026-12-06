@@ -2,9 +2,8 @@ import { useLoading } from './LoadingOverlay';
 import { ErrorState, LoadingState } from './UIStates';
 import { ErrorText } from './ui';
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { Animated, Easing, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formatMoney, type Transfer } from './accounting';
 import { balanceKey, changedBalance, explainTransfer } from './balanceExplanation';
 import type { BalanceSource } from './balanceExplanationStorage';
@@ -38,12 +37,31 @@ function InlineDetails({ title, expandedTitle, icon = 'history', amount, amountE
   }, [open, height, motion.enabled, progress]);
   const effectLabel = amountEffect === undefined ? '' : groupEffect ? BigInt(amountEffect) > 0n ? ', increases your group balance' : BigInt(amountEffect) < 0n ? ', decreases your group balance' : ', no change to your group balance' : BigInt(amountEffect) > 0n ? ', adds to what you are owed' : BigInt(amountEffect) < 0n ? ', adds to what you owe' : ', no change to your balance';
   return <View style={{ borderTopWidth: StyleSheet.hairlineWidth, borderColor: palette.line }}>
-    <Button kind="plain" accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={`${open ? expandedTitle ?? title : title}${amount === undefined ? '' : `, ${BigInt(amount) < 0n ? 'minus' : 'plus'} ${formatMoney(absolute(amount))}${effectLabel}`}`} onPress={() => { if (!open) setMounted(true); setOpen(value => !value); }} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingVertical: 10, backgroundColor: pressed ? palette.soft : undefined })}>
+    <Button
+        layout="bare"
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        accessibilityLabel={[
+          open ? expandedTitle ?? title : title,
+          ...(amount === undefined ? [] : [`${BigInt(amount) < 0n ? 'minus' : 'plus'} ${formatMoney(absolute(amount))}${effectLabel}`]),
+        ].join(', ')}
+        onPress={() => { if (!open) setMounted(true); setOpen(value => !value); }}
+        style={{
+          flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingVertical: 10,
+        }}>
       <Icon name={icon} size={20} color={palette.muted} /><Text style={[ui.body, { flex: 1 }]}>{open ? expandedTitle ?? title : title}</Text>{amount !== undefined && <Text style={[ui.body, { color: amountEffect === undefined ? palette.text : balanceColor(amountEffect, palette), fontVariant: ['tabular-nums'], flexShrink: 1 }]}>{BigInt(amount) < 0n ? '−' : '+'}{formatMoney(absolute(amount))}</Text>}<Animated.View style={{ transform: [{ rotate: progress.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '180deg'] }) }] }}><Icon name="down" size={18} color={palette.muted} /></Animated.View>
     </Button>
     {mounted && <Animated.View pointerEvents={open ? 'auto' : 'none'} accessibilityElementsHidden={!open} importantForAccessibility={open ? 'auto' : 'no-hide-descendants'} style={{ overflow: 'hidden', height: motion.enabled ? progress.interpolate({ inputRange: [0, 1], outputRange: [0, height] }) : undefined, opacity: motion.enabled ? progress : 1 }}>
       <View onLayout={event => setHeight(event.nativeEvent.layout.height)} style={{ gap: 8, paddingBottom: 12, ...(motion.enabled ? { position: 'absolute', top: 0, left: 0, right: 0 } : {}) }}><HistoryOpen.Provider value={open}>{children}</HistoryOpen.Provider>
-        {onOpenBill && <Button title="Open bill" icon="bill" kind="text" compact disabled={!open} accessibilityLabel={`Open bill: ${title}`} onPress={onOpenBill} style={{ alignSelf: 'flex-start' }} />}
+        {onOpenBill &&
+          <Button
+            title="Open bill"
+            icon="bill"
+            kind="text"
+            disabled={!open}
+            accessibilityLabel={`Open bill: ${title}`}
+            onPress={onOpenBill}
+            style={{ alignSelf: 'flex-start' }} />}
       </View>
     </Animated.View>}
   </View>;
@@ -69,7 +87,14 @@ function RecordRow({ row, group, selfId, current = false, compact = false, categ
     <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}><Text style={ui.body}>{title}</Text><Text style={ui.caption}>{dateText(row.date)}</Text></View>
     <Text style={ui.caption}>{bill ? `${paid}. Your share ${formatMoney(bill.shares[selfId] ?? '0')}.` : `Recorded payment of ${formatMoney(payment!.amount)}.`}</Text>
     {row.excluded ? <Text style={ui.caption}>Reversed. No effect on balances.</Text> : 'balance' in row && row.balance !== null ? <Text style={[ui.body, { color: balanceColor(row.balance, palette) }]}>{balanceText(group, selfId, row.balance, !current)}</Text> : <Text style={ui.caption}>Balance effect: {BigInt(row.effect) < 0n ? '−' : '+'}{formatMoney(absolute(row.effect))}</Text>}
-    {bill && onOpenBill && <Button title="Open bill" icon="bill" kind="text" compact accessibilityLabel={`Open bill: ${bill.description}`} onPress={() => onOpenBill(bill)} style={{ alignSelf: 'flex-start' }} />}
+    {bill && onOpenBill &&
+      <Button
+        title="Open bill"
+        icon="bill"
+        kind="text"
+        accessibilityLabel={`Open bill: ${bill.description}`}
+        onPress={() => onOpenBill(bill)}
+        style={{ alignSelf: 'flex-start' }} />}
   </View>;
 }
 
@@ -155,7 +180,13 @@ function ExplanationBody({ value, selfId, categoryIcons = {}, onOpenBill }: { va
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}><Text style={ui.body}>{share.label}</Text><Text style={ui.body}>{formatMoney(share.amount)}</Text></View>
       {bill.split.mode === 'equal' && bill.split.values[selfId] === '1' && bill.split.values[otherId] === '1' && <Text style={ui.caption}>Split equally between you and {nameFor(group, selfId, otherId)}.</Text>}
       {history.settledDate && <Text style={ui.caption}>No amount carried over from earlier bills.</Text>}
-      <Button title="Open bill" icon="bill" kind="text" compact accessibilityLabel={`Open bill: ${bill.description}`} onPress={() => onOpenBill(bill)} style={{ alignSelf: 'flex-start' }} />
+      <Button
+          title="Open bill"
+          icon="bill"
+          kind="text"
+          accessibilityLabel={`Open bill: ${bill.description}`}
+          onPress={() => onOpenBill(bill)}
+          style={{ alignSelf: 'flex-start' }} />
     </View> : <View style={{ gap: 12, marginVertical: 12 }}>
       <SectionHeading>Recent changes to your balance</SectionHeading>
       {history.recent.slice(-3).map(row => <RecordRow key={row.key} row={row} group={group} selfId={selfId} current={row.key === history.entries.at(-1)?.key} onOpenBill={onOpenBill} />)}
@@ -173,7 +204,7 @@ function ExplanationBody({ value, selfId, categoryIcons = {}, onOpenBill }: { va
 }
 
 export default function BalanceExplanation({ selection, currentKey, onClose, categoryIcons = {}, session = null, active = true, online = true, onOpenBill }: { onOpenBill: (bill: Expense) => void; selection: BalanceSelection | null; currentKey: string; onClose: () => void; categoryIcons?: ExpenseIcons; session?: Session | null; active?: boolean; online?: boolean }) {
-  const { ui } = useUI(), { height } = useWindowDimensions(), insets = useSafeAreaInsets();
+  const { ui } = useUI();
   const [result, setResult] = useState<{ value: Explanation; saved: boolean } | null>(null), [error, setError] = useState(''), [retry, setRetry] = useState(0);
   const stale = !!selection && balanceKey(selection.group, selection.commands) !== currentKey;
   function close() { onClose(); requestAnimationFrame(() => selection?.restoreFocus()); }
@@ -192,9 +223,8 @@ export default function BalanceExplanation({ selection, currentKey, onClose, cat
   const billIds = new Set(value?.group.simplify_debts === false ? value.directItems.filter(row => row.id.startsWith('bill:')).map(row => row.id.slice(5)) : value?.history.single ? [value.history.single.id] : []);
   const refs = value?.group.expenses.filter(bill => !bill.deleted && billIds.has(bill.id)).map(bill => ({ ...bill, groupId: value.group.id, title: bill.description })) ?? [];
   const icons = useExpenseIcons(session, refs, active && !!value && !value.pending, online, true);
-  const maxHeight = Math.max(180, height - insets.top - insets.bottom - 48);
   useLoading(!!selection && !stale && !result && !error);
-  return <BottomSheet visible={!!selection} onDismiss={close} disabled={false} title="Amount breakdown" icon="info" maxHeight={maxHeight} gap={12} doneAccessibilityLabel="Close explanation">
+  return <BottomSheet visible={!!selection} onDismiss={close} disabled={false} title="Amount breakdown" icon="info" gap={12}>
     {stale ? <ErrorText live>{changedBalance}</ErrorText> : error ? <ErrorState error={error} retryLabel="Try again" onRetry={() => setRetry(value => value + 1)} /> : !result || !selection ? <LoadingState label="Loading the full breakdown…" /> : <><ExplanationBody key={`${selection.group.id}:${selection.transfer.sender}:${selection.transfer.recipient}`} value={result.value} selfId={selection.selfId} categoryIcons={{ ...categoryIcons, ...icons }} onOpenBill={bill => { onClose(); onOpenBill(bill); }} />{result.saved && <Text style={ui.caption}>Saved on this device.</Text>}</>}
   </BottomSheet>;
 }

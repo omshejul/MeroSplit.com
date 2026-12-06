@@ -9,7 +9,7 @@ export type GoogleBrandButtonProps = { disabled: boolean; onPress: () => void };
 export default function GoogleBrandButton({ disabled, onPress }: GoogleBrandButtonProps) {
   const { dark, palette, ui } = useUI(), [focused, setFocused] = useState(false);
   const ios = Platform.OS === 'ios', web = Platform.OS === 'web';
-  return <Button kind="plain" accessibilityRole="button" accessibilityLabel="Continue with Google" accessibilityState={{ disabled }}
+  return <Button layout="bare" accessibilityRole="button" accessibilityLabel="Continue with Google" accessibilityState={{ disabled }}
     disabled={disabled} onPress={onPress} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
     style={({ pressed }) => ({ width: '100%', maxWidth: 400, minHeight: 48, paddingVertical: 10, paddingHorizontal: ios ? 16 : 12,
       flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: ios ? 12 : 10, borderRadius: 12, borderWidth: 1,

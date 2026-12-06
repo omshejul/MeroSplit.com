@@ -6,7 +6,7 @@ import { Platform } from 'react-native';
 import { NavigationContainer, StackActions, getPathFromState, getStateFromPath, useIsFocused, useNavigationContainerRef, usePreventRemove, type NavigationAction } from '@react-navigation/native';
 import { createNativeStackNavigator, type NativeStackScreenProps } from '@react-navigation/native-stack';
 
-import { Button, useUI } from './ui';
+import { Button, radii, useUI } from './ui';
 import { ScreenDraftDiscard, ScreenRemovalLock, type DraftDiscard } from './screenRemoval';
 import { contentRoute, destination, routeParents, routePaths, sameRoute, screenNames, type AppRoute, type RouteParams, type Routes, type Screen } from './routes';
 import { NativeSheetProvider, NativeSheetScreen } from './NativeSheet';
@@ -145,7 +145,7 @@ function RouteScene({ route, navigation }: NativeStackScreenProps<Routes, Screen
 
         <Dialog.Title>Do you want to discard the draft?</Dialog.Title>
         <CancelDialogActions disabled={blocked || localBlocked || discarding} onCancel={() => { if (!discardLock.current) setPending(null); }}>
-          <Button title="Discard" kind="danger" icon="remove" disabled={blocked || localBlocked || discarding} onPress={() => {
+          <Button title="Discard" kind="destructive" icon="remove" disabled={blocked || localBlocked || discarding} onPress={() => {
             if (!pending || blocked || localBlocked || discardLock.current) return;
             discardLock.current = true; setDiscarding(true);
             void (async () => {
@@ -163,10 +163,29 @@ function RouteScene({ route, navigation }: NativeStackScreenProps<Routes, Screen
 
 export default function AppStack({ render, blocked, initialScreen, scope }: { render: RenderScreen; blocked: boolean; initialScreen: Screen; scope: string }) {
   const { palette, motion } = useUI();
-  const sheetOptions = { presentation: Platform.OS === 'web' ? 'transparentModal' as const : 'formSheet' as const, sheetAllowedDetents: [0.65, 0.9], sheetGrabberVisible: true, sheetCornerRadius: 24, contentStyle: { backgroundColor: Platform.OS === 'web' ? 'transparent' : palette.surface } };
-  return <NativeSheetProvider><SceneContext.Provider value={{ render, blocked }}><Stack.Navigator screenOptions={{
-    headerShown: false, contentStyle: { backgroundColor: palette.background }, animation: motion.enabled ? 'default' : 'none', gestureEnabled: !blocked,
-  }}><Stack.Group navigationKey={scope}>{[initialScreen, ...screenNames.filter(name => name !== initialScreen && name !== 'sheet')].map(name => <Stack.Screen key={name} name={name} initialParams={{ tab: 'Groups' }} component={RouteScene} options={name === 'expenseIcon' ? sheetOptions : undefined} />)}<Stack.Screen name="sheet" component={SheetScene} options={sheetOptions} /></Stack.Group></Stack.Navigator></SceneContext.Provider></NativeSheetProvider>;
+  const sheetOptions = {
+    presentation: Platform.OS === 'web' ? 'transparentModal' as const : 'formSheet' as const,
+    sheetAllowedDetents: [0.65, 0.9], sheetGrabberVisible: true, sheetCornerRadius: radii.sheet,
+    contentStyle: { backgroundColor: Platform.OS === 'web' ? 'transparent' : palette.surface },
+  };
+  return (
+    <NativeSheetProvider>
+      <SceneContext.Provider value={{ render, blocked }}>
+        <Stack.Navigator screenOptions={{
+          headerShown: false, contentStyle: { backgroundColor: palette.background },
+          animation: motion.enabled ? 'default' : 'none', gestureEnabled: !blocked,
+        }}>
+          <Stack.Group navigationKey={scope}>
+            {[initialScreen, ...screenNames.filter(name => name !== initialScreen && name !== 'sheet')].map(name => (
+              <Stack.Screen key={name} name={name} initialParams={{ tab: 'Groups' }}
+                component={RouteScene} options={name === 'expenseIcon' ? sheetOptions : undefined} />
+            ))}
+            <Stack.Screen name="sheet" component={SheetScene} options={{ ...sheetOptions, sheetAllowedDetents: 'fitToContents' }} />
+          </Stack.Group>
+        </Stack.Navigator>
+      </SceneContext.Provider>
+    </NativeSheetProvider>
+  );
 }
 
 function SheetScene(props: NativeStackScreenProps<Routes, 'sheet'>) {

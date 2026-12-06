@@ -8,6 +8,7 @@ const code=ts.transpile(source.replace(/^import .*$/mg,''),{target:ts.ScriptTarg
 function render(changes:Record<string,unknown>={},all=false){
  const React={createElement:(type:unknown,props:any,...children:any[])=>({type,props:props??{},children})};
  const env={React,syncStatus,useState:()=>[true,()=>{}],useUI:()=>({ui:{},palette:{}}),Menu:'Menu',View:'View',useDialogRegistration(){},Pressable:'Pressable',ActivityIndicator:'ActivityIndicator',Icon:'Icon',Text:'Text',Button:'Button'};
+ Object.assign(env, { radii: { surface: 20 } });
  const module={exports:{} as any};
  new Function('env','module','exports',`with(env){${code}}`)(env,module,module.exports);
  const tree=module.exports.default({commands:[],pendingFiles:0,confirmedAt:null,durable:false,syncing:false,problem:true,online:true,onPress(){},...changes});

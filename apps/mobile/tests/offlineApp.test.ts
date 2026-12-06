@@ -84,7 +84,16 @@ test('actual App opens queued bill/payment previews without network or publishin
 
 test('actual App history invalidation clears Synced for its current generation only',()=>{
  let callback:ts.Expression|undefined;
- function visit(n:ts.Node){if(ts.isJsxSelfClosingElement(n)&&n.tagName.getText(file)==='ExpenseVersionHistory'){const a=n.attributes.properties.find(a=>ts.isJsxAttribute(a)&&a.name.getText(file)==='onInvalidated')as ts.JsxAttribute;assert.ok(a?.initializer&&ts.isJsxExpression(a.initializer));callback=(a.initializer as ts.JsxExpression).expression;}ts.forEachChild(n,visit);}visit(file);assert.ok(callback);
+ function visit(node: ts.Node) {
+   if (ts.isJsxSelfClosingElement(node) && node.tagName.getText(file) === 'BillActivityRoute') {
+     const attr = node.attributes.properties.find(value => ts.isJsxAttribute(value) && value.name.getText(file) === 'onInvalidated');
+     assert.ok(attr && ts.isJsxAttribute(attr) && attr.initializer && ts.isJsxExpression(attr.initializer));
+     callback = attr.initializer.expression;
+   }
+   ts.forEachChild(node, visit);
+ }
+ visit(file);
+ assert.ok(callback);
  let confirmed:unknown='old',problem=false;const ownerRef={current:'server|1'},activeSessionRef:{current:{token:string}|null}={current:{token:'generation'}};
  const env={owner:'server|1',session:{token:'generation'},ownerRef,activeSessionRef,setLastConfirmed:(v:unknown)=>{confirmed=v;},setSyncProblem:(v:boolean)=>{problem=v;}};
  const invalidate=new Function('env',`with(env){return (${callback!.getText(file)});}`)(withSharedUI(env));invalidate();assert.equal(confirmed,null);assert.equal(problem,true);

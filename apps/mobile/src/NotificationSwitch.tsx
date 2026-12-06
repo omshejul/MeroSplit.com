@@ -18,7 +18,14 @@ export default function NotificationSwitch({ icon, label, description, checked, 
   // invoke a parent row handler. The native control owns accessibility.
   return <ListRow divider={false} style={{ minHeight: 56, paddingVertical: 4 }} trailing={
     <Switch accessibilityLabel={label} accessibilityHint={description} value={shown} disabled={disabled} onValueChange={change} trackColor={{ true: palette.switchOn }} />}>
-    <Button kind="plain" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden tabIndex={-1} disabled={disabled}
+    <Button
+        layout="bare"
+        accessible={false}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        aria-hidden
+        tabIndex={-1}
+        disabled={disabled}
       onPress={() => change(!(immediate ? latest.current : checked))} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', gap: 12 }}>
       <Icon name={icon} /><View style={{ flex: 1 }}><Text style={ui.body}>{label}</Text>{description && <Text style={ui.caption}>{description}</Text>}</View>
     </Button>

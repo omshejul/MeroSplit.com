@@ -9,7 +9,8 @@ import { sqliteAdapter } from './sqlite.ts';
 import { migrate, saveGroup, readVisibleGroup } from '../src/storage.ts';
 
 const app = ts.createSourceFile('App.tsx', readFileSync(new URL('../App.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-const nav = ts.createSourceFile('AppNavigation.tsx', readFileSync(new URL('../src/AppNavigation.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+const header = ts.createSourceFile('ScreenHeader.tsx', readFileSync(new URL('../src/ScreenHeader.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+const nav = ts.createSourceFile('AppNavigation.tsx', readFileSync(new URL('../src/AppNavigation.tsx', import.meta.url),'utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
 function production(name: string, env: any, source = app) {
  if (name === 'runAccountRefresh') env = { groupVersions: { current: '' }, setLiveRevision() {}, readPrefetch: { invalidate() {} }, readScope: () => '', ...env };
   let found: ts.FunctionDeclaration | undefined;
@@ -58,12 +59,12 @@ test('a late production detail read cannot navigate after leaving its route or c
 test('the header keeps Back, Feedback and Profile available during background work', () => {
   const actions: string[] = [];
   const env = { React, useUI: () => ({ palette: {} }), styles: {}, View: 'View', Text: 'Text', IconAction: 'IconAction', Button: 'Button', ActivityIndicator: 'ActivityIndicator' };
-  const tree = production('ScreenHeader', env, nav)({ title: 'Groups', busy: true, onBack: () => actions.push('back'), onFeedback: () => actions.push('feedback'), onProfile: () => actions.push('profile') });
+  const tree = production('ScreenHeader', { ...env, IconButton: 'IconButton' }, header)({ title: 'Groups', busy: true, onBack: () => actions.push('back'), onFeedback: () => actions.push('feedback'), onProfile: () => actions.push('profile') });
   const buttons = nodes(tree).filter(n => n.type === 'IconAction');
   assert.deepEqual(buttons.map(n => n.props.label), ['Back', 'Feedback']);
   assert.ok(buttons.every(n => !n.props.disabled)); buttons.forEach(n => n.props.onPress());
-  const profile = nodes(tree).find(n => n.type === 'Button' && n.props.accessibilityLabel === 'Profile');
-  assert.equal(profile.props.iconOnly, true);
+  const profile = nodes(tree).find(n => n.type === 'IconButton' && n.props.accessibilityLabel === 'Profile');
+  assert.equal(profile.props.icon, 'me');
   profile.props.onPress();
   assert.deepEqual(actions, ['back', 'feedback', 'profile']);
   assert.ok(!nodes(tree).some(n => n.type === 'ActivityIndicator'));
@@ -71,36 +72,51 @@ test('the header keeps Back, Feedback and Profile available during background wo
 
 test('fallback tabs remain selectable while a request is loading', () => {
   const selected: string[] = [];
-  const env = { React, useUI: () => ({ palette: {}, motion: { enabled: false } }), useMotionValue: () => 1, Platform: { OS: 'ios' }, styles: {}, Button: 'Button', Animated: { View: 'View' }, View: 'View', Text: 'Text', Icon: 'Icon', StyleSheet: { absoluteFill: {} }, radii: {} };
+  const env = {
+    React, useUI: () => ({ palette: {}, motion: { enabled: false } }), useMotionValue: () => 1,
+    Platform: { OS: 'ios' }, styles: {}, Button: 'Button', Animated: { View: 'View' },
+    View: 'View', Text: 'Text', Icon: 'Icon', StyleSheet: { absoluteFill: {} }, radii: {},
+  };
   const tree = production('TabButton', env, nav)({ item: { value: 'Activity', label: 'Activity' }, selected: false, busy: false, onSelect: (v: string) => selected.push(v) });
   assert.ok(!tree.props.disabled); assert.ok(!tree.props.accessibilityState.disabled);
   tree.props.onPress(); assert.deepEqual(selected, ['Activity']);
 });
 
-test('fallback navigation keeps the Add bill action outside its three tabs', () => {
-  const tabs = ['Groups', 'People', 'Activity'].map(label => ({ label, value: label }));
+test('New bill uses the fourth tab slot and fades without changing the tab bar or exposing the action on Activity', () => {
+  const tabs = ['Groups', 'Friends', 'Activity'].map(label => ({ label, value: label }));
+  const motionChanges: any[] = [];
+  const styles = { navigation: 'stable row', tabs: 'stable tabs', actionSlot: 'stable slot', tab: 'tab', tabContent: 'content', tabText: 'label' };
   const render = production('AppTabs', {
     React, tabs, TabButton: 'TabButton', TabBarSurface: 'TabBarSurface', BottomSafeArea: 'BottomSafeArea',
-    pageWidthStyle: {}, styles: {}, View: 'View', Button: 'Button', Text: 'Text', useUI: () => ({ palette: { accent: 'accent' } }),
+    Animated: { View: 'AnimatedView' }, pageWidthStyle: {}, styles, View: 'View', Button: 'Button', Text: 'Text',
+    useUI: () => ({ palette: { accent: 'accent', onAccent: 'onAccent' }, motion: { enabled: true } }),
+    useMotionValue: (...args: any[]) => { motionChanges.push(args); return 'fade'; },
   }, nav);
   const calls: string[] = [];
-  const props = { selected: 'Groups', onSelect: (value: string) => calls.push(value), onAddBill: () => calls.push('Add bill') };
-  const actions = (busy: boolean) => render({ ...props, busy }).children[0].children;
-  const [bar, addBill] = actions(false);
-  assert.equal(bar.type, 'TabBarSurface');
-  assert.equal(bar.children[0].length, 3);
-  assert.equal(addBill.props.accessibilityLabel, 'New bill');
-  assert.equal(addBill.children[1].children[0], 'New bill');
-  const [glyph] = addBill.children[0].children;
-  assert.equal(addBill.children[0].props.style[1].backgroundColor, 'accent');
-  assert.equal(glyph.props.icon, 'NoteEditIcon');
-  assert.equal(glyph.props.size, 28);
-  assert.equal(glyph.props.strokeWidth, 2);
-  assert.equal(glyph.props.absoluteStrokeWidth, true);
-  assert.equal(glyph.props.color, '#FFFFFF');
-  addBill.props.onPress();
-  assert.deepEqual(calls, ['Add bill']);
-  assert.equal(actions(true)[1].props.disabled, true);
+  const props = { onSelect: (value: string) => calls.push(value), onAddBill: () => calls.push('Add bill') };
+  const actions = (selected: string, busy = false) => render({ ...props, selected, busy }).children[0].children;
+  for (const selected of ['Groups', 'Friends', 'Activity']) {
+    const [bar, slot] = actions(selected);
+    const addBill = slot.children[0];
+    const [glyph, label] = addBill.children[0].children;
+    assert.equal(bar.type, 'TabBarSurface');
+    assert.equal(bar.props.style, styles.tabs);
+    assert.equal(bar.children[0].length, 3);
+    assert.equal(slot.props.style[0], styles.actionSlot);
+    assert.equal(slot.props['aria-hidden'], selected === 'Activity');
+    assert.deepEqual(motionChanges.at(-1), [selected === 'Activity' ? 0 : 1, true, 150]);
+    assert.equal(addBill.props.accessibilityLabel, 'New bill');
+    assert.equal(addBill.props.accessibilityRole, 'button');
+    assert.equal(addBill.props.style[1].backgroundColor, 'accent');
+    assert.equal(label.children[0], 'New bill');
+    assert.equal(label.props.style[1].color, 'onAccent');
+    assert.equal(glyph.props.icon, 'NoteEditIcon');
+    assert.equal(glyph.props.size, 26);
+    assert.equal(glyph.props.color, 'onAccent');
+    addBill.props.onPress?.();
+  }
+  assert.deepEqual(calls, ['Add bill', 'Add bill']);
+  assert.equal(actions('Groups', true)[1].children[0].props.disabled, true);
 });
 
 test('real repeated taps coalesce, while input or Feedback interaction cancels only late navigation', async () => {

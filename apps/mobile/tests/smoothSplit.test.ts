@@ -1,3 +1,4 @@
+import { componentSource, billSelectionSources } from './sourceHarness.ts';
 import { withSharedUI } from './componentHarness.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -5,11 +6,13 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import * as accounting from '../src/accounting.ts';
 import { currencySymbol } from '../src/currency.ts';
-const source=ts.createSourceFile('ExpenseForm.tsx',readFileSync(new URL('../src/ExpenseForm.tsx',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
-const code=source.statements.filter(n=>!ts.isImportDeclaration(n)).map(n=>n.getText(source).replace(/^export (?:default )?/, '')).join('\n');
+const code = componentSource(...billSelectionSources);
 const React={createElement:(type:any,props:any,...children:any[])=>({type,props:props??{},children})};
 function fixture(motion = true){const events:string[]=[];const env:any={...accounting,currencySymbol,React,View:'View',Text:'Text',Button:'Button',SettingsRow:'SettingsRow',Avatar:'Avatar',Icon:'Icon',TextField:'TextField',RadioChoice:'RadioChoice',Checkbox:{Item:'Checkbox'},StyleSheet:{create:(v:any)=>v,hairlineWidth:1},useUI:()=>({ui:{},palette:{},motion:{enabled:motion}}),animateLayout:(enabled:boolean,duration:number)=>{if(enabled)events.push(`animation ${duration}`);},useLayoutTransition:()=>()=>events.push('animation')};
-const fields=new Function('env',`with(env){${ts.transpile(code,{target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.React})};return {PayerFields,SplitFields,PersonChoice};}`)(withSharedUI(env));return {...fields,events};}
+  const render = ts.transpile(code, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React });
+  const fields = new Function('env', `with(env){${render};return {PayerFields,SplitFields};}`)(withSharedUI(env));
+  return { ...fields, events };
+}
 const nodes=(t:any):any[]=>Array.isArray(t)?t.flatMap(nodes):t?.children?[t,...t.children.flatMap(nodes)]:[];
 const draft={amount:'1200',mode:'equal',participantIds:['a','b'],payerIds:['a'],multiplePayers:true,payerAmounts:{a:'1200'},splitValues:{}};
 const props={participants:[{id:'a',name:'Om',profile_photo:{id:'photo-a'}},{id:'b',name:'Dev'}],draft,disabled:false,preserveRemoved:false,label:(id:string)=>id,onChange:()=>{},status:''};
@@ -20,10 +23,10 @@ test('explicit mode changes animate for 200ms and membership changes commit with
  const f=fixture();
  const changed={...props,onChange:()=>f.events.push('change')};
  const tree=f.SplitFields(changed);
- nodes(tree).find(n=>n.type==='Button'&&n.props.title==='Shares').props.onPress();
+ nodes(tree).find(n=>n.type==='Button'&&n.props.accessibilityLabel==='Shares').props.onPress();
  assert.deepEqual(f.events,['animation 200','change']);f.events.length=0;
  const reduced=fixture(false);
- nodes(reduced.SplitFields(props)).find(n=>n.props.title==='Shares').props.onPress();
+ nodes(reduced.SplitFields(props)).find(n=>n.props.accessibilityLabel==='Shares').props.onPress();
  assert.deepEqual(reduced.events,[]);
  const shares=f.SplitFields({...changed,draft:{...draft,mode:'shares',splitValues:{a:'1',b:'1'}}});
  nodes(shares).find(n=>n.type==='Button'&&n.props.accessibilityRole==='checkbox').props.onPress();

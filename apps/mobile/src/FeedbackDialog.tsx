@@ -1,4 +1,4 @@
-import KeyboardDialog, { DialogError, Dialog, CancelDialogActions, DialogScrollBody } from './KeyboardDialog';
+import KeyboardDialog, { DialogError, Dialog, CancelDialogActions, CloseDialogActions, DialogScrollBody } from './KeyboardDialog';
 import { useLoading } from './LoadingOverlay';
 import React, { useEffect, useRef, useState } from 'react';
 import * as Crypto from 'expo-crypto';
@@ -33,15 +33,18 @@ export default function FeedbackDialog({ visible, onClose, onSubmit }: {
   return <KeyboardDialog visible={visible} dismissable={!busy} onDismiss={close}>
 
       <Dialog.Title aria-level={2}>Feedback</Dialog.Title>
-      <DialogScrollBody maxHeight={320} gap={12}>
+      <DialogScrollBody gap={12}>
         <>
           <TextField label="Your feedback" autoFocus={!sent && !busy} value={text} onChangeText={setText} multiline maxLength={2000} editable={!sent && !busy && !pending.current} style={{ minHeight: 120, textAlignVertical: 'top' }} />
           {!!error && <DialogError message={error} />}
         </>
       </DialogScrollBody>
-      <CancelDialogActions cancelTitle={sent ? 'Close feedback' : 'Cancel'} disabled={busy} onCancel={close}>
-        <Button title={sent ? 'Sent' : busy ? 'Sending' : 'Send feedback'} icon={sent ? 'check' : 'feedback'} kind="primary" disabled={sent || busy || !text.trim()} onPress={() => void submit()} />
-      </CancelDialogActions>
+      {sent ? <CloseDialogActions onClose={close} /> : (
+        <CancelDialogActions disabled={busy} onCancel={close}>
+          <Button title={busy ? 'Sending…' : 'Send feedback'} kind="primary" icon="feedback" numberOfLines={1} style={{ width: 148, maxWidth: '60%' }}
+            disabled={busy || !text.trim()} onPress={() => void submit()} />
+        </CancelDialogActions>
+      )}
 
   </KeyboardDialog>;
 }

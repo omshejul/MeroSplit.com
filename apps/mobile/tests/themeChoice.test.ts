@@ -88,7 +88,7 @@ test('native and browser keep color separate from the saved System, Light or Dar
   await web.saveColorFamily('orchid');
 });
 
-test('Appearance dialog offers four colors and three modes, applies each at once and stays open until Close appearance', async () => {
+test('Appearance dialog offers four colors and three modes, applies each at once and stays open until Done', async () => {
   const calls: string[] = [], focus: string[] = [], synced: string[] = [];
   let states: any[] = [], cursor = 0;
   const env: Record<string, any> = { React, View: 'View', ScrollView: 'ScrollView', TextInput: 'TextInput', KeyboardDialog: 'KeyboardDialog', Dialog: { Title: 'Title', Content: 'Content', Actions: 'Actions' }, Text: 'Text', RadioChoice: 'RadioChoice', Button: 'Button', ErrorText: 'ErrorText', SettingsRow: 'SettingsRow', CancelDialogActions: 'CancelDialogActions', DialogScrollBody: 'DialogScrollBody',
@@ -108,9 +108,10 @@ test('Appearance dialog offers four colors and three modes, applies each at once
   tree = render();
   const dialog = nodes(tree).find(node => node.type === 'KeyboardDialog')!, body = nodes(tree).find(node => node.type === 'DialogScrollBody')!;
   assert.equal(dialog.props.visible, true);
-  assert.equal(body.props.maxHeight, 440); assert.equal(nodes(body).filter(node => node.type === 'RadioChoice').length, 8);
+  assert.equal(body.props.longList, true); assert.equal(nodes(body).filter(node => node.type === 'RadioChoice').length, 8);
   const actions = nodes(tree).find(node => node.type === 'Actions')!;
-  assert.ok(!nodes(body).includes(actions) && nodes(actions).some(node => node.type === 'Button' && node.props.title === 'Close appearance'), 'Close appearance stays pinned outside the scroll body');
+  assert.ok(!nodes(body).includes(actions));
+  assert.ok(nodes(actions).some(node => node.type === 'Button' && node.props.title === 'Done'), 'Done stays outside the scroll body');
   const groups = nodes(tree).filter(node => node.props.role === 'radiogroup');
   assert.deepEqual(groups.map(node => node.props['aria-label']), ['Color', 'Mode']);
   const radios = nodes(tree).filter(node => node.type === 'RadioChoice');
@@ -124,7 +125,7 @@ test('Appearance dialog offers four colors and three modes, applies each at once
   assert.deepEqual(synced, [], 'trying colors does not change the icon');
   tree = render(); assert.equal(nodes(tree).find(node => node.type === 'KeyboardDialog')!.props.visible, true, 'choices do not close the dialog');
   assert.ok(!nodes(dialog).some(node => node.type === 'CancelDialogActions'), 'nothing to cancel once applied');
-  const done = nodes(tree).find(node => node.type === 'Button' && node.props.title === 'Close appearance')!; done.props.onPress();
+  const done = nodes(tree).find(node => node.type === 'Button' && node.props.title === 'Done')!; done.props.onPress();
   tree = render(); assert.equal(nodes(tree).find(node => node.type === 'KeyboardDialog')!.props.visible, false); assert.deepEqual(focus, ['row']);
   assert.deepEqual(synced, ['cove'], 'closing Appearance syncs the icon once');
   env.useUI = () => ({ ui: {}, inputColors: {}, appearance: 'light', colorFamily: 'basic' });
@@ -201,8 +202,8 @@ test('background sync never drives the pull spinner; a user pull shows it until 
 
 test('header keeps action positions unchanged while automatic work is pending', () => {
   const env: Record<string, any> = { React, View: 'View', Text: 'Text', ActivityIndicator: 'ActivityIndicator', IconAction: 'IconAction', useUI: () => ({ palette: { text: 'text' } }) };
-  const header = new Function('env', `with(env){ const StaggerItem = 'StaggerItem';${source('src/AppNavigation.tsx', ['ScreenHeader'])};return ScreenHeader;}`)(withSharedUI(env));
-  const styles = new Function('env', `with(env){ const StaggerItem = 'StaggerItem';const pageWidthStyle={};const radii={};const Platform=env.Platform??{OS:"web"};const StyleSheet={create:v=>v};${source('src/AppNavigation.tsx', ['addBillDiameter', 'addBillOverhang', 'styles'])};return styles;}`)(withSharedUI(env)); env.styles=styles;
+  const header = new Function('env', `with(env){ const StaggerItem = 'StaggerItem';${source('src/ScreenHeader.tsx', ['ScreenHeader'])};return ScreenHeader;}`)(withSharedUI(env));
+  const styles = new Function('env', `with(env){ const StaggerItem = 'StaggerItem';const pageWidthStyle={};const radii={};const Platform=env.Platform??{OS:"web"};const StyleSheet={create:v=>v};${source('src/ScreenHeader.tsx', ['styles'])};return styles;}`)(withSharedUI(env)); env.styles=styles;
   const props={title:'Goa trip',onBack(){},children:React.createElement('IconAction',{name:'add'})};
   const idle=header({...props,busy:false}),busy=header({...props,busy:true});
   const shape=(tree:Element)=>tree.children.flat().filter(Boolean).map((n:Element)=>n.type);

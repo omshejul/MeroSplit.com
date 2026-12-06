@@ -70,6 +70,7 @@ function screen(overrides: Record<string, any> = {}) {
   };
   const source = code('src/SettleForm.tsx');
   const body = source.statements.filter(node => !ts.isImportDeclaration(node)).map(node => node.getText(source).replace(/^export (?:default )?/, '')).join('\n');
+  Object.assign(env, { PaymentPersonChoices: 'PaymentPersonChoices' });
   const render = new Function('env', `with(env){${ts.transpile(body, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React })};return SettleForm;}`)(env);
   const props: any = { group: structuredClone(group), initial: payment, selfId: 'self', busy: false, returnPayment: null, onReviewAttempt: async () => {}, onCancel: () => {}, onSave: async (value: any) => saved.push(value), onCancelUPI: async (id: string) => { cancelled.push(id); props.group = { ...props.group, payment_attempts: [] }; }, onPrepareUPI: async () => { opened.push('prepare'); }, ...overrides };
   const tree = () => { cursor = 0; return render(props); };

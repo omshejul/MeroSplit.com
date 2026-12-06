@@ -1,12 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import { componentSource } from './sourceHarness.ts';
 import ts from 'typescript';
 function button(extra: Record<string, any> = {}){
- const file=ts.createSourceFile('ui.tsx',readFileSync(new URL('../src/ui.tsx',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
- const statement=file.statements.find(n=>ts.isVariableStatement(n)&&n.declarationList.declarations.some(d=>d.name.getText(file)==='Button'))!;
  let focused=false;const React={forwardRef:(fn:any)=>fn,createElement:(type:any,props:any,...children:any[])=>({type,props,children})};
- const render=new Function('env',`with(env){${ts.transpile(statement.getText(file).replace(/^export /,''),{target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.React})};return Button;}`)({React,useState:()=>[focused,(value:boolean)=>focused=value],usePressFeedback:()=>({onPressIn(){},onPressOut(){}}),useUI:()=>({palette:{accent:'accent'},ui:{},dark:false}),Platform:{OS:'web'},Pressable:'Pressable',View:'View',Text:'Text',tapHaptic(){},...extra});
+ const render=new Function('env',`with(env){${ts.transpile(componentSource('src/Button.tsx'),{target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.React})};return Button;}`)({React,useState:()=>[focused,(value:boolean)=>focused=value],usePressFeedback:()=>({onPressIn(){},onPressOut(){}}),useUI:()=>({palette:{accent:'accent'},ui:{},dark:false}),radii:{pill:999},Platform:{OS:'web'},Pressable:'Pressable',View:'View',Text:'Text',tapHaptic(){},...extra});
  return (props: Record<string, any> = {})=>render({title:'Activity',...props},null);
 }
 test('mouse focus is quiet; keyboard focus stays visible and pointer use clears it',()=>{
@@ -27,4 +25,14 @@ test('shared buttons give one haptic on completed actions, never on touch-down o
  tree.props.onPress({}); assert.deepEqual(calls, ['haptic', 'action']);
  render({ disabled: true, onPress: () => emit('disabled') }).props.onPress({});
  render().props.onPress({}); assert.deepEqual(calls, ['haptic', 'action']);
+});
+
+test('shared button sizes stay pill-shaped with a uniform opacity while pressed', () => {
+ const render = button();
+ for (const [size, height] of [['large', 52], ['regular', 44], ['small', 32]] as const) {
+   const style = Object.assign({}, ...render({ size }).props.style({ pressed: true }).filter(Boolean));
+   assert.equal(style.minHeight, height);
+   assert.equal(style.borderRadius, 999);
+   assert.equal(style.opacity, 0.65);
+ }
 });

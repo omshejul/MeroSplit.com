@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { Dialog, Text } from 'react-native-paper';
 import Svg, { G, Path, Rect } from 'react-native-svg';
 import KeyboardDialog, { DialogScrollBody } from './KeyboardDialog';
@@ -66,18 +66,25 @@ export default function AppIconSettings({ busy }: { busy: boolean }) {
     <SettingsRow divider rowRef={row} icon="appIcon" label="App icon" value={choice === 'match' ? 'Match color' : appIconLabel(choice)} disabled={busy} onPress={() => { setError(''); setOpen(true); }} />
     <KeyboardDialog visible={open} onDismiss={() => void finish()} dismissable={!saving}>
       <Dialog.Title aria-level={2}>App icon</Dialog.Title>
-      <DialogScrollBody maxHeight={440} gap={0} paddingVertical={0}>
+      <DialogScrollBody longList gap={0} paddingVertical={0}>
         <View role="radiogroup" aria-label="App icon" aria-disabled={saving || undefined}>
           <RadioChoice group="appIcon" value="match" label="Match color" selected={choice === 'match'} disabled={saving} onPress={() => void pick('match')} />
           <Text style={[ui.caption, { paddingHorizontal: 16 }]}>{`Follows your Appearance color. ${family} uses ${matched}.`}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 8, paddingTop: 12, paddingBottom: 4 }}>
             {appIcons.filter(icon => available.includes(icon.id)).map(icon => {
               const selected = choice === icon.id;
-              return <Pressable key={icon.id} role="radio" aria-checked={selected} accessibilityLabel={`${icon.label} icon`} disabled={saving} onPress={() => void pick(icon.id)}
-                style={({ pressed }) => ({ width: '25%', alignItems: 'center', gap: 4, paddingVertical: 6, opacity: pressed ? 0.6 : 1 })}>
+              return <Button
+                  layout="bare"
+                  key={icon.id}
+                  role="radio"
+                  aria-checked={selected}
+                  accessibilityLabel={`${icon.label} icon`}
+                  disabled={saving}
+                  onPress={() => void pick(icon.id)}
+                style={{ width: '25%', alignItems: 'center', gap: 4, paddingVertical: 6 }}>
                 <View style={{ padding: 3, borderRadius: 17, borderWidth: 2, borderColor: selected ? palette.accent : 'transparent' }}><AppIconPreview icon={icon} size={52} /></View>
                 <Text numberOfLines={1} style={[ui.caption, selected && { color: palette.text }]}>{icon.label}</Text>
-              </Pressable>;
+              </Button>;
             })}
           </View>
           <Text style={[ui.caption, { paddingHorizontal: 16 }]}>Previews show the default style. iOS applies your Home Screen appearance.</Text>

@@ -23,7 +23,7 @@ function module(env: Record<string, any> = {}) {
     createNativeStackNavigator: () => ({ Navigator: 'Navigator', Screen: 'Screen', Group: 'Group' }), useUI: () => ({ palette: {}, motion: { enabled: true } }),
     KeyboardDialog: 'KeyboardDialog', DialogFocus: 'DialogFocus', Dialog: { Title: 'Title' }, CancelDialogActions: 'CancelDialogActions', Button: 'Button', NativeSheetProvider: 'NativeSheetProvider', NativeSheetScreen: 'NativeSheetScreen',
     ScreenDraftDiscard: { Provider: 'DraftDiscard' }, ScreenRemovalLock: { Provider: 'Lock' }, useCallback: (fn: any) => fn, ...env };
-  return new Function('env', `with(env){ const useLoading = env.useLoading ?? (() => {}), LoadingOverlay = env.LoadingOverlay ?? 'LoadingOverlay';${code};return {useAppNavigation,RouteScene,AppStack,webLinking};}`)(scope);
+  return new Function('env', `with(env){ const radii = env.radii ?? { sheet: 24 }; const useLoading = env.useLoading ?? (() => {}), LoadingOverlay = env.LoadingOverlay ?? 'LoadingOverlay';${code};return {useAppNavigation,RouteScene,AppStack,webLinking};}`)(scope);
 }
 function navigationHarness() {
   const router = StackRouter({ initialRouteName: 'home' });
@@ -136,7 +136,7 @@ test('supported removal guard: Cancel retains exact route/form, Discard redispat
   nodes(tree).find(node => node.type === 'CancelDialogActions').props.onCancel(); tree = h.render();
   assert.equal(nodes(tree).find(node => node.type === 'KeyboardDialog').props.visible, false); assert.equal(h.dispatched.length, 0);
   h.remove(action); tree = h.render(); const discard = nodes(tree).find(node => node.type === 'Button');
-  assert.equal(discard.props.kind, 'danger'); assert.equal(discard.props.icon, 'remove'); discard.props.onPress(); await new Promise(resolve => setImmediate(resolve)); assert.equal(h.dispatched[0], action);
+  assert.equal(discard.props.kind, 'destructive'); assert.equal(discard.props.icon, 'remove'); discard.props.onPress(); await new Promise(resolve => setImmediate(resolve)); assert.equal(h.dispatched[0], action);
 });
 
 test('busy/local payment and attachment work block user removal; committed save can return without discard', () => {
@@ -171,7 +171,7 @@ test('App renders each retained route using its own group and record; account ad
   let render: ts.FunctionDeclaration | undefined;
   function visit(node: ts.Node) { if (ts.isFunctionDeclaration(node) && node.name?.text === 'renderScreen') render = node; ts.forEachChild(node, visit); } visit(app);
   const declarations = render!.body!.statements.slice(0, 13).map(node => node.getText(app)).join('\n');
-  const compute = new Function('env', `with(env){ const useLoading = env.useLoading ?? (() => {}), LoadingOverlay = env.LoadingOverlay ?? 'LoadingOverlay';${ts.transpile(declarations + ';return {screen,selected,expense,noticeVisibility,splitDraft};', { target: ts.ScriptTarget.ES2022 })}}`);
+  const compute = new Function('env', `with(env){ const radii = env.radii ?? { sheet: 24 }; const useLoading = env.useLoading ?? (() => {}), LoadingOverlay = env.LoadingOverlay ?? 'LoadingOverlay';${ts.transpile(declarations + ';return {screen,selected,expense,noticeVisibility,splitDraft};', { target: ts.ScriptTarget.ES2022 })}}`);
   const env = { submissions: { current: new Set() }, route: { name: 'group', params: { groupId: 'behind' } }, focused: false, groups: [{ group: { id: 'behind', participants: [], expenses: [{ id: 'b' }], settlements: [] } }, { group: { id: 'front', participants: [], expenses: [], settlements: [] } }], commands: [], session: { userId: '1' },
     notices: { notices: [], acknowledgeVisible() {} }, authHeld: false, foreground: true, expired: false, alertOpen: false, viewport: null, scrollEpoch: 0, owner: 'account', online: true, groupVersions: { current: '' },
     ...routes, quickDraft: { owner: 'account', groupId: 'quick-draft', context: { group: { id: 'quick-draft' } } } };
@@ -184,15 +184,18 @@ test('App renders each retained route using its own group and record; account ad
   assert.match(source.getText(), /<Stack.Group navigationKey=\{scope\}/);
   assert.match(appText, /setNavigationScope\(scope => scope \+ 1\)/);
   assert.doesNotMatch(appText, /setScreen|setGroupId|setExpenseId|MotionScreen|subscribeAppLinks|writeAppLink/);
-  for (const file of ['ExpenseForm', 'SettleForm']) assert.match(readFileSync(new URL(`../src/${file}.tsx`, import.meta.url), 'utf8'), /useScreenRemovalLock\(/);
+    for (const file of ['useBillDraft.ts', 'SettleForm.tsx']) {
+    assert.match(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'), /useScreenRemovalLock\(/);
+  }
 });
 
 
 test('both form commit callbacks transfer file ownership and navigation ownership', () => {
-  const source = ts.createSourceFile('App.tsx', readFileSync(new URL('../App.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const path = '../src/BillRoute.tsx';
+  const source = ts.createSourceFile(path, readFileSync(new URL(path, import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const callbacks: { expression: ts.Expression; quick: boolean }[] = [];
   function visit(node: ts.Node) {
-    if (ts.isJsxSelfClosingElement(node) && node.tagName.getText(source) === 'ExpenseForm') {
+    if (ts.isJsxSelfClosingElement(node) && node.tagName.getText(source) === 'BillForm') {
       const attrs = node.attributes.properties.filter(ts.isJsxAttribute);
       const attr = attrs.find(attr => attr.name.getText(source) === 'onSave')!;
       callbacks.push({ expression: (attr.initializer as ts.JsxExpression).expression!, quick: attrs.some(attr => attr.name.getText(source) === 'quickSplit') });
@@ -206,7 +209,7 @@ test('both form commit callbacks transfer file ownership and navigation ownershi
     const saveExpense = (value: unknown, file: unknown, onQueued: () => void) => {
       assert.equal(value, expense); assert.equal(file, attachment); calls.push('commit'); onQueued();
     };
-    const handler = new Function('env', `with(env){${ts.transpile('const handler = ' + expression.getText(source), { target: ts.ScriptTarget.ES2022 })};return handler;}`)({
+    const handler = new Function('env', `with(env){ const radii = env.radii ?? { sheet: 24 };${ts.transpile('const handler = ' + expression.getText(source), { target: ts.ScriptTarget.ES2022 })};return handler;}`)({
       splitDraft, saveExpense: quick ? undefined : saveExpense,
       saveQuickSplit: quick ? (draft: unknown, value: unknown, file: unknown, onQueued: () => void, startNew: boolean) => {
         assert.equal(draft, splitDraft); assert.equal(startNew, true); saveExpense(value, file, onQueued);
@@ -225,7 +228,7 @@ test('an uncached browser route attempts resolution once and cannot auto-loop af
   let reads = 0;
   const env = { ready: true, session: { token: 'current' }, authHeld: false, expired: false, busy: false, appLink: null, groupId: 'g', expenseId: null, settlementId: null, selected: null, expense: null, settlement: null,
     screen: 'group', ...routes, resolvedRoute: { current: '' }, navigation: { route: { key: 'entry-one', name: 'group' } as routes.AppRoute }, setAppLink: () => reads++ };
-  const run = new Function('env', `with(env){ const useLoading = env.useLoading ?? (() => {}), LoadingOverlay = env.LoadingOverlay ?? 'LoadingOverlay';${ts.transpile('const handler = ' + callback!.getText(source), { target: ts.ScriptTarget.ES2022 })};return handler;}`)(env);
+  const run = new Function('env', `with(env){ const radii = env.radii ?? { sheet: 24 }; const useLoading = env.useLoading ?? (() => {}), LoadingOverlay = env.LoadingOverlay ?? 'LoadingOverlay';${ts.transpile('const handler = ' + callback!.getText(source), { target: ts.ScriptTarget.ES2022 })};return handler;}`)(env);
   run(); run(); assert.equal(reads, 1); env.navigation.route.key = 'entry-two'; run(); assert.equal(reads, 2);
   env.navigation.route = { key: 'local-draft', name: 'expense', params: { groupId: 'quick-cold' } };
   env.groupId = 'quick-cold';
@@ -304,7 +307,7 @@ test('actual payment Save commits before returning and waits for app and form lo
   let declaration: ts.FunctionDeclaration | undefined;
   function visit(node: ts.Node) { if (ts.isFunctionDeclaration(node) && node.name?.text === 'savePayment') declaration = node; ts.forEachChild(node, visit); } visit(source);
   let committed = false; const completion = h.navigation();
-  const save = new Function('env', `with(env){ const useLoading = env.useLoading ?? (() => {}), LoadingOverlay = env.LoadingOverlay ?? 'LoadingOverlay';${ts.transpile(declaration!.getText(source), { target: ts.ScriptTarget.ES2022 })};return savePayment;}`)({
+  const save = new Function('env', `with(env){ const radii = env.radii ?? { sheet: 24 }; const useLoading = env.useLoading ?? (() => {}), LoadingOverlay = env.LoadingOverlay ?? 'LoadingOverlay';${ts.transpile(declaration!.getText(source), { target: ts.ScriptTarget.ES2022 })};return savePayment;}`)({
     selected: { group: { archived: false } }, selfId: 'self', pending: [], session: null, uuid: () => 'payment-id', groupId: 'g',
     command: (_method: string, path: string, body: any) => ({ path, body }),
     queue: async (command: any, _replacing: unknown, _attachment: unknown, onQueued: () => void) => { assert.equal(command.path, '/groups/g/settlements'); assert.equal(command.body.id, 'payment-id'); committed = true; onQueued(); },
@@ -360,12 +363,13 @@ test('the native icon sheet pushes over the bill and dismissal keeps the same bi
  h.navigation().back(true);assert.equal(h.state().routes.at(-1).key,billKey);assert.deepEqual(h.names(),['home','group','expenseDetail']);
 });
 
-test('icon and person selectors share the existing native form sheet options',()=>{
+test('native person sheets fit their content and the icon picker retains its detents',()=>{
  for(const OS of ['ios','android','web']){
   const tree=module({Platform:{OS}}).AppStack({render(){},blocked:false,initialScreen:'home',scope:'one'});
   const screens=nodes(tree).filter(node=>node.type==='Screen'),picker=screens.find(node=>node.props.name==='expenseIcon');assert.ok(picker);
   assert.equal(picker.props.options.presentation,OS==='web'?'transparentModal':'formSheet');assert.deepEqual(picker.props.options.sheetAllowedDetents,[.65,.9]);assert.equal(picker.props.options.sheetGrabberVisible,true);
-  const people=screens.find(node=>node.props.name==='sheet');assert.equal(people.props.options,picker.props.options);
+  const people=screens.find(node=>node.props.name==='sheet');
+  assert.deepEqual(people.props.options, { ...picker.props.options, sheetAllowedDetents: 'fitToContents' });
   assert.ok(screens.filter(node=>node!==picker&&node!==people).every(node=>node.props.options===undefined));
  }
  const cold=module().webLinking.getStateFromPath('/app/groups/g/bills/b/icon',{screens:routes.routePaths});assert.deepEqual(cold.routes.map((route:any)=>route.name),['home','group','expenseDetail','expenseIcon']);

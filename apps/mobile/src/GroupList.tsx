@@ -1,4 +1,4 @@
-import ListRow from './ListRow';
+import ListRow, { standardRowHeight } from './ListRow';
 import { EmptyState } from './UIStates';
 import React from 'react';
 import Mascot from './Mascot';
@@ -41,5 +41,5 @@ const styles = StyleSheet.create({
   first: { borderTopLeftRadius: radii.surface, borderTopRightRadius: radii.surface },
   last: { borderBottomLeftRadius: radii.surface, borderBottomRightRadius: radii.surface },
   heading: { marginBottom: 12 },
-  row: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6, borderBottomWidth: StyleSheet.hairlineWidth },
+  row: { minHeight: standardRowHeight, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6, borderBottomWidth: StyleSheet.hairlineWidth },
 });

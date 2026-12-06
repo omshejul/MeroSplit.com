@@ -1,5 +1,6 @@
+import { hasFocusedInput } from './KeyboardInput';
 import { useLayoutEffect, useMemo, useRef } from 'react';
-import { Animated, I18nManager, PanResponder, Platform, TextInput, useWindowDimensions } from 'react-native';
+import { Animated, I18nManager, PanResponder, Platform, useWindowDimensions } from 'react-native';
 
 import { useUI } from './ui';
 
@@ -35,7 +36,7 @@ export function useHomeTabSwipe(selected: string, busy: boolean, onSelect: (tab:
       const current = latest.current;
       if (Math.abs(state.dy) > 12 && Math.abs(state.dy) >= Math.abs(state.dx)) gesture.current.vertical = true;
       const delta = state.dx * (I18nManager.isRTL ? -1 : 1), index = tabs.indexOf(current.selected);
-      const editing = Platform.OS === 'web' ? TextInput.State.currentlyFocusedField() : TextInput.State.currentlyFocusedInput();
+      const editing = hasFocusedInput();
       return !current.busy && !gesture.current.vertical && !editing
         && state.numberActiveTouches === 1 && gesture.current.startX > 24 && gesture.current.startX < current.width - 24
         && Math.abs(state.dx) > 16 && Math.abs(state.dx) > Math.abs(state.dy) * 1.8

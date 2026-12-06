@@ -9,8 +9,6 @@ export type HomeTabsProps = {
   render: (tab: string) => React.ReactNode;
 };
 
-export const usesNativeHomeTabs = false;
-
 export default function HomeTabs({ selected, busy, onSelect, onAddBill, render }: HomeTabsProps) {
   return <FallbackTabLayout selected={selected} busy={busy} onSelect={onSelect} onAddBill={onAddBill} render={render} />;
 }

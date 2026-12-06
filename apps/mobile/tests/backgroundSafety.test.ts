@@ -12,8 +12,12 @@ const app = ts.createSourceFile('App.tsx', readFileSync(new URL('../App.tsx', im
 function production(name: string, env: any) {
   let found: ts.FunctionDeclaration | undefined;
   function visit(node: ts.Node) { if (ts.isFunctionDeclaration(node) && node.name?.text === name) found = node; ts.forEachChild(node, visit); }
-  visit(app); assert.ok(found);
-  return new Function('env', `with(env){${ts.transpile(found.getText(app), { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React })};return ${name}}`)(env);
+  const source = name === 'reverseExpense'
+    ? ts.createSourceFile('billRoutes.ts', readFileSync(new URL('../src/billRoutes.ts', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true)
+    : app;
+  visit(source); assert.ok(found);
+  const code = ts.transpile(found.getText(source), { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React });
+  return new Function('env', `with(env){${code};return ${name}}`)(env);
 }
 function gate() { let resolve!: () => void; const promise = new Promise<void>(yes => { resolve = yes; }); return { promise, resolve }; }
 const tick = async () => { for (let i = 0; i < 100; i++) await Promise.resolve(); };

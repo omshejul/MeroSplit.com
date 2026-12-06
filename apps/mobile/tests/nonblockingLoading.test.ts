@@ -1,3 +1,4 @@
+import { pageGutter } from '../src/pageLayout.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -6,11 +7,15 @@ const app=ts.createSourceFile('App.tsx',readFileSync(new URL('../App.tsx',import
 const content=app.statements.find(n=>ts.isFunctionDeclaration(n)&&n.name?.text==='AppContent') as ts.FunctionDeclaration;
 function production(name:string,env:any){const n=content.body!.statements.find(n=>ts.isFunctionDeclaration(n)&&n.name?.text===name)!;return new Function('env',`with(env){${ts.transpile(n.getText(app),{target:ts.ScriptTarget.ES2022})};return ${name};}`)(env);}
 test('header keeps actionable status without global progress or an empty slot',()=>{
- const source=readFileSync(new URL('../src/AppNavigation.tsx',import.meta.url),'utf8');
+ const source=readFileSync(new URL('../src/ScreenHeader.tsx',import.meta.url),'utf8');
  const parsed=ts.createSourceFile('header.tsx',source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
  const fn=parsed.statements.find(n=>ts.isFunctionDeclaration(n)&&n.name?.text==='ScreenHeader')!;
  const React={createElement:(type:any,props:any,...children:any[])=>({type,props:props??{},children})};
- const env={React,View:'View',Text:'Text',IconAction:'IconAction',ActivityIndicator:'Spinner',useUI:()=>({palette:{}}),styles:{header:{},titleArea:{},title:{},working:{width:44,height:44}}};
+ const env = {
+  React, pageGutter, View: 'View', Text: 'Text', SectionHeading: 'SectionHeading', IconAction: 'IconAction',
+  ActivityIndicator: 'Spinner', useUI: () => ({ palette: {} }),
+  styles: { header: {}, titleArea: {}, title: {}, working: { width: 44, height: 44 } },
+ };
  const render=new Function('env',`with(env){${ts.transpile(fn.getText(parsed),{target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.React}).replace('export ','')};return ScreenHeader;}`)(env);
  const nodes=(n:any):any[]=>Array.isArray(n)?n.flatMap(nodes):n&&typeof n==='object'?[n,...nodes(n.children)]:[];
  const status=React.createElement('Spinner',{});

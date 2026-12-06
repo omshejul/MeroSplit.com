@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { categoryIcon, categoryMeaning, expenseCategory } from '../src/categoryIcons.ts';
 import { expenseBalanceChange, formatMoney } from '../src/accounting.ts';
+import { billImpact, displayDate } from '../src/recordDisplay.ts';
 import { paymentPresentation } from '../src/activityPresentation.ts';
 import { personalSettlements, personalTransfers } from '../src/personalBalances.ts';
 import { previewPending } from '../src/ledger.ts';
@@ -14,12 +15,39 @@ import type { Command, Group } from '../src/types.ts';
 type Element = { type: unknown; props: Record<string, any>; children: unknown[] };
 const React = { useMemo: (fn: () => unknown) => fn(), createElement: (type: unknown, props: Record<string, any> | null, ...children: unknown[]): Element => ({ type, props: props ?? {}, children }) };
 const Animated = { View: 'Animated.View', Value: class { value: number; constructor(value: number) { this.value = value; } stopAnimation() {} setValue(value: number) { this.value = value; } }, timing: () => ({ start() {} }) };
-const source = ts.createSourceFile('GroupScreen.tsx', readFileSync(new URL('../src/GroupScreen.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+const sourceFile = (name: string) => ts.createSourceFile(
+  name, readFileSync(new URL(`../src/${name}`, import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX,
+);
+const groupSource = sourceFile('GroupScreen.tsx');
+const billSource = sourceFile('BillDetail.tsx');
+const summarySource = sourceFile('RecordSummary.tsx');
 function production(name: string, overrides: Record<string, any> = {}) {
-  const helpers = source.statements.filter(node => ts.isVariableStatement(node) && node.declarationList.declarations.some(d => ['billImpact', 'participantName', 'displayDate', 's'].includes(d.name.getText(source)))).map(node => node.getText(source)).join('\n');
+  const source = name === 'BillDetail' ? billSource : ['RecordAttribution', 'RecordSummary'].includes(name) ? summarySource : groupSource;
+  const helpers = groupSource.statements.filter(node => ts.isVariableStatement(node) &&
+    node.declarationList.declarations.some(declaration => ['participantName', 's'].includes(declaration.name.getText(groupSource))))
+    .map(node => node.getText(groupSource)).join('\n');
   const node = source.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === name); assert.ok(node);
   const code = ts.transpile(`${helpers}\n${node.getText(source).replace(/^export (?:default )?/, '')}\nreturn ${name};`, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React });
-  return new Function('env', `with(env) { const StaggerItem = 'StaggerItem'; ${code} }`)(withSharedUI({ React, Animated, useTheme: () => ({ colors: { elevation: { level4: '#F3EEF7' } } }), Keyboard: { dismiss() {} }, TextInput: 'TextInput', Platform: { OS: 'web' }, useLayoutEffect: () => {}, useEffect: () => {}, categoryIcon, categoryMeaning, expenseCategory, TransactionIcon: 'TransactionIcon', BillIconButton: 'BillIconButton', BillHistoryButton: 'BillHistoryButton', PagingFooter: 'PagingFooter', LegacyPayments: 'LegacyPayments', GroupBalances: 'GroupBalances', FlatList: 'FlatList', ScrollView: 'ScrollView', pageContentStyle: {}, LoadingSpinner: 'LoadingSpinner', useScrollPagination: (options: any) => ({ events: {}, loading: false, failed: false, canLoadMore: !!options.cursor, loadMore() {}, loadAhead() {}, retry() {} }), useTransactionReveal: () => ({ visible: { current: [] }, cancel() {}, scrolled() {} }), orderTimeline, expenseBalanceChange, formatMoney, paymentPresentation, cachedTimeline, personalSettlements, personalTransfers, BalanceExplanation: 'BalanceExplanation', balanceKey: () => '', useRef: (initial: unknown) => ({ current: initial }), useState: (initial: unknown) => [typeof initial === 'function' ? initial() : initial, () => {}], Avatar: 'Avatar', AmountText: 'AmountText', Text: 'Text', SectionHeading: 'SectionHeading', View: 'View', Pressable: 'Pressable', Icon: 'Icon', Button: 'Button', RecordSummary: 'RecordSummary', ParticipantAmountRow: 'ParticipantAmountRow', LogRow: 'LogRow', LogDate: 'LogDate', BillEffect: 'BillEffect', VisibleExpense: 'VisibleExpense', HistoryPages: 'HistoryPages', BillSearch: 'BillSearch', PaymentRow: 'PaymentRow', BillTimelineRow: 'BillTimelineRow', DetailDialog: 'DetailDialog', BillPeople: 'BillPeople', RecordAttribution: 'RecordAttribution', PersonalTransferRow: 'PersonalTransferRow', PendingChangeRow: 'PendingChangeRow', StyleSheet: { create: (styles: unknown) => styles }, radii: { surface: 16 }, balanceColor: (amount: string) => BigInt(amount) < 0n ? 'negative' : 'positive', useUI: () => ({ motion: { enabled: false }, ui: { numeric: { fontSize: 32, fontWeight: '600' }, caption: { fontSize: 14 }, row: { minHeight: 52, paddingVertical: 6 } }, palette: { muted: 'muted', line: '#334455', surface: 'surface', text: 'text' } }), ...overrides }));
+  return new Function('env', `with(env) { const StaggerItem = 'StaggerItem'; ${code} }`)(withSharedUI({
+    React, Animated, billImpact, displayDate,
+    useTheme: () => ({ colors: { elevation: { level4: '#F3EEF7' } } }),
+    Keyboard: { dismiss() {} }, TextInput: 'TextInput', Platform: { OS: 'web' }, useLayoutEffect: () => {}, useEffect: () => {}, categoryIcon,
+    categoryMeaning, expenseCategory, TransactionIcon: 'TransactionIcon', BillIconButton: 'BillIconButton', BillHistoryButton: 'BillHistoryButton',
+    PagingFooter: 'PagingFooter', LegacyPayments: 'LegacyPayments', GroupBalances: 'GroupBalances', FlatList: 'FlatList', ScrollView: 'ScrollView',
+    pageContentStyle: {}, LoadingSpinner: 'LoadingSpinner', useScrollPagination: (options: any) => ({ events: {}, loading: false, failed: false,
+    canLoadMore: !!options.cursor, loadMore() {}, loadAhead() {}, retry() {} }),
+    useTransactionReveal: () => ({ visible: { current: [] }, cancel() {}, scrolled() {} }), orderTimeline, expenseBalanceChange, formatMoney,
+    paymentPresentation, cachedTimeline, personalSettlements, personalTransfers, BalanceExplanation: 'BalanceExplanation', balanceKey: () => '',
+    useRef: (initial: unknown) => ({ current: initial }),
+    useState: (initial: unknown) => [typeof initial === 'function' ? initial() : initial, () => {}], Avatar: 'Avatar', AmountText: 'AmountText',
+    Text: 'Text', SectionHeading: 'SectionHeading', View: 'View', Pressable: 'Pressable', Icon: 'Icon', Button: 'Button',
+    RecordSummary: 'RecordSummary', ParticipantAmountRow: 'ParticipantAmountRow', LogRow: 'LogRow', LogDate: 'LogDate', BillEffect: 'BillEffect',
+    VisibleExpense: 'VisibleExpense', HistoryPages: 'HistoryPages', BillSearch: 'BillSearch', PaymentRow: 'PaymentRow',
+    BillTimelineRow: 'BillTimelineRow', DetailDialog: 'DetailDialog', BillPeople: 'BillPeople', RecordAttribution: 'RecordAttribution',
+    PersonalTransferRow: 'PersonalTransferRow', PendingChangeRow: 'PendingChangeRow', StyleSheet: { create: (styles: unknown) => styles },
+    radii: { surface: 16 }, balanceColor: (amount: string) => BigInt(amount) < 0n ? 'negative' : 'positive',
+    useUI: () => ({ motion: { enabled: false }, ui: { numeric: { fontSize: 32, fontWeight: '600' }, caption: { fontSize: 14 }, row: { minHeight: 52,
+    paddingVertical: 6 } }, palette: { muted: 'muted', line: '#334455', surface: 'surface', text: 'text' } }), ...overrides }));
 }
 function elements(tree: unknown): Element[] {
   if (Array.isArray(tree)) return tree.flatMap(elements);
@@ -469,13 +497,13 @@ test('search opens from the heading line, stays open for an active query, and pa
 });
 
 test('saved bill details expose one guarded reversal action and retain reversed originals', () => {
-  const render = production('ExpenseDetail'), reversed: string[] = [];
+  const render = production('BillDetail'), reversed: string[] = [];
   const expense = { id: 'bill', version: 1, description: 'Lunch', total: '1001', paid: { self: '1001' }, shares: { self: '501', other: '500' }, split: { mode: 'equal', values: { self: '1', other: '1' } }, date: '2026-10-18', deleted: false };
   const base = { expense, group: { ...group, expenses: [expense] }, selfId: 'self', busy: false, canEdit: true, onEdit() {}, onReverse: () => reversed.push(expense.id) };
   const buttons = (tree: Element) => elements(tree).filter(node => node.type === 'Button');
   const tree = render(base), actions = buttons(tree);
-  assert.deepEqual(actions.map(node => node.props.title), ['Edit bill', 'Reverse record']);
-  actions.find(node => node.props.title === 'Reverse record')!.props.onPress();
+  assert.deepEqual(actions.map(node => node.props.title), ['Edit bill', 'Reverse bill']);
+  actions.find(node => node.props.title === 'Reverse bill')!.props.onPress();
   assert.deepEqual(reversed, ['bill']);
   for (const guard of [{ busy: true }, { canEdit: false }]) {
     assert.ok(buttons(render({ ...base, ...guard })).every(node => node.props.disabled));
@@ -515,7 +543,7 @@ test('detail attribution is short, truthful about missing actors and absent from
   const tree = production('PaymentDetail')({ payment, group, selfId: 'self', busy: false, canReverse: true });
   assert.deepEqual(elements(tree).filter(node => node.type === 'RecordAttribution').map(node => [node.props.action, node.props.name]), [['Marked paid', 'Actual recorder'], ['Reversed', 'Actual reverser']]);
   const bill = { id: 'b', description: 'Lunch', total: '100', paid: { self: '100' }, shares: { self: '100' }, split: { mode: 'equal', values: { self: '1' } }, deleted: true, added_by: 'Actual creator', reversal: { actor_name: 'Another reverser' } };
-  const detail = production('ExpenseDetail')({ expense: bill, group: { ...group, expenses: [bill] }, selfId: 'self', busy: false, canEdit: true });
+  const detail = production('BillDetail')({ expense: bill, group: { ...group, expenses: [bill] }, selfId: 'self', busy: false, canEdit: true });
   assert.deepEqual(elements(detail).filter(node => node.type === 'RecordAttribution').map(node => [node.props.action, node.props.name]), [['Added', 'Actual creator'], ['Reversed', 'Another reverser']]);
 });
 
@@ -581,7 +609,7 @@ test('group and direct-person UPI actions use the same primary button without ch
     let calls = 0;
     const props = { group: { ...payable, is_direct: direct }, transfer, selfId: 'self', disabled: false, onSettle: (value: unknown) => { assert.equal(value, transfer); calls++; }, onExplain() {} };
     const button = elements(render(props)).find(node => node.props.title === 'Pay')!;
-    assert.equal(button.props.title, 'Pay'); assert.equal(button.props.kind, 'primary'); assert.equal(button.props.compact, true);
+    assert.equal(button.props.title, 'Pay'); assert.equal(button.props.kind, 'primary'); assert.equal(button.props.compact, undefined);
     button.props.onPress(); assert.equal(calls, 1);
     assert.equal(elements(render({ ...props, disabled: true })).find(node => node.props.title === 'Pay')!.props.disabled, true);
   }
@@ -619,7 +647,7 @@ test('category slot announces accepted meaning once, honors manual General and p
 
 
 test('pending and offline detail retain the receipt in the same slot as a ready category', () => {
-  const detail = production('ExpenseDetail'), summary = production('RecordSummary');
+  const detail = production('BillDetail'), summary = production('RecordSummary');
   const expense = billRow({ category: 'general', category_auto: true, split: { mode: 'equal', values: { self: '1' } }, notes: '' });
   const base = { expense, group: { ...group, expenses: [expense] }, selfId: 'self', busy: false, canEdit: false };
   const pending = elements(detail(base)).find(node => node.type === 'RecordSummary')!;
@@ -643,10 +671,10 @@ test('saved local payment is readable with an explicit pending label, never a se
 
 test('pending bill stays editable but cannot request server history or reversal before confirmation', () => {
  const expense=billRow({split:{mode:'equal',values:{self:'1',other:'1'}}});
- const tree=production('ExpenseDetail')({expense,group:{...group,expenses:[expense]},selfId:'self',busy:false,canEdit:true,pending:true,onHistory(){}});
+ const tree=production('BillDetail')({expense,group:{...group,expenses:[expense]},selfId:'self',busy:false,canEdit:true,pending:true,onHistory(){}});
  const buttons=elements(tree).filter(node=>node.type==='Button');
  assert.equal(buttons.find(node=>node.props.title==='Edit bill')?.props.disabled,false);
- assert.equal(buttons.find(node=>node.props.title==='Reverse record')?.props.disabled,true);
+ assert.equal(buttons.find(node=>node.props.title==='Reverse bill')?.props.disabled,true);
  assert.equal(elements(tree).find(node=>node.type==='BillHistoryButton')?.props.disabled,true);
  assert.ok(!elements(tree).some(node=>node.type==='RecordAttribution'&&node.props.action==='Added'));
 });
@@ -659,10 +687,13 @@ test('inline search has one close X and bottom spacing before results', () => {
     const actions = elements(tree).filter(node => node.type === 'Button');
     const closes = actions.filter(node => node.props.icon === 'close');
     assert.equal(closes.length, 1);
-    assert.equal(closes[0].props.accessibilityLabel, 'Close search');
+    assert.equal(closes[0].props.accessibilityLabel, 'Cancel search');
     closes[0].props.onPress();
     assert.equal(tree.props.style.paddingBottom, 12);
-    for (const action of actions) { assert.ok(action.props.style.minWidth >= 44); assert.ok(action.props.style.minHeight >= 44); }
+    const field = tree.children[0] as Element;
+    assert.equal(field.type, 'SearchField');
+    assert.equal(field.props.label, 'Search bills');
+    assert.equal(typeof field.props.submitAction, 'function');
     assert.ok(!(tree.children[0] as Element).children.flat().includes(closes[0]), 'close stays outside the field');
   }
   assert.equal(closed, 2);
@@ -722,7 +753,7 @@ test('transaction entrance follows visible batches beyond row eight and never re
 });
 
 test('a bill for one person omits the shared split method caption', () => {
- const render=production('ExpenseDetail');
+ const render=production('BillDetail');
  const expense={id:'single',version:1,description:'Lunch',total:'1000',paid:{self:'1000'},shares:{other:'1000'},split:{mode:'equal',values:{other:'1'}},date:'2026-11-03',deleted:false};
  const props={expense,group:{...group,expenses:[expense]},selfId:'self',busy:false,canEdit:true,onEdit(){},onReverse(){}};
  assert.ok(!text(render(props)).includes('Shared equally'));
@@ -747,7 +778,7 @@ test('the settled reveal styles only its bill or payment without changing row di
       const normal = style(false), shown = style(highlighted);
       assert.equal(shown.minHeight, normal.minHeight);
       assert.equal(shown.paddingHorizontal, normal.paddingHorizontal);
-      assert.equal(shown.borderRadius, highlighted ? 0 : normal.borderRadius);
+      assert.equal(shown.borderRadius, normal.borderRadius);
       assert.equal(Boolean(shown.boxShadow), highlighted);
       if (highlighted) assert.equal(shown.backgroundColor, '#F3EEF7');
     }

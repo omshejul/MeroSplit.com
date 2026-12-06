@@ -1,3 +1,4 @@
+import { componentSource } from './sourceHarness.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -19,6 +20,15 @@ function fixture(extra: Record<string, any> = {}) {
   return { env, events, render: (name: string, props: any = {}) => env[name](props), find: (tree: any, predicate: (node: Node) => boolean) => nodes(tree).find(predicate)! };
 }
 
+test('a selected chip gives its leading and trailing icons the foreground color', () => {
+  const f = fixture({ useUI: () => ({ ui: {}, palette: { accent: 'accent', onAccent: 'foreground', soft: 'soft' } }) });
+  for (const selected of [false, true]) {
+    const chip = f.render('Chip', { label: 'Equally', selected, leadingIcon: 'equal', trailingIcon: 'check', onPress() {} });
+    const color = selected ? 'foreground' : 'accent';
+    assert.deepEqual(nodes(chip).filter(node => node.type === 'Icon').map(node => node.props.color), [color, color]);
+  }
+});
+
 test('ListRow renders the same content with or without an action and forwards interaction/ref contracts', () => {
   const f = fixture(); let clicked = 0; const ref = { current: null };
   const props = { ref, leading: 'Leading', trailing: 'Trailing', children: 'Name', accessibilityLabel: 'Open name', disabled: true, onPress: () => clicked++ };
@@ -33,21 +43,30 @@ test('PersonRow retains photo identity, custom title, subtitle and trailing acti
   assert.equal(nodes(f.render('PersonRow', { name: 'Asha', avatar: false })).some(n => n.type === 'Avatar'), false);
 });
 
-test('PersonChoice exposes checked/disabled amount labels and preserves native radio controls for single selection', () => {
+test('PersonRow exposes the correct choice semantics and preserves disabled state', () => {
   for (const role of ['checkbox', 'radio']) {
-    const f = fixture(); let selected = 0;
-    const row = f.render('PersonChoice', { person: { id: 'a', name: 'Asha' }, title: 'Asha', selected: true, disabled: true, amount: '₹0.00', role, onPress: () => selected++ });
+    const f = fixture();
+    const row = f.render('PersonRow', {
+      name: 'Asha', accessibilityLabel: 'Asha, ₹0.00', selection: { role, checked: true }, disabled: true, onPress() {},
+    });
     assert.equal(row.props.disabled, true);
-    if (role === 'checkbox') { assert.equal(row.props.accessibilityRole, role); assert.equal(row.props.accessibilityState.checked, true); assert.equal(row.props.accessibilityLabel, 'Asha, ₹0.00'); }
-    else { assert.equal(row.type, 'RadioChoice'); assert.equal(row.props.value, 'a'); assert.equal(row.props.selected, true); }
-    row.props.onPress(); assert.equal(selected, 1);
+    assert.equal(row.props.accessibilityRole, role);
+    assert.equal(row.props.accessibilityState.checked, true);
+    assert.equal(row.props.accessibilityLabel, 'Asha, ₹0.00');
+    assert.ok(nodes(row).some(n => n.type === 'View' && n.props['aria-hidden']));
   }
 });
 
 test('PersonSelectionList keeps stable IDs and labels through selection, including duplicate display names', () => {
   const f = fixture(), picked: string[] = [];
-  const tree = f.render('PersonSelectionList', { people: [{ id: 'a', name: 'Sam' }, { id: 'b', name: 'Sam' }], selected: 'b', disabled: false, label: (p: any) => `${p.name} ${p.id}`, onSelect: (id: string) => picked.push(id) });
-  const rows = nodes(tree).filter(n => n.type === 'RadioChoice'); assert.deepEqual(rows.map(r => [r.props.value, r.props.selected]), [['a', false], ['b', true]]); rows[0].props.onPress(); assert.deepEqual(picked, ['a']);
+  const tree = f.render('PersonSelectionList', {
+    people: [{ id: 'a', name: 'Sam' }, { id: 'b', name: 'Sam' }], selected: 'b', disabled: false,
+    label: (p: any) => p.name + ' ' + p.id, onSelect: (id: string) => picked.push(id),
+  });
+  const rows = nodes(tree).filter(n => n.props.accessibilityRole === 'radio');
+  assert.deepEqual(rows.map(r => [r.props.accessibilityLabel, r.props.accessibilityState.checked]), [['Sam a', false], ['Sam b', true]]);
+  rows[0].props.onPress();
+  assert.deepEqual(picked, ['a']);
 });
 
 test('PersonAmountRow preserves zero, negative and currency amounts, or a supplied balance description', () => {
@@ -91,7 +110,7 @@ test('PaginationFooter never fetches on render, disables duplicate loads and off
   const f = fixture(); let loads = 0, retries = 0; const paging = { canLoadMore: true, failed: false, loading: false, loadMore: () => loads++, retry: () => retries++ };
   const tree = f.render('PaginationFooter', { paging }); assert.equal(loads, 0); const load = f.find(tree, n => n.props.title === 'Load older'); load.props.onPress(); assert.equal(loads, 1);
   const waiting = f.render('PaginationFooter', { paging: { ...paging, loading: true }, loadingLabel: 'Loading…' }); assert.equal(f.find(waiting, n => n.type === 'Button').props.disabled, true);
-  const failed = f.render('PaginationFooter', { paging: { ...paging, failed: true } }); assert.equal(nodes(failed).some(n => n.props.title === 'Load older'), false); f.find(failed, n => n.props.title === 'Retry').props.onPress(); assert.equal(retries, 1);
+  const failed = f.render('PaginationFooter', { paging: { ...paging, failed: true } }); assert.equal(nodes(failed).some(n => n.props.title === 'Load older'), false); f.find(failed, n => n.props.title === 'Try again').props.onPress(); assert.equal(retries, 1);
   assert.equal(nodes(f.render('PaginationFooter', { paging: { ...paging, canLoadMore: false } })).some(n => n.type === 'Button'), false);
 });
 
@@ -99,7 +118,10 @@ test('attachment choices have icons, dispatch the source once, and respect camer
  for (const supported of [false,true]) {
   const picked:any[]=[];let dismissed=0;const f=fixture({canTakePhoto:()=>supported});
   const options=f.render('AttachmentOptions',{disabled:false,onPick:(v:any)=>picked.push(v)});
-  const buttons=nodes(options).filter(n=>n.type==='Button');assert.deepEqual(buttons.map(n=>n.props.title),supported?['Take photo','Choose photo','Choose file']:['Choose photo','Choose file']);assert.ok(buttons.every(n=>n.props.icon));
+  const buttons = nodes(options).filter(node => node.type === 'Button');
+  assert.deepEqual(buttons.map(node => node.props.accessibilityLabel),
+    supported ? ['Take photo', 'Choose photo', 'Choose file'] : ['Choose photo', 'Choose file']);
+  assert.ok(buttons.every(node => nodes(node).some(part => part.type === 'IconBadge')));
   buttons.forEach(n=>n.props.onPress());assert.deepEqual(picked,supported?['camera',true,false]:[true,false]);
   const disabled=f.render('AttachmentOptions',{disabled:true,onPick:(v:any)=>picked.push(v)});picked.length=0;nodes(disabled).filter(n=>n.type==='Button').forEach(n=>n.props.onPress());assert.deepEqual(picked,[]);
   const menuPicked:any[]=[];const menu=f.render('AttachmentPicker',{visible:true,disabled:false,anchor:'square',onDismiss:()=>dismissed++,onPick:(v:any)=>menuPicked.push(v)});assert.equal(menu.props.anchor,'square');assert.equal(menu.props.anchorPosition,'bottom');assert.equal(menu.props.visible,true);menu.props.onDismiss();assert.equal(dismissed,1);
@@ -121,7 +143,7 @@ test('AttachmentRow keeps the thumbnail, filename, metadata, open callback and i
 
 test('MediaPreviewFrame sizes every fallback and exposes manual retry without retrying on render', () => {
   const f = fixture(); let retried = 0; const preview = f.render('MediaPreviewFrame', { size: 48, borderRadius: 8, label: 'Preview unavailable', text: 'PDF' }); assert.equal(preview.props.style.width, 48); assert.equal(preview.props.style.borderRadius, 8); assert.equal(preview.props.accessibilityRole, 'image');
-  const retry = f.render('MediaPreviewFrame', { label: 'Retry preview', text: 'Retry', onRetry: () => retried++ }); assert.equal(retried, 0); assert.equal(retry.props.accessibilityRole, 'button'); retry.props.onPress(); assert.equal(retried, 1);
+  const retry = f.render('MediaPreviewFrame', { label: 'Retry preview', text: 'Try again', onRetry: () => retried++ }); assert.equal(retried, 0); assert.equal(retry.props.accessibilityRole, 'button'); retry.props.onPress(); assert.equal(retried, 1);
 });
 
 test('OverflowMenu forwards open/dismiss/disabled state and preserves its action content', () => {
@@ -156,16 +178,36 @@ test('FallbackTabLayout renders only the selected screen and forwards tab select
   const f = fixture(); const rendered: string[] = []; const select = () => {}; const tree = f.render('FallbackTabLayout', { selected: 'Friends', busy: true, onSelect: select, render: (tab: string) => { rendered.push(tab); return 'People screen'; } }); assert.deepEqual(rendered, ['Friends']); const tabs = f.find(tree, n => n.type === 'AppTabs'); assert.equal(tabs.props.selected, 'Friends'); assert.equal(tabs.props.busy, true); assert.equal(tabs.props.onSelect, select);
 });
 
-function fields() {
-  const f = fixture({ TextInput: 'TextInput', FieldLabel: 'FieldLabel', useId: () => 'field-id', StyleSheet: { create: (v: any) => v } });
-  const source = ts.createSourceFile('FormFields.tsx', readFileSync(new URL('../src/FormFields.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-  const body = source.statements.filter(n => !ts.isImportDeclaration(n) && !ts.isExportDeclaration(n)).map(n => n.getText(source).replace(/^export /, '')).join('\n');
+function fields(extra: Record<string, any> = {}) {
+  const f = fixture({
+    TextInput: 'TextInput', KeyboardInput: 'TextInput', useState: (value: boolean) => [value, () => {}],
+    FieldLabel: 'FieldLabel', useId: () => 'field-id', StyleSheet: { create: (v: any) => v }, ...extra,
+  });
+  const body = componentSource('src/fieldSpacing.ts', 'src/TextField.tsx', 'src/FormFields.tsx');
   return { ...f, actual: new Function('env', `with(env){${ts.transpile(body, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React })};return {TextField, UPIAddressField, PersonDetailsFields};}`)(f.env) };
 }
 
 test('TextField keeps input identity/ref and can hide only its visible label inside a titled dialog', () => {
   const f = fields(), ref = { current: null }; const normal = f.actual.TextField({ label: 'Name', ref }); const input = f.find(normal, n => n.type === 'TextInput'); assert.equal(input.props.nativeID, 'field-id'); assert.equal(input.props.accessibilityLabel, 'Name'); assert.equal(input.props.ref, ref); assert.equal(nodes(normal).some(n => n.type === 'FieldLabel'), true);
   const hidden = f.actual.TextField({ label: 'Name', hideLabel: true, value: 'Draft' }); assert.equal(nodes(hidden).some(n => n.type === 'FieldLabel'), false); assert.equal(f.find(hidden, n => n.type === 'TextInput').props.value, 'Draft');
+});
+
+test('Description uses a centered visual placeholder on iOS and preserves its native placeholder label', () => {
+  const f = fields({ Platform: { OS: 'ios' }, useUI: () => ({
+    ui: { field: { paddingHorizontal: 20, borderWidth: 2 } }, palette: { muted: 'muted' },
+  }) });
+  const props = { label: 'Description', placeholder: 'What was it for?', centerPlaceholder: true };
+  let tree = f.actual.TextField({ ...props, value: '' });
+  const field = f.find(tree, node => node.type === 'TextInput');
+  const overlay = f.find(tree, node => node.props['aria-hidden']);
+  assert.equal(field.props.placeholder, props.placeholder);
+  assert.equal(field.props.placeholderTextColor, 'transparent');
+  assert.equal(overlay.props.pointerEvents, 'none');
+  assert.equal(overlay.props.style[1].justifyContent, 'center');
+  assert.equal(overlay.props.style[2].paddingHorizontal, 22);
+  assert.equal(text(overlay), props.placeholder);
+  tree = f.actual.TextField({ ...props, value: 'Lunch' });
+  assert.ok(!nodes(tree).some(node => node.props['aria-hidden']));
 });
 
 test('UPIAddressField centralizes keyboard/capitalization/length while preserving controlled input callbacks', () => {

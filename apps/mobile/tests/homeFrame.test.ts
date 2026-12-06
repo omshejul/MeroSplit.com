@@ -17,15 +17,15 @@ function compile(body: string, name: string, env: object) {
   return new Function('env', `with(env){${ts.transpile(body, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React })}; return ${name};}`)({ React, ...env });
 }
 
-test('native tabs own the full window while ordinary and fallback screens retain safe-area framing', () => {
+test('home and stack screens share safe-area framing', () => {
   const file = source('App.tsx');
   const body = fn(file, 'renderFramedScreen');
-  for (const native of [true, false]) for (const type of ['HomeTabs', 'Login', 'Bill', 'Error']) {
+  for (const type of ['HomeTabs', 'Login', 'Bill', 'Error']) {
     const content = { type, props: {}, children: [] };
-    const render = compile(body, 'renderFramedScreen', { usesNativeHomeTabs: native, HomeTabs: 'HomeTabs', AppFrame: 'AppFrame', renderScreen: () => content });
+    const render = compile(body, 'renderFramedScreen', { AppFrame: 'AppFrame', renderScreen: () => content });
     const tree = render({ name: 'home' }, true, () => {});
-    if (native && type === 'HomeTabs') assert.equal(tree, content, 'UIKit host cannot inherit content-safe-area padding');
-    else { assert.equal(tree.type, 'AppFrame'); assert.equal(tree.children[0], content); }
+    assert.equal(tree.type, 'AppFrame');
+    assert.equal(tree.children[0], content);
   }
 });
 

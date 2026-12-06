@@ -20,7 +20,7 @@ test('every server icon choice maps to the same bundled Hugeicons asset',()=>{
  const categories=Object.fromEntries(Object.entries(catalog.options).map(([key,value])=>[key,(value as string[])[1]]));
  assert.deepEqual(new Set(Object.keys(categories)),new Set(Object.keys(categoryIcons)));
  for(const [old,key] of Object.entries(catalog.aliases))assert.equal(categoryIcon(old),categoryIcon(key as string));
- const source=ts.createSourceFile('ui.tsx',readFileSync(new URL('../src/ui.tsx',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+ const source=ts.createSourceFile('Icon.tsx',readFileSync(new URL('../src/Icon.tsx',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
  let assets:ts.ObjectLiteralExpression|undefined;
  function visit(node:ts.Node){if(ts.isVariableDeclaration(node)&&node.name.getText(source)==='icons'&&node.initializer&&ts.isObjectLiteralExpression(node.initializer))assets=node.initializer;ts.forEachChild(node,visit);}
  visit(source);
