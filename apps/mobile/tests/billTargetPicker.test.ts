@@ -105,8 +105,9 @@ function picker(motionEnabled = false) {
     './Card': { Card: 'Card' },
     './Button': { pressedOpacity: 0.65 },
     './theme': { surfaceColors: { light: {}, dark: {} } },
-    './ListRow': 'ListRow',
-    './pageLayout': { pageWidthStyle: {} },
+    './ListRow': { __esModule: true, default: 'ListRow', standardRowHeight: 64 },
+    './PersonRow': 'PersonRow',
+    './pageLayout': { pageGutter: 16, pageWidthStyle: {} },
     './ui': { Avatar: 'Avatar', Button: 'Button', IconButton: 'IconButton', Icon: 'Icon', SectionHeading: 'SectionHeading', balanceColor: () => '',
       radii: { pill: 999, surface: 20 }, useUI: () => ({ palette: {}, ui: {}, currency: 'INR', motion: { enabled: motionEnabled } }) },
   };
@@ -132,7 +133,7 @@ function picker(motionEnabled = false) {
     const row = (name: string) => {
       const index = list.props.data.findIndex((item: targets.BillTarget) => item.name === name);
       assert.ok(index >= 0, name);
-      return find(list.props.renderItem({ item: list.props.data[index], index }), node => node.type === 'ListRow').props;
+      return find(list.props.renderItem({ item: list.props.data[index], index }), node => ['ListRow', 'PersonRow'].includes(node.type)).props;
     };
     const header = all(list.props.ListHeaderComponent);
     const slotRow = header.find(node => node.type === 'AnimatedView' && node.props.onLayout);
@@ -160,7 +161,7 @@ test('people toggle from Recent and the list, stay selected through search, and 
   assert.ok(all(checkedRecentDev).some(node => node.props.badge && node.props.checked));
   assert.ok(screen.header.some(node => node.type === 'SectionHeading' && node.children.includes('All')));
   assert.equal(screen.row('Dev Singh').accessibilityLabel, 'Dev, selected');
-  assert.deepEqual(screen.row('Dev Singh').accessibilityState, { selected: true });
+  assert.deepEqual(screen.row('Dev Singh').selection, { role: 'checkbox', checked: true });
   assert.equal(screen.row('Dev Singh').accessibilityHint, 'Removes Dev from this bill');
   assert.equal(screen.continueButton().title, 'Continue with Dev');
   screen.byLabel('Search groups and people').onChangeText('Neha');
@@ -213,7 +214,8 @@ test('groups remain immediate actions and close discards the selection silently'
   app.render().row('Dev Singh').onPress();
   app.render().row('Flat 402 ☀️').onPress();
   const quickSplit = app.render().row('Dev & Neha');
-  assert.equal(quickSplit.trailing.children[0], 'Quick split');
+  assert.ok(all(quickSplit.trailing).some(node => node.type === 'Text' && node.children.includes('Quick split')));
+  assert.ok(all(quickSplit.trailing).some(node => node.props.name === 'next'));
   quickSplit.onPress();
   app.render().row('Neha Patel').onPress();
   const suggestion = app.render().suggestion();

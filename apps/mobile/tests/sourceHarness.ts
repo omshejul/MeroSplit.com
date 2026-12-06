@@ -10,7 +10,7 @@ export function componentSource(...paths: string[]) {
 }
 
 export const billFormSources = [
-  'src/billFormModel.ts', 'src/useBillDraft.ts', 'src/useBillFormLayout.ts', 'src/BillForm.tsx',
+  'src/billFormModel.ts', 'src/useBillDraft.ts', 'src/useBillFormLayout.ts', 'src/SelectAllButton.tsx', 'src/BillForm.tsx',
 ];
 
 export const billSelectionSources = [

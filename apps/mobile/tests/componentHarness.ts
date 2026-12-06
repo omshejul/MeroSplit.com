@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { usableFoldRegion } from '../src/foldGeometry.ts';
 import * as newBillGlyph from '../src/newBillGlyph.ts';
+import { pageGutter } from '../src/pageLayout.ts';
 import { accentForeground } from '../src/theme.ts';
 
 const files = ['AttachmentGallery', 'AttachmentTile', 'ListRow', 'PersonRow', 'PersonChoice', 'SplitPersonRow', 'ChoiceGroup', 'UIStates', 'PaginationFooter', 'AttachmentPicker', 'AttachmentRow', 'MediaPreviewFrame', 'OverflowMenu', 'AppLogo', 'ResendControls', 'FallbackTabLayout', 'BillSummary', 'FloatingActionContainer', 'KeyboardDialog', 'Chip', 'PickerRow', 'SelectionIndicator'];
@@ -52,6 +53,7 @@ export function withSharedUI<T extends Record<string, any>>(input: T): T & Recor
   env.StyleSheet ??= { hairlineWidth: 1, create: (value: any) => value };
   env.StyleSheet.create ??= (value: any) => value;
   env.StyleSheet.flatten ??= (value: any) => Object.assign({}, ...[value].flat(Infinity).filter(Boolean));
+  env.pageGutter ??= pageGutter;
   env.pageWidthStyle ??= {}; env.radii ??= { control: 12, surface: 16 }; env.Platform ??= { OS: 'native' };
   const shared = new Set<Function>(), original = input.React.createElement;
   env.React = { ...input.React, Fragment: input.React.Fragment ?? 'Fragment', createElement(type: any, props: any, ...children: any[]) {

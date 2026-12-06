@@ -274,7 +274,7 @@ test('closing the people sheet dismisses the keyboard and retains inputs', () =>
   const props = { title: 'Who paid?', icon: 'pay', summary: '2 people', inline: false, disabled: false, children: child };
   let tree = people.render(props); people.commit(); nodes(tree).find(node => node.type === 'Button')!.props.onPress();
   tree = people.render(props); people.commit(); nodes(tree).find(node => node.type === 'PeopleSheet')!.props.onDismiss();
-  assert.equal(dismisses, 1); assert.equal(nodes(people.render(props)).find(node => node.type === 'Input'), child);
+  assert.equal(dismisses, 2); assert.equal(nodes(people.render(props)).find(node => node.type === 'Input'), child);
 });
 
 test('widening with a people sheet open keeps it open until Done and never reopens it on folding', () => {
@@ -378,7 +378,7 @@ test('removed payer controls stay locked and changing historical amounts is stil
   let tree = app.render(props); const fields = payerContent(tree);
   const controls = harness('src/BillForm.tsx', 'PayerFields').render(fields.props);
   assert.equal(find(controls, 'accessibilityLabel', 'Jordan (removed)').props.disabled, true);
-  assert.equal(find(controls, 'label', 'One person').props.disabled, true);
+  assert.equal(find(controls, 'accessibilityLabel', 'One person').props.disabled, true);
   fields.props.onChange({ payerAmounts: { self: '6.00', other: '4.00' } });
   tree = app.render(props); find(tree, 'title', 'Save bill').props.onPress(); await tick(); assert.equal(saved, 0);
   const error = nodes(app.render(props)).find(node => node.type === 'ErrorText' && node.children.join('').includes('Keep removed people'));
@@ -1285,7 +1285,7 @@ test('new bills replace the sole payer and expose multiple people only as an exp
   let tree = harness('src/BillForm.tsx', 'PayerFields').render({ ...fields.props, onDone: () => closed++ });
   assert.equal(nodes(tree).filter(node => node.props.accessibilityRole === 'radio').length, 2);
   assert.equal(nodes(tree).filter(node => node.type === 'TextField').length, 0);
-  assert.ok(find(tree, 'label', 'Multiple people'));
+  assert.ok(find(tree, 'accessibilityLabel', 'Multiple people'));
   find(tree, 'accessibilityLabel', 'Jordan').props.onPress();
   fields = payerContent(app.render(props)); assert.deepEqual(fields.props.draft.payerIds, ['other']); assert.equal(closed, 1);
   find(app.render(props), 'title', 'Save bill').props.onPress(); await tick();
@@ -1297,7 +1297,7 @@ test('multiple payer mode preserves entered amounts even with one selected and v
   const props = { group, selfId: 'self', busy: false, onSave: async (value: any) => saves.push(value) };
   payerContent(app.render(props)).props.onChange({ amount: '100', description: 'Lunch' });
   const renderFields = () => harness('src/BillForm.tsx', 'PayerFields').render(payerContent(app.render(props)).props);
-  find(renderFields(), 'label', 'Multiple people').props.onPress();
+  find(renderFields(), 'accessibilityLabel', 'Multiple people').props.onPress();
   assert.equal(payerContent(app.render(props)).props.draft.payerAmounts.self, '100');
   assert.equal(nodes(renderFields()).filter(node => node.type === 'TextField' && node.props.editable).length, 1);
   payerContent(app.render(props)).props.onChange({ payerAmounts: { self: '60' } });

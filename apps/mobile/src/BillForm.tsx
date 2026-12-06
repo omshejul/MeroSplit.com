@@ -11,6 +11,7 @@ import { AmountField, TextField } from './FormFields';
 import type { FieldInput } from './TextField';
 import { animateLayout } from './layoutTransition';
 import NotesField from './NotesField';
+import { SelectAllButton } from './SelectAllButton';
 import { PayerFields } from './PayerFields';
 import { SplitFields } from './SplitFields';
 import { SwitchRow } from './SwitchRow';
@@ -46,10 +47,10 @@ export default function BillForm(props: BillFormProps & { existingAttachments?: 
     didFocusAmount = useRef(false);
 
   useEffect(() => {
-    if (!autoFocusAmount || disabled || group.archived || didFocusAmount.current || !amountInput.current) return;
+    if (!autoFocusAmount || expense || disabled || group.archived || didFocusAmount.current || !amountInput.current) return;
     didFocusAmount.current = true;
     amountInput.current.focus();
-  }, [autoFocusAmount, disabled, group.archived]);
+  }, [autoFocusAmount, expense, disabled, group.archived]);
   const focusDescription = Platform.OS !== 'ios' && !expense && !group.archived ? () => descriptionInput.current?.focus() : undefined;
   const formError = error !== descriptionError ? error : undefined;
   const alert = group.archived
@@ -57,6 +58,7 @@ export default function BillForm(props: BillFormProps & { existingAttachments?: 
     : expense && expense.version !== draft.expenseVersion
       ? 'A newer edit exists. Review it before saving this older draft.'
       : undefined;
+  const multiplePayers = usesPayerAmounts(draft);
   const payer =
     draft.payerIds.length === 1 ? label(draft.payerIds[0]) : draft.payerIds.length ? `${draft.payerIds.length} people` : 'Choose who paid';
 
@@ -121,11 +123,11 @@ export default function BillForm(props: BillFormProps & { existingAttachments?: 
               <Card>
                 <BillPeople
                   total={formattedTotal}
-                  count={draft.payerIds.length}
+                  count={multiplePayers ? draft.payerIds.length : undefined}
                   icon="pay"
                   title="Who paid?"
                   summary={payer}
-                  sheetTitle={usesPayerAmounts(draft) ? 'Enter paid amounts' : 'Choose payer'}
+                  sheetTitle={multiplePayers ? 'Enter paid amounts' : 'Choose payer'}
                   inline={expanded}
                   disabled={disabled}
                 >
@@ -148,6 +150,10 @@ export default function BillForm(props: BillFormProps & { existingAttachments?: 
                   total={formattedTotal}
                   count={draft.participantIds.length}
                   requireSelection
+                  summaryAction={
+                    <SelectAllButton participants={group.participants} selected={draft.participantIds}
+                      disabled={disabled} label="people to split" onChange={(participantIds) => change({ participantIds })} />
+                  }
                   icon="people"
                   title="Split between"
                   summary={between}
@@ -155,6 +161,7 @@ export default function BillForm(props: BillFormProps & { existingAttachments?: 
                   disabled={disabled}
                 >
                   <SplitFields
+                    hideBulkAction
                     participants={group.participants}
                     draft={draft}
                     disabled={disabled}

@@ -10,7 +10,8 @@ import PersonRow from './PersonRow';
 import RowGroup from './RowGroup';
 import { SelectAllButton } from './SelectAllButton';
 import SplitPersonRow from './SplitPersonRow';
-import { Icon, SettingsRow, useUI } from './ui';
+import { PickerRow } from './PickerRow';
+import { useUI } from './ui';
 
 function PayerAdjustment({ difference, name, onPress }: { difference: bigint; name: string; onPress: () => void }) {
   const adding = difference > 0n;
@@ -44,7 +45,7 @@ export function PayerFields({
     draft.payerIds.find((id) => people.some((person) => person.id === id && !person.removed)) ?? people.find((person) => !person.removed)?.id;
   const multiple = usesPayerAmounts(draft);
   const modeSwitch = (multiple || people.length > 1) && (
-    <SettingsRow
+    <PickerRow
       icon="people"
       label={multiple ? 'One person' : 'Multiple people'}
       disabled={disabled || (multiple && (locked || !singlePayer))}
@@ -71,11 +72,9 @@ export function PayerFields({
               name={person.name}
               photo={person.profile_photo}
               title={label(person.id)}
-              accessibilityRole="radio"
               accessibilityLabel={label(person.id)}
-              accessibilityState={{ checked: draft.payerIds.includes(person.id), disabled: disabled || locked || !!person.removed }}
+              selection={{ role: 'radio', checked: draft.payerIds.includes(person.id) }}
               disabled={disabled || locked || !!person.removed}
-              trailing={draft.payerIds.includes(person.id) ? <Icon name="tick" /> : undefined}
               onPress={() => {
                 if (disabled || locked || person.removed) return;
                 onToggle(person.id);
@@ -97,31 +96,33 @@ export function PayerFields({
         label="payers"
         onChange={(payerIds) => onChange({ payerIds })}
       />
-      {people.map((person) => (
-        <SplitPersonRow
-          key={`payer-${person.id}`}
-          person={person}
-          title={label(person.id)}
-          mode="exact"
-          selected={draft.payerIds.includes(person.id)}
-          disabled={disabled || (preserveRemoved && !!person.removed)}
-          editable={!disabled && !person.removed}
-          inputLabel={`Paid by ${label(person.id)} (${currencySymbol()})`}
-          value={draft.payerAmounts[person.id] ?? ''}
-          onToggle={() => onToggle(person.id)}
-          onChange={(value) => onChange({ payerAmounts: { ...draft.payerAmounts, [person.id]: value } })}
-          right={
-            draft.payerIds.includes(person.id) &&
-            !disabled &&
-            !person.removed &&
-            difference !== null &&
-            difference !== 0n &&
-            integer(paise(draft.payerAmounts[person.id] || '0')) + difference >= 0n ? (
-              <PayerAdjustment difference={difference} name={label(person.id)} onPress={() => onAdjust(person.id)} />
-            ) : null
-          }
-        />
-      ))}
+      <View>
+        {people.map((person) => (
+          <SplitPersonRow
+            key={`payer-${person.id}`}
+            person={person}
+            title={label(person.id)}
+            mode="exact"
+            selected={draft.payerIds.includes(person.id)}
+            disabled={disabled || (preserveRemoved && !!person.removed)}
+            editable={!disabled && !person.removed}
+            inputLabel={`Paid by ${label(person.id)} (${currencySymbol()})`}
+            value={draft.payerAmounts[person.id] ?? ''}
+            onToggle={() => onToggle(person.id)}
+            onChange={(value) => onChange({ payerAmounts: { ...draft.payerAmounts, [person.id]: value } })}
+            right={
+              draft.payerIds.includes(person.id) &&
+              !disabled &&
+              !person.removed &&
+              difference !== null &&
+              difference !== 0n &&
+              integer(paise(draft.payerAmounts[person.id] || '0')) + difference >= 0n ? (
+                <PayerAdjustment difference={difference} name={label(person.id)} onPress={() => onAdjust(person.id)} />
+              ) : null
+            }
+          />
+        ))}
+      </View>
       {status && (
         <Text style={ui.caption} accessibilityLiveRegion="polite">
           {status}

@@ -15,6 +15,7 @@ export default function BillPeople({
   total,
   count,
   requireSelection,
+  summaryAction,
   children,
 }: {
   title: string;
@@ -26,6 +27,7 @@ export default function BillPeople({
   total?: string;
   count?: number;
   requireSelection?: boolean;
+  summaryAction?: React.ReactNode;
   children: React.ReactNode | ((close: () => void) => React.ReactNode);
 }) {
   const [open, setOpen] = useState(false);
@@ -42,7 +44,8 @@ export default function BillPeople({
       <View style={{ gap: 10 }}>
         <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
           <Icon name={icon} />
-          <SectionHeading>{title}</SectionHeading>
+          <SectionHeading style={{ flex: 1 }}>{title}</SectionHeading>
+          {summaryAction}
         </View>
         <RowGroup style={{ gap: 10 }}>{content}</RowGroup>
       </View>
@@ -56,7 +59,10 @@ export default function BillPeople({
         value={summary}
         disabled={disabled}
         accessibilityState={{ expanded: open }}
-        onPress={() => setOpen(true)}
+        onPress={() => {
+          Keyboard.dismiss();
+          setOpen(true);
+        }}
       />
       <PeopleSheet
         visible={open}
@@ -67,6 +73,7 @@ export default function BillPeople({
         count={count}
         disabled={disabled}
         requireSelection={requireSelection}
+        summaryAction={summaryAction}
       >
         {content}
       </PeopleSheet>

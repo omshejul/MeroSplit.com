@@ -113,7 +113,7 @@ export default function PhotoEditor({ session, busy, onChanged, compact = false,
       </View>
       {(!!error || phase === 'failed') && <ErrorState error={error || 'Photo not saved. Retry the upload.'} retryLabel={phase === 'failed' ? 'Retry upload' : 'Refresh'} retryAccessibilityLabel={phase === 'failed' ? 'Retry photo upload' : 'Refresh photo'} disabled={busy || working || !editable} onRetry={() => void run(async () => { if (phase === 'failed' && preview) await upload(preview); else await load(); })} />}
     </>}
-    {group && <KeyboardDialog label="Group photo" visible={optionsOpen} onDismiss={() => setOptionsOpen(false)}>
+    {group && <KeyboardDialog closeInTitle label="Group photo" visible={optionsOpen} onDismiss={() => setOptionsOpen(false)}>
       <Dialog.Title icon="attachment">Group photo</Dialog.Title>
       <DialogScrollBody gap={12}>
         <PhotoSession.Provider value={session}><View style={{ alignItems: 'center' }}><Avatar photo={avatar} size={112} backgroundColor={palette.soft}><Icon name="groups" size={48} /></Avatar></View></PhotoSession.Provider>

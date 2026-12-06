@@ -175,6 +175,7 @@ export default function BillRoute({
           key={`${owner}|${splitDraft.group.id}`}
           group={splitDraft.group}
           quickSplit
+          autoFocusAmount={focused}
           reusableSplit={splitDraft.reusable}
           selfId={splitDraft.selfId}
           busy={busy}

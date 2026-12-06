@@ -4,6 +4,8 @@ import React from 'react';
 import { View } from 'react-native';
 import { Button, useUI } from './ui';
 
+export const standardRowHeight = 64;
+
 type Props = React.ComponentProps<typeof Button> & {
   ref?: React.Ref<React.ComponentRef<typeof View>>;
   divider?: boolean;

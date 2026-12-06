@@ -1,3 +1,4 @@
+import { pageGutter } from './pageLayout';
 import React from 'react';
 import { Animated, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
@@ -86,10 +87,10 @@ export function BillTargetRecent({
   );
 }
 const styles = StyleSheet.create({
-  sectionMargin: { marginHorizontal: 20 },
+  sectionMargin: { marginHorizontal: pageGutter },
   recent: { gap: 8, marginBottom: 10 },
   recentRow: { minHeight: 80 },
-  recentContent: { paddingHorizontal: 12 },
+  recentContent: { paddingHorizontal: pageGutter - 8 },
   recentItem: { width: 72, minHeight: 80, alignItems: 'center', gap: 4 },
   recentLabel: { width: 62, textAlign: 'center' },
   suggestionHeading: { position: 'absolute', top: 0, left: 0, right: 0 },

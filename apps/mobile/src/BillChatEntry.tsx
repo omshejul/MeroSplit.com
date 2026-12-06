@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { request } from './api';
 import { chatPath } from './billChat';
 import type { Session } from './types';
-import { SettingsRow } from './ui';
+import { PickerRow } from './PickerRow';
 
 export function BillChatEntry({
   session,
@@ -53,7 +53,7 @@ export function BillChatEntry({
     };
   }, [session.baseUrl, session.userId, session.token, path, active]);
   return (
-    <SettingsRow
+    <PickerRow
       label="Chat"
       icon="feedback"
       value={unread ? `${unread} unread` : undefined}

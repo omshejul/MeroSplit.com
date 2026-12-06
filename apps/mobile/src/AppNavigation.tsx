@@ -1,4 +1,4 @@
-import { pageWidthStyle } from './pageLayout';
+import { pageGutter, pageWidthStyle } from './pageLayout';
 import FloatingActionContainer from './FloatingActionContainer';
 import BottomSafeArea from './BottomSafeArea';
 import AddActionButton from './AddActionButton';
@@ -52,7 +52,7 @@ export function AppFrame({
 }
 
 export { pageWidthStyle } from './pageLayout';
-export const pageContentStyle = { padding: 16, gap: 12, paddingBottom: 24, ...pageWidthStyle };
+export const pageContentStyle = { padding: pageGutter, gap: 12, paddingBottom: 24, ...pageWidthStyle };
 
 export { ScreenHeader } from './ScreenHeader';
 

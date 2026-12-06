@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import AppLogo from './AppLogo';
 import { Chip } from './Chip';
-import { pageWidthStyle } from './pageLayout';
+import { pageGutter, pageWidthStyle } from './pageLayout';
 import { IconAction, IconButton, SectionHeading } from './ui';
 
 type Props = React.PropsWithChildren<{
@@ -10,6 +10,7 @@ type Props = React.PropsWithChildren<{
   context?: string;
   centered?: boolean;
   showTitle?: boolean;
+  titleLines?: number;
   brand?: boolean;
   busy?: boolean;
   onBack?: () => void;
@@ -23,6 +24,7 @@ export function ScreenHeader({
   context,
   centered = false,
   showTitle = true,
+  titleLines = 1,
   brand = false,
   busy,
   onBack,
@@ -33,7 +35,7 @@ export function ScreenHeader({
 }: Props) {
   const back = onBack && <IconAction name="back" label="Back" onPress={onBack} />;
   const heading = showTitle && (
-    <SectionHeading level={1} numberOfLines={1} accessibilityLabel={title} style={centered ? styles.centeredTitle : styles.title}>
+    <SectionHeading level={1} numberOfLines={titleLines || undefined} accessibilityLabel={title} style={centered ? styles.centeredTitle : styles.title}>
       {title}
     </SectionHeading>
   );
@@ -69,7 +71,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     minHeight: 56,
-    paddingHorizontal: 16,
+    paddingHorizontal: pageGutter,
     paddingTop: 4,
     paddingBottom: 8,
   },

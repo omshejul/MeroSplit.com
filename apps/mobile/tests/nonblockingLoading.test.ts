@@ -1,3 +1,4 @@
+import { pageGutter } from '../src/pageLayout.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -10,7 +11,11 @@ test('header keeps actionable status without global progress or an empty slot',(
  const parsed=ts.createSourceFile('header.tsx',source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
  const fn=parsed.statements.find(n=>ts.isFunctionDeclaration(n)&&n.name?.text==='ScreenHeader')!;
  const React={createElement:(type:any,props:any,...children:any[])=>({type,props:props??{},children})};
- const env={React,View:'View',Text:'Text',SectionHeading:'SectionHeading',IconAction:'IconAction',ActivityIndicator:'Spinner',useUI:()=>({palette:{}}),styles:{header:{},titleArea:{},title:{},working:{width:44,height:44}}};
+ const env = {
+  React, pageGutter, View: 'View', Text: 'Text', SectionHeading: 'SectionHeading', IconAction: 'IconAction',
+  ActivityIndicator: 'Spinner', useUI: () => ({ palette: {} }),
+  styles: { header: {}, titleArea: {}, title: {}, working: { width: 44, height: 44 } },
+ };
  const render=new Function('env',`with(env){${ts.transpile(fn.getText(parsed),{target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.React}).replace('export ','')};return ScreenHeader;}`)(env);
  const nodes=(n:any):any[]=>Array.isArray(n)?n.flatMap(nodes):n&&typeof n==='object'?[n,...nodes(n.children)]:[];
  const status=React.createElement('Spinner',{});

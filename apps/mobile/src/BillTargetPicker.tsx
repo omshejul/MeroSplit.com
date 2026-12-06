@@ -13,7 +13,7 @@ import { SearchField } from './SearchField';
 import { ScreenHeader } from './ScreenHeader';
 import { useBillSuggestions, topListPadding } from './useBillSuggestions';
 import { useBillTargetSelection } from './useBillTargetSelection';
-import { pageWidthStyle } from './pageLayout';
+import { pageGutter, pageWidthStyle } from './pageLayout';
 import type { CachedGroup } from './types';
 import { IconButton, SectionHeading, useUI } from './ui';
 
@@ -28,8 +28,6 @@ type Props = {
   initiallySelected?: string[];
   listRef?: React.Ref<FlatList<BillTarget>>;
 };
-
-const searchInset = 20;
 
 export default function BillTargetPicker({
   groups,
@@ -77,14 +75,16 @@ export default function BillTargetPicker({
           <IconButton icon="personAdd" accessibilityLabel="Add person" disabled={disabled || selected.length >= 99} onPress={() => setAdding(true)} />
           {!disabled && <IconButton icon="close" accessibilityLabel="Dismiss New bill" onPress={dismiss} />}
         </ScreenHeader>
-        <SearchField
-          label={searchLabel}
-          placeholder={searchLabel}
-          editable={!disabled}
-          value={query}
-          onChangeText={setQuery}
-          onClear={query ? () => setQuery('') : undefined}
-        />
+        <View style={styles.search}>
+          <SearchField
+            label={searchLabel}
+            placeholder={searchLabel}
+            editable={!disabled}
+            value={query}
+            onChangeText={setQuery}
+            onClear={query ? () => setQuery('') : undefined}
+          />
+        </View>
       </View>
       <View style={styles.listViewport}>
         <Animated.FlatList
@@ -162,11 +162,12 @@ export default function BillTargetPicker({
 
 const styles = StyleSheet.create({
   page: { flex: 1 },
-  top: { paddingHorizontal: searchInset, gap: 8 },
-  sectionMargin: { marginHorizontal: 20 },
+  top: { gap: 8 },
+  search: { paddingHorizontal: pageGutter },
+  sectionMargin: { marginHorizontal: pageGutter },
   all: { marginTop: 4, marginBottom: 4 },
   list: { flex: 1 },
   listContent: { paddingTop: topListPadding },
   listViewport: { flex: 1, overflow: 'hidden' },
-  empty: { paddingHorizontal: 20, paddingVertical: 18 },
+  empty: { paddingHorizontal: pageGutter, paddingVertical: 18 },
 });

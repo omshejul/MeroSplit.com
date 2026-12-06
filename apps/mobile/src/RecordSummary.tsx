@@ -13,6 +13,7 @@ export default function RecordSummary({
   children,
   category,
   categoryText = false,
+  showHeading = true,
   reversed,
   onIconPress,
   iconDisabled,
@@ -22,6 +23,7 @@ export default function RecordSummary({
   onIconPress?: () => void;
   iconDisabled?: boolean;
   categoryText?: boolean;
+  showHeading?: boolean;
   reversed?: boolean;
   category?: string | null;
   title: string;
@@ -36,6 +38,7 @@ export default function RecordSummary({
       amount={amount}
       amountColor={amountColor}
       prominent={category !== undefined}
+      showHeading={showHeading}
       leading={
         category !== undefined ? (
           <BillIconButton category={category} reversed={reversed} disabled={iconDisabled} onPress={onIconPress} />

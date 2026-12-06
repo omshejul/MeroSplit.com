@@ -434,14 +434,17 @@ export function PaymentDetail({ onShowInGroup, payment, group, selfId, busy, can
   const row = paymentPresentation(payment, selfId, name);
   return <View role="region" accessibilityLabel={group.name} style={s.content}>
     <RecordSummary title={row.title} amount={payment.amount} amountColor={row.cashflow === '0' ? colors.text : balanceColor(row.cashflow, colors)}>
-      <Text style={ui.caption}>{group.name} · {displayDate(payment.date)}{row.status ? ` · ${row.status}` : ''}{onShowInGroup && <> · <Text accessibilityRole="link" onPress={onShowInGroup} style={{ color: colors.accent, textDecorationLine: 'underline' }}>Show in group</Text></>}</Text>
+      <Text style={ui.caption}>{group.name} · {displayDate(payment.date)}{row.status ? ` · ${row.status}` : ''}</Text>
+      {onShowInGroup && (
+        <Button title="Show in group" kind="text" size="small" style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} onPress={onShowInGroup} />
+      )}
       {payment.provenance === 'pending_manual' ? <Text style={ui.caption}>Pending sync</Text> : <RecordAttribution action="Marked paid" name={payment.recorded_by_name} />}
       {payment.reversed && <RecordAttribution action="Reversed" name={payment.reversal?.actor_name} />}
     </RecordSummary>
     {payment.reversed ? <NoticeBanner>This payment record was reversed.</NoticeBanner>
       : <View style={s.section}>
         <Button
-          title="Reverse record"
+          title="Reverse payment"
           kind="destructive"
           disabled={busy || !canReverse || group.archived ||
             [payment.sender, payment.recipient].some(id => group.participants.find(person => person.id === id)?.removed)}

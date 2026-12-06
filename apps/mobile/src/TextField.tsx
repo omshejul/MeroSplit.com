@@ -88,7 +88,7 @@ export function TextField({
   return (
     <View style={containerStyle}>
       {!hideLabel && (
-        <FieldLabel nativeID={nativeID} style={[ui.label, styles.label]}>
+        <FieldLabel nativeID={nativeID} style={styles.label}>
           {label}
         </FieldLabel>
       )}

@@ -72,7 +72,7 @@ export default function NotesField({
           />
         </View>
       </View>
-      <Text style={[ui.caption, { alignSelf: 'flex-end' }]}>{value.length}/2,000</Text>
+      <Text style={[ui.caption, { alignSelf: 'flex-end', marginBottom: 12 }]}>{value.length}/2,000</Text>
       <KeyboardDialog visible={help} label="Markdown formatting help" placement="bottom" onDismiss={closeHelp}>
         <Dialog.Title icon="help">Markdown</Dialog.Title>
         <DialogScrollBody gap={12}>

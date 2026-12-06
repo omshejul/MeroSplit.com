@@ -7,6 +7,8 @@ import { ScrollPrefetch } from './ScrollPrefetch';
 import LoadingOverlay from './LoadingOverlay';
 import { useDialogRegistration } from './KeyboardDialog';
 import { appFontFamily } from './typography';
+import { pageGutter } from './pageLayout';
+import { SheetActions } from './SheetActions';
 import { SheetHeader, sheetHandle } from './SheetHeader';
 import { radii, useUI } from './ui';
 import type NativeBottomSheet from './BottomSheet';
@@ -22,11 +24,13 @@ export default function BottomSheet({
   count,
   disabled,
   requireSelection,
+  summaryAction,
   gap = 0,
   children,
 }: React.ComponentProps<typeof NativeBottomSheet>) {
   const { palette, ui, motion } = useUI();
-  const [snapPoint, setSnapPoint] = useState<Drawer.Root.SnapPoint | null>(snapPoints[0]);
+  const initialSnapPoint = requireSelection ? 1 : snapPoints[0];
+  const [snapPoint, setSnapPoint] = useState<Drawer.Root.SnapPoint | null>(initialSnapPoint);
   const body = useRef<HTMLDivElement>(null);
   const [viewport] = useState(() => ({ bottom: 0, listeners: new Set<() => void>() }));
   const checkPrefetch = () => {
@@ -43,8 +47,8 @@ export default function BottomSheet({
   }, [visible]);
   useDialogRegistration(visible);
   useEffect(() => {
-    if (!visible) setSnapPoint(snapPoints[0]);
-  }, [visible]);
+    if (!visible) setSnapPoint(initialSnapPoint);
+  }, [visible, initialSnapPoint]);
   const close = () => {
     if (!disabled) onDismiss();
   };
@@ -72,6 +76,7 @@ export default function BottomSheet({
                   backgroundColor: palette.surface,
                   color: palette.text,
                   fontFamily: appFontFamily,
+                  '--sheet-gutter': String(pageGutter) + 'px',
                   '--sheet-radius': `${radii.sheet}px`,
                   '--sheet-outline': palette.outline,
                   '--sheet-accent': palette.accent,
@@ -99,7 +104,7 @@ export default function BottomSheet({
                 </div>
                 <div className="mero-sheet-heading">
                   {visible && <SheetHeader title={title} icon={icon} total={total} count={count} disabled={disabled}
-                    requireSelection={requireSelection} onDone={close}
+                    summaryAction={summaryAction} onDone={requireSelection ? undefined : close}
                     webTitle={<Drawer.Title className="mero-sheet-title" style={{
                       color: ui.section.color,
                       fontSize: ui.section.fontSize,
@@ -113,6 +118,11 @@ export default function BottomSheet({
                   <RowGroup style={{ gap }}>{children}</RowGroup>
                 </ScrollPrefetch.Provider>
               </Drawer.Content>
+              {visible && requireSelection && (
+                <footer className="mero-sheet-footer">
+                  <SheetActions count={count} onDone={close} />
+                </footer>
+              )}
               <LoadingOverlay inline />
             </Drawer.Popup>
           </Drawer.Viewport>

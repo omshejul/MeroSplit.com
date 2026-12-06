@@ -1,5 +1,5 @@
 import React from 'react';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import { adjustmentToPaise, formatMoney, rupeesToPaise, validateExpense, type Split } from './accounting';
 import { paise, type BillSelectionProps } from './billFormModel';
@@ -26,7 +26,8 @@ export function SplitFields({
   onChange,
   status,
   wrapMethods = false,
-}: BillSelectionProps & { wrapMethods?: boolean }) {
+  hideBulkAction = false,
+}: BillSelectionProps & { wrapMethods?: boolean; hideBulkAction?: boolean }) {
   const { ui, motion } = useUI();
   let shares: Record<string, string> = {},
     previewError = '';
@@ -54,27 +55,35 @@ export function SplitFields({
     if (draft.mode === 'adjustment' && draft.amount && draft.participantIds.length)
       previewError = error instanceof Error ? error.message : 'Review the adjustments.';
   }
+  const methodChoices = (
+    <View accessibilityRole="radiogroup" accessibilityLabel="Split method"
+      style={{ flexDirection: 'row', flexWrap: wrapMethods ? 'wrap' : 'nowrap', gap: 6 }}>
+      {methods.map(({ mode, label, icon }) => (
+        <Chip
+          key={mode}
+          label={label}
+          accessibilityRole="radio"
+          disabled={disabled}
+          selected={draft.mode === mode}
+          leadingIcon={icon}
+          onPress={() => {
+            if (draft.mode === mode) return;
+            animateLayout(!!motion?.enabled, 200);
+            const splitValues = Object.fromEntries(draft.participantIds.map((id) => [id, mode === 'shares' ? '1' : '']));
+            onChange({ mode, splitValues });
+          }}
+          style={wrapMethods ? { flexBasis: 100 } : undefined}
+        />
+      ))}
+    </View>
+  );
   return (
     <RowGroup style={{ gap: 8 }}>
-      <View accessibilityRole="radiogroup" accessibilityLabel="Split method" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-        {methods.map(({ mode, label, icon }) => (
-          <Chip
-            key={mode}
-            label={label}
-            accessibilityRole="radio"
-            disabled={disabled}
-            selected={draft.mode === mode}
-            leadingIcon={icon}
-            onPress={() => {
-              if (draft.mode === mode) return;
-              animateLayout(!!motion?.enabled, 200);
-              const splitValues = Object.fromEntries(draft.participantIds.map((id) => [id, mode === 'shares' ? '1' : '']));
-              onChange({ mode, splitValues });
-            }}
-            style={wrapMethods ? { flexBasis: 100 } : undefined}
-          />
-        ))}
-      </View>
+      {wrapMethods ? methodChoices : (
+        <ScrollView horizontal nestedScrollEnabled keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false}>
+          {methodChoices}
+        </ScrollView>
+      )}
       <View style={{ gap: 12 }}>
         <Text style={ui.caption} accessibilityLiveRegion="polite">
           {!draft.participantIds.length
@@ -89,43 +98,45 @@ export function SplitFields({
                     ? 'Add or subtract an amount per person. The rest is split equally.'
                     : 'Enter each person’s number of shares.'}
         </Text>
-        <SelectAllButton
+        {!hideBulkAction && <SelectAllButton
           participants={participants}
           selected={draft.participantIds}
           disabled={disabled}
           label="people to split"
           onChange={(participantIds) => onChange({ participantIds })}
-        />
+        />}
       </View>
-      {participants
-        .filter((person) => !person.removed || draft.participantIds.includes(person.id))
-        .map((person) => (
-          <SplitPersonRow
-            key={`share-${person.id}`}
-            person={person}
-            title={label(person.id)}
-            selected={draft.participantIds.includes(person.id)}
-            disabled={disabled || (preserveRemoved && !!person.removed)}
-            editable={!disabled && !person.removed}
-            amount={
-              !draft.participantIds.includes(person.id)
-                ? 'Not included'
-                : shares[person.id] !== undefined
-                  ? formatMoney(shares[person.id])
-                  : undefined
-            }
-            mode={draft.mode}
-            value={draft.splitValues[person.id] ?? ''}
-            onToggle={() => {
-              onChange({
-                participantIds: draft.participantIds.includes(person.id)
-                  ? draft.participantIds.filter((id) => id !== person.id)
-                  : [...draft.participantIds, person.id],
-              });
-            }}
-            onChange={(value) => onChange({ splitValues: { ...draft.splitValues, [person.id]: value } })}
-          />
-        ))}
+      <View>
+        {participants
+          .filter((person) => !person.removed || draft.participantIds.includes(person.id))
+          .map((person) => (
+            <SplitPersonRow
+              key={`share-${person.id}`}
+              person={person}
+              title={label(person.id)}
+              selected={draft.participantIds.includes(person.id)}
+              disabled={disabled || (preserveRemoved && !!person.removed)}
+              editable={!disabled && !person.removed}
+              amount={
+                !draft.participantIds.includes(person.id)
+                  ? 'Not included'
+                  : shares[person.id] !== undefined
+                    ? formatMoney(shares[person.id])
+                    : undefined
+              }
+              mode={draft.mode}
+              value={draft.splitValues[person.id] ?? ''}
+              onToggle={() => {
+                onChange({
+                  participantIds: draft.participantIds.includes(person.id)
+                    ? draft.participantIds.filter((id) => id !== person.id)
+                    : [...draft.participantIds, person.id],
+                });
+              }}
+              onChange={(value) => onChange({ splitValues: { ...draft.splitValues, [person.id]: value } })}
+            />
+          ))}
+      </View>
       {previewError ? (
         <ErrorText live>{previewError}</ErrorText>
       ) : (

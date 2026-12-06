@@ -15,7 +15,7 @@ export default function PreviousMembersDialog({
 }) {
   return (
     <KeyboardDialog visible={visible} onDismiss={onClose}>
-      <Dialog.Title aria-level={2}>Previous members</Dialog.Title>
+      <Dialog.Title icon="people" aria-level={2}>Previous members</Dialog.Title>
       <DialogScrollBody longList gap={0}>
         <RowGroup>
           {people

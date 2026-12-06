@@ -122,6 +122,15 @@ test('backdrop and Back share dismissal, and the busy sheet still consumes both'
   } finally { safeBottom = 0; }
 });
 
+test('the title dismiss control is present only for dismissable dialogs without an action row', () => {
+  const render = production('KeyboardDialog.tsx', 'KeyboardDialog');
+  const onDismiss = () => {};
+  const titleClose = (extra = {}) => one(render({ visible: true, onDismiss, ...extra }), 'DialogProvider').props.value.close;
+  assert.equal(titleClose(), undefined);
+  assert.equal(titleClose({ closeInTitle: true }), onDismiss);
+  assert.equal(titleClose({ closeInTitle: true, dismissable: false }), undefined);
+});
+
 test('fold clearance bounds the card while the backdrop covers the modal', () => {
   const scope: any = env;
   scope.useFoldRegions = () => [{ kind: 'division', frame: { x: 390, y: 0, width: 20, height: 667 } }];

@@ -22,7 +22,7 @@ export function PickerField({
   const [focused, setFocused] = useState(false);
   return (
     <View style={{ gap: fieldLabelGap }}>
-      <FieldLabel style={ui.label}>{label}</FieldLabel>
+      <FieldLabel>{label}</FieldLabel>
       <Button
         layout="bare"
         accessibilityLabel={`${label}: ${value}`}

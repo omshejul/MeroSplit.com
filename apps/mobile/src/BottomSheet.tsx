@@ -1,14 +1,16 @@
+import React, { useRef, useState } from 'react';
+import { KeyboardAvoidingView, Modal, PanResponder, Platform, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ScrollView from './KeyboardScrollView';
 import { ScrollPrefetch } from './ScrollPrefetch';
 import LoadingOverlay from './LoadingOverlay';
 import RowGroup from './RowGroup';
-import React, { useRef, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDialogRegistration } from './KeyboardDialog';
 import NativeSheet from './NativeSheet';
+import { pageGutter } from './pageLayout';
+import { SheetActions } from './SheetActions';
 import { SheetHeader, sheetHandle } from './SheetHeader';
-import { radii, useUI, type IconName } from './ui';
+import { Button, radii, useUI, type IconName } from './ui';
 
 export default function BottomSheet({
   visible,
@@ -19,6 +21,7 @@ export default function BottomSheet({
   count,
   disabled,
   requireSelection,
+  summaryAction,
   gap = 0,
   children,
 }: {
@@ -30,14 +33,13 @@ export default function BottomSheet({
   count?: number;
   disabled: boolean;
   requireSelection?: boolean;
+  summaryAction?: React.ReactNode;
   gap?: number;
   children: React.ReactNode;
 }) {
   const { palette, motion } = useUI(),
-    { height } = useWindowDimensions(),
-    insets = useSafeAreaInsets();
-  const [headerHeight, setHeaderHeight] = useState(100),
-    [sheetHeight, setSheetHeight] = useState(height);
+    insets = useSafeAreaInsets(),
+    ios = Platform.OS === 'ios';
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [viewport] = useState(() => ({ bottom: 0, listeners: new Set<() => void>() }));
   const checkPrefetch = () =>
@@ -49,72 +51,95 @@ export default function BottomSheet({
   const close = () => {
     if (!disabled) onDismiss();
   };
+  const drag = ios && !disabled ? PanResponder.create({
+    onMoveShouldSetPanResponder: (_, { dx, dy }) => dy > 6 && dy > Math.abs(dx),
+    onPanResponderRelease: (_, { dy, vy }) => {
+      if (dy > 56 || (dy > 20 && vy > 0.4)) close();
+    },
+  }).panHandlers : undefined;
   const content = (
-    <View accessibilityViewIsModal accessibilityLabel={title} style={{ flex: 1 }}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? Math.max(0, height - sheetHeight) : 0}
-        style={{ flex: 1 }}
-      >
+    <View accessibilityViewIsModal accessibilityLabel={title} onAccessibilityEscape={close} style={styles.fill}>
+      <KeyboardAvoidingView behavior={ios ? 'padding' : undefined} keyboardVerticalOffset={ios ? insets.top : 0} style={styles.fill}>
+        <View style={styles.header}>
+          <View accessible={false} style={styles.grabber} {...drag}>
+            <View style={[styles.handle, { backgroundColor: palette.outline }]} />
+          </View>
+          {visible && (
+            <SheetHeader
+              title={title}
+              icon={icon}
+              total={total}
+              count={count}
+              disabled={disabled}
+              summaryAction={summaryAction}
+              onDone={requireSelection ? undefined : close}
+            />
+          )}
+        </View>
         <ScrollView
           ref={scroll}
           onScroll={checkPrefetch}
           onLayout={checkPrefetch}
           onContentSizeChange={checkPrefetch}
           scrollEventThrottle={100}
-          style={{ flex: 1, marginTop: headerHeight }}
+          style={styles.fill}
           nestedScrollEnabled
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
-          contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 12 + insets.bottom }}
+          contentContainerStyle={{ paddingHorizontal: pageGutter, paddingBottom: 12 + (requireSelection ? 0 : insets.bottom) }}
         >
           <ScrollPrefetch.Provider value={viewport}>
             <RowGroup style={{ gap }}>{children}</RowGroup>
           </ScrollPrefetch.Provider>
         </ScrollView>
-        <View
-          onLayout={(event) => setHeaderHeight(event.nativeEvent.layout.height)}
-          style={{ position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: 20, paddingTop: 20, paddingBottom: 16, gap: 6 }}
-        >
-          <View
-            accessible={false}
-            pointerEvents="none"
-            style={{ position: 'absolute', top: 8, ...sheetHandle, borderRadius: radii.pill, backgroundColor: palette.outline, alignSelf: 'center' }}
-          />
-          {visible && <SheetHeader title={title} icon={icon} total={total} count={count} disabled={disabled}
-            requireSelection={requireSelection} onDone={close} />}
-        </View>
+        {visible && requireSelection && (
+          <View style={[styles.footer, { paddingBottom: insets.bottom }]}>
+            <SheetActions count={count} onDone={close} />
+          </View>
+        )}
       </KeyboardAvoidingView>
       <LoadingOverlay inline />
     </View>
   );
-  // Keep iOS dismissal in UIKit; native-stack removal crashes Fabric on the shipped runtime.
-  if (Platform.OS === 'ios')
+  if (ios) {
+    // A transparent modal lets the 24pt sheet shape control the corners. Keep removal outside native-stack on iOS.
     return (
       <Modal
         visible={visible}
-        presentationStyle="pageSheet"
-        animationType={motion.enabled ? 'slide' : 'none'}
-        allowSwipeDismissal={!disabled}
+        transparent
+        presentationStyle="overFullScreen"
+        animationType={motion.enabled ? 'fade' : 'none'}
         onRequestClose={close}
+        supportedOrientations={['portrait', 'portrait-upside-down', 'landscape-left', 'landscape-right']}
       >
+        {disabled ? (
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: palette.scrim }]} />
+        ) : (
+          <Button layout="bare" accessible={false} tabIndex={-1} onPress={close}
+            style={[StyleSheet.absoluteFill, { backgroundColor: palette.scrim }]} />
+        )}
         <View
-          onLayout={(event) => setSheetHeight(event.nativeEvent.layout.height)}
-          style={{
-            flex: 1,
-            backgroundColor: palette.surface,
-            borderTopLeftRadius: radii.sheet,
-            borderTopRightRadius: radii.sheet,
-            overflow: 'hidden',
-          }}
+          style={[styles.surface, {
+            backgroundColor: palette.surface, marginTop: insets.top, marginLeft: insets.left, marginRight: insets.right,
+          }]}
         >
           {content}
         </View>
       </Modal>
     );
+  }
   return (
     <NativeSheet visible={visible} disabled={disabled} onDismiss={onDismiss}>
       {content}
     </NativeSheet>
   );
 }
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  surface: { flex: 1, borderTopLeftRadius: radii.sheet, borderTopRightRadius: radii.sheet, overflow: 'hidden' },
+  header: { paddingHorizontal: pageGutter, paddingBottom: 12, gap: 4 },
+  footer: { paddingHorizontal: pageGutter },
+  grabber: { height: 24, alignItems: 'center', justifyContent: 'center' },
+  handle: { ...sheetHandle, borderRadius: radii.pill },
+});

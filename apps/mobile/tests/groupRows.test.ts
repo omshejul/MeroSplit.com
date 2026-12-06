@@ -502,8 +502,8 @@ test('saved bill details expose one guarded reversal action and retain reversed 
   const base = { expense, group: { ...group, expenses: [expense] }, selfId: 'self', busy: false, canEdit: true, onEdit() {}, onReverse: () => reversed.push(expense.id) };
   const buttons = (tree: Element) => elements(tree).filter(node => node.type === 'Button');
   const tree = render(base), actions = buttons(tree);
-  assert.deepEqual(actions.map(node => node.props.title), ['Edit bill', 'Reverse record']);
-  actions.find(node => node.props.title === 'Reverse record')!.props.onPress();
+  assert.deepEqual(actions.map(node => node.props.title), ['Edit bill', 'Reverse bill']);
+  actions.find(node => node.props.title === 'Reverse bill')!.props.onPress();
   assert.deepEqual(reversed, ['bill']);
   for (const guard of [{ busy: true }, { canEdit: false }]) {
     assert.ok(buttons(render({ ...base, ...guard })).every(node => node.props.disabled));
@@ -674,7 +674,7 @@ test('pending bill stays editable but cannot request server history or reversal 
  const tree=production('BillDetail')({expense,group:{...group,expenses:[expense]},selfId:'self',busy:false,canEdit:true,pending:true,onHistory(){}});
  const buttons=elements(tree).filter(node=>node.type==='Button');
  assert.equal(buttons.find(node=>node.props.title==='Edit bill')?.props.disabled,false);
- assert.equal(buttons.find(node=>node.props.title==='Reverse record')?.props.disabled,true);
+ assert.equal(buttons.find(node=>node.props.title==='Reverse bill')?.props.disabled,true);
  assert.equal(elements(tree).find(node=>node.type==='BillHistoryButton')?.props.disabled,true);
  assert.ok(!elements(tree).some(node=>node.type==='RecordAttribution'&&node.props.action==='Added'));
 });

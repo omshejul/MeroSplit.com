@@ -52,7 +52,7 @@ export default function MCPSettings({ session, busy, onBusyChange }: { session: 
   }
   return <>
     <SettingsRow rowRef={row} icon="link" label="Connect MCP" disabled={disabled} onPress={() => { if (!disabled && !inFlight.current) { setCopied(false); setOpen(true); void load(); } }} />
-    <KeyboardDialog visible={open} dismissable={!disabled} onDismiss={close}>
+    <KeyboardDialog closeInTitle visible={open} dismissable={!disabled} onDismiss={close}>
       <Dialog.Title aria-level={2}>Connect MCP</Dialog.Title>
       <DialogScrollBody gap={20} paddingVertical={20}>
         <Text style={ui.caption}>Paste the prompt into your assistant to connect MeroSplit.</Text>

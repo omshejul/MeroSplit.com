@@ -27,6 +27,7 @@ These rules keep `apps/mobile` consistent and easy to change. Follow them for ev
   - icon badges: 12.
 - Fields use the `palette.soft` fill with no visible border. Focus and error show as a 2pt ring that is always present, so the size never changes.
 - Button kinds are `primary`, `tonal`, `text` and `destructive`. Sizes are 52, 44 and 32. Every button is a pill. Chat uses a 52pt primary circular send button beside its 52pt filled field.
+- Use a 16pt page gutter. All field labels use the muted `TextField` style, including labels in dialogs.
 - Colours come from `palette` only.
 
 ## Interaction
@@ -37,20 +38,25 @@ These rules keep `apps/mobile` consistent and easy to change. Follow them for ev
 
 ## Changes and release
 
-- Every bill entry point (group, person, quick split, edit) uses the same form layout.
+- Every bill entry point (group, person, quick split, edit) uses the same form layout. Focus Amount on new bills only.
+- The iOS Date wheel uses the system font.
 - Put new user-facing copy through the shared components, so labels stay consistent. Call it "bill", never "expense".
 - Before merging: run `npx tsc --noEmit` and the mobile tests with 2 workers, check that the fingerprint is unchanged, and capture simulator screenshots from the final commit for any visual change.
 - For OTA and store rules, see [deployment.md](deployment.md) and the root `AGENTS.md`.
 
 ## Labels and feedback
 
-- Use **Cancel** and a specific primary action in editing dialogs. Use **Done** for information and choice dialogs. Dismiss actions do not carry a check icon. Hide the title close X when dismissal is disabled.
+- Use **Cancel** and a specific primary action in editing dialogs. Use **Done** for information and choice dialogs.
+  Show the title X only when the dialog is dismissable and has no action row. Dismiss actions have no check icon.
 - End busy labels with `…` and keep the button width stable.
 - Use the wrapping `ErrorText` under a field or just above form actions. Animate visible changes with `animateLayout` for 150ms and leave no empty space. Page errors use `ErrorState` with a **Try again** text button.
 - Use **bill** in UI and code. Keep persisted and API names where compatibility requires them. Use **invite** as a noun and a verb, **assistant** for the feature, and **Chat** for bill conversations.
 - Use **Add person**, **New group**, **New bill** for the tab and picker, and **Add bill** for the form.
 - Destructive actions use a destructive pill and the shared confirm dialog.
 - Reuse one `PersonRow`, selection indicator, `SearchField`, `EmptyState`, `DateHeader`, `SwitchRow`, and `StatusChip`. Use the shared section heading size. Show statuses in chips.
+- Person rows use 40pt avatars and a 64pt minimum height. Use a trailing checkbox for multiple choices and a radio for a single choice.
 - Use the 64pt `AmountField` and the circular 64pt `AttachmentTile`. Pressed controls use 0.65 opacity. Use `softPressed` for selected list rows and `accentTint` for tinted cards.
 - Use `palette.onAccent` and the 40% black `palette.scrim`. Colour literals live in the theme, with named, documented exceptions for Google brand colours and QR white.
-- Dialogs fit their content within the available space. Long lists may use the shared `LONG_LIST_MAX` limit. The split sheet uses a full-height page sheet. Its Done action remains enabled and shows a validation error when nobody is selected.
+- Dialogs fit their content within the available space. Long lists may use the shared `LONG_LIST_MAX` limit.
+- The split sheet is full height. The selection count and bulk action share a row. Single-choice sheets omit the count.
+  Keep **Done** enabled. If the split is empty, show the error directly above the button.

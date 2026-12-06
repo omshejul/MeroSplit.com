@@ -7,6 +7,7 @@ import { useFoldRegions } from './FoldRegions';
 import { usableFoldRegion } from './foldGeometry';
 import LoadingOverlay from './LoadingOverlay';
 import RowGroup from './RowGroup';
+import { pageGutter } from './pageLayout';
 import { ToastOverlay } from './Toast';
 import { Button, ErrorText, Icon, IconButton, radii, SectionHeading, useUI, type IconName } from './ui';
 let openDialogs = 0;
@@ -33,6 +34,7 @@ type DialogProps = React.PropsWithChildren<{
   onDismiss: () => void;
   onDismissed?: () => void;
   dismissable?: boolean;
+  closeInTitle?: boolean;
   label?: string;
   blocksAppRestart?: boolean;
   placement?: 'center' | 'bottom';
@@ -42,6 +44,7 @@ export default function KeyboardDialog({
   onDismiss,
   onDismissed,
   dismissable = true,
+  closeInTitle = false,
   children,
   label,
   blocksAppRestart = true,
@@ -90,7 +93,7 @@ export default function KeyboardDialog({
             marginRight: width - pane.x - pane.width,
             marginTop: pane.y,
             marginBottom: below - safeBottom,
-            paddingHorizontal: 16,
+            paddingHorizontal: pageGutter,
             paddingTop: 16,
             paddingBottom: sheet ? 0 : 16,
           }}
@@ -109,7 +112,7 @@ export default function KeyboardDialog({
               paddingBottom: safeBottom,
             }}
           >
-            <DialogContext.Provider value={{ close, titleId }}>{children}</DialogContext.Provider>
+            <DialogContext.Provider value={{ close: closeInTitle ? close : undefined, titleId }}>{children}</DialogContext.Provider>
           </View>
         </View>
       </KeyboardAvoidingView>
@@ -130,7 +133,7 @@ function Title({ children, icon = 'info', ...props }: React.PropsWithChildren<{ 
   const { palette } = useUI(),
     { close, titleId } = useContext(DialogContext);
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 64, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 64, paddingHorizontal: pageGutter, paddingTop: 12, paddingBottom: 8 }}>
       <Icon name={icon} size={20} color={palette.muted} />
       <SectionHeading {...props} nativeID={titleId} style={{ flex: 1 }}>
         {children}
@@ -140,12 +143,12 @@ function Title({ children, icon = 'info', ...props }: React.PropsWithChildren<{ 
   );
 }
 function Actions({ style, children }: React.ComponentProps<typeof PaperDialog.Actions>) {
-  return <PaperDialog.Actions style={[{ paddingHorizontal: 20, paddingVertical: 12, gap: 8 }, style]}>{children}</PaperDialog.Actions>;
+  return <PaperDialog.Actions style={[{ paddingHorizontal: pageGutter, paddingVertical: 12, gap: 8 }, style]}>{children}</PaperDialog.Actions>;
 }
 export const Dialog = { Title, Actions };
 export const LONG_LIST_MAX = 560;
 type ScrollProps = React.PropsWithChildren<{ longList?: boolean; gap?: number; paddingVertical?: number; paddingHorizontal?: number }>;
-export function DialogScrollBody({ longList = false, gap = 12, paddingVertical = 12, paddingHorizontal = 20, children }: ScrollProps) {
+export function DialogScrollBody({ longList = false, gap = 12, paddingVertical = 12, paddingHorizontal = pageGutter, children }: ScrollProps) {
   return (
     <ScrollView
       keyboardShouldPersistTaps="handled"

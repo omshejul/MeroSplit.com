@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { Text } from 'react-native-paper';
 import BillHistoryButton, { type BillHistoryCue } from './BillHistoryButton';
 import BillPeople from './BillPeople';
+import { Card } from './Card';
 import MarkdownNotes from './MarkdownNotes';
 import { PersonAmountRow } from './PersonRow';
 import RecordSummary, { RecordAttribution } from './RecordSummary';
@@ -36,7 +37,6 @@ export default function BillDetail({
   onIconPress?: () => void;
   categoryIcons?: ExpenseIcons;
   noticeVisibility?: NoticeVisibility;
-  header?: React.ReactNode;
   expense: Expense;
   group: Group;
   selfId: string;
@@ -70,6 +70,7 @@ export default function BillDetail({
       >
         <RecordSummary
           trailing={attachments}
+          showHeading={false}
           key={expense.id}
           onIconPress={onIconPress}
           iconDisabled={busy || !canEdit || !!expense.deleted}
@@ -87,20 +88,10 @@ export default function BillDetail({
           <Text style={ui.caption}>
             {group.name} · {displayDate(expense.date)}
             {expense.time ? ` · ${expense.time}` : ''}
-            {onShowInGroup && (
-              <>
-                {' '}
-                ·{' '}
-                <Text
-                  accessibilityRole="link"
-                  onPress={onShowInGroup}
-                  style={{ color: colors.accent, textDecorationLine: 'underline' }}
-                >
-                  Show in group
-                </Text>
-              </>
-            )}
           </Text>
+          {onShowInGroup && (
+            <Button title="Show in group" kind="text" size="small" style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} onPress={onShowInGroup} />
+          )}
           {pending ? (
             <Text style={ui.caption}>Saved on device. Pending sync.</Text>
           ) : (
@@ -114,40 +105,42 @@ export default function BillDetail({
       ) : (
         <Button title="Edit bill" icon="bill" kind="primary" disabled={busy || !canEdit} onPress={onEdit} />
       )}
-      {chat}
-      <BillPeople icon="pay" title="Who paid?" summary={peopleLabel(payers)} inline={false} disabled={busy}>
-        {payers.map((person) => (
-          <PersonAmountRow
-            key={person.id}
-            name={person.name}
-            photo={person.profile_photo}
-            amount={expense.paid[person.id] ?? '0'}
-          />
-        ))}
-      </BillPeople>
-      <BillPeople icon="people" title="Split between" summary={peopleLabel(sharing)} inline={false} disabled={busy}>
-        {sharing.length > 1 && (
-          <Text style={ui.caption}>
-            {expense.split.mode === 'equal'
-              ? 'Shared equally'
-              : expense.split.mode === 'exact'
-                ? 'Exact amounts'
-                : expense.split.mode === 'percent'
-                  ? 'By percentage'
-                  : expense.split.mode === 'adjustment'
-                    ? 'By adjustment'
-                    : 'By shares'}
-          </Text>
-        )}
-        {sharing.map((person) => (
-          <PersonAmountRow
-            key={person.id}
-            name={person.name}
-            photo={person.profile_photo}
-            amount={expense.shares[person.id] ?? '0'}
-          />
-        ))}
-      </BillPeople>
+      <Card>
+        <BillPeople icon="pay" title="Who paid?" summary={peopleLabel(payers)} inline={false} disabled={busy}>
+          {payers.map((person) => (
+            <PersonAmountRow
+              key={person.id}
+              name={person.name}
+              photo={person.profile_photo}
+              amount={expense.paid[person.id] ?? '0'}
+            />
+          ))}
+        </BillPeople>
+        <BillPeople icon="people" title="Split between" summary={peopleLabel(sharing)} inline={false} disabled={busy}>
+          {sharing.length > 1 && (
+            <Text style={ui.caption}>
+              {expense.split.mode === 'equal'
+                ? 'Shared equally'
+                : expense.split.mode === 'exact'
+                  ? 'Exact amounts'
+                  : expense.split.mode === 'percent'
+                    ? 'By percentage'
+                    : expense.split.mode === 'adjustment'
+                      ? 'By adjustment'
+                      : 'By shares'}
+            </Text>
+          )}
+          {sharing.map((person) => (
+            <PersonAmountRow
+              key={person.id}
+              name={person.name}
+              photo={person.profile_photo}
+              amount={expense.shares[person.id] ?? '0'}
+            />
+          ))}
+        </BillPeople>
+        {chat}
+      </Card>
       {!!expense.notes && (
         <View style={{ gap: 10, paddingVertical: 4 }}>
           <MarkdownNotes source={expense.notes} />
@@ -155,7 +148,7 @@ export default function BillDetail({
       )}
       {onHistory && <BillHistoryButton disabled={busy || pending} onPress={onHistory} cue={historyCue} />}
       {!expense.deleted && (
-        <Button title="Reverse record" kind="destructive" disabled={busy || !canEdit || pending} onPress={onReverse} />
+        <Button title="Reverse bill" kind="destructive" disabled={busy || !canEdit || pending} onPress={onReverse} />
       )}
       {!canEdit && (
         <Text style={ui.caption}>

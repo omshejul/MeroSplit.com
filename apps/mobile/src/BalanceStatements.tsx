@@ -66,7 +66,7 @@ export default function BalanceStatements({ session, visible, channels, busy }: 
     {working && <Text accessibilityLiveRegion="polite" style={ui.caption}>Sending…</Text>}
     <StatementDelivery delivery={delivery} />
     {!!error && <ErrorState error={error} />}
-    <KeyboardDialog
+    <KeyboardDialog closeInTitle
         label="Statement frequency"
         placement="bottom"
         visible={frequencyOpen}

@@ -9,7 +9,11 @@ const suggestions = [
   { label: 'What’s included?', text: 'What’s included in this bill?' },
 ];
 
-export function ChatEmptyState({ onSuggest, disabled }: { onSuggest: (text: string) => void; disabled: boolean }) {
+export function ChatEmptyState({ onSuggest, disabled, showSuggestions }: {
+  onSuggest: (text: string) => void;
+  disabled: boolean;
+  showSuggestions: boolean;
+}) {
   const { palette } = useUI();
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 }}>
@@ -23,11 +27,13 @@ export function ChatEmptyState({ onSuggest, disabled }: { onSuggest: (text: stri
         }
         style={{ alignItems: 'center' }}
       />
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 }}>
-        {suggestions.map(({ label, text }) => (
-          <Chip key={label} label={label} disabled={disabled} onPress={() => onSuggest(text)} />
-        ))}
-      </View>
+      {showSuggestions && (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 }}>
+          {suggestions.map(({ label, text }) => (
+            <Chip key={label} label={label} disabled={disabled} onPress={() => onSuggest(text)} />
+          ))}
+        </View>
+      )}
     </View>
   );
 }

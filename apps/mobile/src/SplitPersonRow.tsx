@@ -4,9 +4,8 @@ import { Text } from 'react-native-paper';
 import type { Participant } from './types';
 import type { Split } from './accounting';
 import { currencySymbol } from './currency';
-import { Avatar, IconButton, useUI } from './ui';
+import { IconButton, useUI } from './ui';
 import PersonRow from './PersonRow';
-import { SelectionIndicator } from './SelectionIndicator';
 import { TextField } from './FormFields';
 
 // Shares support four decimal places. Step in integers without rounding the fraction.
@@ -52,6 +51,7 @@ export default function SplitPersonRow({
   const shares = mode === 'shares',
     adjustment = mode === 'adjustment',
     negative = value.startsWith('-');
+  const hasEditor = mode !== 'equal';
   const canEdit = selected && editable;
   const minus = shares ? stepShare(value, -1) : null,
     plus = shares ? stepShare(value, 1) : null;
@@ -99,24 +99,17 @@ export default function SplitPersonRow({
   ) : undefined;
 
   return (
-    <View style={[styles.row, { borderBottomColor: palette.line }]}>
+    <View style={hasEditor ? [styles.row, { borderBottomColor: palette.line }] : undefined}>
       <PersonRow
         name={person.name}
         photo={person.profile_photo}
         title={title}
-        accessibilityRole="checkbox"
         accessibilityLabel={`${title}${amount ? `, ${amount}` : ''}`}
-        accessibilityState={{ checked: selected, disabled }}
+        selection={{ role: 'checkbox', checked: selected }}
         disabled={disabled}
         onPress={onToggle}
-        divider={false}
-        leading={
-          <View style={styles.personIcons}>
-            <SelectionIndicator checked={selected} />
-            <Avatar name={person.name} photo={person.profile_photo} size={30} />
-          </View>
-        }
-        style={[styles.person, { opacity: disabled ? 0.5 : 1 }]}
+        divider={!hasEditor}
+        style={styles.person}
       >
         {!!preview && (
           <Text numberOfLines={1} style={ui.caption}>
@@ -124,37 +117,31 @@ export default function SplitPersonRow({
           </Text>
         )}
       </PersonRow>
-      {mode !== 'equal' && (
-        <TextField
-          hideLabel
-          label={inputLabel ?? name}
-          autoCorrect={false}
-          keyboardType="decimal-pad"
-          value={adjustment && negative ? value.slice(1) : value}
-          editable={canEdit}
-          onChangeText={(text) => onChange(adjustment && negative && text && !text.startsWith('-') ? `-${text}` : text)}
-          left={leading}
-          right={trailing}
-          containerStyle={[styles.control, { width: controlWidth, opacity: canEdit ? 1 : 0.5 }]}
-          style={{ textAlign: shares ? 'center' : 'right', fontVariant: ['tabular-nums'] }}
-        />
+      {hasEditor && (
+        <View style={styles.editor}>
+          <TextField
+            hideLabel
+            label={inputLabel ?? name}
+            autoCorrect={false}
+            keyboardType="decimal-pad"
+            value={adjustment && negative ? value.slice(1) : value}
+            editable={canEdit}
+            onChangeText={(text) => onChange(adjustment && negative && text && !text.startsWith('-') ? `-${text}` : text)}
+            left={leading}
+            right={trailing}
+            containerStyle={[styles.control, { width: controlWidth, opacity: canEdit ? 1 : 0.5 }]}
+            style={{ textAlign: shares ? 'center' : 'right', fontVariant: ['tabular-nums'] }}
+          />
+          {right}
+        </View>
       )}
-      {right}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: 8,
-    minHeight: 64,
-    paddingVertical: 6,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  person: { flex: 1, minWidth: 128, paddingHorizontal: 0, gap: 8 },
-  personIcons: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  control: { maxWidth: '100%', marginLeft: 'auto' },
+  row: { borderBottomWidth: StyleSheet.hairlineWidth },
+  person: { paddingHorizontal: 0 },
+  editor: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, paddingBottom: 8 },
+  control: { maxWidth: '100%' },
 });

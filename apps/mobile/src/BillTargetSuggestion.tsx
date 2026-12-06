@@ -1,3 +1,4 @@
+import { pageGutter } from './pageLayout';
 import React from 'react';
 import { Animated, StyleSheet } from 'react-native';
 import { Text } from 'react-native-paper';
@@ -79,7 +80,7 @@ export function BillTargetSuggestion({ card, cardTop, cardHeight, fadeIn, hasSug
 }
 const styles = StyleSheet.create({
   suggestionOverlay: { position: 'absolute', top: pinnedGap, left: 0, right: 0 },
-  suggestionShape: { marginHorizontal: 20, borderRadius: radii.surface },
+  suggestionShape: { marginHorizontal: pageGutter, borderRadius: radii.surface },
   suggestionCard: { flex: 1, paddingHorizontal: 0 },
   suggestion: { flex: 1, paddingHorizontal: 10, gap: 10 },
 });

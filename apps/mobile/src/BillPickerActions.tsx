@@ -1,3 +1,4 @@
+import { pageGutter } from './pageLayout';
 import React from 'react';
 import { Animated, ScrollView, StyleSheet, View } from 'react-native';
 import BottomSafeArea from './BottomSafeArea';
@@ -64,5 +65,5 @@ const styles = StyleSheet.create({
   chipList: { gap: 6, alignItems: 'center' },
   overlay: { position: 'absolute', bottom: 0, left: 0, right: 0 },
   backdrop: { position: 'absolute', top: -8, height: 8, left: 0, right: 0 },
-  actionArea: { gap: 8, paddingHorizontal: 20, paddingVertical: 8, borderTopWidth: StyleSheet.hairlineWidth },
+  actionArea: { gap: 8, paddingHorizontal: pageGutter, paddingVertical: 8, borderTopWidth: StyleSheet.hairlineWidth },
 });
