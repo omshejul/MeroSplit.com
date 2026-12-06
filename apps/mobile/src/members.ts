@@ -6,7 +6,11 @@ export type EmailInviteRequest = { personId: string; email: string; id: string }
 export type PersonLinkResult = { linked: boolean; linkedParticipantIds: string[]; pending?: boolean };
 
 export class PersonInputError extends Error {
-  constructor(public readonly field: 'name' | 'email', message: string) { super(message); }
+  readonly field: 'name' | 'email';
+  constructor(field: 'name' | 'email', message: string) {
+    super(message);
+    this.field = field;
+  }
 }
 
 export function personRequest(name: string, email: string, previous: AddPersonRequest | null, newId: () => string): AddPersonRequest {
