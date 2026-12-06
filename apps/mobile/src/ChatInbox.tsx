@@ -109,17 +109,16 @@ export default function ChatInbox({
           </ListRow>
         ))}
       </RowGroup>
-      <PaginationFooter automatic disabled={disabled} error={error}
+      <PaginationFooter automatic actionKind="tonal" disabled={disabled} error={error}
         paging={{
           loading: false, canLoadMore: false, failed: !!error,
           loadMore: () => changePage(page?.next_cursor ?? null), retry: () => changePage(before),
         }}>
         {(displayed?.before || page?.next_cursor) && (
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            {displayed?.before && <Button title="Latest chats" kind="text" disabled={disabled} onPress={() => changePage(null)} />}
+          <View style={{ gap: 12 }}>
+            {displayed?.before && <Button title="Latest chats" kind="tonal" disabled={disabled} onPress={() => changePage(null)} />}
             {page?.next_cursor && (
-              <Button title="Older chats" kind="text" disabled={disabled}
-                style={{ marginLeft: 'auto' }} onPress={() => changePage(page.next_cursor)} />
+              <Button title="Older chats" kind="tonal" disabled={disabled} onPress={() => changePage(page.next_cursor)} />
             )}
           </View>
         )}

@@ -12,6 +12,8 @@ import { copyText } from './clipboard';
 import type { Session } from './types';
 import { Button, ErrorText, Icon, SectionHeading, SettingsRow, useUI } from './ui';
 
+const copyError = 'Could not copy the prompt. Tap Done and check your clipboard.';
+
 type Connection = { id: string; client_name: string };
 export default function MCPSettings({
   session,
@@ -61,7 +63,7 @@ export default function MCPSettings({
       if (mounted.current && current === revision.current) setConnections(value.connections);
     } catch {
       if (mounted.current && current === revision.current)
-        setError('Could not load connected assistants. Close and reopen to try again.');
+        setError('Could not load connected assistants. Tap Done and reopen.');
     } finally {
       if (mounted.current && current === revision.current) setLoading(false);
     }
@@ -75,12 +77,12 @@ export default function MCPSettings({
     if (disabled || inFlight.current) return;
     const current = revision.current;
     setCopied(false);
-    if (error === 'Could not copy the prompt. Try again.') setError('');
+    if (error === copyError) setError('');
     try {
       await copyText(prompt);
       if (mounted.current && current === revision.current) setCopied(true);
     } catch {
-      if (mounted.current && current === revision.current) setError('Could not copy the prompt. Try again.');
+      if (mounted.current && current === revision.current) setError(copyError);
     }
   }
   async function disconnect(id: string) {
@@ -94,7 +96,7 @@ export default function MCPSettings({
       await request(session, `/me/mcp/${encodeURIComponent(id)}`, 'DELETE');
       if (mounted.current && current === revision.current) await load();
     } catch {
-      if (mounted.current && current === revision.current) setError('Could not disconnect this assistant. Try again.');
+      if (mounted.current && current === revision.current) setError('Could not disconnect this assistant. Tap Done and check the connection.');
     } finally {
       inFlight.current = false;
       if (mounted.current) setWorking(false);
@@ -139,7 +141,8 @@ export default function MCPSettings({
                 alignItems: 'center',
                 flexWrap: 'wrap',
                 gap: 12,
-                padding: 12,
+                paddingHorizontal: 20,
+                paddingVertical: 20,
                 backgroundColor: palette.soft,
               }}
             >

@@ -4,18 +4,21 @@ import { View } from 'react-native';
 import { SettingsRow, type IconName } from './ui';
 
 // Details open in a separate surface, leaving the surrounding screen in place.
-export default function DetailDialog({ title, children, initialOpen = false, icon = 'info', busy = false, actions }: {
+export default function DetailDialog({ title, children, initialOpen = false, icon = 'info', busy = false, actions, replacement }: {
   title: string; children: React.ReactNode; initialOpen?: boolean; icon?: IconName; busy?: boolean;
   actions?: (close: () => void) => React.ReactNode;
+  replacement?: { title: string; onDismiss: () => void; children: React.ReactNode };
 }) {
   const [open, setOpen] = useState(initialOpen);
   const close = () => setOpen(false);
   return <>
     <SettingsRow icon={icon} label={title} disabled={busy} onPress={() => setOpen(true)} />
-    <KeyboardDialog visible={open} dismissable={!busy} onDismiss={() => { if (!busy) close(); }}>
-      <Dialog.Title icon={icon}>{title}</Dialog.Title>
-      <DialogScrollBody gap={12}><View style={{ gap: 12 }}>{children}</View></DialogScrollBody>
-      {actions ? actions(close) : <CloseDialogActions disabled={busy} onClose={close} />}
+    <KeyboardDialog visible={open} dismissable={!busy} label={replacement?.title} onDismiss={replacement?.onDismiss ?? close}>
+      {replacement?.children ?? <>
+        <Dialog.Title icon={icon}>{title}</Dialog.Title>
+        <DialogScrollBody gap={12}><View style={{ gap: 12 }}>{children}</View></DialogScrollBody>
+        {actions ? actions(close) : <CloseDialogActions disabled={busy} onClose={close} />}
+      </>}
     </KeyboardDialog>
   </>;
 }

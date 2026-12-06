@@ -16,7 +16,11 @@ function one(tree: unknown, type: string) {
   assert.equal(rows.length, 1, type);
   return rows[0];
 }
-function button(tree: unknown, title: string) { const value = elements(tree).find(node => (node.type === 'Button' && node.props.title === title || node.type === 'SettingsRow' && node.props.label === title)); assert.ok(value, title); return value; }
+function button(tree: unknown, title: string) {
+  const value = elements(tree).find(node => node.type === 'Button' && node.props.title === title || node.type === 'SettingsRow' && node.props.label === title);
+  assert.ok(value, title);
+  return value;
+}
 const session = { token: 'synthetic-one', baseUrl: 'https://example.invalid/', email: 'one@example.invalid', userId: '1' };
 function harness(os = 'ios') {
   const slots: any[] = [], effects: (() => void)[] = [], calls: any[] = [], copies: string[] = [], busy: boolean[] = [], loading: boolean[] = [];
@@ -37,7 +41,9 @@ function harness(os = 'ios') {
       }
     },
   };
-  const shared = withSharedUI({ React, Dialog: { Title: 'Title', Actions: 'Actions' }, View: 'View', Text: 'Text', Button: 'Button', ErrorText: 'ErrorText', useUI: () => ({ ui: {} }) });
+  const shared = withSharedUI({
+    React, Dialog: { Title: 'Title', Actions: 'Actions' }, View: 'View', Text: 'Text', Button: 'Button', ErrorText: 'ErrorText', useUI: () => ({ ui: {} }),
+  });
   const modules: Record<string, unknown> = {
     './ConfirmDialog': { ConfirmDialog: 'ConfirmDialog' },
     './Card': { Card: 'Card' },
@@ -49,7 +55,10 @@ function harness(os = 'ios') {
     'react-native-paper': { Text: 'Text', Dialog: { Title: 'Title', Actions: 'Actions' } },
     './clipboard': { copyText: (value: string) => { copies.push(value); return copy(); } },
     './appLinks': { APP_ORIGIN: 'https://merosplit.com' },
-    './api': { request: (active: unknown, path: string, method = 'GET') => { calls.push({ session: active, path, method }); return request(active, path, method); } },
+    './api': { request: (active: unknown, path: string, method = 'GET') => {
+      calls.push({ session: active, path, method });
+      return request(active, path, method);
+    } },
     './KeyboardDialog': { __esModule: true, default: 'KeyboardDialog', Dialog: { Title: 'Title', Actions: 'Actions' },
       DialogScrollBody: 'ScrollBody', CloseDialogActions: 'CloseDialogActions' },
     './ui': { Button: 'Button', ErrorText: 'ErrorText', SettingsRow: 'SettingsRow', Icon: 'Icon', SectionHeading: 'SectionHeading',
@@ -66,7 +75,13 @@ function harness(os = 'ios') {
     calls, copies, busy, loading, listeners, viewport, insets,
     copyWith(handler: typeof copy) { copy = handler; },
     respond(handler: typeof request) { request = handler; },
-    render(next: Partial<typeof input> = {}) { input = { ...input, ...next }; index = 0; const tree = exports.default(input); one(tree, 'SettingsRow').props.rowRef.current = { focus: () => focused++ }; return tree; },
+    render(next: Partial<typeof input> = {}) {
+      input = { ...input, ...next };
+      index = 0;
+      const tree = exports.default(input);
+      one(tree, 'SettingsRow').props.rowRef.current = { focus: () => focused++ };
+      return tree;
+    },
     async flush() { effects.splice(0).forEach(effect => effect()); await turn(); },
     focusCount: () => focused,
     unmount() { slots.forEach(slot => slot?.cleanup?.()); },
@@ -92,7 +107,9 @@ test('Connect an assistant offers clipboard setup and a device list, with a Done
   assert.ok(elements(tree).some(node => node.type === 'EmptyState' && node.props.message === 'No assistants connected'));
   assert.deepEqual(elements(tree).filter(node => node.type === 'Button').map(node => node.props.title), ['Copy prompt']);
   button(tree, 'Copy prompt').props.onPress(); await turn(); tree = app.render();
-  assert.deepEqual(app.copies, ['Connect MeroSplit to this client using the instructions at https://merosplit.com/mcp/setup, then verify with get_account_context.']);
+  assert.deepEqual(app.copies, [
+    'Connect MeroSplit to this client using the instructions at https://merosplit.com/mcp/setup, then verify with get_account_context.',
+  ]);
   assert.ok(button(tree, 'Copied'));
   one(tree, 'CloseDialogActions').props.onClose(); assert.equal(one(app.render(), 'KeyboardDialog').props.visible, false);
   assert.equal(app.focusCount(), 1); app.unmount();
@@ -102,7 +119,7 @@ test('clipboard denial reports failure and permits retry without making a ledger
   const app = harness(); let tree = app.render(); await app.flush(); one(tree, 'SettingsRow').props.onPress(); await turn();
   app.copyWith(async () => { throw Error('clipboard denied'); });
   button(app.render(), 'Copy prompt').props.onPress(); await turn(); tree = app.render();
-  assert.ok(one(tree, 'ErrorText').children.includes('Could not copy the prompt. Try again.'));
+  assert.ok(one(tree, 'ErrorText').children.includes('Could not copy the prompt. Tap Done and check your clipboard.'));
   assert.equal(elements(tree).some(node => node.props.title === 'Copied'), false);
   app.copyWith(async () => {}); button(tree, 'Copy prompt').props.onPress(); await turn(); tree = app.render();
   assert.ok(button(tree, 'Copied'));
@@ -112,7 +129,9 @@ test('clipboard denial reports failure and permits retry without making a ledger
 
 test('Disconnect keeps busy guards and the selected ID, then reloads devices', async () => {
   const app = harness(); let finish!: () => void;
-  app.respond(async (_active, _path, method) => method === 'DELETE' ? new Promise<void>(resolve => { finish = resolve; }) : { connections: [{ id: 'client/one', client_name: 'Assistant One' }] });
+  app.respond(async (_active, _path, method) => method === 'DELETE'
+    ? new Promise<void>(resolve => { finish = resolve; })
+    : { connections: [{ id: 'client/one', client_name: 'Assistant One' }] });
   let tree = app.render(); await app.flush(); one(tree, 'SettingsRow').props.onPress(); await turn(); tree = app.render();
   const disconnect = button(tree, 'Disconnect');
   assert.equal(disconnect.props.accessibilityLabel, 'Disconnect Assistant One');
@@ -141,7 +160,7 @@ test('loading failure stays inline, reopening retries and external busy blocks e
   let tree = app.render(); await app.flush(); tree = app.render({ busy: true });
   one(tree, 'SettingsRow').props.onPress(); assert.equal(app.calls.length, 0);
   tree = app.render({ busy: false }); one(tree, 'SettingsRow').props.onPress(); await turn(); tree = app.render();
-  assert.ok(one(tree, 'ErrorText').children.includes('Could not load connected assistants. Close and reopen to try again.'));
+  assert.ok(one(tree, 'ErrorText').children.includes('Could not load connected assistants. Tap Done and reopen.'));
   app.respond(async () => ({ connections: [] })); one(tree, 'KeyboardDialog').props.onDismiss();
   one(app.render(), 'SettingsRow').props.onPress(); await turn(); tree = app.render();
   assert.equal(elements(tree).filter(node => node.type === 'ErrorText').length, 0);

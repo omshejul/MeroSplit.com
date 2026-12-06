@@ -46,6 +46,7 @@ export function ErrorState({
   error,
   onRetry,
   retryLabel = 'Try again',
+  retryKind = 'text',
   disabled = false,
   retryAccessibilityLabel,
   style,
@@ -53,6 +54,7 @@ export function ErrorState({
   error: string;
   onRetry?: () => void;
   retryLabel?: string;
+  retryKind?: 'text' | 'tonal';
   retryAccessibilityLabel?: string;
   disabled?: boolean;
   style?: ViewStyle;
@@ -61,7 +63,14 @@ export function ErrorState({
     <View style={[styles.error, style]}>
       <ErrorText live>{error}</ErrorText>
       {onRetry && (
-        <Button title={retryLabel} accessibilityLabel={retryAccessibilityLabel ?? retryLabel} kind="text" disabled={disabled} onPress={onRetry} />
+        <Button
+          title={retryLabel}
+          accessibilityLabel={retryAccessibilityLabel ?? retryLabel}
+          kind={retryKind}
+          size="regular"
+          disabled={disabled}
+          onPress={onRetry}
+        />
       )}
     </View>
   );

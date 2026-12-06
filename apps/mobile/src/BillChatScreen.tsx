@@ -6,7 +6,7 @@ import ChatLoadingState from './ChatLoadingState';
 import BottomSafeArea from './BottomSafeArea';
 import { APP_ORIGIN } from './appLinks';
 import React, { useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Linking, Platform, View } from 'react-native';
+import { FlatList, KeyboardAvoidingView, Linking, Platform, StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -79,12 +79,18 @@ export default function BillChatScreen(props: BillChatProps) {
       {...(Platform.OS === 'android' ? { behavior: 'height' as const, keyboardVerticalOffset: insets.top } : {})}
       style={[pageWidthStyle, { flex: 1 }]}
     >
-      <View style={{ flexDirection: 'row', paddingHorizontal: pageGutter, alignItems: 'center' }}>
+      <View style={{
+        flexDirection: 'row',
+        paddingHorizontal: pageGutter,
+        alignItems: 'center',
+        borderBottomColor: palette.line,
+        borderBottomWidth: StyleSheet.hairlineWidth,
+      }}>
         <ListRow
           accessibilityLabel={`View bill, ${billTitle ?? 'Bill'}${billAmount ? `, ${billAmount}` : ''}`}
           disabled={!onOpenBill}
           onPress={onOpenBill}
-          style={{ flex: 1, minWidth: 0 }}
+          style={{ flex: 1, minWidth: 0, paddingLeft: 0 }}
           leading={<Icon name="bill" color={palette.muted} />}
           trailing={
             <>
@@ -135,7 +141,7 @@ export default function BillChatScreen(props: BillChatProps) {
             if (newestFirst.length) laidOutMessages.current = true;
           }}
           ListFooterComponent={
-            messages.length ? <PaginationFooter paging={paging} loadingLabel="Loading…" error="" disabled={!enabled} /> : undefined
+            messages.length ? <PaginationFooter paging={paging} actionKind="tonal" loadingLabel="Loading…" error="" disabled={!enabled} /> : undefined
           }
           ListEmptyComponent={
             <View style={{ flex: 1 }}>

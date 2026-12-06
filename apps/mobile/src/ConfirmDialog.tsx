@@ -5,6 +5,7 @@ import { Button, useUI, type IconName } from './ui';
 
 type Props = {
   visible: boolean;
+  embedded?: boolean;
   title: string;
   message?: string;
   action: string;
@@ -19,6 +20,7 @@ type Props = {
 
 export function ConfirmDialog({
   visible,
+  embedded = false,
   title,
   message,
   action,
@@ -31,8 +33,8 @@ export function ConfirmDialog({
   onConfirm,
 }: Props) {
   const { ui } = useUI();
-  return (
-    <KeyboardDialog visible={visible} dismissable={!disabled} onDismiss={onCancel} label={title}>
+  const contents = (
+    <>
       <Dialog.Title icon={icon}>{title}</Dialog.Title>
       {(message || children) && (
         <DialogScrollBody>
@@ -43,6 +45,8 @@ export function ConfirmDialog({
       <CancelDialogActions disabled={disabled} onCancel={onCancel}>
         <Button title={action} kind={kind} disabled={disabled || confirmDisabled} onPress={onConfirm} />
       </CancelDialogActions>
-    </KeyboardDialog>
+    </>
   );
+  if (embedded) return visible ? contents : null;
+  return <KeyboardDialog visible={visible} dismissable={!disabled} onDismiss={onCancel} label={title}>{contents}</KeyboardDialog>;
 }

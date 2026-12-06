@@ -1,54 +1,16 @@
-import { withSharedUI } from './componentHarness.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import ts from 'typescript';
-import { DatabaseSync } from 'node:sqlite';
-import { sqliteAdapter } from './sqlite.ts';
-import { migrate, saveGroup, readExpenseHistory, saveExpenseHistory, forgetExpenseHistory } from '../src/storage.ts';
-import { historyTime, historyValue, historyActions, historyLabels } from '../src/expenseHistory.ts';
-import { ApiError, accountOwner } from '../src/api.ts';
+import { historyTime, historyValue } from '../src/expenseHistory.ts';
+import { ApiError } from '../src/api.ts';
 import type { ExpenseVersion, ExpenseHistoryPage } from '../src/expenseHistory.ts';
+import { historyComponent, session, tick } from './expenseHistoryHarness.ts';
 
-const session = { userId: '1', baseUrl: 'https://synthetic.invalid', email: 'a@example.invalid', token: 'synthetic' };
-const version = (id = 'edit'): ExpenseVersion => ({ id, sequence: 3, created_at: '2026-10-21T00:00:00Z', actor_name: 'Asha', currency: 'INR', names: { a: 'Asha', b: 'Noor' }, kind: 'edited', changes: [{ field: 'description', before: 'Dinner', after: 'Dinner at Olive' }], labels_recorded: true });
-const page = (id = 'edit'): ExpenseHistoryPage => ({ group_id: 'group', expense_id: 'bill', items: [version(id)], next_before: null, legacy_gap: false, version: 3 });
-const tick = async () => { for (let i = 0; i < 150; i++) await Promise.resolve(); };
-function component(send: (...args: any[]) => Promise<any>) {
-  const raw = new DatabaseSync(':memory:'), db = sqliteAdapter(raw);
-  const ready = (async () => { await migrate(db); for (const userId of ['1', '2']) await saveGroup(db, accountOwner({ ...session, userId }), { id:'group',name:'Dinner',version:3,participants:[],expenses:[],settlements:[],balances:{},transfers:[],activity:[] }, 'shared'); })();
-  let cursor = 0, invalidations = 0;
-  const state: any[] = [], dependencies: Record<number, any[]> = {}, cleanup: Record<number, any> = {};
-  let effects: (() => void)[] = [];
-  const env = { React: { createElement: (type: any, props: any, ...children: any[]) => ({ type, props: props || {}, children }) },
-    pageContentStyle: {}, Platform: { OS: 'native' }, View: 'View', Text: 'Text', FlatList: 'FlatList', LoadingSpinner: 'LoadingSpinner', Button: 'Button', ErrorText: 'ErrorText',
-    StyleSheet: { create: (x: any) => x, hairlineWidth: 1 }, useUI: () => ({ ui: { micro: { fontSize: 12 } }, palette: {} }),
-    historyTime, historyValue, historyActions, historyLabels, ApiError, accountOwner, request: send, getDatabase: async () => { await ready; return db; }, readExpenseHistory, saveExpenseHistory, forgetExpenseHistory,
-    setInterval: () => 1, clearInterval: () => {},
-    useRef: (initial: any) => { const id = cursor++; return state[id] ??= { current: initial }; },
-    useState: (initial: any) => { const id = cursor++; if (!(id in state)) state[id] = initial; return [state[id], (value: any) => { state[id] = typeof value === 'function' ? value(state[id]) : value; }]; },
-    useEffect: (fn: () => any, values: any[]) => { const id = cursor++; if (!dependencies[id] || values.some((v, i) => v !== dependencies[id][i])) { effects.push(() => { cleanup[id]?.(); cleanup[id] = fn(); }); dependencies[id] = values; } },
-  };
-  const hook = ts.createSourceFile('useScrollPagination.ts', readFileSync(new URL('../src/useScrollPagination.ts', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true);
-  const hookBody = hook.statements.filter(n => !ts.isImportDeclaration(n) && !ts.isExportDeclaration(n)).map(n => n.getText(hook).replace(/^export /, '')).join('\n');
-  Object.assign(env, { useScrollPagination: new Function('env', `with(env){${ts.transpile(hookBody, { target: ts.ScriptTarget.ES2022 })};return useScrollPagination;}`)(withSharedUI(env)) });
-  const filename = 'BillVersionHistory.tsx';
-  const source = ts.createSourceFile(filename, readFileSync(new URL(`../src/${filename}`, import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true);
-  const body = source.statements.filter(node => !ts.isImportDeclaration(node))
-    .map(node => node.getText(source).replace(/^export (?:default )?/, '')).join('\n');
-  const js = ts.transpile(body, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React });
-  const methods = new Function('env', `with(env){${js};return {BillVersionHistory,VersionHistoryRow};}`)(withSharedUI(env));
-  return { render: (changes: any = {}) => {
-    cursor = 0;
-    return methods.BillVersionHistory({
-      session, groupId: 'group', billId: 'bill', groupVersion: 3, title: 'Dinner', active: true, online: true,
-      onInvalidated: () => { invalidations++; }, ...changes,
-    });
-  },
-    cacheHistory: async (value: ExpenseHistoryPage, before?: number) => { await ready; return saveExpenseHistory(db, accountOwner(session), 'group', 'bill', value, before); },
-    row: methods.VersionHistoryRow, invalidations: () => invalidations, commit: async () => { const run = effects; effects = []; run.forEach(fn => fn()); await tick(); }, unmount: () => { Object.values(cleanup).forEach(fn => fn?.()); raw.close(); } };
-}
-
+const version = (id = 'edit'): ExpenseVersion => ({
+  id, sequence: 3, created_at: '2026-10-21T00:00:00Z', actor_name: 'Asha', currency: 'INR', names: { a: 'Asha', b: 'Noor' }, kind: 'edited',
+  changes: [{ field: 'description', before: 'Dinner', after: 'Dinner at Olive' }], labels_recorded: true });
+const page = (id = 'edit'): ExpenseHistoryPage => ({
+  group_id: 'group', expense_id: 'bill', items: [version(id)], next_before: null, legacy_gap: false, version: 3,
+});
 test('actual payer and split allocations retain zero-share participants and recorded labels', () => {
   const names = { a: 'Asha', b: 'Noor', c: 'Not involved' };
   assert.equal(historyValue('total', '276000', names, 'INR'), '₹2,760.00');
@@ -69,7 +31,7 @@ test('relative times use actual server time and handle invalid and future timest
 
 test('actual history row survives the minute refresh when Hermes has no RelativeTimeFormat', async () => {
   const descriptor = Object.getOwnPropertyDescriptor(Intl, 'RelativeTimeFormat')!;
-  const app = component(async () => page());
+  const app = historyComponent(async () => page());
   await app.commit();
   Object.defineProperty(Intl, 'RelativeTimeFormat', { ...descriptor, value: undefined });
   try {
@@ -86,7 +48,7 @@ test('actual history row survives the minute refresh when Hermes has no Relative
 });
 
 test('screen fetches only its entity via GET, preserves newest order and accessible actual values', async () => {
-  const calls: any[] = [], app = component(async (...args) => { calls.push(args); return page(); });
+  const calls: any[] = [], app = historyComponent(async (...args) => { calls.push(args); return page(); });
   let tree = app.render(); assert.equal(tree.props.ListEmptyComponent, undefined, 'check local cache before showing network progress');
   await app.commit(); tree = app.render();
   assert.equal(calls.length, 1); assert.equal(calls[0][1], '/groups/group/expenses/bill/versions?limit=20'); assert.equal(calls[0][2], 'GET');
@@ -98,7 +60,7 @@ test('screen fetches only its entity via GET, preserves newest order and accessi
 
 test('late account or entity responses never render in the new scope', async () => {
   const resolves: ((value: any) => void)[] = [], calls: any[] = [];
-  const app = component((...args) => { calls.push(args); return new Promise(resolve => resolves.push(resolve)); });
+  const app = historyComponent((...args) => { calls.push(args); return new Promise(resolve => resolves.push(resolve)); });
   app.render(); await app.commit();
   const changed = { session: { ...session, userId: '2', token: 'new' } };
   assert.equal(app.render(changed).props.data.length, 0); await app.commit();
@@ -110,16 +72,18 @@ test('late account or entity responses never render in the new scope', async () 
 
 test('offline screen retains downloaded data, inactive or denied reads hide it', async () => {
   let fail = false, calls = 0;
-  const app = component(async () => { calls++; if (fail) throw new ApiError(404, 'Denied'); return page(); });
+  const app = historyComponent(async () => { calls++; if (fail) throw new ApiError(404, 'Denied'); return page(); });
   app.render(); await app.commit(); assert.equal(app.render().props.data.length, 1);
   assert.equal(app.render({ online: false }).props.data.length, 1); await app.commit(); assert.equal(calls, 1);
-  fail = true; app.render(); await app.commit(); const tree = app.render(); assert.equal(tree.props.data.length, 0); assert.equal(tree.props.ListEmptyComponent.type, 'View'); assert.equal(app.invalidations(),1,'history invalidation must also clear the parent acknowledgement');
+  fail = true; app.render(); await app.commit(); const tree = app.render();
+  assert.equal(tree.props.data.length, 0); assert.equal(tree.props.ListEmptyComponent.type, 'View');
+  assert.equal(app.invalidations(), 1, 'history invalidation must also clear the parent acknowledgement');
   assert.equal(app.render({ active: false }), null); await app.commit(); app.unmount();
 });
 
 test('malformed entity identity is withheld and unmount aborts the current request', async () => {
   let signal: AbortSignal | undefined;
-  const app = component(async (...args) => { signal = args[5]; return { ...page(), expense_id: 'different' }; });
+  const app = historyComponent(async (...args) => { signal = args[5]; return { ...page(), expense_id: 'different' }; });
   app.render(); await app.commit(); assert.equal(app.render().props.data.length, 0);
   app.unmount(); assert.equal(signal?.aborted, true);
 });
@@ -127,7 +91,7 @@ test('malformed entity identity is withheld and unmount aborts the current reque
 
 test('empty bounded pages retain earlier-history navigation instead of claiming no history exists', async () => {
   let calls = 0;
-  const app = component(async (_session, path) => {
+  const app = historyComponent(async (_session, path) => {
     calls++;
     if (!path.includes('?before=')) return { ...page(), items: [], next_before: 2 };
     assert.equal(path, '/groups/group/expenses/bill/versions?before=2&limit=20');
@@ -143,7 +107,7 @@ test('empty bounded pages retain earlier-history navigation instead of claiming 
 
 
 test('via assistant is a small muted marker only for durable server provenance', () => {
-  const app = component(async () => page());
+  const app = historyComponent(async () => page());
   const marked = app.row({ version: { ...version(), via_mcp: true }, change: version().changes[0] });
   const plain = app.row({ version: version(), change: version().changes[0] });
   assert.equal(marked.children[0].children[1].children[0], 'via assistant');
@@ -155,7 +119,7 @@ test('via assistant is a small muted marker only for durable server provenance',
 
 test('a changed server revision clears old history instead of mixing redacted or newer versions', async () => {
   let calls = 0;
-  const app = component(async () => ++calls === 1 ? { ...page(), next_before: 2 } : { ...page('new'), version: 4 });
+  const app = historyComponent(async () => ++calls === 1 ? { ...page(), next_before: 2 } : { ...page('new'), version: 4 });
   app.render(); await app.commit(); let tree = app.render();
   footerButton(tree, 'Load older').props.onPress(); await tick(); tree = app.render(); await app.commit();
   assert.equal(calls, 2); assert.equal(tree.props.data.length, 0);
@@ -169,11 +133,17 @@ const footerButton = (tree: any, title: string): any => {
   return find(tree.props.ListFooterComponent);
 };
 const headerButton = (tree: any, title: string): any => footerButton({ props: { ListFooterComponent: tree.props.ListHeaderComponent } }, title);
-const historyBatch = (highest: number, lowest: number, next_before: number | null): ExpenseHistoryPage => ({ ...page(), items: Array.from({ length: highest - lowest + 1 }, (_, i) => ({ ...version(`version-${highest-i}`), sequence: highest-i, changes: [{ field: 'notes', before: `Before ${highest-i}`, after: `Body ${highest-i}` }] })), next_before });
+const historyBatch = (highest: number, lowest: number, next_before: number | null): ExpenseHistoryPage => ({
+  ...page(), next_before,
+  items: Array.from({ length: highest - lowest + 1 }, (_, i) => ({
+    ...version(`version-${highest - i}`), sequence: highest - i,
+    changes: [{ field: 'notes', before: `Before ${highest - i}`, after: `Body ${highest - i}` }],
+  })),
+});
 
 test('cached-history refresh 503 offers one explicit Retry and retains all 65 downloaded bodies', async () => {
   let fail = true, finish: ((value: ExpenseHistoryPage) => void) | undefined; const calls: string[] = [];
-  const app = component(async (_session, path) => {
+  const app = historyComponent(async (_session, path) => {
     calls.push(path);
     if (fail) throw new ApiError(503, 'Temporary failure');
     return new Promise<ExpenseHistoryPage>(resolve => { finish = resolve; });
@@ -200,7 +170,7 @@ test('cached-history refresh 503 offers one explicit Retry and retains all 65 do
 
 test('older-page 503 Retry requests the same cursor once and retains all 65 ordered history bodies', async () => {
   let tailFails = true; const calls: string[] = [];
-  const app = component(async (_session, path) => {
+  const app = historyComponent(async (_session, path) => {
     calls.push(path);
     if (!path.includes('?before=')) return historyBatch(65, 16, 16);
     assert.equal(path, '/groups/group/expenses/bill/versions?before=16&limit=20');
@@ -228,18 +198,22 @@ test('older-page 503 Retry requests the same cursor once and retains all 65 orde
 });
 
 test('initial-load Retry remains available and makes only its explicit request', async () => {
-  let fail=true,calls=0;const app=component(async()=>{calls++;if(fail)throw new ApiError(503,'Temporary');return page();});
-  try { app.render();await app.commit();let tree=app.render();const retry=tree.props.ListEmptyComponent.children.find((node:any)=>node?.props?.title==='Try again');assert.ok(retry);
+  let fail=true,calls=0;const app=historyComponent(async()=>{calls++;if(fail)throw new ApiError(503,'Temporary');return page();});
+  try { app.render();await app.commit();let tree=app.render();
+    const retry=tree.props.ListEmptyComponent.children.find((node:any)=>node?.props?.title==='Try again');assert.ok(retry);
     fail=false;retry.props.onPress();app.render();await app.commit();tree=app.render();assert.equal(calls,2);assert.equal(tree.props.data.length,1);
   }finally{app.unmount();}
 });
 
 test('older Retry callbacks cannot request after offline, account/session switch or unmount', async () => {
   for (const change of ['offline','account','session','unmount']) {
-    let calls=0;const app=component(async (_session,path)=>{calls++;if(path.includes('?before='))throw new ApiError(503,'Temporary');return historyBatch(65,16,16);});
+    let calls=0;const app=historyComponent(async (_session,path)=>{calls++;
+      if(path.includes('?before='))throw new ApiError(503,'Temporary');return historyBatch(65,16,16);});
     let closed=false;
-    try { app.render();await app.commit();let tree=app.render();footerButton(tree,'Load older').props.onPress();await tick();tree=app.render();await app.commit();const retry=footerButton(tree,'Try again');assert.ok(retry);
-      if(change==='unmount'){app.unmount();closed=true;}else{app.render(change==='offline'?{online:false}:{session:{...session,userId:change==='account'?'2':'1',token:'changed'}});await app.commit();}
+    try { app.render();await app.commit();let tree=app.render();footerButton(tree,'Load older').props.onPress();await tick();
+      tree=app.render();await app.commit();const retry=footerButton(tree,'Try again');assert.ok(retry);
+      if(change==='unmount'){app.unmount();closed=true;}
+      else{app.render(change==='offline'?{online:false}:{session:{...session,userId:change==='account'?'2':'1',token:'changed'}});await app.commit();}
       const before=calls;retry.props.onPress();await tick();assert.equal(calls,before,change+' stale Retry must not request');
     }finally{if(!closed)app.unmount();}
   }
@@ -247,7 +221,7 @@ test('older Retry callbacks cannot request after offline, account/session switch
 
 test('history checks the local cache quietly and shows a spinner only after a cache miss', async () => {
   let finish!: (page: ExpenseHistoryPage) => void;
-  const app = component(() => new Promise(resolve => finish = resolve));
+  const app = historyComponent(() => new Promise(resolve => finish = resolve));
   assert.equal(app.render().props.ListEmptyComponent, undefined);
   await app.commit();
   assert.equal(app.render().props.ListEmptyComponent.type, 'LoadingSpinner');
@@ -256,10 +230,10 @@ test('history checks the local cache quietly and shows a spinner only after a ca
 
 test('cached empty history stays visible during slow background refresh without a spinner', async () => {
   let finish!: (page: ExpenseHistoryPage) => void;
-  const app = component(() => new Promise(resolve => finish = resolve));
+  const app = historyComponent(() => new Promise(resolve => finish = resolve));
   await app.cacheHistory({ ...page(), items: [] });
   app.render(); await app.commit(); const tree = app.render();
   assert.equal(tree.props.ListEmptyComponent.type, 'View');
-  assert.equal(tree.props.ListEmptyComponent.children.flat(Infinity).find((n: any) => n?.type === 'Text').children[0], 'No version history was recorded.');
+  assert.equal(tree.props.ListEmptyComponent.children.flat(Infinity).find((n: any) => n?.type === 'Text').children[0], 'No versions were recorded.');
   finish({ ...page(), items: [] }); await tick(); app.unmount();
 });

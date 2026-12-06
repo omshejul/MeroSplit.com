@@ -31,7 +31,6 @@ export default function GoogleBrandButton({ disabled, onPress }: GoogleBrandButt
       style={({ pressed }) => ({
         width: '100%',
         maxWidth: 400,
-        paddingVertical: 10,
         paddingHorizontal: ios ? 16 : 12,
         flexDirection: 'row',
         alignItems: 'center',

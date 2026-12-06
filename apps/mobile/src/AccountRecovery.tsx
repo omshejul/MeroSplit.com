@@ -77,13 +77,30 @@ export function SavedChanges({
     <>
       <DetailDialog
         busy={busy} title={needsReview ? 'Needs review' : 'Pending sync'} initialOpen={expanded || needsReview}
-        actions={needsReview ? undefined : close => (
+        actions={close => (
           <Dialog.Actions>
             <Button title="Done" kind="text" disabled={busy} onPress={close} />
             {!expired && <Button title="Try again" kind="tonal" disabled={busy} onPress={onRetry} />}
             {footerGroup && <Button title="Open" kind="primary" disabled={busy} onPress={() => onOpen(footerGroup)} />}
           </Dialog.Actions>
         )}
+        replacement={discarding ? {
+          title: 'Discard saved change?',
+          onDismiss: () => setDiscarding(null),
+          children: <ConfirmDialog
+            visible
+            embedded
+            title="Discard saved change?"
+            action="Discard change"
+            disabled={busy}
+            message="Export first if needed. This removes only your unsent change. A request already accepted by the server is kept there."
+            onCancel={() => setDiscarding(null)}
+            onConfirm={() => {
+              setDiscarding(null);
+              onDiscard(discarding);
+            }}
+          />,
+        } : undefined}
       >
         <RowGroup>
           {commands.map((command) => (
@@ -99,21 +116,6 @@ export function SavedChanges({
             />
           ))}
         </RowGroup>
-        {needsReview && !expired && <Button title="Try again" kind="text" disabled={busy} onPress={onRetry} />}
-        {discarding && (
-          <ConfirmDialog
-            visible
-            title="Discard saved change?"
-            action="Discard change"
-            disabled={busy}
-            message="Export first if needed. This removes only your unsent change. A request already accepted by the server is kept there."
-            onCancel={() => setDiscarding(null)}
-            onConfirm={() => {
-              setDiscarding(null);
-              onDiscard(discarding);
-            }}
-          />
-        )}
       </DetailDialog>
     </>
   );

@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { View } from 'react-native';
+import { ScrollView, View, useWindowDimensions } from 'react-native';
 import { Text } from 'react-native-paper';
 import { ErrorState, LoadingState } from './UIStates';
 import KeyboardDialog, { CloseDialogActions, Dialog, DialogScrollBody } from './KeyboardDialog';
@@ -24,10 +24,16 @@ export default function AccountNotifications({
   busy: boolean;
 }) {
   const { ui } = useUI();
+  const { fontScale = 1 } = useWindowDimensions();
   const [open, setOpen] = useState(false),
     row = useRef<React.ComponentRef<typeof View>>(null);
   const { value, pending, saving, error } = channels.state;
   const localFailure = error.startsWith('Could not save on this device');
+  const showSyncRetry = !!(pending && error && !localFailure);
+  const showRetry = !!error && (showSyncRetry || localFailure);
+  const statusHeight = Math.ceil((ui.micro?.lineHeight ?? 16) * fontScale * 2);
+  const syncMessageHeight = Math.ceil((ui.error?.lineHeight ?? 20) * fontScale * 3);
+  const syncRetryHeight = Math.max(44, Math.ceil(20 * fontScale + 16));
   function close() {
     setOpen(false);
     requestAnimationFrame(() => row.current?.focus());
@@ -52,7 +58,7 @@ export default function AccountNotifications({
       >
         <Dialog.Title aria-level={2}>Notifications</Dialog.Title>
         <DialogScrollBody longList>
-          <Text accessibilityLiveRegion="polite" style={ui.micro}>
+          <Text accessibilityLiveRegion="polite" style={[ui.micro, { minHeight: statusHeight }]}>
             {saving ? 'Saving…' : pending && !localFailure ? 'Saved on this device. Syncing…' : 'Changes save automatically'}
           </Text>
           {value && (
@@ -78,17 +84,31 @@ export default function AccountNotifications({
               )}
             </>
           )}
-          {!!error && (!value || localFailure) && (
+          {!!error && !value && (
             <ErrorState
               error={error}
               disabled={busy}
               retryLabel="Retry notifications"
+              retryKind="tonal"
               onRetry={() => void channels.retry()}
             />
           )}
-          <ErrorText live>{pending && !localFailure ? error : ''}</ErrorText>
-          {pending && !!error && !localFailure && (
-            <Button title="Retry sync" kind="text" disabled={busy} onPress={() => void channels.retry()} />
+          {value && (
+            <View style={{ height: syncMessageHeight + 12 + syncRetryHeight, gap: 12 }}>
+              {showRetry && (
+                <>
+                  <ScrollView nestedScrollEnabled style={{ height: syncMessageHeight, flexGrow: 0 }} keyboardShouldPersistTaps="handled">
+                    <ErrorText live>{error}</ErrorText>
+                  </ScrollView>
+                  <Button
+                    title={showSyncRetry ? 'Retry sync' : 'Retry notifications'}
+                    kind="tonal"
+                    disabled={busy || saving}
+                    onPress={() => void channels.retry()}
+                  />
+                </>
+              )}
+            </View>
           )}
           {!value && !error && (
             <LoadingState spinner label="Loading notifications…" style={{ minHeight: 180, justifyContent: 'center' }} />
