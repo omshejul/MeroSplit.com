@@ -104,18 +104,27 @@ function PayerFields({ participants, draft, disabled, preserveRemoved, label, on
   const people = participants.filter(person => !person.removed || draft.payerIds.includes(person.id));
   const locked = preserveRemoved && people.some(person => person.removed && draft.payerIds.includes(person.id));
   const singlePayer = draft.payerIds.find(id => people.some(person => person.id === id && !person.removed)) ?? people.find(person => !person.removed)?.id;
-  if (!usesPayerAmounts(draft)) return <RowGroup style={styles.reveal}>
+  const multiple = usesPayerAmounts(draft);
+  const modeSwitch = (multiple || people.length > 1) && <SettingsRow icon="people"
+    label={multiple ? 'One person' : 'Multiple people'} disabled={disabled || multiple && (locked || !singlePayer)}
+    onPress={() => {
+      if (disabled || multiple && (locked || !singlePayer)) return;
+      animateLayout(!!motion?.enabled);
+      if (multiple && singlePayer) onChange({ multiplePayers: false, payerIds: [singlePayer] });
+      else onChange({ multiplePayers: true, payerAmounts: draft.payerIds.length === 1
+        ? { ...draft.payerAmounts, [draft.payerIds[0]]: draft.amount } : draft.payerAmounts });
+    }} />;
+  if (!multiple) return <RowGroup style={styles.reveal}>
+    {modeSwitch}
     <View accessibilityRole="radiogroup" accessibilityLabel="Choose payer">
       {people.map(person => <PersonRow key={person.id} name={person.name} photo={person.profile_photo} title={label(person.id)} accessibilityRole="radio" accessibilityLabel={label(person.id)}
         accessibilityState={{ checked: draft.payerIds.includes(person.id), disabled: disabled || locked || !!person.removed }} disabled={disabled || locked || !!person.removed}
         trailing={draft.payerIds.includes(person.id) ? <Icon name="tick" /> : undefined}
         onPress={() => { if (disabled || locked || person.removed) return; onToggle(person.id); onDone?.(); }} />)}
     </View>
-    {people.length > 1 && <SettingsRow icon="people" label="Multiple people" disabled={disabled} onPress={() => { animateLayout(!!motion?.enabled); onChange({ multiplePayers: true,
-      payerAmounts: draft.payerIds.length === 1 ? { ...draft.payerAmounts, [draft.payerIds[0]]: draft.amount } : draft.payerAmounts }); }} />}
   </RowGroup>;
   return <RowGroup style={styles.reveal}>
-    <SettingsRow icon="me" label="One person" disabled={disabled || locked || !singlePayer} onPress={() => { if (disabled || locked || !singlePayer) return; animateLayout(!!motion?.enabled); onChange({ multiplePayers: false, payerIds: [singlePayer] }); }} />
+    {modeSwitch}
     {locked && <Text style={ui.caption}>Keep removed people's paid amounts unchanged.</Text>}
     <SelectionButton participants={participants} selected={draft.payerIds} disabled={disabled} label="payers" onChange={payerIds => onChange({ payerIds })} />
     {people.map(person => <SplitPersonRow key={`payer-${person.id}`} person={person} title={label(person.id)} mode="exact"

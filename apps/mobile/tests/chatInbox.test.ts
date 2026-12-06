@@ -97,3 +97,29 @@ test('initial inbox reads and background polling stay quiet; requested older cha
     finish({ conversations: [], next_cursor: null }); await tick();
   } finally { app.unmount(); }
 });
+
+test('retrying a failed older page starts immediately and leaves the displayed page in place', async () => {
+  const paths: string[] = [];
+  let failOlder = true;
+  const latest = { group_id: 'g', expense_id: 'b', group: 'Trip', bill: 'Lunch', unread: 1 };
+  const app = inbox(async (_session: unknown, path: string) => {
+    paths.push(path);
+    if (!path.includes('before=')) return { conversations: [latest], next_cursor: 'older' };
+    if (failOlder) throw Error('Synthetic failure');
+    return { conversations: [{ ...latest, expense_id: 'older-bill', bill: 'Coffee' }], next_cursor: null };
+  });
+  function pressOlder() {
+    const controls = nodes(app.render());
+    assert.equal(controls.find(node => node.type === 'SettingsRow')?.props.label, 'Lunch · Trip');
+    controls.find(node => node.props.title === 'Older chats')!.props.onPress();
+  }
+  try {
+    app.render(); await app.commit();
+    pressOlder(); app.render(); await app.commit();
+    assert.equal(app.render() && app.loading.at(-1), false);
+    failOlder = false;
+    pressOlder(); app.render(); await app.commit();
+    assert.equal(paths.filter(path => path.endsWith('before=older')).length, 2);
+    assert.equal(nodes(app.render()).find(node => node.type === 'SettingsRow')?.props.label, 'Coffee · Trip');
+  } finally { app.unmount(); }
+});
