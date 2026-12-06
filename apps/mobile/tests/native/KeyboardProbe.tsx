@@ -36,12 +36,14 @@ function Probe() {
       if (!node) throw Error('Missing native input: ' + name);
       node.focus();
       await wait(700);
-      if (!Keyboard.isVisible()) { const point = await measure(node); report.write(JSON.stringify({ platform: Platform.OS, rows, tapPoint: { x: 120, y: Math.min(point.y + point.height / 2, Dimensions.get('window').height - insets.bottom - 8) } })); }
+      if (!Keyboard.isVisible()) { const point = await measure(node); report.write(JSON.stringify({ platform: Platform.OS, rows, tapPoint: { x: 120,
+        y: Math.min(point.y + point.height / 2, Dimensions.get('window').height - insets.bottom - 8) } })); }
       for (let i = 0; i < 60 && !Keyboard.isVisible(); i++) await wait(100);
       await wait(900);
       const frame = await measure(node), keyboard = Keyboard.metrics();
       const passed = node.isFocused() && !!keyboard && frame.height >= 20 && frame.y >= 0 && frame.y + frame.height <= keyboard.screenY + 1;
-      rows.push({ name, identifier: name === 'chat-composer' ? name : 'keyboard-probe-checked-' + refs.current.indexOf(node), ...frame, keyboard, focused: node.isFocused(), passed });
+      rows.push({ name, identifier: name === 'chat-composer' ? name : 'keyboard-probe-checked-' + refs.current.indexOf(node), ...frame, keyboard,
+        focused: node.isFocused(), passed });
       setChecked(refs.current.indexOf(node)); await wait(600);
       if (resume.exists) resume.delete();
       report.write(JSON.stringify({ platform: Platform.OS, rows, capture: name }));
@@ -74,18 +76,25 @@ function Probe() {
     void run().catch(error => report.write(JSON.stringify({ platform: Platform.OS, rows, error: String(error), passed: false })));
     return () => { live = false; };
   }, [phase]);
-  const fields = Array.from({ length: 8 }, (_, i) => <TextField key={i} ref={node => { refs.current[phase * 10 + i] = node; }} testID={checked === phase * 10 + i ? `keyboard-probe-checked-${checked}` : undefined} label={`Field ${i + 1}`} value={`Synthetic ${i + 1}`} onChangeText={() => {}} />);
-  const longField = <TextField ref={node => { refs.current[phase * 10 + 8] = node; }} testID={checked === phase * 10 + 8 ? `keyboard-probe-checked-${checked}` : undefined} label="Long notes" multiline value={notes} onChangeText={setNotes} style={{ minHeight: 80 }} />;
+  const fields = Array.from({ length: 8 }, (_, i) => <TextField key={i} ref={node => { refs.current[phase * 10 + i] = node; }} testID={checked === phase * 10 +
+    i ? `keyboard-probe-checked-${checked}` : undefined} label={`Field ${i + 1}`} value={`Synthetic ${i + 1}`} onChangeText={() => {}} />);
+  const longField = <TextField ref={node => { refs.current[phase * 10 + 8] = node; }} testID={checked === phase * 10 + 8 ? `keyboard-probe-checked-${checked}`
+    : undefined} label="Long notes" multiline value={notes} onChangeText={setNotes} style={{ minHeight: 80 }} />;
   const content = <View style={{ gap: 20 }}>{fields}{mode === 'screen' && longField}</View>;
-  if (mode === 'dialog') return <FieldDialog title="Keyboard form" visible disabled={false} canSave onClose={() => {}} onSave={() => {}}>{content}</FieldDialog>;
+  if (mode === 'dialog') return <FieldDialog title="Keyboard form" visible disabled={false} canSave onClose={() => {}} onSave={() => {}}>{content}
+    </FieldDialog>;
   if (mode === 'sheet') return <PeopleSheet title="Keyboard sheet" icon="people" visible disabled={false} onDismiss={() => {}}>{content}</PeopleSheet>;
   if (mode === 'signin') return <SignInLayout busy={false}>{content}</SignInLayout>;
-  if (mode === 'list') return <FlatList renderScrollComponent={props => <KeyboardScrollView {...props} />} data={[1, 2, 3]} renderItem={({ item }) => <Text>Row {item}</Text>} ListHeaderComponent={content} />;
-  if (mode === 'chat') return <KeyboardAvoidingView behavior={Platform.OS === 'android' ? 'height' : undefined} keyboardVerticalOffset={insets.top} style={{ flex: 1 }}><View style={{ flex: 1 }} /><ChatComposer text="Synthetic message" disabled={false} onChange={() => {}} onSend={() => {}} /></KeyboardAvoidingView>;
+  if (mode === 'list') return <FlatList renderScrollComponent={props => <KeyboardScrollView {...props} />} data={[1, 2, 3]}
+    renderItem={({ item }) => <Text>Row {item}</Text>} ListHeaderComponent={content} />;
+  if (mode === 'chat') return <KeyboardAvoidingView behavior={Platform.OS === 'android' ? 'height' : undefined} keyboardVerticalOffset={insets.top}
+    style={{ flex: 1 }}><View style={{ flex: 1 }} /><ChatComposer text="Synthetic message" disabled={false} onChange={() => {}} onSend={() => {}} />
+    </KeyboardAvoidingView>;
   return <KeyboardScrollView contentContainerStyle={{ padding: 20 }}>{content}</KeyboardScrollView>;
 }
 function App() {
-  return <SafeAreaProvider initialMetrics={initialWindowMetrics}><UIProvider><LoadingProvider><NavigationContainer><AppFrame><AppStack initialScreen="home" scope="keyboard-probe" blocked={false} render={() => <Probe />} /></AppFrame></NavigationContainer></LoadingProvider></UIProvider></SafeAreaProvider>;
+  return <SafeAreaProvider initialMetrics={initialWindowMetrics}><UIProvider><LoadingProvider><NavigationContainer><AppFrame><AppStack initialScreen="home"
+    scope="keyboard-probe" blocked={false} render={() => <Probe />} /></AppFrame></NavigationContainer></LoadingProvider></UIProvider></SafeAreaProvider>;
 }
 const errors = (globalThis as any).ErrorUtils;
 errors?.setGlobalHandler((error: Error) => report.write(JSON.stringify({ error: String(error), stack: error.stack, passed: false })));

@@ -13,7 +13,8 @@ import type { Group } from '../../src/types';
 const payment = { sender: 'self', recipient: 'other', amount: '165869' };
 const attempt = { id: 'expired-synthetic-attempt', ...payment, state: 'prepared' };
 const original: Group = { id: 'synthetic-group', name: 'Weekend trip', version: 5,
-  participants: [{ id: 'self', name: 'Riya', user_id: 1 }, { id: 'other', name: 'Asha', user_id: 2, payment_profile: { vpa: 'asha@example', version: 1, bank_verified: false } }],
+  participants: [{ id: 'self', name: 'Riya', user_id: 1 }, { id: 'other', name: 'Asha', user_id: 2, payment_profile: { vpa: 'asha@example', version: 1,
+    bank_verified: false } }],
   balances: { self: '-165869', other: '165869' }, transfers: [payment], payment_attempts: [attempt], expenses: [], settlements: [], activity: [] };
 
 function Probe() {
@@ -28,8 +29,10 @@ function Probe() {
     <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }}>
       <SettleForm key={key} group={group} initial={payment} selfId="self" busy={false} returnPayment={null}
         onReviewAttempt={async () => {}} onPrepareUPI={async () => { throw Error('Synthetic fixture does not open banking apps.'); }}
-        onCancelUPI={async id => { if (offline) throw Error('Could not connect. Try again when you are online.'); if (id !== attempt.id) throw Error('Wrong attempt'); setGroup(value => ({ ...value, payment_attempts: [] })); setResult('Exact unpaid attempt cancelled'); }}
-        onSave={async (value, queued) => { if (value.amount !== attempt.amount || value.attemptId !== attempt.id) throw Error('Wrong frozen payment'); setResult('Exact original payment recorded'); queued?.(); setGroup(value => ({ ...value, payment_attempts: [] })); }}
+        onCancelUPI={async id => { if (offline) throw Error('Could not connect. Try again when you are online.'); if (id !==
+          attempt.id) throw Error('Wrong attempt'); setGroup(value => ({ ...value, payment_attempts: [] })); setResult('Exact unpaid attempt cancelled'); }}
+        onSave={async (value, queued) => { if (value.amount !== attempt.amount || value.attemptId !== attempt.id) throw Error('Wrong frozen payment');
+          setResult('Exact original payment recorded'); queued?.(); setGroup(value => ({ ...value, payment_attempts: [] })); }}
         onCancel={() => setResult('Balance opened')} onArmReturn={async () => { throw Error('No bank handoff in this fixture.'); }}
         onReturnPaymentChange={async () => {}} onResolveReturn={async () => {}} />
       <View style={{ gap: 8, marginTop: 16 }}>

@@ -37,7 +37,8 @@ function Probe() {
       const db = await getDatabase(), key = String(Date.now());
       let enterSave!: () => void, releaseSave!: () => void;
       const saving = new Promise<void>(done => { enterSave = done; }), pause = new Promise<void>(done => { releaseSave = done; });
-      const rolledBack = db.withExclusiveTransactionAsync(async tx => { await saveDraft(tx, owner, key + '-inside', {}); enterSave(); await pause; throw Error('Synthetic rollback'); }).catch(error => error);
+      const rolledBack = db.withExclusiveTransactionAsync(async tx => { await saveDraft(tx, owner, key + '-inside', {}); enterSave(); await pause;
+        throw Error('Synthetic rollback'); }).catch(error => error);
       await saving;
       const outside = saveDraft(db, owner, key + '-outside', { kept: true });
       await delay(20); releaseSave(); await rolledBack; await outside;
@@ -46,7 +47,9 @@ function Probe() {
       await db.execAsync('CREATE TABLE IF NOT EXISTS native_lock_qa(id TEXT PRIMARY KEY,n INTEGER NOT NULL)');
       await db.runAsync('INSERT INTO native_lock_qa VALUES(?,0)', key);
       let callbacks = 0;
-      await Promise.all(Array.from({ length: 80 }, (_, i) => i % 2 ? db.runAsync('UPDATE native_lock_qa SET n=n+1 WHERE id=?', key) : db.withExclusiveTransactionAsync(async tx => { callbacks++; await tx.runAsync('UPDATE native_lock_qa SET n=n+1 WHERE id=?', key); await delay(2); })));
+      await Promise.all(Array.from({ length: 80 }, (_, i) => i % 2 ? db.runAsync('UPDATE native_lock_qa SET n=n+1 WHERE id=?',
+        key) : db.withExclusiveTransactionAsync(async tx => { callbacks++; await tx.runAsync('UPDATE native_lock_qa SET n=n+1 WHERE id=?', key); await delay(2);
+        })));
       external = await SQLite.openDatabaseAsync('splitdumb.db', { useNewConnection: true });
       await external.execAsync('BEGIN IMMEDIATE');
       const commit = new Promise<void>((done, fail) => { setTimeout(() => { void external!.execAsync('COMMIT').then(done, fail); }, 100); });
@@ -54,11 +57,14 @@ function Probe() {
       const writes = (await db.getFirstAsync<{ n: number }>('SELECT n FROM native_lock_qa WHERE id=?', key))?.n;
       check(writes === 81 && callbacks === 40, 'Writes or callbacks were duplicated');
       await saveDraft(db, owner, 'persisted', { writes });
-      new File(Paths.document, 'native-database-lock-results.json').write(JSON.stringify({ originalNativeCollisionReproduced: true, concurrentSavePreserved: true, rollbackIsolated: true, writes, callbacks, transientExternalLockRecovered: true }));
+      new File(Paths.document, 'native-database-lock-results.json').write(JSON.stringify({ originalNativeCollisionReproduced: true, concurrentSavePreserved:
+        true, rollbackIsolated: true, writes, callbacks, transientExternalLockRecovered: true }));
       await restore(); setStatus('Storage checks passed');
     } catch (error) { setStatus(error instanceof Error ? error.message : String(error)); }
     finally { await control?.closeAsync(); await external?.closeAsync(); }
   }
-  return <View style={{ flex: 1, padding: 24, paddingTop: 90, gap: 20, backgroundColor: palette.background }}><Text style={ui.section}>Native database checks</Text><Button title="Run storage checks" onPress={() => void run()} /><Text accessibilityRole="alert" style={ui.body}>{status}</Text><Text style={ui.caption}>{restored}</Text><Button title="Check saved work" onPress={() => void restore()} /></View>;
+  return <View style={{ flex: 1, padding: 24, paddingTop: 90, gap: 20, backgroundColor: palette.background }}><Text style={ui.section}>Native database checks
+    </Text><Button title="Run storage checks" onPress={() => void run()} /><Text accessibilityRole="alert" style={ui.body}>{status}</Text><Text
+    style={ui.caption}>{restored}</Text><Button title="Check saved work" onPress={() => void restore()} /></View>;
 }
 registerRootComponent(() => <SafeAreaProvider initialMetrics={initialWindowMetrics}><UIProvider><Probe /></UIProvider></SafeAreaProvider>);

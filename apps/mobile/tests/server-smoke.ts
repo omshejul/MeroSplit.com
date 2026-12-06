@@ -8,7 +8,8 @@ import type { Group, Session } from '../src/types.ts';
 
 const base = process.env.API_URL ?? 'http://127.0.0.1:8000';
 const outbox = process.env.FAKE_EMAIL_OUTBOX;
-if (!outbox || !['127.0.0.1', 'localhost'].includes(new URL(base).hostname)) throw new Error('Run against the local fake email provider and set FAKE_EMAIL_OUTBOX. No real inboxes are used.');
+if (!outbox || !['127.0.0.1', 'localhost'].includes(new URL(base).hostname))
+  throw new Error('Run against the local fake email provider and set FAKE_EMAIL_OUTBOX. No real inboxes are used.');
 const signup = async () => {
   const email = `mobile-${randomUUID()}@example.invalid`, challenge = await requestEmailCode(base, email);
   const messages = JSON.parse(readFileSync(outbox, 'utf8')).messages as { recipient: string; text: string }[];
@@ -17,12 +18,29 @@ const signup = async () => {
   return confirmEmailCode(base, challenge.challengeId, code);
 };
 const a = await signup(), b = await signup(), groupId = randomUUID(), ids = [randomUUID(), randomUUID()].sort();
-const post = <T>(session: Session, path: string, body: Record<string, unknown> = {}) => request<T>(session, path, 'POST', { ...body, command_id: randomUUID() });
+const post = <T>(session: Session, path: string, body: Record<string, unknown> = {}) =>
+  request<T>(session, path, 'POST', { ...body, command_id: randomUUID() });
 const snapshot = (session = a) => request<Group>(session, `/groups/${groupId}`);
-await post(a, '/groups', { id: groupId, name: 'Mobile client synthetic smoke', self_participant_id: ids[0], participants: ids.map((id, index) => ({ id, name: `Synthetic ${index + 1}` })) });
+await post(a, '/groups', {
+  id: groupId,
+  name: 'Mobile client synthetic smoke',
+  self_participant_id: ids[0],
+  participants: ids.map((id, index) => ({ id, name: `Synthetic ${index + 1}` })),
+});
 const split = { mode: 'equal' as const, values: Object.fromEntries(ids.map(id => [id, '1'])) };
 const vectors = validateExpense('120000', { [ids[0]]: '120000' }, split, ids);
-const expense = { id: randomUUID(), version: 0, description: 'Synthetic bill', total: '120000', ...vectors, split, date: '2026-10-16', category: 'test', notes: 'No bank transfer', deleted: false };
+const expense = {
+  id: randomUUID(),
+  version: 0,
+  description: 'Synthetic bill',
+  total: '120000',
+  ...vectors,
+  split,
+  date: '2026-10-16',
+  category: 'test',
+  notes: 'No bank transfer',
+  deleted: false,
+};
 const expenseCommand = { ...expensePayload(expense), command_id: randomUUID() };
 const ack = await request<{ version: number }>(a, `/groups/${groupId}/expenses`, 'POST', expenseCommand);
 await request(a, `/groups/${groupId}/expenses`, 'POST', expenseCommand);
@@ -50,14 +68,25 @@ await request(a, '/me/payment-profile', 'PUT', { vpa: 'synthetic@okaxis' });
 
 async function prepare(amount: string) {
   const before = await snapshot(b), version = before.participants.find(p => p.id === ids[0])!.payment_profile!.version;
-  await post(b, `/groups/${groupId}/payment-attempts`, { id: randomUUID(), sender: ids[1], recipient: ids[0], amount, group_version: before.version, payee_version: version });
-  const active = (await snapshot(b)).payment_attempts!.find(attempt => attempt.sender === ids[1] && attempt.recipient === ids[0] && ['prepared', 'reported'].includes(attempt.state));
-  assert.ok(active); return active.id;
+  await post(b, `/groups/${groupId}/payment-attempts`, {
+    id: randomUUID(),
+    sender: ids[1],
+    recipient: ids[0],
+    amount,
+    group_version: before.version,
+    payee_version: version,
+  });
+  const active = (await snapshot(b)).payment_attempts!.find(
+    attempt => attempt.sender === ids[1] && attempt.recipient === ids[0] && ['prepared', 'reported'].includes(attempt.state),
+  );
+  assert.ok(active);
+  return active.id;
 }
 const attemptId = await prepare('10000');
 assert.equal(await prepare('10000'), attemptId, 'existing attempt reused across different command IDs');
 const details = await request<{ direct_launch_supported: boolean; bank_verified: boolean }>(b, `/groups/${groupId}/payment-attempts/${attemptId}/launch`);
-assert.equal(typeof details.direct_launch_supported, 'boolean'); assert.equal(details.bank_verified, false);
+assert.equal(typeof details.direct_launch_supported, 'boolean');
+assert.equal(details.bank_verified, false);
 await post(b, `/groups/${groupId}/payment-attempts/${attemptId}/report`);
 assert.equal((await snapshot()).balances[ids[0]], '45000', 'payer report does not post');
 await post(a, `/groups/${groupId}/payment-attempts/${attemptId}/confirm`);
@@ -74,4 +103,29 @@ assert.ok(csv.includes('Synthetic bill'));
 await request(a, '/account/export');
 await post(a, `/groups/${groupId}/archive`, { archived: true });
 await post(a, `/groups/${groupId}/archive`, { archived: false });
-console.log(JSON.stringify({ result: 'passed', backend: base, group: groupId, checks: ['allauth', 'native session header', 'strict payload', 'duplicate write', 'manual payment', 'add participant without rewriting history', 'accepted spending/paid/share totals', 'scoped claim and approval', 'own VPA', 'active attempt reuse', 'no bank verification claim', 'report no posting', 'receipt posting', 'actual manual amount', 'no double confirmation', 'JSON/CSV/account export', 'archive/reopen'] }));
+console.log(
+  JSON.stringify({
+    result: 'passed',
+    backend: base,
+    group: groupId,
+    checks: [
+      'allauth',
+      'native session header',
+      'strict payload',
+      'duplicate write',
+      'manual payment',
+      'add participant without rewriting history',
+      'accepted spending/paid/share totals',
+      'scoped claim and approval',
+      'own VPA',
+      'active attempt reuse',
+      'no bank verification claim',
+      'report no posting',
+      'receipt posting',
+      'actual manual amount',
+      'no double confirmation',
+      'JSON/CSV/account export',
+      'archive/reopen',
+    ],
+  }),
+);

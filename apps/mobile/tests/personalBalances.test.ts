@@ -41,13 +41,20 @@ test('own payment history retains both directions and reversals, not third-party
 
 test('canonical totals and awkward paise are unchanged by personal display filtering', () => {
   const ledger = group({ self: '0', other: '0', third: '0' });
-  const expense = validateExpense('1001', { self: '401', other: '600' }, { mode: 'equal', values: { self: '1', other: '1', third: '1' } }, ['self', 'other', 'third']);
+  const expense = validateExpense('1001', { self: '401', other: '600' }, { mode: 'equal', values: { self: '1', other: '1', third: '1' } }, [
+    'self',
+    'other',
+    'third',
+  ]);
   ledger.balances = addSettlement(addExpense(ledger.balances, expense.paid, expense.shares), 'third', 'other', '100');
   ledger.transfers = proposeTransfers(ledger.balances);
   ledger.totals = { spending: '1001', paid: expense.paid, shares: expense.shares };
   const original = structuredClone(ledger);
   const own = personalTransfers(ledger, 'self');
-  assert.equal(own.reduce((total, transfer) => total + BigInt(transfer.amount) * (transfer.recipient === 'self' ? 1n : -1n), 0n).toString(), ledger.balances.self);
+  assert.equal(
+    own.reduce((total, transfer) => total + BigInt(transfer.amount) * (transfer.recipient === 'self' ? 1n : -1n), 0n).toString(),
+    ledger.balances.self,
+  );
   assert.deepEqual(ledger, original);
   assert.equal(Object.values(ledger.totals.shares).reduce((sum, value) => sum + BigInt(value), 0n), 1001n);
 });
@@ -121,7 +128,6 @@ test('an unlinked or deleted-account active counterpart remains eligible for per
   assert.equal(isPersonalPayment(ledger, 'self', 'self', 'other'), false);
 });
 
-
 test('a final payment and bounded summary refresh keep the person visible as settled', () => {
   const ledger = group({ self: '-3533', other: '3533' });
   ledger.is_direct = true;
@@ -132,14 +138,19 @@ test('a final payment and bounded summary refresh keep the person visible as set
   ledger.transfers = proposeTransfers(ledger.balances);
   assert.equal(ledger.balances.self, '0');
   assert.equal(visiblePeopleSummary(ledger, '1'), true);
-  assert.equal(visiblePeopleSummary({ ...ledger, settlements: [], totals: { spending: '3533', paid: {}, shares: {} }, history: { settlements: { next_cursor: 'older', previous: [] } } }, '1'), true);
+  assert.equal(
+    visiblePeopleSummary(
+      { ...ledger, settlements: [], totals: { spending: '3533', paid: {}, shares: {} }, history: { settlements: { next_cursor: 'older', previous: [] } } },
+      '1',
+    ),
+    true,
+  );
   assert.equal(visiblePeopleSummary({ ...ledger, archived: true }, '1'), true);
   assert.equal(visiblePeopleSummary({ ...ledger, hidden: true }, '1'), false);
   assert.equal(visiblePeopleSummary({ ...before, hidden: true }, '1'), true);
   assert.equal(visiblePeopleSummary({ ...ledger, hidden: true }, '1', true), true);
   assert.equal(visiblePeopleSummary(ledger, 'unrelated-account'), false);
 });
-
 
 test('People shows the counterpart canonical name for either account without changing stored history', () => {
   const ledger = group({ self: '0', other: '0' });

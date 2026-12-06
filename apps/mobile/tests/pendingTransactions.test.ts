@@ -12,20 +12,67 @@ import { migrate, enqueue, pendingCommands, readVisibleGroup, saveGroup } from '
 import { sqliteAdapter } from './sqlite.ts';
 import type { Command, Expense, Group, GroupTransaction, Session } from '../src/types.ts';
 
-const session: Session = { baseUrl: 'https://pending-ledger.invalid', userId: '1', email: 'owner@example.invalid', token: 'synthetic' }, owner = accountOwner(session);
-const bill: Expense = { id: 'bill', version: 1, description: 'Accepted tea', total: '1000', paid: { a: '1000' }, shares: { a: '500', b: '500' }, split: { mode: 'equal', values: { a: '1', b: '1' } }, date: '2026-10-25', category: 'other', notes: '', deleted: false };
+const session: Session = { baseUrl: 'https://pending-ledger.invalid', userId: '1', email: 'owner@example.invalid', token: 'synthetic' },
+  owner = accountOwner(session);
+const bill: Expense = {
+  id: 'bill',
+  version: 1,
+  description: 'Accepted tea',
+  total: '1000',
+  paid: { a: '1000' },
+  shares: { a: '500', b: '500' },
+  split: { mode: 'equal', values: { a: '1', b: '1' } },
+  date: '2026-10-25',
+  category: 'other',
+  notes: '',
+  deleted: false,
+};
 const payment = { id: 'payment', sender: 'b', recipient: 'a', amount: '100', date: '2026-10-25', provenance: 'manual_record' };
-const accepted: Group = { id: 'g', name: 'Trip', version: 3, read_mode: 'summary', participants: [{ id: 'a', name: 'A', user_id: 1 }, { id: 'b', name: 'B' }], expenses: [bill], settlements: [payment], balances: { a: '400', b: '-400' }, transfers: [{ sender: 'b', recipient: 'a', amount: '400' }], activity: [], transactions: [{ kind: 'payment', date: payment.date, payment }, { kind: 'bill', date: bill.date, bill }], history: { transactions: { cursor: null, next_cursor: 'older-unloaded', previous: [], query: '' } } };
-const command = (id: string, method: Command['method'], suffix: string, body: Command['body'] = {}): Command => ({ command_id: id, group_id: 'g', base_version: 3, method, path: `/groups/g${suffix}`, body: { ...body, command_id: id }, state: 'pending', error: null });
+const accepted: Group = {
+  id: 'g',
+  name: 'Trip',
+  version: 3,
+  read_mode: 'summary',
+  participants: [{ id: 'a', name: 'A', user_id: 1 }, { id: 'b', name: 'B' }],
+  expenses: [bill],
+  settlements: [payment],
+  balances: { a: '400', b: '-400' },
+  transfers: [{ sender: 'b', recipient: 'a', amount: '400' }],
+  activity: [],
+  transactions: [{ kind: 'payment', date: payment.date, payment }, { kind: 'bill', date: bill.date, bill }],
+  history: { transactions: { cursor: null, next_cursor: 'older-unloaded', previous: [], query: '' } },
+};
+const command = (id: string, method: Command['method'], suffix: string, body: Command['body'] = {}): Command => ({
+  command_id: id,
+  group_id: 'g',
+  base_version: 3,
+  method,
+  path: `/groups/g${suffix}`,
+  body: { ...body, command_id: id },
+  state: 'pending',
+  error: null,
+});
 const edit = command('edit', 'PUT', '/expenses/bill', { ...bill, description: 'Saved tea edit', total: '2000', paid: { a: '2000' } });
-const photo = command('photo', 'POST', '/expenses', { ...bill, id: 'photo-bill', description: 'Saved photo bill', total: '200', paid: { a: '200' }, date: '2026-10-26' });
+const photo = command('photo', 'POST', '/expenses', {
+  ...bill,
+  id: 'photo-bill',
+  description: 'Saved photo bill',
+  total: '200',
+  paid: { a: '200' },
+  date: '2026-10-26',
+});
 const keys = (rows: GroupTransaction[] = []) => rows.map(row => row.kind === 'bill' ? `bill:${row.bill.id}` : `payment:${row.payment.id}`);
 
 test('offline transaction preview includes saved edit and new photo bill after SQLite restart without changing queue/file ownership', async () => {
   const folder = mkdtempSync(join(tmpdir(), 'merosplit-ledger-')), file = join(folder, 'cache.sqlite');
   const bytes = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXioAAAAASUVORK5CYII=', 'base64');
-  const image = join(folder, 'merosplit-upload-00000000-0000-4000-8000-000000000001.png'); writeFileSync(image, bytes);
-  const upload = { id: '00000000-0000-4000-8000-000000000001', path: '/groups/g/expenses/photo-bill/attachments', file: { uri: pathToFileURL(image).href, name: 'receipt.png', type: 'image/png', size: bytes.length } };
+  const image = join(folder, 'merosplit-upload-00000000-0000-4000-8000-000000000001.png');
+  writeFileSync(image, bytes);
+  const upload = {
+    id: '00000000-0000-4000-8000-000000000001',
+    path: '/groups/g/expenses/photo-bill/attachments',
+    file: { uri: pathToFileURL(image).href, name: 'receipt.png', type: 'image/png', size: bytes.length },
+  };
   let raw = new DatabaseSync(file), db = sqliteAdapter(raw);
   try {
     await migrate(db); await saveGroup(db, owner, accepted, 'shared'); await enqueue(db, owner, edit);
@@ -79,8 +126,14 @@ test('bill/payment reversals and pending payments retain one transaction per kin
   assert.deepEqual(preview.balances, { a: '-50', b: '50' });
   assert.deepEqual(keys(preview.transactions), ['payment:pending-payment', 'payment:payment', 'bill:bill']);
   assert.equal(preview.transactions!.find(row => row.kind === 'bill')?.bill.deleted, true);
-  assert.equal((preview.transactions!.find(row => row.kind === 'payment' && row.payment.id === 'payment') as Extract<GroupTransaction, { kind: 'payment' }>).payment.reversed, true);
-  assert.deepEqual(preview.history, accepted.history); assert.equal(accepted.expenses[0].deleted, false);
+  assert.equal(
+    (
+      preview.transactions!.find(row => row.kind === 'payment' && row.payment.id === 'payment') as Extract<GroupTransaction, { kind: 'payment' }>
+    ).payment.reversed,
+    true,
+  );
+  assert.deepEqual(preview.history, accepted.history);
+  assert.equal(accepted.expenses[0].deleted, false);
 });
 
 test('empty transaction pages gain only queued records; legacy views, foreign commands and stale conflict guards remain intact', () => {
@@ -92,12 +145,17 @@ test('empty transaction pages gain only queued records; legacy views, foreign co
   const stale = { ...accepted, version: 4 };
   assert.throws(() => previewPending(stale, [{ ...edit, state: 'conflict', attempted: true }, photo]), /Balances show accepted records/);
   assert.deepEqual(keys(stale.transactions), keys(accepted.transactions));
-  for (const value of [command('delete', 'DELETE', '/expenses/bill'), command('restore', 'POST', '/expenses/bill/restore')]) assert.throws(() => previewPending(accepted, [value]), /until sync/);
+  for (const value of [command('delete', 'DELETE', '/expenses/bill'), command('restore', 'POST', '/expenses/bill/restore')])
+    assert.throws(() => previewPending(accepted, [value]), /until sync/);
 });
 
 test('transaction IDs remain scoped by bill/payment kind, and undated payments keep their real ordering', () => {
   const undated = { ...payment, id: 'undated', date: null };
-  const group: Group = { ...accepted, settlements: [...accepted.settlements, undated], transactions: [...accepted.transactions!, { kind: 'payment', date: null, payment: undated }] };
+  const group: Group = {
+    ...accepted,
+    settlements: [...accepted.settlements, undated],
+    transactions: [...accepted.transactions!, { kind: 'payment', date: null, payment: undated }],
+  };
   const sameIdBill = { ...photo, body: { ...photo.body, id: payment.id, date: payment.date } };
   const preview = previewPending(group, [sameIdBill]);
   assert.deepEqual(keys(preview.transactions), ['bill:payment', 'payment:payment', 'bill:bill', 'payment:undated']);
@@ -105,11 +163,14 @@ test('transaction IDs remain scoped by bill/payment kind, and undated payments k
   assert.deepEqual(previewPending(group, [sameIdBill, sameIdBill]).transactions, preview.transactions);
 });
 
-
 test('same-day pending bills appear newest first, while an edit keeps its original position in both history formats', () => {
   const first = { ...bill, id: 'zzz', created_at: '2026-10-25T08:00:00.000000+00:00' };
   const second = { ...bill, id: 'aaa', created_at: '2026-10-25T09:00:00.000000+00:00' };
-  const group = { ...accepted, expenses: [first, second], transactions: [{ kind: 'bill' as const, date: second.date, bill: second }, { kind: 'bill' as const, date: first.date, bill: first }] };
+  const group = {
+    ...accepted,
+    expenses: [first, second],
+    transactions: [{ kind: 'bill' as const, date: second.date, bill: second }, { kind: 'bill' as const, date: first.date, bill: first }],
+  };
   const changed = command('edit-first', 'PUT', '/expenses/zzz', { ...first, description: 'Edited first' });
   const added = command('newest', 'POST', '/expenses', { ...bill, id: '000' });
   const preview = previewPending(group, [changed, added]);

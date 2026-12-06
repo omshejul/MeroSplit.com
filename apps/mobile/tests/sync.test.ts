@@ -29,40 +29,50 @@ test('an older background index cannot prune a concurrently accepted group but s
   } finally { release(); await job?.catch(() => {}); globalThis.fetch = original; raw.close(); }
 });
 
-for (const conflict of [false, true]) test(`overlapping background and action drains stay ordered${conflict ? ' and hold dependent work after409' : ''}`, async () => {
-  const original = globalThis.fetch, raw = new DatabaseSync(':memory:'), db = sqliteAdapter(raw), posts: string[] = [];
-  let release!: () => void, started!: () => void;
-  const gate = new Promise<void>(yes => { release = yes; }), firstPost = new Promise<void>(yes => { started = yes; });
-  const jobs: Promise<unknown>[] = [];
-  globalThis.fetch = async (_url, options) => {
-    if (options?.method === 'POST') {
-      const id = JSON.parse(String(options.body)).command_id; posts.push(id);
-      if (id === 'c') { started(); await gate; }
-      if (conflict) return Response.json({ detail: 'Accepted revision changed.' }, { status: 409 });
-      return Response.json({ id: 'g', command_id: id, version: id === 'c' ? 1 : 2 });
-    }
-    return Response.json({ ...group, version: 2 });
-  };
-  try {
-    await migrate(db); await saveGroup(db, owner, group, 'shared'); await enqueue(db, owner, command);
-    const first = syncOutbox(db, session); jobs.push(first); await firstPost;
-    await enqueue(db, owner, { ...command, command_id: 'later', body: { command_id: 'later', id: 'later' } });
-    const later = syncOutbox(db, session); jobs.push(later);
-    // Both callers have had a chance to enter the real SQLite/request path.
-    for (let i = 0; i < 30; i++) await Promise.resolve();
-    assert.deepEqual(posts, ['c'], 'no concurrent duplicate HTTP replay'); release();
-    if (conflict) {
-      await assert.rejects(first, /Accepted revision/); await assert.rejects(later, /Review the earlier/);
-      const kept = await pendingCommands(db, owner);
-      assert.deepEqual(kept.map(row => [row.command_id, row.state, !!row.attempted]), [['c', 'conflict', true], ['later', 'pending', false]]);
-      assert.deepEqual(posts, ['c']);
-    } else {
-      assert.deepEqual((await first).map(row => row.command_id), ['c']);
-      assert.deepEqual((await later).map(row => row.command_id), ['later']);
-      assert.deepEqual(posts, ['c', 'later']); assert.equal((await pendingCommands(db, owner)).length, 0);
-    }
-  } finally { release(); await Promise.allSettled(jobs); globalThis.fetch = original; raw.close(); }
-});
+for (const conflict of [false, true])
+  test(`overlapping background and action drains stay ordered${conflict ? ' and hold dependent work after409' : ''}`, async () => {
+    const original = globalThis.fetch, raw = new DatabaseSync(':memory:'), db = sqliteAdapter(raw), posts: string[] = [];
+    let release!: () => void, started!: () => void;
+    const gate = new Promise<void>(yes => { release = yes; }), firstPost = new Promise<void>(yes => { started = yes; });
+    const jobs: Promise<unknown>[] = [];
+    globalThis.fetch = async (_url, options) => {
+      if (options?.method === 'POST') {
+        const id = JSON.parse(String(options.body)).command_id;
+        posts.push(id);
+        if (id === 'c') { started(); await gate; }
+        if (conflict) return Response.json({ detail: 'Accepted revision changed.' }, { status: 409 });
+        return Response.json({ id: 'g', command_id: id, version: id === 'c' ? 1 : 2 });
+      }
+      return Response.json({ ...group, version: 2 });
+    };
+    try {
+      await migrate(db);
+      await saveGroup(db, owner, group, 'shared');
+      await enqueue(db, owner, command);
+      const first = syncOutbox(db, session);
+      jobs.push(first);
+      await firstPost;
+      await enqueue(db, owner, { ...command, command_id: 'later', body: { command_id: 'later', id: 'later' } });
+      const later = syncOutbox(db, session);
+      jobs.push(later);
+      // Both callers have had a chance to enter the real SQLite/request path.
+      for (let i = 0; i < 30; i++) await Promise.resolve();
+      assert.deepEqual(posts, ['c'], 'no concurrent duplicate HTTP replay');
+      release();
+      if (conflict) {
+        await assert.rejects(first, /Accepted revision/);
+        await assert.rejects(later, /Review the earlier/);
+        const kept = await pendingCommands(db, owner);
+        assert.deepEqual(kept.map(row => [row.command_id, row.state, !!row.attempted]), [['c', 'conflict', true], ['later', 'pending', false]]);
+        assert.deepEqual(posts, ['c']);
+      } else {
+        assert.deepEqual((await first).map(row => row.command_id), ['c']);
+        assert.deepEqual((await later).map(row => row.command_id), ['later']);
+        assert.deepEqual(posts, ['c', 'later']);
+        assert.equal((await pendingCommands(db, owner)).length, 0);
+      }
+    } finally { release(); await Promise.allSettled(jobs); globalThis.fetch = original; raw.close(); }
+  });
 
 test('Lost responses retry the same command, conflicts remain durable and accounts stay isolated', async () => {
   const original = globalThis.fetch, raw = new DatabaseSync(':memory:'), db = sqliteAdapter(raw);
@@ -128,22 +138,38 @@ test('Connection failures hide native diagnostics while HTTP conflicts keep thei
   try {
     globalThis.fetch = async () => { throw new TypeError('java.net.UnknownHostException: private.host.internal'); };
     for (const action of [() => request(session, '/groups'), () => requestEmailCode(session.baseUrl, session.email)]) {
-      await assert.rejects(action(), error => error instanceof Error && /Could not connect/.test(error.message) && !/java\.net|private\.host/.test(error.message));
+      await assert.rejects(
+        action(),
+        error => error instanceof Error && /Could not connect/.test(error.message) && !/java\.net|private\.host/.test(error.message),
+      );
     }
     globalThis.fetch = async () => Response.json({ detail: 'Accepted revision changed.' }, { status: 409 });
-    await assert.rejects(request(session, '/groups/g'), error => error instanceof ApiError && error.status === 409 && error.message === 'Accepted revision changed.');
+    await assert.rejects(
+      request(session, '/groups/g'),
+      error => error instanceof ApiError && error.status === 409 && error.message === 'Accepted revision changed.',
+    );
   } finally { globalThis.fetch = original; }
 });
 
 test('a conflicting bill edit survives restart unchanged and blocks later work until explicit review', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'bill-conflict-')), original = globalThis.fetch;
   let raw = new DatabaseSync(join(directory, 'cache.sqlite')), db = sqliteAdapter(raw), reviewed = false;
-  const edit: Command = { ...command, command_id: 'edit', method: 'PUT', path: '/groups/g/expenses/bill', body: { command_id: 'edit', id: 'bill', version: 1, description: 'My saved edit', total: '2000', notes: 'Keep my notes' } };
+  const edit: Command = {
+    ...command,
+    command_id: 'edit',
+    method: 'PUT',
+    path: '/groups/g/expenses/bill',
+    body: { command_id: 'edit', id: 'bill', version: 1, description: 'My saved edit', total: '2000', notes: 'Keep my notes' },
+  };
   const latest = { ...group, version: 3, expenses: [{ id: 'bill', version: 2, description: 'Reuben latest' }] };
   const calls: string[] = [];
   globalThis.fetch = async (url, options) => {
-    const path = String(url).split('/api/v1')[1]; calls.push(`${options?.method ?? 'GET'} ${path}`);
-    if (options?.method === 'PUT') return reviewed ? Response.json({ id: 'bill', version: 3 }) : Response.json({ detail: 'Expense changed; fetch the current revision before retrying' }, { status: 409 });
+    const path = String(url).split('/api/v1')[1];
+    calls.push(`${options?.method ?? 'GET'} ${path}`);
+    if (options?.method === 'PUT')
+      return reviewed
+        ? Response.json({ id: 'bill', version: 3 })
+        : Response.json({ detail: 'Expense changed; fetch the current revision before retrying' }, { status: 409 });
     if (path === edit.path) return Response.json(latest.expenses[0]);
     if (options?.method === 'POST') return Response.json({ id: 'g', version: 3 });
     return Response.json(latest);

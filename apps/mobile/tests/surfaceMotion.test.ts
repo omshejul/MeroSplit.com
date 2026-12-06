@@ -15,7 +15,11 @@ function surface(file: string, enabled: boolean, active: boolean) {
       const animation = { target, values, options, cancelled: false, cancel() { this.cancelled = true; } }; animations.push(animation); return animation;
     } },
   };
-  const code = ts.transpile(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'), { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React });
+  const code = ts.transpile(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'), {
+    module: ts.ModuleKind.CommonJS,
+    target: ts.ScriptTarget.ES2022,
+    jsx: ts.JsxEmit.React,
+  });
   new Function('require', 'exports', 'HTMLElement', code)((name: string) => modules[name], exports, HTMLElement);
   exports.default({ children: 'preserved form', changeKey: 'home|People', active });
   return { animations, cleanup: () => cleanup?.() };

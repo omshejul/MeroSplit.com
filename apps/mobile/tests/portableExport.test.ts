@@ -15,7 +15,9 @@ const group = { id: 'g', name: 'Saved trip', version: 0, participants: [], expen
 test('one portable file includes server data, local/unavailable/earlier work, recovery and deduplicated pending bytes', async () => {
   const raw = new DatabaseSync(':memory:'), db = sqliteAdapter(raw), owner = accountOwner(session);
   try {
-    await migrate(db); await saveGroup(db, owner, group, 'unavailable'); await saveGroup(db, 'local', { ...group, id: 'earlier' }, 'local');
+    await migrate(db);
+    await saveGroup(db, owner, group, 'unavailable');
+    await saveGroup(db, 'local', { ...group, id: 'earlier' }, 'local');
     await saveDraft(db, owner, 'g', { amount: '100', attachment: { id: 'one', file } });
     await saveDraft(db, owner, 'media-upload:/groups/g/expenses/e/attachments', { id: 'one', file });
     await saveDraft(db, owner, 'legacy:g', { status: 'conflict', draft: { notes: 'Keep original recovery' } });
@@ -23,11 +25,18 @@ test('one portable file includes server data, local/unavailable/earlier work, re
     await saveDraft(db, 'other-account', 'secret', { text: 'Do not export another account' });
     await enqueue(db, owner, { command_id: 'c', group_id: 'g', method: 'POST', path: '/groups/g/expenses', body: { id: 'e' }, state: 'pending', error: null });
     let reads = 0;
-    const send: typeof request = async <T>(active: unknown, path: string) => { assert.equal(active, session); assert.equal(path, '/account/export'); return { account: { email: session.email } } as T; };
+    const send: typeof request = async <T>(active: unknown, path: string) => {
+      assert.equal(active, session);
+      assert.equal(path, '/account/export');
+      return { account: { email: session.email } } as T;
+    };
     const data = await portableExport(db, session, true, send, async value => { reads++; assert.equal(value.uri, file.uri); return 'YWJj'; });
-    assert.equal(data.account_data_status, 'included'); assert.equal(reads, 1);
-    assert.equal(data.saved_work.groups[0].kind, 'unavailable'); assert.equal(data.saved_work.pending_commands.length, 1);
-    assert.equal(data.saved_work.drafts.length, 3); assert.equal(data.unclaimed_device_work.groups[0].id, 'earlier');
+    assert.equal(data.account_data_status, 'included');
+    assert.equal(reads, 1);
+    assert.equal(data.saved_work.groups[0].kind, 'unavailable');
+    assert.equal(data.saved_work.pending_commands.length, 1);
+    assert.equal(data.saved_work.drafts.length, 3);
+    assert.equal(data.unclaimed_device_work.groups[0].id, 'earlier');
     assert.equal(data.unclaimed_device_work.drafts[0].data.notes, 'Unclaimed phone work');
     assert.equal(Buffer.from(data.saved_work.pending_files[0].data_base64, 'base64').toString(), 'abc');
     assert.doesNotMatch(JSON.stringify(data), /private-not-for-export|Do not export another account/);

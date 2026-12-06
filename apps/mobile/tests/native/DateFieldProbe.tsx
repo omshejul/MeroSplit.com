@@ -15,9 +15,14 @@ import { useToast } from '../../src/Toast';
 function Probe() {
  const [date,setDate]=useState('2026-11-01'),[time,setTime]=useState<string|null>(null),[open,setOpen]=useState(Platform.OS==='ios');
  const notify=useToast();
- useEffect(()=>{void SplashScreen.hideAsync();const timer=setTimeout(()=>new File(Paths.document,'date-dialog-ready').write('ready'),1500);return()=>clearTimeout(timer);},[]);
- const save=(date:string,time:string|null)=>{setDate(date);setTime(time);new File(Paths.document,'date-saved.json').write(JSON.stringify({date,time}));notify('Date saved.');};
- return <View style={{flex:1,padding:24,justifyContent:'center'}}><DateField label="Date" value={date} time={time} onChange={save}/><Text>Saved: {date}{time?` ${time}`:''}</Text>
+ useEffect(()=>{void SplashScreen.hideAsync();const timer=setTimeout(()=>new File(Paths.document,'date-dialog-ready').write('ready'),1500);return()=>
+   clearTimeout(timer);},[]);
+ const save=(date:string,time:string|null)=>{setDate(date);setTime(time);new File(Paths.document,'date-saved.json').write(JSON.stringify({date,time}));
+   notify('Date saved.');};
+ return <View style={{flex:1,padding:24,justifyContent:'center'}}><DateField label="Date" value={date} time={time} onChange={save}/><Text>Saved: {date}
+   {time?` ${time}`:''}</Text>
  {open&&<DateDialog label="Date" value={date} time="14:09" onChange={save} onDismiss={()=>setOpen(false)}/>}</View>;
 }
-registerRootComponent(()=> <SafeAreaProvider initialMetrics={initialWindowMetrics}><UIProvider><LoadingProvider><NavigationContainer><AppFrame><AppStack initialScreen="home" scope="date-probe" blocked={false} render={()=> <Probe />} /></AppFrame></NavigationContainer></LoadingProvider></UIProvider></SafeAreaProvider>);
+registerRootComponent(()=> <SafeAreaProvider initialMetrics={initialWindowMetrics}><UIProvider><LoadingProvider><NavigationContainer><AppFrame><AppStack
+  initialScreen="home" scope="date-probe" blocked={false} render={()=> <Probe />} /></AppFrame></NavigationContainer></LoadingProvider></UIProvider>
+  </SafeAreaProvider>);

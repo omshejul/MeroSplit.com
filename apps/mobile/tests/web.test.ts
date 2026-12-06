@@ -14,12 +14,19 @@ test('Unavailable OPFS falls back explicitly to temporary SQLite; migration fail
   const raw = new DatabaseSync(':memory:'), db = sqliteAdapter(raw);
   let memoryOpens = 0;
   try {
-    const temporary = await openBrowserStorage(async () => { throw new Error('Private browsing OPFS unavailable'); }, async () => { memoryOpens++; return db; }, migrate);
+    const temporary = await openBrowserStorage(
+      async () => { throw new Error('Private browsing OPFS unavailable'); },
+      async () => { memoryOpens++; return db; },
+      migrate,
+    );
     assert.equal(temporary.durable, false);
     await saveDraft(temporary.db, 'one', 'tab-draft', { amount: '125' });
     assert.deepEqual(await readDraft(db, 'one', 'tab-draft'), { amount: '125' });
     assert.equal((await openBrowserStorage(async () => db, async () => { throw new Error('Unexpected fallback'); }, migrate)).durable, true);
-    await assert.rejects(openBrowserStorage(async () => db, async () => { memoryOpens++; return db; }, async () => { throw new Error('Newer schema'); }), /Newer schema/);
+    await assert.rejects(
+      openBrowserStorage(async () => db, async () => { memoryOpens++; return db; }, async () => { throw new Error('Newer schema'); }),
+      /Newer schema/,
+    );
     assert.equal(memoryOpens, 1);
   } finally { raw.close(); }
 });
@@ -49,7 +56,10 @@ test('Browser OTP uses same-origin cookies, fresh CSRF and no bearer credentials
   globalThis.fetch = async (input, init = {}) => {
     calls.push({ url: String(input), init });
     if (String(input).endsWith('/code/request')) return Response.json({ data: { challenge_id: 'challenge', expires_in: 180, retry_after: 60 } });
-    if (String(input).endsWith('/code/confirm')) { document.cookie = 'csrftoken=after-login'; return Response.json({ meta: { is_authenticated: true }, data: { user: { id: 2, email: 'two@example.test' } } }); }
+    if (String(input).endsWith('/code/confirm')) {
+      document.cookie = 'csrftoken=after-login';
+      return Response.json({ meta: { is_authenticated: true }, data: { user: { id: 2, email: 'two@example.test' } } });
+    }
     return Response.json({});
   };
   try {
@@ -57,7 +67,11 @@ test('Browser OTP uses same-origin cookies, fresh CSRF and no bearer credentials
     assert.deepEqual(challenge, { challengeId: 'challenge', expiresIn: 180, retryAfter: 60 });
     const active = await confirmEmailCode(session.baseUrl, challenge.challengeId, '0123');
     assert.match(active.token, /^browser-session:2:[0-9a-f-]{36}$/);
-    assert.deepEqual(JSON.parse(String(calls.find(call => call.url.endsWith('/code/confirm'))?.init.body)), { challenge_id: 'challenge', code: '0123', email_reminders_disclosed: false });
+    assert.deepEqual(JSON.parse(String(calls.find(call => call.url.endsWith('/code/confirm'))?.init.body)), {
+      challenge_id: 'challenge',
+      code: '0123',
+      email_reminders_disclosed: false,
+    });
     await sessionRequest(active, '/api/v1/groups', { method: 'POST', body: '{}' });
     await signOut(active);
     for (const call of calls) {
@@ -73,11 +87,18 @@ test('Browser OTP uses same-origin cookies, fresh CSRF and no bearer credentials
 });
 
 test('a transient persistent-storage open failure retries once before using temporary storage', async () => {
- const raw = new DatabaseSync(':memory:'), db = sqliteAdapter(raw); let opens = 0, fallback = 0;
- try {
-  const result = await openBrowserStorage(async () => { if (++opens === 1) throw Error('Transient storage lock'); return db; }, async () => { fallback++; return db; }, migrate);
-  assert.equal(opens, 2); assert.equal(fallback, 0); assert.equal(result.durable, true);
-  await saveDraft(result.db, 'one', 'retained', { amount: '200' });
-  assert.deepEqual(await readDraft(db, 'one', 'retained'), { amount: '200' });
- } finally { raw.close(); }
+  const raw = new DatabaseSync(':memory:'), db = sqliteAdapter(raw);
+  let opens = 0, fallback = 0;
+  try {
+    const result = await openBrowserStorage(
+      async () => { if (++opens === 1) throw Error('Transient storage lock'); return db; },
+      async () => { fallback++; return db; },
+      migrate,
+    );
+    assert.equal(opens, 2);
+    assert.equal(fallback, 0);
+    assert.equal(result.durable, true);
+    await saveDraft(result.db, 'one', 'retained', { amount: '200' });
+    assert.deepEqual(await readDraft(db, 'one', 'retained'), { amount: '200' });
+  } finally { raw.close(); }
 });
