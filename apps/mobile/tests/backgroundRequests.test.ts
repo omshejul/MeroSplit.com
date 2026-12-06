@@ -104,8 +104,9 @@ test('The icon-only New bill circle follows the tab bar height and fades without
     const addBill = slot.children[0];
     const glyph = addBill.props.icon();
     assert.equal(bar.type, 'TabBarSurface');
-    assert.equal(bar.props.style, styles.tabs);
+    assert.deepEqual(bar.props.style, [styles.tabs, { borderRadius: 37 }]);
     assert.equal(bar.children[0].length, 3);
+    assert.ok(bar.children[0].every((item: { props: { radius: number } }) => item.props.radius === 33));
     assert.equal(slot.props.style.width, 74);
     assert.equal(slot.props['aria-hidden'], selected === 'Activity');
     assert.deepEqual(motionChanges.at(-1), [selected === 'Activity' ? 0 : 1, true, 150]);

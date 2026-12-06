@@ -1676,7 +1676,6 @@ function AppContent() {
       {screen === 'members' && selected && <MembersScreen key={`${owner}|${groupId}`} owner={owner} session={session} onPhotoChanged={sync}
         group={preview ?? selected.group} selfId={selfId} busy={busy} onAction={groupAction}
         onMembership={action => launch(() => changeMembership(action))} addPersonRequest={addPersonRequest} />}
-
       {screen === 'savedChanges' && (commands.length ? savedChangesView : <Text>Nothing is waiting to sync.</Text>)}
       {screen === 'import' && session && <SplitwiseImportScreen key={owner} session={session} busy={busy}
         onBusyChange={value => setSubmission(value, `${route.key}|import`)} onCancel={back}

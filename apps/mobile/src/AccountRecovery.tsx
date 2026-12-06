@@ -2,6 +2,7 @@ import RowGroup from './RowGroup';
 import ListRow from './ListRow';
 import PersonSelectionList from './PersonSelectionList';
 import DetailDialog from './DetailDialog';
+import { Dialog } from './KeyboardDialog';
 import React, { useState } from 'react';
 import { ConfirmDialog } from './ConfirmDialog';
 import { Text } from 'react-native-paper';
@@ -28,9 +29,11 @@ export function SavedCommandRow({
   onOpen,
   onReview,
   onDiscard,
+  openInFooter = false,
 }: {
   command: Command;
   group?: CachedGroup;
+  openInFooter?: boolean;
   busy: boolean;
   onOpen: (group: CachedGroup) => void;
   onReview: (command: Command) => void;
@@ -44,7 +47,7 @@ export function SavedCommandRow({
       {group ? (
         command.state !== 'pending' ? (
           <Button title="Review" kind="text" disabled={busy} onPress={() => onReview(command)} />
-        ) : (
+        ) : !openInFooter && (
           <Button title="Open" kind="text" disabled={busy} onPress={() => onOpen(group)} />
         )
       ) : (
@@ -68,9 +71,20 @@ export function SavedChanges({
   const [discarding, setDiscarding] = useState<Command | null>(null);
   const needsReview = commands.some((command) => command.state !== 'pending');
   if (!commands.length) return null;
+  const pendingGroupIds = new Set(commands.map(command => command.group_id));
+  const footerGroup = !needsReview && pendingGroupIds.size === 1 ? groups.find(group => pendingGroupIds.has(group.group.id)) : undefined;
   return (
     <>
-      <DetailDialog busy={busy} title={needsReview ? 'Needs review' : 'Pending sync'} initialOpen={expanded || needsReview}>
+      <DetailDialog
+        busy={busy} title={needsReview ? 'Needs review' : 'Pending sync'} initialOpen={expanded || needsReview}
+        actions={needsReview ? undefined : close => (
+          <Dialog.Actions>
+            <Button title="Done" kind="text" disabled={busy} onPress={close} />
+            {!expired && <Button title="Try again" kind="tonal" disabled={busy} onPress={onRetry} />}
+            {footerGroup && <Button title="Open" kind="primary" disabled={busy} onPress={() => onOpen(footerGroup)} />}
+          </Dialog.Actions>
+        )}
+      >
         <RowGroup>
           {commands.map((command) => (
             <SavedCommandRow
@@ -78,13 +92,14 @@ export function SavedChanges({
               command={command}
               group={groups.find((group) => group.group.id === command.group_id)}
               busy={busy}
+              openInFooter={!!footerGroup}
               onOpen={onOpen}
               onReview={onReview}
               onDiscard={setDiscarding}
             />
           ))}
         </RowGroup>
-        {!expired && <Button title="Try again" kind="text" disabled={busy} onPress={onRetry} />}
+        {needsReview && !expired && <Button title="Try again" kind="text" disabled={busy} onPress={onRetry} />}
         {discarding && (
           <ConfirmDialog
             visible

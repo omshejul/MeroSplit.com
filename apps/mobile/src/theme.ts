@@ -21,6 +21,10 @@ export type Palette = {
   switchOn: string;
 };
 export const radii = { pill: 999, multiline: 20, surface: 20, sheet: 24, badge: 12, checkbox: 6 } as const;
+export function concentricRadius(outer: number, inset: number, minimum = 8): number {
+  return Math.max(minimum, outer - inset);
+}
+
 export const selection = { dot: 11 } as const;
 export const homeTab = {
   labelSize: 13, labelLineHeight: 18, iconSize: 26, padding: 4, gap: 4, itemPaddingVertical: 6,

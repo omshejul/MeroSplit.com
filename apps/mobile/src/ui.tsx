@@ -153,7 +153,8 @@ export function UIProvider({ children }: { children: React.ReactNode }) {
       animation: { scale: motion.enabled ? motionDuration.paperScale : 0 },
     };
   }, [dark, appearance, changeAppearance, colorFamily, changeColorFamily, currency, changeCurrency, motion, fontsLoaded]);
-  useLayoutEffect(() => syncBrowserTheme(value.palette.background, dark), [value.palette.background, dark]);
+  const { background, accent } = value.palette;
+  useLayoutEffect(() => syncBrowserTheme(background, dark, accent), [background, dark, accent]);
   // PaperProvider overwrites animation.scale. Its public ThemeProvider also
   // supplies the corrected theme to Portals, without replacing their owner.
   return (

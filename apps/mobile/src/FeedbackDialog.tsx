@@ -87,11 +87,10 @@ export default function FeedbackDialog({
       ) : (
         <CancelDialogActions disabled={busy} onCancel={close}>
           <Button
-            title={busy ? 'Sending…' : 'Send feedback'}
+            title={busy ? 'Sending…' : 'Send'}
             kind="primary"
             icon="feedback"
-            numberOfLines={1}
-            style={{ width: 148, maxWidth: '60%' }}
+            style={{ minWidth: 128 }}
             disabled={busy || !text.trim()}
             onPress={() => void submit()}
           />
