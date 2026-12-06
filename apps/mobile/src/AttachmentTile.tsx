@@ -32,6 +32,7 @@ export default function AttachmentTile({
       <IconButton
         ref={triggerRef}
         diameter={attachmentDiameter}
+        focusRingInset
         accessibilityLabel={label}
         accessibilityState={{ busy: loading }}
         disabled={disabled}

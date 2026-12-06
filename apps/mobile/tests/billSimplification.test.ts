@@ -784,10 +784,10 @@ test('feedback has one field, blocks blank/double submission and keeps its form 
   const props = { visible: true, onClose: () => closes++, onSubmit: (body: any) => { sent.push(body); return new Promise<void>(resolve => { finish = resolve; }); } };
   let tree = app.render(props); app.commit();
   assert.equal(nodes(tree).filter(node => node.type === 'TextField').length, 1);
-  assert.equal(find(tree, 'title', 'Send feedback').props.disabled, true);
+  assert.equal(find(tree, 'title', 'Send').props.disabled, true);
   find(tree, 'label', 'Your feedback').props.onChangeText('  Make lunch easier  ');
   tree = app.render(props);
-  find(tree, 'title', 'Send feedback').props.onPress(); find(tree, 'title', 'Send feedback').props.onPress();
+  find(tree, 'title', 'Send').props.onPress(); find(tree, 'title', 'Send').props.onPress();
   assert.equal(sent.length, 1); assert.equal(sent[0].text, 'Make lunch easier');
   tree = app.render(props); assert.equal(find(tree, 'title', 'Sending…').props.disabled, true);
   nodes(tree).find(node => node.type === 'KeyboardDialog')!.props.onDismiss(); assert.equal(closes, 0);
@@ -806,13 +806,13 @@ test('uncertain feedback preserves the exact submission through close/reopen and
   const props = { visible: true, onClose() {}, onSubmit: async (body: any) => { sent.push(body); if (first) { first = false; throw Error('Response lost'); } } };
   let tree = app.render(props); app.commit();
   find(tree, 'label', 'Your feedback').props.onChangeText('Synthetic feedback');
-  find(app.render(props), 'title', 'Send feedback').props.onPress(); await tick();
+  find(app.render(props), 'title', 'Send').props.onPress(); await tick();
   tree = app.render(props);
   assert.ok(nodes(tree).some(node => node.type === 'DialogError' && node.props.message));
   assert.equal(find(tree, 'label', 'Your feedback').props.editable, false);
   nodes(tree).find(node => node.type === 'KeyboardDialog')!.props.onDismiss();
   app.render({ ...props, visible: false }); tree = app.render(props);
-  find(tree, 'title', 'Send feedback').props.onPress(); await tick();
+  find(tree, 'title', 'Send').props.onPress(); await tick();
   assert.equal(sent.length, 2); assert.equal(sent[1], sent[0]);
   assert.ok(find(app.render(props), 'title', 'Done'));
   app.unmount();

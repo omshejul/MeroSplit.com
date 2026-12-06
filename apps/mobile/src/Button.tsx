@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Platform, Pressable, View, type PressableProps, type StyleProp, type TextStyle } from 'react-native';
 import { Text } from 'react-native-paper';
 import { tapHaptic } from './haptics';
@@ -16,6 +16,7 @@ type ButtonProps = Omit<PressableProps, 'children'> & {
   layout?: 'bare' | 'menu';
   icon?: ButtonIcon;
   iconOnly?: boolean;
+  focusRingInset?: boolean;
   size?: ButtonSize;
   maxFontSizeMultiplier?: number;
   numberOfLines?: number;
@@ -36,6 +37,7 @@ export const Button = React.forwardRef<React.ComponentRef<typeof View>, ButtonPr
     layout,
     icon,
     iconOnly = false,
+    focusRingInset = false,
     disabled = false,
     size = 'regular',
     maxFontSizeMultiplier,
@@ -45,15 +47,12 @@ export const Button = React.forwardRef<React.ComponentRef<typeof View>, ButtonPr
     accessibilityLabel,
     accessibilityRole = 'button',
     accessibilityState,
-    onFocus,
-    onBlur,
     hitSlop,
     ...props
   },
   ref,
 ) {
   const { palette, ui } = useUI();
-  const [focused, setFocused] = useState(false);
   const bare = layout === 'bare',
     menu = layout === 'menu';
   const color =
@@ -75,6 +74,7 @@ export const Button = React.forwardRef<React.ComponentRef<typeof View>, ButtonPr
   return (
     <Pressable
       {...props}
+      {...(Platform.OS === 'web' && focusRingInset ? { dataSet: { focusInset: '' } } : {})}
       ref={ref}
       disabled={disabled}
       accessibilityRole={accessibilityRole}
@@ -88,20 +88,7 @@ export const Button = React.forwardRef<React.ComponentRef<typeof View>, ButtonPr
       accessibilityState={{ ...accessibilityState, disabled }}
       onPressIn={(event) => props.onPressIn?.(event)}
       onPressOut={(event) => props.onPressOut?.(event)}
-      onPointerDown={(event) => {
-        if (Platform.OS === 'web') setFocused(false);
-        props.onPointerDown?.(event);
-      }}
       hitSlop={hitSlop ?? (!bare && !menu && size === 'small' ? { top: 6, bottom: 6, left: 2, right: 2 } : undefined)}
-      onFocus={(event) => {
-        const target = event.currentTarget as unknown as { matches?: (selector: string) => boolean };
-        setFocused(Platform.OS === 'web' && !!target.matches?.(':focus-visible'));
-        onFocus?.(event);
-      }}
-      onBlur={(event) => {
-        setFocused(false);
-        onBlur?.(event);
-      }}
       style={(state) => [
         !bare && {
           minHeight,
@@ -116,13 +103,6 @@ export const Button = React.forwardRef<React.ComponentRef<typeof View>, ButtonPr
           backgroundColor,
         },
         { opacity: disabled ? 0.4 : state.pressed ? pressedOpacity : 1 },
-        Platform.OS === 'web' &&
-          focused && {
-            outlineWidth: 2,
-            outlineStyle: 'solid',
-            outlineColor: palette.accent,
-            outlineOffset: 2,
-          },
         typeof style === 'function' ? style(state) : style,
       ]}
     >

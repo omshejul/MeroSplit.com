@@ -4,20 +4,24 @@ import RowGroup from './RowGroup';
 import { RowDividerContext } from './rowDividers';
 import { radii, useUI } from './ui';
 
-type Props = React.ComponentProps<typeof View> & {
+export type CardInset = { innerRadius: number; inset: number };
+
+export type CardProps = React.ComponentProps<typeof View> & {
+  insetSurface?: CardInset;
   segment?: { first: boolean; last: boolean };
 };
 
-export function Card({ style, segment, children, ...view }: Props) {
+export function Card({ style, segment, insetSurface, children, ...view }: CardProps) {
   const { palette } = useUI();
-  const radius = radii.surface;
+  const radius = insetSurface ? insetSurface.innerRadius + insetSurface.inset : radii.surface;
   const corners = segment ? {
     borderTopLeftRadius: segment.first ? radius : 0,
     borderTopRightRadius: segment.first ? radius : 0,
     borderBottomLeftRadius: segment.last ? radius : 0,
     borderBottomRightRadius: segment.last ? radius : 0,
   } : { borderRadius: radius };
-  const appearance = [{ backgroundColor: palette.surface, paddingHorizontal: 12 }, corners, style];
+  const padding = insetSurface ? { padding: insetSurface.inset } : { paddingHorizontal: 12 };
+  const appearance = [{ backgroundColor: palette.surface }, padding, corners, style];
   // Virtualized and anchored lists need each row to remain independently keyed.
   return segment ? (
     <View {...view} style={appearance}>
