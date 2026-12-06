@@ -167,7 +167,7 @@ function Gallery() {
   if (page === 'Create') content = <CreateGroupForm direct={false} busy={false} onCreate={value => done(`Created ${value.name}`)} />;
   if (page === 'Sign in') content = <><EmailSignIn email={email} busy={false} onEmail={setEmail} onSend={() => done('Sent sign-in code')}><GoogleBrandButton disabled={false} onPress={() => done('Google callback')} /></EmailSignIn><CodeSignIn email={email} code={value} busy={false} resendSeconds={0} onCode={setValue} onConfirm={() => done('Confirmed code')} onResend={() => done('Resent code')} onChangeEmail={() => done('Changed email')} /><EmailLinkSent busy={false} resendSeconds={0} onResend={() => done('Resent link')} onCode={() => done('Chose code')} onChangeEmail={() => done('Changed email')} /></>;
   if (page === 'Providers') content = <ProviderMethodsDemo />;
-  if (page === 'Notifications') content = <AccountNotifications session={session} push={push} channels={channels} busy={false} onBusyChange={() => {}} />;
+  if (page === 'Notifications') content = <AccountNotifications session={session} push={push} channels={channels} busy={false} />;
   if (page === 'MCP') content = <MCPSettings session={session} busy={false} onBusyChange={() => {}} />;
   if (page === 'Import') content = <SplitwiseImportScreen session={session} busy={false} onBusyChange={() => {}} onCancel={() => setPage('Home')} onImported={() => done('Imported fixture')} />;
   if (page === 'Tabs') content = <HomeTabs onAddBill={() => {}} selected={tab} busy={false} onSelect={setTab} render={selected => <Text style={ui.section}>{selected} content</Text>} />;

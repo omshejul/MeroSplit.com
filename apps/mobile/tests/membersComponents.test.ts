@@ -647,7 +647,12 @@ test('automatic launch checks and downloads, then asks once before a safe restar
  const app=updatesApp(),lock={current:false};let flushed=0;
  app.render({onRestart:(reload:()=>Promise<void>)=>restartForUpdate({lock,safe:()=>true,flushWrites:async()=>{flushed++;},reload})});await app.commit();
  let update=app.render();assert.deepEqual(app.native.calls,['check','download']);assert.equal(update.promptVisible,true);
- const prompt=component(app.prompt(),'KeyboardDialog');assert.equal(prompt.props.visible,true);assert.equal(prompt.props.blocksAppRestart,false);assert.equal(prompt.props.placement,'bottom');assert.ok(JSON.stringify(app.prompt()).includes('MeroSplit will reopen with the update.'));assert.equal(button(app.prompt(),'Later').props.icon,'history');
+ const prompt = component(app.prompt(), 'KeyboardDialog');
+ assert.equal(prompt.props.visible, true);
+ assert.equal(prompt.props.blocksAppRestart, false);
+ assert.equal(prompt.props.placement, 'bottom');
+ assert.ok(JSON.stringify(app.prompt()).includes('MeroSplit will reopen with the update.'));
+ assert.equal(component(app.prompt(), 'CancelDialogActions').props.onCancel, update.later);
  button(app.prompt(),'Restart now').props.onPress();
  const closing=component(app.prompt(),'KeyboardDialog');
  assert.equal(closing.props.visible,false);

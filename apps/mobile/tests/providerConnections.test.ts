@@ -147,13 +147,18 @@ test('disconnect removes only the selected identity and a late old-account write
 });
 
 test('methods screen identifies accounts, confirms exact disconnect and keeps Apple errors beside its button', async () => {
-  const alerts: any[] = [], changes: any[] = [];
+  const changes: any[] = [];
+  let cursor = 0, selected: unknown = null;
   let appleError: Error | null = null, current = true, pending: Promise<any> | undefined;
-  const React = { useState: () => [appleError, (value: Error | null) => { appleError = value; }], createElement: (type: any, props: any, ...children: any[]): any => typeof type === 'function' ? type({ ...props, children }) : ({ type, props: { ...props, children } }), Fragment: 'Fragment' };
+  const React = { useState: () => cursor++ === 0 ? [appleError, (value: Error | null) => { appleError = value; }] :
+    [selected, (value: unknown) => { selected = value; }],
+    createElement: (type: any, props: any, ...children: any[]): any =>
+      typeof type === 'function' ? type({ ...props, children }) : ({ type, props: { ...props, children } }),
+    Fragment: 'Fragment' };
   const screen = load('src/SignInMethods.tsx', { react: React,
     'react-native': { View: 'View', Image: 'Image', Platform: { OS: 'ios' } }, 'react-native-paper': { Text: 'Text' },
     './ui': { Button: 'Button', Icon: 'Icon', useUI: () => ({ ui: {}, palette: { accent: '#C7A6F2' }, dark: false }) },
-    './alerts': { Alert: { alert: (...args: any[]) => alerts.push(args) } },
+    './ConfirmDialog': { ConfirmDialog: 'ConfirmDialog' },
     './ListRow': { __esModule: true, default: (props: any) => React.createElement('Row', props, props.children, props.trailing) },
     './RowGroup': { __esModule: true, default: 'RowGroup' }, './NotificationSwitch': { __esModule: true, default: 'Switch' },
     './UIStates': { ErrorState: 'ErrorState', NoticeBanner: 'NoticeBanner' }, './googleSignIn': { ProviderSignInError }, './AppleSignInButton': { __esModule: true, default: 'Apple' },
@@ -161,13 +166,19 @@ test('methods screen identifies accounts, confirms exact disconnect and keeps Ap
   const all = (node: any): any[] => Array.isArray(node) ? node.flatMap(all) : !node || typeof node !== 'object' ? [] : [node, ...all(node.props.children)];
   const connections = { status: 'ready', connected: { ...response(['google', 'apple']), autoLink: true, google: true, apple: true }, working: false, error: '',
     refresh() {}, disconnect: (id: string) => changes.push(id), setAutoLink: (value: boolean) => changes.push(value) };
-  const render = () => all(screen({ session: a, busy: false, connections, onGoogle() {}, onApple(authenticate: any) { pending = authenticate(() => current); } }));
+  const render = () => {
+    cursor = 0;
+    return all(screen({ session: a, busy: false, connections, onGoogle() {},
+      onApple(authenticate: any) { pending = authenticate(() => current); } }));
+  };
   const rows = render();
   assert.ok(rows.findIndex(node => node.type === 'Switch') < rows.findIndex(node => node.type === 'RowGroup'), 'Auto-link is above the connected accounts');
   assert.ok(rows.some(node => node.type === 'Text' && node.props.children.includes('google@example.invalid')));
   rows.find(node => node.props.accessibilityLabel === 'Disconnect Google: google@example.invalid').props.onPress();
-  assert.equal(changes.length, 0); assert.equal(alerts[0][0], 'Disconnect Google?');
-  alerts[0][2].find((action: any) => action.text === 'Disconnect').onPress(); assert.deepEqual(changes, ['1']);
+  assert.equal(changes.length, 0);
+  const confirm = render().find(node => node.type === 'ConfirmDialog');
+  assert.equal(confirm.props.title, 'Disconnect Google?');
+  confirm.props.onConfirm(); assert.deepEqual(changes, ['1']);
   rows.find(node => node.type === 'Switch').props.onChange(false); assert.deepEqual(changes, ['1', false]);
   connections.status = 'loading';
   const refreshing = render(); assert.ok(refreshing.some(node => node.type === 'Text' && node.props.children.includes('google@example.invalid')));

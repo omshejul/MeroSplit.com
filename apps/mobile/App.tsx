@@ -96,6 +96,7 @@ import AppUpdates, { AppUpdatePrompt } from './src/AppUpdates';
 import useAppUpdates from './src/useAppUpdates';
 import { restartForUpdate } from './src/appUpdate';
 import { usePushNotifications } from './src/PushSettings';
+import SignOutRow from './src/SignOutRow';
 import AccountNotifications from './src/AccountNotifications';
 import { useNotificationChannels } from './src/useNotificationChannels';
 import MCPSettings from './src/MCPSettings';
@@ -1528,11 +1529,12 @@ function AppContent() {
   const showCreate = screen === 'home' && (direct || tab === 'Groups' && !showArchived && !showHidden);
   const groupName = selected ? groupDisplayName(selected.group, session?.userId) : undefined;
   const title = screenTitle({ screen, tab, direct, showHidden, showArchived, editing: !!expenseId, billName: expense?.description, groupName });
-  const savedChangesView = <SavedChanges expanded={screen === 'savedChanges'} commands={commands} groups={groups} busy={busy} expired={expired} onOpen={row => open(() => openGroup(row))} onReview={value => open(() => reviewChange(value))} onDiscard={value => confirm('Discard saved change?', 'Export first if needed. This removes only your unsent change. A request already accepted by the server is kept there.', async () => {
-    const db = await getDatabase();
-    if (session && value.path === '/quick-splits/expenses') await discardQuickSplit(db, session, value);
-    else await discardCommand(db, owner, value.command_id);
-  }, 'Discard change')} onRetry={() => launch(sync)} />;
+  const savedChangesView = <SavedChanges expanded={screen === 'savedChanges'} commands={commands} groups={groups} busy={busy} expired={expired}
+    onOpen={row => open(() => openGroup(row))} onReview={value => open(() => reviewChange(value))}
+    onDiscard={value => launch(async () => { const db = await getDatabase();
+      if (session && value.path === '/quick-splits/expenses') await discardQuickSplit(db, session, value);
+      else await discardCommand(db, owner, value.command_id);
+    })} onRetry={() => launch(sync)} />;
   const homeContext = screen === 'home' && needsInvitation
     ? <HomeNotice onDismiss={() => updateInvitation('dismissed')}>A new bill includes your email. Ask a group member to send you
         an invitation to see the bill.</HomeNotice> : null;
@@ -1555,7 +1557,11 @@ function AppContent() {
         {expired && <Text style={ui.body}>Sign in again to continue. Your saved changes are safe.</Text>}
         {appLink && 'groupInviteToken' in appLink && <Text style={ui.body}>Sign in to continue to your invitation. You'll review before joining.</Text>}
         {emailRequested ? <EmailLinkSent busy={busy} resendSeconds={Math.max(0, Math.ceil((retryAt - clock) / 1000))} onResend={() => launch(sendSignInLink)} onCode={() => setEmailRequested(false)} onChangeEmail={() => { setEmailRequested(false); setChallenge(null); setCode(''); }} />
-          : !challenge ? <EmailSignIn email={email} busy={busy} onEmail={setEmail} sendLabel={Platform.OS === 'web' ? 'Email me a sign-in link' : undefined} onSend={() => launch(Platform.OS === 'web' ? sendSignInLink : sendSignInCode)} secondary={Platform.OS === 'web' && <Button title="Use a code instead" kind="text" style={{ minHeight: 48 }} disabled={busy || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())} onPress={() => { if (!busy && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) launch(sendSignInCode); }} />}>
+          : !challenge ? <EmailSignIn email={email} busy={busy} onEmail={setEmail}
+            sendLabel={Platform.OS === 'web' ? 'Email me a sign-in link' : undefined}
+            onSend={() => launch(Platform.OS === 'web' ? sendSignInLink : sendSignInCode)}
+          secondary={Platform.OS === 'web' && <Button title="Use a code instead" kind="text" disabled={busy || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())}
+              onPress={() => { if (!busy && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) launch(sendSignInCode); }} />}>
             <AppleSignInButton baseUrl={API_URL} process="login" busy={busy} onAuthenticate={authenticate => launch(() => finishGoogleSignIn('login', authenticate, 'Apple'))} />
             <GoogleSignInButton baseUrl={API_URL} process="login" busy={busy} onAuthenticate={authenticate => launch(() => finishGoogleSignIn('login', authenticate))} />
           </EmailSignIn>
@@ -1682,7 +1688,7 @@ function AppContent() {
         <AccountHeader onPhotoChanged={() => refreshProfilePhotos(session)} key={owner} session={session} name={myName} busy={busy} onBusyChange={value => setSubmission(value, `${route.key}|profile-photo`)} />
         <View><ProfileSettings key={`profile-settings|${owner}`} name={myName} vpa={vpa} busy={busy} onSaveName={saveName} onSaveUPI={saveUPI} onAppearance={value => perform(() => changeAppearance(value), false, 'appearance')} onColorFamily={value => perform(() => changeColorFamily(value), false, 'appearance')} onCurrency={value => perform(() => changeCurrency(value), false, 'currency')} />
           <SettingsRow rowRef={methodsRow} label="Sign-in methods" icon="key" disabled={busy || expired} onPress={() => navigate('signInMethods')} />
-          <AccountNotifications key={`account-notifications|${owner}`} session={session} push={push} channels={notificationChannels} busy={busy} onBusyChange={value => setSubmission(value, `${route.key}|notifications`)} />
+          <AccountNotifications key={`account-notifications|${owner}`} session={session} push={push} channels={notificationChannels} busy={busy} />
           <MCPSettings key={`mcp-settings|${owner}`} session={session} busy={busy} onBusyChange={value => setSubmission(value, `${route.key}|mcp`)} />
         <View><SettingsRow label="Import from Splitwise" icon="import" disabled={busy} onPress={() => navigate('import')} />
           <ExportData key={`export-data|${owner}`} busy={busy} onExport={exportData} /></View>
@@ -1697,13 +1703,14 @@ function AppContent() {
           />
         <View><SettingsRow label="Feedback" icon="feedback" disabled={busy || expired} onPress={() => setFeedbackOpen(true)} /><RateMeroSplit disabled={busy || expired} /><SettingsRow external label="Privacy" icon="privacy" disabled={busy} onPress={() => launch(() => Linking.openURL(`${APP_ORIGIN}/privacy`))} /><SettingsRow external label="Help and support" icon="help" disabled={busy} onPress={() => launch(() => Linking.openURL(`${APP_ORIGIN}/support`))} /></View>
         <View>
-
-          <SettingsRow label="Sign out" icon="back" chevron={false} disabled={lock.current} onPress={() => confirm('Sign out?', storageIsDurable() ? 'Saved changes stay on this device for your next sign-in to this account.' : 'Export any temporary unsent changes before leaving. They will end when this tab closes.', async () => { await draftWrites.current; await flushChatWrites(); await endPushSession(session); await clearMediaPreviews(); await saveSession(null); changeScope(null); }, 'Sign out')} />
+          <SignOutRow key={owner} disabled={lock.current} durable={storageIsDurable()} onSignOut={() => launch(async () => {
+            await draftWrites.current; await flushChatWrites(); await endPushSession(session);
+            await clearMediaPreviews(); await saveSession(null); changeScope(null);
+          })} />
           <DeleteAccount email={session.email} busy={lock.current} onDelete={body => perform(() => deleteAccount(body))} />
         </View></View>
         {!!unavailable.length && <NoticeBanner tone="warning">Access to {unavailable.length === 1 ? 'a group has' : 'some groups have'} ended. Saved work is kept for export.</NoticeBanner>}
         {recoveries.some(value => value.status === 'conflict') && <NoticeBanner tone="warning">Some earlier records could not be safely combined. Use Export data to review their saved originals.</NoticeBanner>}
-
         <AppUpdates key={`app-updates|${owner}`} update={appUpdates} />
       </>}
     {screen !== 'home' && <ScrollBottomInset />}

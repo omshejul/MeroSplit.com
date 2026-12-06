@@ -77,7 +77,6 @@ export default function BalanceStatements({
     if (busy || lock.current || !preferences?.email_notifications) return;
     lock.current = true;
     setWorking(true);
-    toast('Sending…');
     try {
       if (!(await channels.retry())) throw new Error('Reconnect to email your statement.');
       const result = await sendStatementRequest(await getDatabase(), accountOwner(session), Crypto.randomUUID, (command_id) =>
@@ -98,7 +97,7 @@ export default function BalanceStatements({
   }
   return (
     <View role="region" accessibilityLabel="Balance statements" style={styles.section}>
-      <SectionHeading>Balance statements</SectionHeading>
+      <SectionHeading level={3}>Balance statements</SectionHeading>
       <SettingsRow
         icon="history"
         label="Frequency"
@@ -107,7 +106,8 @@ export default function BalanceStatements({
         onPress={() => setFrequencyOpen(true)}
       />
       <Button
-        title="Email statement now"
+        title={working ? 'Sending…' : 'Email statement now'}
+        accessibilityLabel="Email statement now"
         icon="mail"
         kind="tonal"
         disabled={busy || working || ['pending', 'sending'].includes(delivery?.state ?? '')}

@@ -101,15 +101,15 @@ function signOut(clearMediaPreviews: () => Promise<void>) {
   const app = ts.createSourceFile('App.tsx', readFileSync(new URL('../App.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   let handler: ts.Expression | undefined;
   function visit(node: ts.Node) {
-    if (ts.isJsxSelfClosingElement(node) && node.tagName.getText(app) === 'SettingsRow' && node.attributes.properties.some(prop => ts.isJsxAttribute(prop) && prop.name.getText(app) === 'label' && prop.initializer?.getText(app) === '"Sign out"')) {
-      const prop = node.attributes.properties.find(prop => ts.isJsxAttribute(prop) && prop.name.getText(app) === 'onPress') as ts.JsxAttribute;
+    if (ts.isJsxSelfClosingElement(node) && node.tagName.getText(app) === 'SignOutRow') {
+      const prop = node.attributes.properties.find(prop => ts.isJsxAttribute(prop) && prop.name.getText(app) === 'onSignOut') as ts.JsxAttribute;
       handler = (prop.initializer as ts.JsxExpression).expression;
     }
     ts.forEachChild(node, visit);
   }
   visit(app); assert.ok(handler, 'Use the actual Settings sign-out action');
   const events: string[] = [];
-  const env = { confirm: async (_title: string, _message: string, action: Function) => action(), storageIsDurable: () => true,
+  const env = { launch: (action: () => Promise<void>) => action(),
     draftWrites: { current: Promise.resolve() }, flushChatWrites: async () => {}, endPushSession: async () => {}, session: {}, clearMediaPreviews,
     saveSession: async (value: unknown) => { assert.equal(value, null); events.push('session-cleared'); }, changeScope: (value: unknown) => { assert.equal(value, null); events.push('scope-cleared'); } };
   const action = new Function('env', `with(env){${ts.transpileModule(`const action = ${handler.getText(app)};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}; return action;}`)(env);

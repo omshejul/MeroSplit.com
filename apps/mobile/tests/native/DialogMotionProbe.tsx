@@ -46,7 +46,7 @@ function Probe(){
  const {ui,changeColorFamily,motion}=useUI(),[field,setField]=useState(false),[name,setName]=useState('Weekend crew'),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  const input=useRef<any>(null),commands=useRef<any>({});
  const push={state:{ready:true,enabled:true,working:false,permission:'granted',installationId:'fixture-phone',error:'',pendingOff:false},enable:async()=>true,disable:async()=>{},refresh:async()=>{}} as unknown as PushControls;
- const notifications=AccountNotifications({session,push,channels,busy,onBusyChange:setBusy});
+ const notifications=AccountNotifications({session,push,channels,busy});
  commands.current={
   open:()=>nodes(notifications).find(n=>n.props.label==='Notifications'&&n.props.onPress)?.props.onPress(),
   ready:()=>{release=true;},

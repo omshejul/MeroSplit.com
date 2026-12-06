@@ -11,7 +11,11 @@ function elements(value: unknown): Element[] {
   if (!value || typeof value !== 'object' || !('children' in value)) return [];
   const node = value as Element; return [node, ...node.children.flatMap(elements)];
 }
-function one(tree: unknown, type: string) { const rows = elements(tree).filter(node => node.type === type && (type !== 'SettingsRow' || node.props.label === 'Connect MCP')); assert.equal(rows.length, 1, type); return rows[0]; }
+function one(tree: unknown, type: string) {
+  const rows = elements(tree).filter(node => node.type === type && (type !== 'SettingsRow' || node.props.label === 'Connect an assistant'));
+  assert.equal(rows.length, 1, type);
+  return rows[0];
+}
 function button(tree: unknown, title: string) { const value = elements(tree).find(node => (node.type === 'Button' && node.props.title === title || node.type === 'SettingsRow' && node.props.label === title)); assert.ok(value, title); return value; }
 const session = { token: 'synthetic-one', baseUrl: 'https://example.invalid/', email: 'one@example.invalid', userId: '1' };
 function harness(os = 'ios') {
@@ -35,8 +39,10 @@ function harness(os = 'ios') {
   };
   const shared = withSharedUI({ React, Dialog: { Title: 'Title', Actions: 'Actions' }, View: 'View', Text: 'Text', Button: 'Button', ErrorText: 'ErrorText', useUI: () => ({ ui: {} }) });
   const modules: Record<string, unknown> = {
+    './ConfirmDialog': { ConfirmDialog: 'ConfirmDialog' },
+    './Card': { Card: 'Card' },
     './LoadingOverlay': { useLoading(value: boolean) { loading.push(value); } },
-    './UIStates': { LoadingState: shared.LoadingState, EmptyState: shared.EmptyState, ErrorState: shared.ErrorState },
+    './UIStates': { LoadingState: 'LoadingState', EmptyState: 'EmptyState', ErrorState: shared.ErrorState },
     react: { __esModule: true, ...React, default: shared.React },
     'react-native-safe-area-context': { useSafeAreaInsets: () => insets },
     'react-native': { useWindowDimensions: () => viewport, View: 'View', Platform: { OS: os },  },
@@ -44,8 +50,10 @@ function harness(os = 'ios') {
     './clipboard': { copyText: (value: string) => { copies.push(value); return copy(); } },
     './appLinks': { APP_ORIGIN: 'https://merosplit.com' },
     './api': { request: (active: unknown, path: string, method = 'GET') => { calls.push({ session: active, path, method }); return request(active, path, method); } },
-    './KeyboardDialog': { __esModule: true, default: 'KeyboardDialog', Dialog: { Title: 'Title', Actions: 'Actions' }, DialogScrollBody: 'ScrollBody' },
-    './ui': { Button: 'Button', ErrorText: 'ErrorText', SettingsRow: 'SettingsRow', Icon: 'Icon', useUI: () => ({ ui: {}, palette: { soft: '#2D2536' } }) },
+    './KeyboardDialog': { __esModule: true, default: 'KeyboardDialog', Dialog: { Title: 'Title', Actions: 'Actions' },
+      DialogScrollBody: 'ScrollBody', CloseDialogActions: 'CloseDialogActions' },
+    './ui': { Button: 'Button', ErrorText: 'ErrorText', SettingsRow: 'SettingsRow', Icon: 'Icon', SectionHeading: 'SectionHeading',
+      useUI: () => ({ ui: {}, palette: { soft: '#2D2536' } }) },
   };
   const exports: any = {}, source = readFileSync(new URL('../src/MCPSettings.tsx', import.meta.url), 'utf8');
   const code = ts.transpile(source, { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.React });
@@ -65,28 +73,28 @@ function harness(os = 'ios') {
   };
 }
 
-test('Connect MCP offers clipboard setup and a device list, with header dismissal', async () => {
+test('Connect an assistant offers clipboard setup and a device list, with a Done action', async () => {
   const app = harness(); let tree = app.render(); await app.flush(); tree = app.render();
-  assert.equal(one(tree, 'SettingsRow').props.label, 'Connect MCP');
+  assert.equal(one(tree, 'SettingsRow').props.label, 'Connect an assistant');
   assert.equal(one(tree, 'KeyboardDialog').props.visible, false);
   assert.equal(app.loading.at(-1), false, 'closed settings do not show the global overlay');
   assert.equal(app.calls.length, 0, 'the closed settings row does not fetch connections');
   one(tree, 'SettingsRow').props.onPress(); tree = app.render();
   assert.equal(one(tree, 'KeyboardDialog').props.visible, true);
   assert.equal(app.loading.at(-1), true, 'open settings register the actual pending read');
-  assert.ok(elements(one(tree, 'ScrollBody')).some(node => node.type === 'Text' && node.children.includes('Loading connections…')));
+  assert.ok(elements(one(tree, 'ScrollBody')).some(node => node.type === 'LoadingState' && node.props.label === 'Loading connections…'));
   assert.equal(one(tree, 'KeyboardDialog').props.dismissable, true, 'loading cannot trap someone in the dialog');
   await turn(); tree = app.render();
   assert.deepEqual(app.calls, [{ session, path: '/me/mcp', method: 'GET' }]);
-  const text = elements(tree).filter(node => node.type === 'Text').flatMap(node => node.children).join(' ');
+  const text = elements(tree).filter(node => ['Text', 'SectionHeading'].includes(String(node.type))).flatMap(node => node.children).join(' ');
   assert.doesNotMatch(text, /https:\/\/|get_account_context|Connect MeroSplit to this client/);
   assert.match(text, /Connected assistants/);
-  assert.match(text, /No assistants connected/);
+  assert.ok(elements(tree).some(node => node.type === 'EmptyState' && node.props.message === 'No assistants connected'));
   assert.deepEqual(elements(tree).filter(node => node.type === 'Button').map(node => node.props.title), ['Copy prompt']);
   button(tree, 'Copy prompt').props.onPress(); await turn(); tree = app.render();
   assert.deepEqual(app.copies, ['Connect MeroSplit to this client using the instructions at https://merosplit.com/mcp/setup, then verify with get_account_context.']);
   assert.ok(button(tree, 'Copied'));
-  one(tree, 'KeyboardDialog').props.onDismiss(); assert.equal(one(app.render(), 'KeyboardDialog').props.visible, false);
+  one(tree, 'CloseDialogActions').props.onClose(); assert.equal(one(app.render(), 'KeyboardDialog').props.visible, false);
   assert.equal(app.focusCount(), 1); app.unmount();
 });
 
@@ -108,7 +116,13 @@ test('Disconnect keeps busy guards and the selected ID, then reloads devices', a
   let tree = app.render(); await app.flush(); one(tree, 'SettingsRow').props.onPress(); await turn(); tree = app.render();
   const disconnect = button(tree, 'Disconnect');
   assert.equal(disconnect.props.accessibilityLabel, 'Disconnect Assistant One');
-  disconnect.props.onPress(); disconnect.props.onPress(); one(tree, 'KeyboardDialog').props.onDismiss(); tree = app.render();
+  disconnect.props.onPress();
+  tree = app.render();
+  assert.equal(app.calls.filter(call => call.method === 'DELETE').length, 0);
+  const confirm = one(tree, 'ConfirmDialog');
+  assert.equal(confirm.props.title, 'Disconnect Assistant One?');
+  confirm.props.onConfirm(); confirm.props.onConfirm();
+  one(tree, 'KeyboardDialog').props.onDismiss(); tree = app.render();
   assert.equal(one(tree, 'KeyboardDialog').props.visible, true);
   assert.equal(one(tree, 'KeyboardDialog').props.dismissable, false);
   assert.equal(app.focusCount(), 0);

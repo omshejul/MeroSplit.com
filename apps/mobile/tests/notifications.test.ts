@@ -267,8 +267,13 @@ test('Explicit Push enable cancels a failed disable intent before registering ag
 });
 
 
+const pushHookSource = () => ts.createSourceFile(
+  'usePushNotifications.ts', readFileSync(new URL('../src/usePushNotifications.ts', import.meta.url), 'utf8'),
+  ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX,
+);
+
 test('A failed native token refresh invalidates availability, including token rotation', async () => {
-  const source = ts.createSourceFile('PushSettings.tsx', readFileSync(new URL('../src/PushSettings.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const source = pushHookSource();
   let declaration = '';
   function visit(node: ts.Node) { if (ts.isFunctionDeclaration(node) && node.name?.text === 'refreshNow') declaration = node.getText(source); ts.forEachChild(node, visit); }
   visit(source); assert.ok(declaration);
@@ -287,13 +292,26 @@ test('new push choices persist OFF immediately and keep its revision for an offl
 });
 
 test('actual native save publishes the local choice before I/O and ignores stale binding receipts',async()=>{
- const source=ts.createSourceFile('PushSettings.tsx',readFileSync(new URL('../src/PushSettings.tsx',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);let declaration='';const visit=(n:ts.Node)=>{if(ts.isFunctionDeclaration(n)&&n.name?.text==='save')declaration=n.getText(source);ts.forEachChild(n,visit)};visit(source);assert.ok(declaration);
+ const source = pushHookSource();
+ let declaration = '';
+ const visit = (node: ts.Node) => {
+   if (ts.isFunctionDeclaration(node) && node.name?.text === 'save') declaration = node.getText(source);
+   ts.forEachChild(node, visit);
+ };
+ visit(source);
+ assert.ok(declaration);
  const writes:{value:PushPreferences,finish:()=>void}[]=[];let rendered:any=null;const env={saved:{current:{...registered,revision:1}},durable:{current:{...registered,revision:1}},localWrites:{current:Promise.resolve()},activeSession:{current:session},accountOwner,mounted:{current:true},setPreferences:(value:any)=>{rendered=value},setSaving(){},setError(){},SecureStore:{setItemAsync:async(_key:string,value:string)=>new Promise<void>(resolve=>writes.push({value:JSON.parse(value),finish:resolve}))},CHOICE_KEY:'synthetic-choice'};
  const save=new Function('env',`with(env){${ts.transpile(declaration,{target:ts.ScriptTarget.ES2022})};return save;}`)(env);const on=pushChoice(session,env.saved.current,true);const first=save(on);assert.equal(rendered.opted_in,true);const off=pushChoice(session,on,false);const second=save(off);assert.equal(rendered.opted_in,false);await save({...on,binding:device});assert.equal(env.saved.current.revision,off.revision);for(let i=0;i<10;i++)await Promise.resolve();assert.equal(writes.length,1);writes[0].finish();await first;for(let i=0;i<10;i++)await Promise.resolve();assert.equal(writes.length,2);assert.equal(writes[1].value.opted_in,false);writes[1].finish();await second;assert.equal(env.durable.current.revision,off.revision);assert.equal(env.durable.current.opted_in,false);
 });
 
 test('a failed native preference write keeps the latest displayed choice and reports local failure',async()=>{
- const source=ts.createSourceFile('PushSettings.tsx',readFileSync(new URL('../src/PushSettings.tsx',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);let declaration='';function visit(n:ts.Node){if(ts.isFunctionDeclaration(n)&&n.name?.text==='save')declaration=n.getText(source);ts.forEachChild(n,visit)}visit(source);
+ const source = pushHookSource();
+ let declaration = '';
+ function visit(node: ts.Node) {
+   if (ts.isFunctionDeclaration(node) && node.name?.text === 'save') declaration = node.getText(source);
+   ts.forEachChild(node, visit);
+ }
+ visit(source);
  let rendered:any=null,error='';const before={...registered,revision:1};const env={saved:{current:before},durable:{current:before},localWrites:{current:Promise.resolve()},activeSession:{current:session},accountOwner,mounted:{current:true},setPreferences:(v:any)=>{rendered=v},setSaving(){},setError:(v:string)=>{error=v},SecureStore:{setItemAsync:async()=>{throw Error('Disk full')}},CHOICE_KEY:'synthetic'};
  const save=new Function('env',`with(env){${ts.transpile(declaration,{target:ts.ScriptTarget.ES2022})};return save;}`)(env);
  const off=pushChoice(session,before,false);await assert.rejects(save(off),/Disk full/);assert.equal(rendered.opted_in,false);assert.equal(env.saved.current.opted_in,false);assert.equal(env.durable.current.opted_in,true);assert.match(error,/Could not save on this device/);
@@ -301,7 +319,13 @@ test('a failed native preference write keeps the latest displayed choice and rep
 
 
 test('an OS permission refresh cannot change the stored push preference',async()=>{
- const source=ts.createSourceFile('PushSettings.tsx',readFileSync(new URL('../src/PushSettings.tsx',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);let declaration='';function visit(n:ts.Node){if(ts.isFunctionDeclaration(n)&&n.name?.text==='refreshNow')declaration=n.getText(source);ts.forEachChild(n,visit)}visit(source);
+ const source = pushHookSource();
+ let declaration = '';
+ function visit(node: ts.Node) {
+   if (ts.isFunctionDeclaration(node) && node.name?.text === 'refreshNow') declaration = node.getText(source);
+   ts.forEachChild(node, visit);
+ }
+ visit(source);
  const env={localWrites:{current:Promise.resolve()},saved:{current:registered},durable:{current:registered},channelState:{current:undefined},accountOwner,activeSession:{current:session},state:async()=>registered,mounted:{current:true},setPermission(){},setVerified(){},Notifications:{getPermissionsAsync:async()=>({status:'denied',canAskAgain:false})},pushPermission,refreshPushDevice:async()=>{assert.fail('blocked OS delivery must not rewrite user choice')},save(){assert.fail('permission refresh must not flip user preference')}};
  const refresh=new Function('env',`with(env){${ts.transpile(declaration,{target:ts.ScriptTarget.ES2022})};return refreshNow;}`)(env);await refresh();assert.equal(env.saved.current.opted_in,true);
 });

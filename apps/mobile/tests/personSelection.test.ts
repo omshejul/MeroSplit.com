@@ -15,7 +15,7 @@ const code = ts.transpile(body, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmi
 const { PersonRow, SplitFields, PayerFields } = new Function(
   'env', `with(env){${code};return {PersonRow, SplitFields, PayerFields};}`,
 )(withSharedUI(env));
-const importCode = ts.transpile(componentSource('src/SplitwiseImportScreen.tsx'), {
+const importCode = ts.transpile(componentSource('src/SplitwiseReview.tsx'), {
   target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React,
 });
 const { ImportChoice, ImportIdentity, ImportPayer } = new Function(
