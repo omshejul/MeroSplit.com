@@ -3,7 +3,7 @@ import ts from 'typescript';
 import { usableFoldRegion } from '../src/foldGeometry.ts';
 import * as newBillGlyph from '../src/newBillGlyph.ts';
 import { pageGutter } from '../src/pageLayout.ts';
-import { accentForeground, concentricRadius, homeTab, mobileText, selection } from '../src/theme.ts';
+import { accentForeground, avatarCorner, concentricRadius, homeTab, mobileText, selection } from '../src/theme.ts';
 
 const files = [
   'AttachmentGallery', 'AttachmentTile', 'ListRow', 'PersonRow', 'PersonSelectionList', 'SplitPersonRow',
@@ -52,6 +52,7 @@ export function withSharedUI<T extends Record<string, any>>(input: T): T & Recor
   env.__sharedUI = true;
   Object.assign(env, newBillGlyph);
   env.accentForeground ??= accentForeground;
+  env.avatarCorner ??= avatarCorner;
   env.homeTab ??= homeTab;
   env.concentricRadius ??= concentricRadius;
   env.mobileText ??= mobileText;
