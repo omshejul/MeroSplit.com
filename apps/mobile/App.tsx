@@ -4,7 +4,9 @@ import { groupSettingReview, resolveGroupSetting } from './src/groupSettingRevie
 import { useSentryUser } from './src/sentry';
 import ScrollView from './src/HomeScrollView';
 import { hasOpenDialogs } from './src/dialogRegistration';
-import { NoticeBanner, StatusSlot } from './src/UIStates';
+import { NoticeBanner } from './src/UIStates';
+import { animateLayout } from './src/layoutTransition';
+import ListRow from './src/ListRow';
 import { useToast } from './src/Toast';
 import { ErrorText } from './src/ui';
 import { PhotoSession } from './src/Avatar';
@@ -110,7 +112,7 @@ import { accountDeletionInput } from './src/accountDeletion';
 import ExportData from './src/ExportData';
 import { clearAccountMediaUploads, clearMediaPreviews, clearStagedMedia, discardQuickSplit, enqueueExpenseWithMedia, retryAccountMediaUploads, type PendingMediaUpload } from './src/media';
 import type { CachedGroup, Command, Expense, Group, LegacyRecovery, Session, Settlement, HistoryResource, ActivityPage, ActivityTarget, BillRow } from './src/types';
-import { Button, IconAction, SettingsRow, UIProvider, useUI, type Palette } from './src/ui';
+import { Button, IconAction, IconBadge, radii, SettingsRow, UIProvider, useUI, type Palette } from './src/ui';
 import { groupDisplayName, visiblePeopleSummary } from './src/personalBalances';
 import { useExpenseIcons } from './src/useExpenseIcons';
 import { expenseCategory, expenseIconChoices, type ExpenseIconRef } from './src/categoryIcons';
@@ -153,6 +155,8 @@ function AppContent() {
   const [expenseClearance, setExpenseClearance] = useState(120);
   const [showArchived, setShowArchived] = useState(false), [showHidden, setShowHidden] = useState(false);
   const [needsInvitation, setNeedsInvitation] = useState(false);
+  const invitationStatus = useRef<'absent' | 'shown' | 'dismissed'>('absent');
+  const invitationRequest = useRef(0);
   const navigation = useAppNavigation(), { name: routeScreen, params: routeParams = {} } = navigation.route;
   const screen = expired ? 'login' : routeScreen;
   const { tab = 'Groups', groupId = null, expenseId = null, settlementId = null } = routeParams;
@@ -311,6 +315,7 @@ function AppContent() {
     ownerRef.current = value ? accountOwner(value) : '';
     activeSessionRef.current = value;
     publishedStorage.current = { scope: '', view: '', changes: '' }; loadGeneration.current++;
+    invitationStatus.current = 'absent';
     setShowArchived(false); setShowHidden(false); setNeedsInvitation(false); setSession(value); setExpired(false); setGroups([]); setCommands([]); setLegacy([]); setRecoveries([]); setUnavailable([]); setLegacySelf({});
     setVpa(''); setLastConfirmed(null); setSyncProblem(false); setSyncing(false); setPendingFiles(0); setDownloadingOwner('');
     initialScreen.current = value ? googleReturn.current === 'connect' ? 'signInMethods' : 'home' : 'login';
@@ -476,6 +481,24 @@ function AppContent() {
     if (current()) await load(scope);
   }
   const accountRefresh = useRef<{ scope: string; token: string; generation: number; groups?: string[]; promise: Promise<void> } | null>(null);
+  function updateInvitation(status: typeof invitationStatus.current) {
+    const visible = status === 'shown';
+    const wasVisible = invitationStatus.current === 'shown';
+    invitationStatus.current = status;
+    if (visible === wasVisible) return;
+    if (navigation.ref.getCurrentRoute()?.name === 'home') animateLayout(motion.enabled, 200);
+    setNeedsInvitation(visible);
+  }
+
+  async function refreshInvitation(active: Session, current: () => boolean) {
+    const revision = ++invitationRequest.current;
+    try {
+      const entry = await request<{ needs_invitation: boolean }>(active, '/me/bill-email-entry');
+      if (current() && revision === invitationRequest.current && (!entry.needs_invitation || invitationStatus.current !== 'dismissed')) {
+        updateInvitation(entry.needs_invitation ? 'shown' : 'absent');
+      }
+    } catch { /* The ledger remains usable if this optional entry hint is unavailable. */ }
+  }
   function syncAccount(active: Session, groupIds?: string[]): Promise<void> {
     const scope = accountOwner(active), existing = accountRefresh.current, generation = scopeGeneration.current;
     if (existing?.scope === scope && existing.token === active.token && existing.generation === generation) {
@@ -498,7 +521,7 @@ function AppContent() {
     if (!current()) return;
     if (!groupIds) await readProfile(active);
     if (!current()) return;
-    try { if (!groupIds) { const entry = await request<{ needs_invitation: boolean }>(active, '/me/bill-email-entry'); if (current()) setNeedsInvitation(entry.needs_invitation); } } catch { /* The ledger remains usable if this optional entry hint is unavailable. */ }
+    if (!groupIds) await refreshInvitation(active, current);
     let writeError: unknown;
     try { if (!groupIds) await syncOutbox(db, active, 'summary', undefined, current); } catch (error) { if (error instanceof ApiError && error.status === 401) throw error; writeError = error; }
     if (!current()) return;
@@ -1577,8 +1600,13 @@ function AppContent() {
     if (session && value.path === '/quick-splits/expenses') await discardQuickSplit(db, session, value);
     else await discardCommand(db, owner, value.command_id);
   }, 'Discard change')} onRetry={() => launch(sync)} />;
-  const homeContext = screen === 'home' && <StatusSlot message={needsInvitation
-    ? 'A new bill includes your email. Ask a group member to send you an invitation to see the bill.' : undefined} />;
+  const homeContext = screen === 'home' && needsInvitation
+    ? <ListRow style={{ backgroundColor: colors.surface, borderRadius: radii.surface, paddingHorizontal: 12, marginBottom: 12 }}
+        leading={<IconBadge name="mail" size={24} />}
+        trailing={<IconAction name="close" label="Dismiss invitation notice" onPress={() => updateInvitation('dismissed')} />}>
+        <Text style={ui.rowSub} accessibilityLiveRegion="polite">A new bill includes your email. Ask a group member to send you an invitation to see the bill.</Text>
+      </ListRow>
+    : null;
   const paymentReturns = <>{screen === 'home' && session && returns.filter(value => value.launch === 'opened' || value.decision !== null || value.launch === 'opening').slice(0, 1).map(value => <Button key={value.attemptId} title="Review payment" disabled={busy} onPress={() => open(() => browse(`return:${value.attemptId}`, async current => { const group = await fetchGroup(session, value.groupId); if (!current() || !await saveReadGroup(session, group, current) || !current()) return; setReturnAttemptId(value.attemptId); setTransfer({ sender: value.sender, recipient: value.recipient, amount: value.amount }); navigate('settle', { groupId: group.id }); }))} />)}</>;
   const groupView = screen === 'group' && selected && preview ? <GroupScreen revealRecord={route.params?.revealRecord} revealRequest={route.params?.revealRequest} session={session} iconsActive={foreground && !expired && !authHeld} bottomClearance={expenseClearance} categoryIcons={categoryIcons} header={<>{preview.quick_split && !preview.archived && !!selfId && <EditableName
     name={preview.name} title="Name group" label="Name group" buttonTitle="Name group" path="/name"
@@ -1612,10 +1640,10 @@ function AppContent() {
     </ScreenHeader>}
     <SceneTransition changeKey={`${screen}|${tab}|${groupId ?? ''}|${expenseId ?? ''}|${settlementId ?? ''}|${screen === 'login' && challenge ? 'code' : 'entry'}`} active={focused && !insideHomeTabs}>
     {screen === 'login' ? loginContent : screen === 'addBill' && session ? <BillTargetPicker groups={groups} userId={session.userId}
-      disabled={!focused || authHeld} onClose={back} onQuickSplit={openQuickSplit} onSelect={target => open(() => openExpense(undefined, target))} /> : groupView ? groupView : activityView ? activityView : screen === 'billChat' && session && selected && expense ? <BillChatScreen key={`${owner}|${groupId}|${expense.id}`} session={session} groupId={selected.group.id} expenseId={expense.id} billTitle={expense.description} billAmount={formatMoney(expense.total)} onOpenBill={() => navigate('expenseDetail')} active={focused && foreground && !authHeld && !expired} online={online} onRead={() => void push.clearReadPrompts().catch(() => {})} /> : screen === 'expenseVersions' && session && selected && expense ? <ExpenseVersionHistory key={`${owner}|${session.token}|${expense.id}`} session={session} groupId={selected.group.id} expenseId={expense.id} groupVersion={selected.group.version} activityEditId={activityEditId} title={expense.description} onInvalidated={() => { if (ownerRef.current === owner && activeSessionRef.current?.token === session.token) { setLastConfirmed(null); setSyncProblem(true); } }} active={focused && foreground && !authHeld && !expired} online={online} /> : <ScrollView role="main" home={screen === 'home'} maintainVisibleContentPosition={screen === 'home' ? { minIndexForVisible: 1 } : undefined} ref={focused ? scroll : undefined} onLayout={focused ? measureViewport : undefined} onScroll={event => { if (screen === 'home' && tab === 'Groups' && !showArchived && !showHidden) homeGroupOffset.current = { owner, y: event.nativeEvent.contentOffset.y }; setScrollEpoch(value => value + 1); }} scrollEventThrottle={100} key={`${owner}|${screen}|${groupId ?? ''}`} contentContainerStyle={[pageContentStyle, showAddExpense && { paddingBottom: 120 }, screen === 'home' && { gap: 0 }]} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
+      disabled={!focused || authHeld} onClose={back} onQuickSplit={openQuickSplit} onSelect={target => open(() => openExpense(undefined, target))} /> : groupView ? groupView : activityView ? activityView : screen === 'billChat' && session && selected && expense ? <BillChatScreen key={`${owner}|${groupId}|${expense.id}`} session={session} groupId={selected.group.id} expenseId={expense.id} billTitle={expense.description} billAmount={formatMoney(expense.total)} onOpenBill={() => navigate('expenseDetail')} active={focused && foreground && !authHeld && !expired} online={online} onRead={() => void push.clearReadPrompts().catch(() => {})} /> : screen === 'expenseVersions' && session && selected && expense ? <ExpenseVersionHistory key={`${owner}|${session.token}|${expense.id}`} session={session} groupId={selected.group.id} expenseId={expense.id} groupVersion={selected.group.version} activityEditId={activityEditId} title={expense.description} onInvalidated={() => { if (ownerRef.current === owner && activeSessionRef.current?.token === session.token) { setLastConfirmed(null); setSyncProblem(true); } }} active={focused && foreground && !authHeld && !expired} online={online} /> : <ScrollView role="main" home={screen === 'home'} maintainVisibleContentPosition={screen === 'home' ? { minIndexForVisible: 0 } : undefined} ref={focused ? scroll : undefined} onLayout={focused ? measureViewport : undefined} onScroll={event => { if (screen === 'home' && tab === 'Groups' && !showArchived && !showHidden) homeGroupOffset.current = { owner, y: event.nativeEvent.contentOffset.y }; setScrollEpoch(value => value + 1); }} scrollEventThrottle={100} key={`${owner}|${screen}|${groupId ?? ''}`} contentContainerStyle={[pageContentStyle, showAddExpense && { paddingBottom: 120 }, screen === 'home' && { gap: 0 }]} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
       contentInsetAdjustmentBehavior={Platform.OS === 'ios' ? 'automatic' : undefined}
       refreshControl={session && !expired && (screen === 'home' || screen === 'group') ? <RefreshControl refreshing={false} tintColor={colors.accent} colors={[colors.accent]} onRefresh={pullToRefresh} /> : undefined}>
-      {homeContext}
+      {screen === 'home' && <View collapsable={false}>{homeContext}</View>}
       {screen === 'signInMethods' && session && <SignInMethods key={owner} session={session} busy={lock.current || expired} connections={providerConnections} onGoogle={authenticate => launch(() => finishGoogleSignIn('connect', authenticate))} onApple={authenticate => launch(() => finishGoogleSignIn('connect', authenticate, 'Apple'))} />}
 
       {screen === 'home' && (tab === 'Groups' || tab === 'Friends') && <>
@@ -1720,6 +1748,8 @@ function AppContent() {
       if (activeSessionRef.current?.token !== active.token) return;
       await saveGroup(await getDatabase(), accountOwner(active), group, 'shared');
       if (activeSessionRef.current?.token !== active.token) return;
+      const generation = scopeGeneration.current;
+      void refreshInvitation(active, () => scopeGeneration.current === generation && activeSessionRef.current?.token === active.token && !authHeldRef.current);
       forgetGroupInvite(); void saveGroupInvite(null).catch(() => {}); setAppLink(null); navigate('group', { groupId: group.id, tab: 'Groups' }); await load(accountOwner(active));
       if (activeSessionRef.current?.token === active.token) setPushOpportunity({ owner: accountOwner(active), token: active.token, groupId: group.id });
     }} />}

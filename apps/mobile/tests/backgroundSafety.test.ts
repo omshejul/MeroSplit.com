@@ -27,11 +27,12 @@ for (const reenter of [false, true]) test(`actual background refresh stops later
   const first = gate(), release = gate(), posts: string[] = [];
   let job: Promise<unknown> | undefined;
   const env: any = { ApiError, accountOwner, getDatabase: async () => db, ownerRef: { current: owner }, scopeGeneration: { current: 0 }, activeSessionRef: { current: session }, authHeldRef: { current: false }, activeGroupRef: { current: null }, session,
-    setSyncing() {}, setSyncProblem() {}, setVerifiedEmptyOwner() {}, setExpired() {}, setNeedsInvitation() {}, readProfile: async () => {}, request, syncOutbox,
+    setSyncing() {}, setSyncProblem() {}, setVerifiedEmptyOwner() {}, setExpired() {}, setNeedsInvitation() {}, invitationStatus: { current: 'absent' }, invitationRequest: { current: 0 }, updateInvitation() {}, readProfile: async () => {}, request, syncOutbox,
     retryAccountMediaUploads: async () => { assert.fail('No media replay after departure'); }, refreshGroups, load: async () => {}, publishIfChanged: async () => {}, downloadOffline: async () => {}, setReading() {}, setNotice() {}, navigation: { ref: { getRootState: () => ({}) } } };
   for (const name of ['setFeedbackOpen', 'setUpiSetup', 'setUpiAfterSplit', 'forgetGroupInvite', 'setAppLink', 'setEmptyChatScope', 'setShowArchived', 'setShowHidden', 'setSession', 'setGroups', 'setCommands', 'setLegacy', 'setRecoveries', 'setUnavailable', 'setLegacySelf', 'setVpa', 'setLastConfirmed', 'setPendingFiles', 'setDownloadingOwner', 'setNavigationScope', 'setMyName', 'setQuickDraft', 'setReviewCommand', 'setReviewInput', 'setReturns', 'setReturnAttemptId', 'setActivity', 'setActivityError']) env[name] = () => {};
   Object.assign(env, { saveGroupInvite: async () => {}, publishedStorage: { current: {} }, loadGeneration: { current: 0 }, initialScreen: { current: 'home' }, googleReturn: { current: null }, activityOwner: { current: owner }, groupVersions: { current: '' } });
   env.changeScope = production('changeScope', env);
+  env.refreshInvitation = production('refreshInvitation', env);
   env.runAccountRefresh = production('runAccountRefresh', env); env.background = production('background', env);
   globalThis.fetch = async (url, options) => {
     if (options?.method === 'POST') { const id = JSON.parse(String(options.body)).command_id; posts.push(id); if (id === 'c1') { first.resolve(); await release.promise; } return Response.json({ id: 'g', command_id: id, version: 1 }); }
