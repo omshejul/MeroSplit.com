@@ -16,23 +16,43 @@ function control(initial: boolean, os = 'native') {
   const sources = [shared, parse('NotificationSwitch.tsx')];
   const body = sources.flatMap(source => source.statements.filter(node => !ts.isImportDeclaration(node))
     .map(node => node.getText(source).replace(/^export (?:default )?/, ''))).join('\n');
-  React.createElement = (type, props, ...children) =>
-    typeof type === 'function' ? type(props) : reactElement(type, props, ...children);
+  React.createElement = (type, props, ...children) => (typeof type === 'function' ? type(props) : reactElement(type, props, ...children));
   const component = new Function('env', `with(env){${ts.transpile(body, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React })};
-    return NotificationSwitch;}`)({ React, Platform: { OS: os }, View: 'View', Text: 'Text', Switch: 'Switch',
-    ListRow: 'ListRow', Icon: 'Icon', Button: 'Button',
+    return NotificationSwitch;}`)({
+    React,
+    Platform: { OS: os },
+    View: 'View',
+    Text: 'Text',
+    Switch: 'Switch',
+    ListRow: 'ListRow',
+    Icon: 'Icon',
+    Button: 'Button',
     useUI: () => ({ ui: {}, palette: { outline: '#888', switchOn: '#08f' } }),
-    useState: (initial: any) => { const i = cursor++; if (!(i in values)) values[i] = initial; return [values[i], (value: any) => { values[i] = typeof value === 'function' ? value(values[i]) : value; }]; },
+    useState: (initial: any) => {
+      const i = cursor++;
+      if (!(i in values)) values[i] = initial;
+      return [values[i], (value: any) => { values[i] = typeof value === 'function' ? value(values[i]) : value; }];
+    },
     useRef: (initial: any) => { const i = cursor++; return values[i] ??= { current: initial }; },
-    useEffect: (effect: () => void, deps: any[]) => { const i = cursor++; if (!dependencies[i] || deps.some((v, j) => v !== dependencies[i][j])) { dependencies[i] = deps; effects.push(effect); } },
+    useEffect: (effect: () => void, deps: any[]) => {
+      const i = cursor++;
+      if (!dependencies[i] || deps.some((v, j) => v !== dependencies[i][j])) { dependencies[i] = deps; effects.push(effect); }
+    },
   });
   const calls: boolean[] = [];
   const props = { checked: initial, disabled: false, label: 'Email notifications', icon: 'mail', onChange: (value: boolean) => calls.push(value) };
   const render = () => { cursor = 0; const tree = component(props); effects.splice(0).forEach(fn => fn()); return tree; };
   return { render, calls, props };
 }
-function nodes(tree: any): any[] { return Array.isArray(tree) ? tree.flatMap(nodes) : tree && typeof tree === 'object' ? [tree, ...(tree.children ?? []).flatMap(nodes), ...nodes(tree.props?.trailing), ...nodes(tree.props?.children)] : []; }
-function switchValue(tree: any) { const row = nodes(tree).find(n => n.props?.accessibilityRole === 'switch'); return row?.props.accessibilityState.checked ?? nodes(tree).find(n => n.type === 'Switch')?.props.value; }
+function nodes(tree: any): any[] {
+  return Array.isArray(tree)
+    ? tree.flatMap(nodes)
+    : tree && typeof tree === 'object' ? [tree, ...(tree.children ?? []).flatMap(nodes), ...nodes(tree.props?.trailing), ...nodes(tree.props?.children)] : [];
+}
+function switchValue(tree: any) {
+  const row = nodes(tree).find(n => n.props?.accessibilityRole === 'switch');
+  return row?.props.accessibilityState.checked ?? nodes(tree).find(n => n.type === 'Switch')?.props.value;
+}
 for (const initial of [true, false]) test(`the entire notification row toggles ${initial ? 'off' : 'on'} immediately while its parent is unchanged`, () => {
   const app = control(initial); let tree = app.render();
   const row = nodes(tree).find(n => n.props?.onPress);
@@ -52,17 +72,37 @@ test('disabled rows never change and later authoritative values reconcile the co
 });
 
 test('native switch is interactive, named and independent of the label hit target', () => {
- const app=control(false);let tree=app.render();
- assert.equal(tree.props.onPress,undefined,'native switch must not sit inside another press handler');
- let native=nodes(tree).find(n=>n.type==='Switch');assert.ok(native);assert.equal(native.props.accessibilityLabel,'Email notifications');assert.equal(native.props.disabled,false);
- native.props.onValueChange(true);tree=app.render();assert.equal(switchValue(tree),true);assert.deepEqual(app.calls,[true]);
- nodes(tree).find(n=>n.type==='Switch').props.onValueChange(true);assert.deepEqual(app.calls,[true],'duplicate native events must not write twice');
- nodes(tree).find(n=>n.type==='Switch').props.onValueChange(false);assert.equal(switchValue(app.render()),false);assert.deepEqual(app.calls,[true,false]);
- app.props.disabled=true;nodes(app.render()).find(n=>n.type==='Switch').props.onValueChange(true);assert.deepEqual(app.calls,[true,false]);
- const label=nodes(tree).find(n=>n.type==='Button');assert.equal(label.props.accessible,false);assert.equal(label.props.tabIndex,-1);
+  const app=control(false);
+  let tree=app.render();
+  assert.equal(tree.props.onPress,undefined,'native switch must not sit inside another press handler');
+  let native=nodes(tree).find(n=>n.type==='Switch');
+  assert.ok(native);
+  assert.equal(native.props.accessibilityLabel,'Email notifications');
+  assert.equal(native.props.disabled,false);
+  native.props.onValueChange(true);
+  tree=app.render();
+  assert.equal(switchValue(tree),true);
+  assert.deepEqual(app.calls,[true]);
+  nodes(tree).find(n=>n.type==='Switch').props.onValueChange(true);
+  assert.deepEqual(app.calls,[true],'duplicate native events must not write twice');
+  nodes(tree).find(n=>n.type==='Switch').props.onValueChange(false);
+  assert.equal(switchValue(app.render()),false);
+  assert.deepEqual(app.calls,[true,false]);
+  app.props.disabled=true;
+  nodes(app.render()).find(n=>n.type==='Switch').props.onValueChange(true);
+  assert.deepEqual(app.calls,[true,false]);
+  const label=nodes(tree).find(n=>n.type==='Button');
+  assert.equal(label.props.accessible,false);
+  assert.equal(label.props.tabIndex,-1);
 });
 test('controlled security settings wait for their owner for native and label changes', () => {
- const controlled=control(false);Object.assign(controlled.props,{immediate:false});let tree=controlled.render();
- nodes(tree).find(n=>n.type==='Switch').props.onValueChange(true);assert.equal(switchValue(controlled.render()),false);assert.deepEqual(controlled.calls,[true]);
- nodes(tree).find(n=>n.props?.onPress).props.onPress();assert.equal(switchValue(controlled.render()),false);assert.deepEqual(controlled.calls,[true,true]);
+  const controlled=control(false);
+  Object.assign(controlled.props,{immediate:false});
+  let tree=controlled.render();
+  nodes(tree).find(n=>n.type==='Switch').props.onValueChange(true);
+  assert.equal(switchValue(controlled.render()),false);
+  assert.deepEqual(controlled.calls,[true]);
+  nodes(tree).find(n=>n.props?.onPress).props.onPress();
+  assert.equal(switchValue(controlled.render()),false);
+  assert.deepEqual(controlled.calls,[true,true]);
 });

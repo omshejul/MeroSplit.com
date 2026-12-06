@@ -4,7 +4,13 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 
 test('HTML field labels retain a sans-serif fallback before custom fonts load and preserve their input association', () => {
-  const source = ts.createSourceFile('FieldLabel.web.tsx', readFileSync(new URL('../src/FieldLabel.web.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const source = ts.createSourceFile(
+    'FieldLabel.web.tsx',
+    readFileSync(new URL('../src/FieldLabel.web.tsx', import.meta.url), 'utf8'),
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TSX,
+  );
   const body = source.statements.filter(node => !ts.isImportDeclaration(node)).map(node => node.getText(source).replace(/^export default /, '')).join('\n');
   const React = { createElement: (type: string, props: any, ...children: any[]) => ({ type, props, children }) };
   const shared = '"Stack Sans Text", system-ui, sans-serif';

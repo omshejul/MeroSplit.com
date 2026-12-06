@@ -14,9 +14,11 @@ import MembersScreen from '../../src/MembersScreen';
 import BillForm from '../../src/BillForm';
 import type { Group } from '../../src/types';
 const owner='synthetic-defaults-qa';
-const group:Group={id:'defaults-qa',name:'Weekend trip',owner_id:991,version:1,participants:[{id:'a',name:'Asha',user_id:991},{id:'b',name:'Bea',user_id:992},{id:'c',name:'Chen',user_id:993}],expenses:[],settlements:[],balances:{a:'0',b:'0',c:'0'},transfers:[],activity:[],can_change_simplify:true};
+const group:Group={id:'defaults-qa',name:'Weekend trip',owner_id:991,version:1,participants:[{id:'a',name:'Asha',user_id:991},{id:'b',name:'Bea',user_id:992},
+  {id:'c',name:'Chen',user_id:993}],expenses:[],settlements:[],balances:{a:'0',b:'0',c:'0'},transfers:[],activity:[],can_change_simplify:true};
 function Probe(){
- const {ui,changeAppearance}=useUI(),[bill,setBill]=useState(false),[direct,setDirect]=useState(false),[status,setStatus]=useState(''),writes=useRef(Promise.resolve());
+ const {ui,changeAppearance}=useUI(),[bill,setBill]=useState(false),[direct,setDirect]=useState(false),[status,setStatus]=useState(''),
+   writes=useRef(Promise.resolve());
  const ledger=direct?{...group,id:'personal-defaults-qa',name:'Bea',is_direct:true,participants:group.participants.slice(0,2)}:group;
  useEffect(()=>{void SplashScreen.hideAsync();},[]);
  return <KeyboardScrollView contentContainerStyle={{padding:16,gap:12}}>
@@ -25,7 +27,11 @@ function Probe(){
   <Button title="Switch ledger" onPress={()=>{setBill(false);setDirect(!direct);}}/>
   <Button title="Dark appearance" onPress={()=>void changeAppearance('dark')}/>
   {status?<Text>{status}</Text>:null}
-  {bill?<BillForm key={ledger.id} group={ledger} selfId="a" owner={owner} writes={writes} busy={false} onSave={async(value,_,queued)=>{queued?.();setStatus(`Saved ${value.description}. ${Object.keys(value.paid).length} payers. ${value.split.mode}.`);setBill(false);}}/>:<MembersScreen key={ledger.id} group={ledger} selfId="a" owner={owner} busy={false} onAction={async()=>({})} onMembership={()=>{}}/>}
+  {bill?<BillForm key={ledger.id} group={ledger} selfId="a" owner={owner} writes={writes} busy={false} onSave={async(value,_,queued)=>{queued?.();
+    setStatus(`Saved ${value.description}. ${Object.keys(value.paid).length} payers. ${value.split.mode}.`);setBill(false);}}/>:<MembersScreen key={ledger.id}
+    group={ledger} selfId="a" owner={owner} busy={false} onAction={async()=>({})} onMembership={()=>{}}/>}
  </KeyboardScrollView>;
 }
-registerRootComponent(()=> <SafeAreaProvider initialMetrics={initialWindowMetrics}><UIProvider><LoadingProvider><ToastProvider><NavigationContainer><AppFrame><AppStack initialScreen="home" scope="defaults-probe" blocked={false} render={()=> <Probe/>}/></AppFrame></NavigationContainer></ToastProvider></LoadingProvider></UIProvider></SafeAreaProvider>);
+registerRootComponent(()=> <SafeAreaProvider initialMetrics={initialWindowMetrics}><UIProvider><LoadingProvider><ToastProvider><NavigationContainer><AppFrame>
+  <AppStack initialScreen="home" scope="defaults-probe" blocked={false} render={()=> <Probe/>}/></AppFrame></NavigationContainer></ToastProvider>
+  </LoadingProvider></UIProvider></SafeAreaProvider>);

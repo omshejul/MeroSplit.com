@@ -40,7 +40,14 @@ test('wrong or malformed server receipts preserve the saved command and storage 
     await assert.rejects(sendStatementRequest(db, 'account', randomUUID, async id => ({ ...receipt(id), id: 'invalid' })), /Could not confirm/);
     assert.equal(await readDraft(db, 'account', key), command);
     let posts = 0;
-    await assert.rejects(sendStatementRequest({ ...db, withExclusiveTransactionAsync: async () => { throw Error('Disk unavailable'); } }, 'account', randomUUID, async id => { posts++; return receipt(id); }));
+    await assert.rejects(
+      sendStatementRequest(
+        { ...db, withExclusiveTransactionAsync: async () => { throw Error('Disk unavailable'); } },
+        'account',
+        randomUUID,
+        async id => { posts++; return receipt(id); },
+      ),
+    );
     assert.equal(posts, 0);
   } finally { raw.close(); }
 });

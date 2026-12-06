@@ -4,11 +4,37 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { migrate, saveGroup, readGroup, enqueue, pendingCommands, acceptCommand, createPendingGroup, markCommand, wipeAccount, saveDraft, readDraft, discardUnsentGroup, listGroups, listUnavailableGroups, reconcileGroupCache } from '../src/storage.ts';
+import {
+  migrate,
+  saveGroup,
+  readGroup,
+  enqueue,
+  pendingCommands,
+  acceptCommand,
+  createPendingGroup,
+  markCommand,
+  wipeAccount,
+  saveDraft,
+  readDraft,
+  discardUnsentGroup,
+  listGroups,
+  listUnavailableGroups,
+  reconcileGroupCache,
+} from '../src/storage.ts';
 import { sqliteAdapter as adapter } from './sqlite.ts';
 import type { Group, Command } from '../src/types.ts';
 
-const group: Group = { id: 'g', name: 'Trip', version: 0, participants: [{ id: 'A', name: 'A' }], expenses: [], settlements: [], balances: { A: '0' }, transfers: [], activity: [] };
+const group: Group = {
+  id: 'g',
+  name: 'Trip',
+  version: 0,
+  participants: [{ id: 'A', name: 'A' }],
+  expenses: [],
+  settlements: [],
+  balances: { A: '0' },
+  transfers: [],
+  activity: [],
+};
 const command: Command = { command_id: 'c', group_id: 'g', method: 'POST', path: '/groups', body: { command_id: 'c' }, state: 'pending', error: null };
 
 test('SQLite restart, ownership, migrations, duplicate IDs and atomic publish', async () => {
@@ -74,7 +100,9 @@ test('Discard provisional group atomically removes its dependent commands and dr
     await saveDraft(db, 'account2', 'g', { description: 'Other account draft' });
     await saveGroup(db, 'local', group, 'local');
     await saveDraft(db, 'local', 'g', { description: 'Original local draft' });
-    await createPendingGroup(db, 'account1', { ...group, id: 'other' }, [{ ...creation, command_id: 'other-create', group_id: 'other', body: { id: 'other' } }]);
+    await createPendingGroup(db, 'account1', { ...group, id: 'other' }, [
+      { ...creation, command_id: 'other-create', group_id: 'other', body: { id: 'other' } },
+    ]);
     await saveDraft(db, 'account1', 'other', { description: 'Other group draft' });
 
     await discardUnsentGroup(db, 'account1', 'g');
@@ -98,7 +126,11 @@ test('Discard refuses accepted, local, missing-create and mismatched-create grou
       await migrate(db);
       await saveGroup(db, 'account1', { ...group, version: scenario === 'accepted' ? 1 : 0 }, scenario === 'local' ? 'local' : 'shared');
       await saveDraft(db, 'account1', 'g', { description: 'Keep draft' });
-      const queued = { ...command, path: scenario === 'missing-create' ? '/groups/g/expenses' : '/groups', body: { id: scenario === 'mismatched-create' ? 'another-group' : 'g' } };
+      const queued = {
+        ...command,
+        path: scenario === 'missing-create' ? '/groups/g/expenses' : '/groups',
+        body: { id: scenario === 'mismatched-create' ? 'another-group' : 'g' },
+      };
       await enqueue(db, 'account1', queued);
       await assert.rejects(discardUnsentGroup(db, 'account1', 'g'), /Only an unsynced new group/);
       assert.ok(await readGroup(db, 'account1', 'g'), scenario);
@@ -128,12 +160,30 @@ test('Complete authorized refresh hides revoked bases, preserves pending creatio
   try {
     await migrate(db);
     const accepted = { ...group, version: 4 }, revoked = { ...accepted, id: 'revoked' }, drafted = { ...accepted, id: 'drafted' };
-    await saveGroup(db, 'account1', accepted, 'shared'); await saveGroup(db, 'account1', revoked, 'shared'); await saveGroup(db, 'account1', drafted, 'shared');
+    await saveGroup(db, 'account1', accepted, 'shared');
+    await saveGroup(db, 'account1', revoked, 'shared');
+    await saveGroup(db, 'account1', drafted, 'shared');
     await saveGroup(db, 'account1', { ...accepted, id: 'gone' }, 'shared');
-    await saveGroup(db, 'account2', revoked, 'shared'); await saveGroup(db, 'local', group, 'local');
-    const rejected: Command = { ...command, group_id: revoked.id, command_id: 'rejected', path: '/groups/revoked/expenses', state: 'conflict', error: 'Review this change' };
-    await enqueue(db, 'account1', rejected); await saveDraft(db, 'account1', drafted.id, { amount: '123.45' });
-    await saveDraft(db, 'account1', 'legacy-recovery:revoked', { group: revoked, draft: null, commands: [], selfId: 'A', status: 'conflict', reason: 'Keep original' });
+    await saveGroup(db, 'account2', revoked, 'shared');
+    await saveGroup(db, 'local', group, 'local');
+    const rejected: Command = {
+      ...command,
+      group_id: revoked.id,
+      command_id: 'rejected',
+      path: '/groups/revoked/expenses',
+      state: 'conflict',
+      error: 'Review this change',
+    };
+    await enqueue(db, 'account1', rejected);
+    await saveDraft(db, 'account1', drafted.id, { amount: '123.45' });
+    await saveDraft(db, 'account1', 'legacy-recovery:revoked', {
+      group: revoked,
+      draft: null,
+      commands: [],
+      selfId: 'A',
+      status: 'conflict',
+      reason: 'Keep original',
+    });
     const creation = { ...command, command_id: 'new-group', group_id: 'new', body: { id: 'new' } };
     await createPendingGroup(db, 'account1', { ...group, id: 'new' }, [creation]);
     const updated = { ...accepted, name: 'Fresh server name', version: 5 };
@@ -144,22 +194,31 @@ test('Complete authorized refresh hides revoked bases, preserves pending creatio
     assert.deepEqual(await readDraft(db, 'account1', drafted.id), { amount: '123.45' });
     assert.deepEqual(await pendingCommands(db, 'account1'), [rejected, creation]);
     assert.ok(await readDraft(db, 'account1', 'legacy-recovery:revoked'));
-    assert.deepEqual((await listGroups(db, 'account2')).map(row => row.group.id), ['revoked']); assert.equal((await listGroups(db, 'local')).length, 1);
+    assert.deepEqual((await listGroups(db, 'account2')).map(row => row.group.id), ['revoked']);
+    assert.equal((await listGroups(db, 'local')).length, 1);
     assert.deepEqual(await reconcileGroupCache(db, 'account1', [updated]), [], 'Repeated refresh does not repeat access-change notices');
     await reconcileGroupCache(db, 'account1', [updated, revoked, drafted]);
-    assert.equal((await readGroup(db, 'account1', revoked.id))?.kind, 'shared'); assert.deepEqual(await listUnavailableGroups(db, 'account1'), []);
+    assert.equal((await readGroup(db, 'account1', revoked.id))?.kind, 'shared');
+    assert.deepEqual(await listUnavailableGroups(db, 'account1'), []);
   } finally { raw.close(); }
 });
 
 test('Interrupted or invalid reconciliation cannot replace the authorized cache with a partial refresh', async () => {
   const raw = new DatabaseSync(':memory:'), db = adapter(raw);
   try {
-    await migrate(db); await saveGroup(db, 'account1', { ...group, version: 1 }, 'shared');
-    await saveGroup(db, 'account1', { ...group, id: 'revoked', version: 1 }, 'shared'); await saveDraft(db, 'account1', 'revoked', { amount: '50' });
-    raw.exec("CREATE TRIGGER interrupt_access_update BEFORE UPDATE OF kind ON groups_cache WHEN NEW.kind='unavailable' BEGIN SELECT RAISE(ABORT, 'interrupted refresh'); END;");
+    await migrate(db);
+    await saveGroup(db, 'account1', { ...group, version: 1 }, 'shared');
+    await saveGroup(db, 'account1', { ...group, id: 'revoked', version: 1 }, 'shared');
+    await saveDraft(db, 'account1', 'revoked', { amount: '50' });
+    raw.exec(
+      "CREATE TRIGGER interrupt_access_update BEFORE UPDATE OF kind ON groups_cache " +
+        "WHEN NEW.kind='unavailable' BEGIN SELECT RAISE(ABORT, 'interrupted refresh'); END;",
+    );
     await assert.rejects(reconcileGroupCache(db, 'account1', [{ ...group, name: 'Changed', version: 2 }]), /interrupted refresh/);
-    assert.equal((await readGroup(db, 'account1', group.id))?.group.name, group.name); assert.equal((await readGroup(db, 'account1', 'revoked'))?.kind, 'shared');
+    assert.equal((await readGroup(db, 'account1', group.id))?.group.name, group.name);
+    assert.equal((await readGroup(db, 'account1', 'revoked'))?.kind, 'shared');
     await assert.rejects(reconcileGroupCache(db, 'account1', [group, group]), /incomplete/);
-    assert.equal((await listGroups(db, 'account1')).length, 2); assert.deepEqual(await readDraft(db, 'account1', 'revoked'), { amount: '50' });
+    assert.equal((await listGroups(db, 'account1')).length, 2);
+    assert.deepEqual(await readDraft(db, 'account1', 'revoked'), { amount: '50' });
   } finally { raw.close(); }
 });

@@ -9,10 +9,23 @@ import { paymentReturnNeedsConfirmation } from '../src/paymentReturn.ts';
 
 const payment = { sender: 'self', recipient: 'other', amount: '165869' };
 const attempt = { id: 'old-attempt', ...payment, state: 'prepared', group_version: 3, expires_at: '2020-01-01T00:00:00Z' };
-const group = { id: 'group', name: 'Synthetic trip', version: 5, participants: [{ id: 'self', name: 'Riya', user_id: 1 }, { id: 'other', name: 'Asha', user_id: 2, payment_profile: { vpa: 'asha@example', version: 1 } }], balances: { self: '-165869', other: '165869' }, transfers: [payment], expenses: [], settlements: [], activity: [], payment_attempts: [attempt] };
+const group = {
+  id: 'group',
+  name: 'Synthetic trip',
+  version: 5,
+  participants: [{ id: 'self', name: 'Riya', user_id: 1 }, { id: 'other', name: 'Asha', user_id: 2, payment_profile: { vpa: 'asha@example', version: 1 } }],
+  balances: { self: '-165869', other: '165869' },
+  transfers: [payment],
+  expenses: [],
+  settlements: [],
+  activity: [],
+  payment_attempts: [attempt],
+};
 class ReviewError extends Error { attempt: typeof attempt; constructor(value: typeof attempt) { super('Review payment'); this.attempt = value; } }
 class ApiError extends Error { status: number; constructor(status: number, message: string) { super(message); this.status = status; } }
-function code(file: string) { return ts.createSourceFile(file, readFileSync(new URL(`../${file}`, import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX); }
+function code(file: string) {
+  return ts.createSourceFile(file, readFileSync(new URL(`../${file}`, import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+}
 function action(name: string, env: Record<string, any>) {
   const source = code('App.tsx'); let body = '';
   function visit(node: ts.Node) { if (ts.isFunctionDeclaration(node) && node.name?.text === name) body = node.getText(source); ts.forEachChild(node, visit); }
@@ -20,14 +33,34 @@ function action(name: string, env: Record<string, any>) {
   return new Function('env', `with(env){${ts.transpile(body, { target: ts.ScriptTarget.ES2022 })}; return ${name};}`)(env);
 }
 function preparation(existing: any = attempt, launchError?: Error, concurrent = false) {
-  const calls: string[] = [], feedback: boolean[] = []; let current = existing;
-  const env = { session: { token: 'test', userId: '1' }, groupId: 'group', pending: [], owner: 'owner', getDatabase: async () => ({}),
+  const calls: string[] = [], feedback: boolean[] = [];
+  let current = existing;
+  const env = {
+    session: { token: 'test', userId: '1' },
+    groupId: 'group',
+    pending: [],
+    owner: 'owner',
+    getDatabase: async () => ({}),
     perform: async (fn: Function, report = true) => { feedback.push(report); return fn(); },
-    fetchGroup: async () => group, validateUPIPayment: () => ({ vpa: 'asha@example', name: 'Asha' }),
-    request: async (_session: any, path: string) => { if (path.includes('/history/')) return { items: current ? [current] : [] }; if (!path.endsWith('/launch')) return current; calls.push('launch'); if (launchError) throw launchError; return { id: 'new-attempt' }; },
-    saveReadGroup: async () => true, activeGroupRef: { current: 'group' }, load: async () => {},
-    enqueue: async () => { calls.push('prepare'); current = { ...attempt, id: concurrent ? 'another-device-attempt' : 'new-attempt' }; }, command: (...args: any[]) => args,
-    syncOutbox: async () => {}, listGroups: async () => [{ group }], uuid: () => 'new-attempt', ApiError, UPIPaymentReviewError: ReviewError,
+    fetchGroup: async () => group,
+    validateUPIPayment: () => ({ vpa: 'asha@example', name: 'Asha' }),
+    request: async (_session: any, path: string) => {
+      if (path.includes('/history/')) return { items: current ? [current] : [] };
+      if (!path.endsWith('/launch')) return current;
+      calls.push('launch');
+      if (launchError) throw launchError;
+      return { id: 'new-attempt' };
+    },
+    saveReadGroup: async () => true,
+    activeGroupRef: { current: 'group' },
+    load: async () => {},
+    enqueue: async () => { calls.push('prepare'); current = { ...attempt, id: concurrent ? 'another-device-attempt' : 'new-attempt' }; },
+    command: (...args: any[]) => args,
+    syncOutbox: async () => {},
+    listGroups: async () => [{ group }],
+    uuid: () => 'new-attempt',
+    ApiError,
+    UPIPaymentReviewError: ReviewError,
     reviewPaymentAttempt: async () => { calls.push('refresh'); },
   };
   return { prepare: action('prepareUPI', env), calls, feedback };
@@ -59,15 +92,56 @@ test('an attempt created concurrently on another device is reviewed, never opene
 });
 
 type Element = { type: any; props: any; children: any[] };
-const nodes = (value: any): Element[] => Array.isArray(value) ? value.flatMap(nodes) : value && typeof value === 'object' && 'children' in value ? [value, ...value.children.flatMap(nodes)] : [];
+const nodes = (value: any): Element[] =>
+  Array.isArray(value) ? value.flatMap(nodes) : value && typeof value === 'object' && 'children' in value ? [value, ...value.children.flatMap(nodes)] : [];
 function screen(overrides: Record<string, any> = {}) {
-  let cursor = 0; const states: any[] = [], saved: any[] = [], cancelled: string[] = [], opened: string[] = [];
+  let cursor = 0;
+  const states: any[] = [], saved: any[] = [], cancelled: string[] = [], opened: string[] = [];
   const React = { createElement: (type: any, props: any, ...children: any[]) => ({ type, props: props ?? {}, children }) };
-  const env: any = { React, View: 'View', Text: 'Text', Button: 'Button', ErrorText: 'ErrorText', NoticeBanner: 'NoticeBanner', Avatar: 'Avatar', Icon: 'Icon', AmountField: 'AmountField', DetailDialog: 'DetailDialog', PersonSelectionList: 'PersonSelectionList', PaymentAddress: 'PaymentAddress', PaymentHelpDialog: 'PaymentHelpDialog', UPIAppChooser: 'UPIAppChooser', WebPaymentQuote: 'WebPaymentQuote', StatusSlot: 'StatusSlot', KeyboardDialog: 'KeyboardDialog', Dialog: { Title: 'Title' }, DialogScrollBody: 'DialogScrollBody', CloseDialogActions: 'CloseDialogActions',
-    useState: (initial: any) => { const id = cursor++; if (!(id in states)) states[id] = initial; return [states[id], (value: any) => { states[id] = typeof value === 'function' ? value(states[id]) : value; }]; },
-    useRef: (initial: any) => states[cursor++] ??= { current: initial }, useEffect() {}, useMemo: (fn: Function) => fn(), useLoading() {}, useScreenRemovalLock() {}, useToast: () => () => {}, useUI: () => ({ palette: {}, ui: {} }), StyleSheet: { create: (value: any) => value },
-    formatMoney, integer, rupeesToPaise, isPersonalPayment, paymentReturnNeedsConfirmation, UPIPaymentReviewError: ReviewError,
-    currencySymbol: () => '₹', Platform: { OS: 'ios' }, SettlePeople: 'SettlePeople', addSettlement() {},
+  const env: any = {
+    React,
+    View: 'View',
+    Text: 'Text',
+    Button: 'Button',
+    ErrorText: 'ErrorText',
+    NoticeBanner: 'NoticeBanner',
+    Avatar: 'Avatar',
+    Icon: 'Icon',
+    AmountField: 'AmountField',
+    DetailDialog: 'DetailDialog',
+    PersonSelectionList: 'PersonSelectionList',
+    PaymentAddress: 'PaymentAddress',
+    PaymentHelpDialog: 'PaymentHelpDialog',
+    UPIAppChooser: 'UPIAppChooser',
+    WebPaymentQuote: 'WebPaymentQuote',
+    StatusSlot: 'StatusSlot',
+    KeyboardDialog: 'KeyboardDialog',
+    Dialog: { Title: 'Title' },
+    DialogScrollBody: 'DialogScrollBody',
+    CloseDialogActions: 'CloseDialogActions',
+    useState: (initial: any) => {
+      const id = cursor++;
+      if (!(id in states)) states[id] = initial;
+      return [states[id], (value: any) => { states[id] = typeof value === 'function' ? value(states[id]) : value; }];
+    },
+    useRef: (initial: any) => states[cursor++] ??= { current: initial },
+    useEffect() {},
+    useMemo: (fn: Function) => fn(),
+    useLoading() {},
+    useScreenRemovalLock() {},
+    useToast: () => () => {},
+    useUI: () => ({ palette: {}, ui: {} }),
+    StyleSheet: { create: (value: any) => value },
+    formatMoney,
+    integer,
+    rupeesToPaise,
+    isPersonalPayment,
+    paymentReturnNeedsConfirmation,
+    UPIPaymentReviewError: ReviewError,
+    currencySymbol: () => '₹',
+    Platform: { OS: 'ios' },
+    SettlePeople: 'SettlePeople',
+    addSettlement() {},
     useAppConfirmation: (_scope: string, _active: boolean, _busy: boolean, launch: Function) => ({
       confirm: (_title: string, _message: string, action: Function) => launch(action),
     }),
@@ -75,9 +149,26 @@ function screen(overrides: Record<string, any> = {}) {
   const body = componentSource('src/useSettleReturn.ts', 'src/SettleForm.tsx');
   Object.assign(env, { PaymentPersonChoices: 'PaymentPersonChoices', Card: 'Card', SectionHeading: 'SectionHeading', pageGutter: 16, pageWidthStyle: {} });
   const render = new Function('env', `with(env){${ts.transpile(body, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React })};return SettleForm;}`)(env);
-  const props: any = { group: structuredClone(group), initial: payment, selfId: 'self', busy: false, returnPayment: null, onReviewAttempt: async () => {}, onCancel: () => {}, onSave: async (value: any) => saved.push(value), onCancelUPI: async (id: string) => { cancelled.push(id); props.group = { ...props.group, payment_attempts: [] }; }, onPrepareUPI: async () => { opened.push('prepare'); }, ...overrides };
+  const props: any = {
+    group: structuredClone(group),
+    initial: payment,
+    selfId: 'self',
+    busy: false,
+    returnPayment: null,
+    onReviewAttempt: async () => {},
+    onCancel: () => {},
+    onSave: async (value: any) => saved.push(value),
+    onCancelUPI: async (id: string) => { cancelled.push(id); props.group = { ...props.group, payment_attempts: [] }; },
+    onPrepareUPI: async () => { opened.push('prepare'); },
+    ...overrides,
+  };
   const tree = () => { cursor = 0; return render(props); };
-  const press = async (title: string) => { const button = nodes(tree()).find(node => node.props.title === title); assert.ok(button, title); await button.props.onPress(); for (let i = 0; i < 10; i++) await Promise.resolve(); };
+  const press = async (title: string) => {
+    const button = nodes(tree()).find(node => node.props.title === title);
+    assert.ok(button, title);
+    await button.props.onPress();
+    for (let i = 0; i < 10; i++) await Promise.resolve();
+  };
   return { tree, press, props, saved, cancelled, opened };
 }
 
@@ -127,8 +218,23 @@ test('manual recovery passes the exact reviewed attempt to bookkeeping and omits
 });
 
 test('a saved bank-return question takes precedence over generic attempt recovery', () => {
-  const h = screen({ returnPayment: { groupId: group.id, ...payment, attemptId: attempt.id, amount: '500', payeeName: 'Original payee', vpa: 'original@example', launch: 'opened', handoffConfirmed: true, leftApp: true, returned: true, decision: null } });
+  const h = screen({
+    returnPayment: {
+      groupId: group.id,
+      ...payment,
+      attemptId: attempt.id,
+      amount: '500',
+      payeeName: 'Original payee',
+      vpa: 'original@example',
+      launch: 'opened',
+      handoffConfirmed: true,
+      leftApp: true,
+      returned: true,
+      decision: null,
+    },
+  });
   const rendered = JSON.stringify(h.tree());
-  assert.ok(rendered.includes('Original payee')); assert.ok(!rendered.includes('Check this payment'));
+  assert.ok(rendered.includes('Original payee'));
+  assert.ok(!rendered.includes('Check this payment'));
   assert.ok(!nodes(h.tree()).some(node => node.props.title === 'No, start over'));
 });

@@ -36,14 +36,60 @@ function harness(active: Session | null = old, target = fresh) {
     load: async (owner: string) => { events.push(`load:${owner}`); },
     syncAccount: async (value: Session) => { events.push(`sync:${accountOwner(value)}`); },
   };
-  for (const name of ['FeedbackOpen', 'UpiSetup', 'UpiAfterSplit', 'VerifiedEmptyOwner', 'EmptyChatScope', 'ShowArchived', 'ShowHidden', 'NeedsInvitation', 'Expired', 'Groups', 'Commands', 'Legacy', 'Recoveries', 'Unavailable', 'LegacySelf', 'GroupId', 'ExpenseId', 'Draft', 'Vpa', 'LastConfirmed', 'SyncProblem', 'Syncing', 'PendingFiles', 'DownloadingOwner', 'Screen', 'Tab', 'MyName', 'QuickDraft', 'ReviewCommand', 'ReviewInput', 'Returns', 'ReturnAttemptId', 'SettlementId', 'Activity', 'ActivityError', 'PushTarget', 'Challenge', 'Code']) {
+  for (const name of [
+    'FeedbackOpen',
+    'UpiSetup',
+    'UpiAfterSplit',
+    'VerifiedEmptyOwner',
+    'EmptyChatScope',
+    'ShowArchived',
+    'ShowHidden',
+    'NeedsInvitation',
+    'Expired',
+    'Groups',
+    'Commands',
+    'Legacy',
+    'Recoveries',
+    'Unavailable',
+    'LegacySelf',
+    'GroupId',
+    'ExpenseId',
+    'Draft',
+    'Vpa',
+    'LastConfirmed',
+    'SyncProblem',
+    'Syncing',
+    'PendingFiles',
+    'DownloadingOwner',
+    'Screen',
+    'Tab',
+    'MyName',
+    'QuickDraft',
+    'ReviewCommand',
+    'ReviewInput',
+    'Returns',
+    'ReturnAttemptId',
+    'SettlementId',
+    'Activity',
+    'ActivityError',
+    'PushTarget',
+    'Challenge',
+    'Code',
+  ]) {
     env[`set${name}`] = (value: unknown) => { view[name[0].toLowerCase() + name.slice(1)] = value; };
   }
   env.initialScreen = { current: 'login' };
-  env.setNavigationScope = (update: (scope: number) => number) => { view.scope = update(Number(view.scope ?? 0)); view.screen = env.initialScreen.current; view.tab = view.screen === 'signInMethods' ? 'Account' : 'Groups'; };
+  env.setNavigationScope = (update: (scope: number) => number) => {
+    view.scope = update(Number(view.scope ?? 0));
+    view.screen = env.initialScreen.current;
+    view.tab = view.screen === 'signInMethods' ? 'Account' : 'Groups';
+  };
   Object.defineProperty(env, 'session', { get: () => state.session });
   env.target = target;
-  const methods = new Function('env', `with (env) { ${compiled}; return { run: finishSignIn, runGoogle: () => finishGoogleSignIn('login', async () => target) }; }`)(env);
+  const methods = new Function(
+    'env',
+    `with (env) { ${compiled}; return { run: finishSignIn, runGoogle: () => finishGoogleSignIn('login', async () => target) }; }`,
+  )(env);
   return { env, state, view, events, target, run: methods.run as () => Promise<void>, runGoogle: methods.runGoogle as () => Promise<void> };
 }
 
@@ -84,23 +130,31 @@ test('Google reauthentication adopts a fresh scope with Groups as the initial sc
   }
 });
 
-test('actual App OTP persists, cleans up only old token, and adopts current account scope', async t => {
-  for (const status of [200, 401, 410]) for (const target of [fresh, { ...old, token: 'synthetic-renewed' }]) await t.test(`${status}, account${target.userId}`, async () => {
-    const h = harness(old, target), n = network(target, status);
-    try {
-      await h.run();
-      assert.deepEqual(h.state.persisted, target); assert.deepEqual(h.state.session, target);
-      assert.deepEqual(n.calls.map(c => [c.method, c.token]), [['POST', null], ['DELETE', old.token]]);
-      assert.ok(h.events.indexOf('persist') < h.events.indexOf('disable-push'));
-      assert.ok(h.events.indexOf('clear-push') < h.events.indexOf('adopt'));
-      assert.equal(h.env.scopeGeneration.current, 1, 'account adoption advances the background-work generation');
-      assert.equal(h.env.ownerRef.current, accountOwner(target)); assert.equal(h.env.activeSessionRef.current.token, target.token);
-      assert.deepEqual(h.env.publishedStorage.current, { scope: '', view: '', changes: '' }); assert.equal(h.env.loadGeneration.current, 8);
-      assert.deepEqual(h.view.groups, []); assert.deepEqual(h.view.commands, []); assert.equal(h.view.scope, 1, 'account adoption remounts the stack and its local forms');
-      assert.equal(h.env.activityOwner.current, ''); assert.equal(h.env.groupVersions.current, '');
-      assert.deepEqual(h.events.slice(-2), [`load:${accountOwner(target)}`, `sync:${accountOwner(target)}`]);
-    } finally { n.restore(); }
-  });
+test('actual App OTP persists, cleans up only old token, and adopts current account scope', async (t) => {
+  for (const status of [200, 401, 410])
+    for (const target of [fresh, { ...old, token: 'synthetic-renewed' }])
+      await t.test(`${status}, account${target.userId}`, async () => {
+        const h = harness(old, target), n = network(target, status);
+        try {
+          await h.run();
+          assert.deepEqual(h.state.persisted, target);
+          assert.deepEqual(h.state.session, target);
+          assert.deepEqual(n.calls.map(c => [c.method, c.token]), [['POST', null], ['DELETE', old.token]]);
+          assert.ok(h.events.indexOf('persist') < h.events.indexOf('disable-push'));
+          assert.ok(h.events.indexOf('clear-push') < h.events.indexOf('adopt'));
+          assert.equal(h.env.scopeGeneration.current, 1, 'account adoption advances the background-work generation');
+          assert.equal(h.env.ownerRef.current, accountOwner(target));
+          assert.equal(h.env.activeSessionRef.current.token, target.token);
+          assert.deepEqual(h.env.publishedStorage.current, { scope: '', view: '', changes: '' });
+          assert.equal(h.env.loadGeneration.current, 8);
+          assert.deepEqual(h.view.groups, []);
+          assert.deepEqual(h.view.commands, []);
+          assert.equal(h.view.scope, 1, 'account adoption remounts the stack and its local forms');
+          assert.equal(h.env.activityOwner.current, '');
+          assert.equal(h.env.groupVersions.current, '');
+          assert.deepEqual(h.events.slice(-2), [`load:${accountOwner(target)}`, `sync:${accountOwner(target)}`]);
+        } finally { n.restore(); }
+      });
 });
 
 test('403, server and network logout failures do not silently adopt the saved new session', async t => {

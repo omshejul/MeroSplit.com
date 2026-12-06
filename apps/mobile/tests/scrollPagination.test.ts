@@ -8,15 +8,38 @@ function fixture(load: (signal: AbortSignal) => Promise<boolean | null>, web = f
   let now = Date.now();
   let index = 0, props = { scope: 'account|group|query', cursor: 'next' as string | null, enabled: true, automatic: false, load }, effects: (() => void)[] = [];
   const state: any[] = [], deps: any[][] = [], cleanup: (() => void)[] = [], listeners = new Map<string, () => void>();
-  const env = { Date: { now: () => now }, Platform: { OS: web ? 'web' : 'ios' },
+  const env = {
+    Date: { now: () => now },
+    Platform: { OS: web ? 'web' : 'ios' },
     useRef: (value: any) => state[index++] ??= { current: value },
-    useState: (value: any) => { const key = index++; return [state[key] ??= value, (value: any) => { state[key] = typeof value === 'function' ? value(state[key]) : value; }]; },
-    useEffect: (fn: () => any, values: any[]) => { const key = index++; if (!deps[key] || values.some((value, i) => value !== deps[key][i])) { effects.push(() => { cleanup[key]?.(); cleanup[key] = fn(); }); deps[key] = values; } },
+    useState: (value: any) => {
+      const key = index++;
+      return [state[key] ??= value, (value: any) => { state[key] = typeof value === 'function' ? value(state[key]) : value; }];
+    },
+    useEffect: (fn: () => any, values: any[]) => {
+      const key = index++;
+      if (!deps[key] || values.some((value, i) => value !== deps[key][i])) {
+        effects.push(() => { cleanup[key]?.(); cleanup[key] = fn(); });
+        deps[key] = values;
+      }
+    },
   };
-  const source = ts.createSourceFile('useScrollPagination.ts', readFileSync(new URL('../src/useScrollPagination.ts', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true);
+  const source = ts.createSourceFile(
+    'useScrollPagination.ts',
+    readFileSync(new URL('../src/useScrollPagination.ts', import.meta.url), 'utf8'),
+    ts.ScriptTarget.Latest,
+    true,
+  );
   const body = source.statements.filter(n => !ts.isImportDeclaration(n)).map(n => n.getText(source).replace(/^export /, '')).join('\n');
   const hook = new Function('env', `with(env){${ts.transpile(body, { target: ts.ScriptTarget.ES2022 })};return useScrollPagination;}`)(env);
-  const scrollRef = { current: { getScrollableNode: () => ({ addEventListener: (name: string, fn: () => void) => listeners.set(name, fn), removeEventListener: (name: string) => listeners.delete(name) }) } };
+  const scrollRef = {
+    current: {
+      getScrollableNode: () => ({
+        addEventListener: (name: string, fn: () => void) => listeners.set(name, fn),
+        removeEventListener: (name: string) => listeners.delete(name),
+      }),
+    },
+  };
   return { render: (changes: Partial<typeof props> = {}) => { props = { ...props, ...changes }; index = 0; return hook({ ...props, scrollRef }); },
     commit: async () => { const pending = effects; effects = []; pending.forEach(fn => fn()); await tick(); },
     advance: (ms: number) => { now += ms; }, wheel: () => listeners.get('wheel')?.(), unmount: () => cleanup.forEach(fn => fn?.()) };
@@ -79,13 +102,20 @@ test('automatic history fetches one viewport early and waits for a manual retry 
   const app = fixture(() => { calls++; return new Promise((_resolve, reject) => { fail = reject; }); });
   const paging = app.render({ automatic: true });
   await app.commit();
-  const scroll = (y: number) => paging.events.onScroll({ nativeEvent: { contentOffset: { y }, contentSize: { height: 2000 }, layoutMeasurement: { height: 500 } } });
-  scroll(900); assert.equal(calls, 0);
-  scroll(1000); assert.equal(calls, 1);
-  scroll(1100); assert.equal(calls, 1);
-  fail(new Error('Offline')); await tick();
-  scroll(1200); assert.equal(calls, 1);
+  const scroll = (y: number) =>
+    paging.events.onScroll({ nativeEvent: { contentOffset: { y }, contentSize: { height: 2000 }, layoutMeasurement: { height: 500 } } });
+  scroll(900);
+  assert.equal(calls, 0);
+  scroll(1000);
+  assert.equal(calls, 1);
+  scroll(1100);
+  assert.equal(calls, 1);
+  fail(new Error('Offline'));
+  await tick();
+  scroll(1200);
+  assert.equal(calls, 1);
   assert.equal(app.render().failed, true);
-  app.render().retry(); assert.equal(calls, 2);
+  app.render().retry();
+  assert.equal(calls, 2);
   app.unmount();
 });

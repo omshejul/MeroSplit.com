@@ -11,11 +11,16 @@ import BillPeople from '../../src/BillPeople';
 import PersonRow from '../../src/PersonRow';
 import { TextField, AmountField } from '../../src/FormFields';
 import type { Group } from '../../src/types';
-const group: Group = { id: 'web-sheet-fixture', name: 'Goa Is On', version: 1, participants: [{ id: 'self', name: 'Om Shejul' }, { id: 'anish', name: 'Anishk' }, { id: 'harshit', name: 'Harshit Dutta' }, { id: 'aryan', name: 'Aryan' }, ...Array.from({ length: 20 }, (_, i) => ({ id: `person-${i}`, name: `Person ${i + 5}` }))], expenses: [], settlements: [], balances: {}, transfers: [], activity: [] };
+const group: Group = { id: 'web-sheet-fixture', name: 'Goa Is On', version: 1, participants: [{ id: 'self', name: 'Om Shejul' }, { id: 'anish', name: 'Anishk'
+  }, { id: 'harshit', name: 'Harshit Dutta' }, { id: 'aryan', name: 'Aryan' }, ...Array.from({ length: 20 }, (_, i) => ({ id: `person-${i}`, name: `Person ${i +
+  5}` }))], expenses: [], settlements: [], balances: {}, transfers: [], activity: [] };
 function Gallery() {
  const { ui } = useUI(), writes = useRef(Promise.resolve()), [busy, setBusy] = useState(false);
- useEffect(() => { Object.assign(window, { setSheetBusy: setBusy, sheetHasDialogs: hasOpenDialogs }); return () => { delete (window as any).setSheetBusy; delete (window as any).sheetHasDialogs; }; }, []);
- return <AppFrame><ScreenHeader title="Add expense" busy={busy} /><ScrollView contentContainerStyle={pageContentStyle} keyboardShouldPersistTaps="handled"><Text style={ui.caption}>{group.name}</Text>{location.search.includes('isolated') ? <SheetControls busy={busy} /> : <BillForm owner="web-sheet-qa-20261101" group={group} selfId="self" busy={busy} writes={writes} onSave={async () => {}} />}</ScrollView></AppFrame>;
+ useEffect(() => { Object.assign(window, { setSheetBusy: setBusy, sheetHasDialogs: hasOpenDialogs }); return () => { delete (window as any).setSheetBusy;
+   delete (window as any).sheetHasDialogs; }; }, []);
+ return <AppFrame><ScreenHeader title="Add expense" busy={busy} /><ScrollView contentContainerStyle={pageContentStyle} keyboardShouldPersistTaps="handled">
+   <Text style={ui.caption}>{group.name}</Text>{location.search.includes('isolated') ? <SheetControls busy={busy} /> : <BillForm owner="web-sheet-qa-20261101"
+   group={group} selfId="self" busy={busy} writes={writes} onSave={async () => {}} />}</ScrollView></AppFrame>;
 }
 // Isolate shared UI from WebKit's headless persistent-storage capabilities.
 function SheetControls({ busy }: { busy: boolean }) {
@@ -29,6 +34,9 @@ function SheetControls({ busy }: { busy: boolean }) {
     )}
   </View>
  ));
- return <><AmountField label="Amount (₹)" value={amount} onChangeText={setAmount} /><TextField label="Description" placeholder="What was it for?" value={description} onChangeText={setDescription} /><BillPeople title="Who paid?" icon="pay" summary="Om Shejul (you)" inline={false} disabled={busy} count={selected.length}>{people}</BillPeople><BillPeople title="Split between" icon="people" summary="Everyone equally" inline={false} disabled={busy} count={selected.length}>{people}</BillPeople><TextField label="Notes (optional)" multiline /></>;
+ return <><AmountField label="Amount (₹)" value={amount} onChangeText={setAmount} /><TextField label="Description" placeholder="What was it for?"
+   value={description} onChangeText={setDescription} /><BillPeople title="Who paid?" icon="pay" summary="Om Shejul (you)" inline={false} disabled={busy}
+   count={selected.length}>{people}</BillPeople><BillPeople title="Split between" icon="people" summary="Everyone equally" inline={false} disabled={busy}
+   count={selected.length}>{people}</BillPeople><TextField label="Notes (optional)" multiline /></>;
 }
 export default function SheetGallery() { return <SafeAreaProvider><UIProvider><Gallery /></UIProvider></SafeAreaProvider>; }

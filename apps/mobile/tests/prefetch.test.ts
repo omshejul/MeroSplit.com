@@ -6,8 +6,24 @@ const deferred = <T,>() => { let resolve!: (value: T) => void; const promise = n
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
 test('only metadata, first pages and versioned details are eligible', () => {
-  for (const path of ['/me','/me/notifications/preferences','/activity?limit=50','/me/chat-conversations?limit=20','/groups/g/expenses/b?version=4','/groups/g/settlements/p?version=4']) assert.ok(prefetchTTL(path));
-  for (const path of ['/me/mcp','/activity?limit=50&cursor=older','/groups/g/expenses/b/history','/groups/g/expenses/b/chat','/groups/g/expenses/b/attachments','/groups/g/history?search=food']) assert.equal(prefetchTTL(path),0);
+  for (const path of [
+    '/me',
+    '/me/notifications/preferences',
+    '/activity?limit=50',
+    '/me/chat-conversations?limit=20',
+    '/groups/g/expenses/b?version=4',
+    '/groups/g/settlements/p?version=4',
+  ])
+    assert.ok(prefetchTTL(path));
+  for (const path of [
+    '/me/mcp',
+    '/activity?limit=50&cursor=older',
+    '/groups/g/expenses/b/history',
+    '/groups/g/expenses/b/chat',
+    '/groups/g/expenses/b/attachments',
+    '/groups/g/history?search=food',
+  ])
+    assert.equal(prefetchTTL(path),0);
 });
 test('only two speculative reads run and a tap promotes queued work immediately', async () => {
   const cache=new ReadPrefetch();cache.configure('a',true);
@@ -101,7 +117,6 @@ test('failed settings refresh retains known details and retries; account changes
   assert.deepEqual(cache.peek('a', '/me'), { avatar: 'new-photo' });
   cache.configure('b', true); assert.equal(cache.peek('b', '/me'), undefined);
 });
-
 
 test('a confirmed settings save wins over a late GET and survives a background pause', async () => {
   let now = 0; const cache = new ReadPrefetch(() => now); cache.configure('a', true);
