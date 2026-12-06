@@ -25,7 +25,9 @@ function expoSource<T>(relative: string): T {
   } });
   return exports as T;
 }
-const { convertFormDataAsync } = expoSource<{ convertFormDataAsync: (data: FormData, boundary: string) => Promise<{ body: Uint8Array; boundary: string }> }>('winter/fetch/convertFormData.ts');
+const { convertFormDataAsync } = expoSource<{
+  convertFormDataAsync: (data: FormData, boundary: string) => Promise<{ body: Uint8Array; boundary: string }>;
+}>('winter/fetch/convertFormData.ts');
 const { installFormDataPatch } = expoSource<{ installFormDataPatch: (formData: typeof FormData) => typeof FormData }>('winter/FormData.ts');
 class NativeFormDataBacking { _parts: [string, unknown][] = []; }
 const NativeFormData = installFormDataPatch(NativeFormDataBacking as unknown as typeof FormData);
@@ -74,39 +76,102 @@ test('Upload auth/validation failures preserve status and network uncertainty ha
   globalThis.FormData = NativeFormData as unknown as typeof FormData;
   try {
     for (const status of [401, 403, 409, 422, 503]) {
-      const failed: typeof fetch = async () => new Response(JSON.stringify({ detail: 'Synthetic rejected upload' }), { status, headers: { 'content-type': 'application/json' } });
-      await assert.rejects(uploadMedia(session, '/me/avatar', file, 'media-1', failed), error => error instanceof ApiError && error.status === status);
+      const failed: typeof fetch = async () =>
+        new Response(JSON.stringify({ detail: 'Synthetic rejected upload' }), {
+          status,
+          headers: { 'content-type': 'application/json' },
+        });
+      await assert.rejects(
+        uploadMedia(session, '/me/avatar', file, 'media-1', failed),
+        (error) => error instanceof ApiError && error.status === status,
+      );
     }
     const unavailable: typeof fetch = async () => new Response('<html>Unavailable</html>', { status: 502 });
-    await assert.rejects(uploadMedia(session, '/me/avatar', file, 'media-1', unavailable), error => error instanceof ApiError && error.status === 502 && !error.message.includes('<html>'));
-    const network: typeof fetch = async () => { throw new Error('Request failed with synthetic-private-token and private URL'); };
-    await assert.rejects(uploadMedia(session, '/me/avatar', file, 'media-1', network), error => error instanceof Error && error.message.includes('Refresh to check whether it finished') && !error.message.includes(session.token));
-  } finally { globalThis.FormData = previousFormData; }
+    await assert.rejects(
+      uploadMedia(session, '/me/avatar', file, 'media-1', unavailable),
+      (error) => error instanceof ApiError && error.status === 502 && !error.message.includes('<html>'),
+    );
+    const network: typeof fetch = async () => {
+      throw new Error('Request failed with synthetic-private-token and private URL');
+    };
+    await assert.rejects(
+      uploadMedia(session, '/me/avatar', file, 'media-1', network),
+      (error) =>
+        error instanceof Error &&
+        error.message.includes('Refresh to check whether it finished') &&
+        !error.message.includes(session.token),
+    );
+  } finally {
+    globalThis.FormData = previousFormData;
+  }
 });
 
 test('Private reads request fresh authorization and refresh one expired storage URL at most', async () => {
-  const paths: string[] = [], reads: string[] = [];
-  const send: typeof request = async <T>(active: Session, path: string): Promise<T> => {
-    assert.equal(active, session); paths.push(path);
+  const paths: string[] = [],
+    reads: string[] = [];
+  const send: typeof request = async <T,>(active: Session, path: string): Promise<T> => {
+    assert.equal(active, session);
+    paths.push(path);
     return { url: `https://private-storage.test/${paths.length}?signature=synthetic`, expires_at: expires() } as T;
   };
-  const result = await readPrivateMedia(session, 'media-1', async url => {
-    reads.push(url); if (reads.length === 1) throw new Error('Expired storage signature'); return 'opened';
-  }, send);
-  assert.equal(result, 'opened'); assert.deepEqual(paths, ['/media/media-1/url', '/media/media-1/url']);
-  assert.equal(reads.length, 2); assert.notEqual(reads[0], reads[1]);
+  const result = await readPrivateMedia(
+    session,
+    'media-1',
+    async (url) => {
+      reads.push(url);
+      if (reads.length === 1) throw new Error('Expired storage signature');
+      return 'opened';
+    },
+    send,
+  );
+  assert.equal(result, 'opened');
+  assert.deepEqual(paths, ['/media/media-1/url', '/media/media-1/url']);
+  assert.equal(reads.length, 2);
+  assert.notEqual(reads[0], reads[1]);
 
-  let attempts = 0, authorizations = 0;
-  const bounded: typeof request = async <T>(): Promise<T> => { authorizations++; return { url: 'https://private-storage.test/unavailable', expires_at: expires() } as T; };
-  await assert.rejects(readPrivateMedia(session, 'media-1', async () => { attempts++; throw new Error('Still unavailable'); }, bounded), /Could not open the file/);
-  assert.equal(attempts, 2); assert.equal(authorizations, 2);
+  let attempts = 0,
+    authorizations = 0;
+  const bounded: typeof request = async <T,>(): Promise<T> => {
+    authorizations++;
+    return { url: 'https://private-storage.test/unavailable', expires_at: expires() } as T;
+  };
+  await assert.rejects(
+    readPrivateMedia(
+      session,
+      'media-1',
+      async () => {
+        attempts++;
+        throw new Error('Still unavailable');
+      },
+      bounded,
+    ),
+    /Could not open the file/,
+  );
+  assert.equal(attempts, 2);
+  assert.equal(authorizations, 2);
 });
 
 test('Revoked media access stops before reading storage and does not silently reauthorize', async () => {
-  let authorizations = 0, reads = 0;
-  const denied: typeof request = async <T>(): Promise<T> => { authorizations++; throw new ApiError(403, 'No longer a group member'); };
-  await assert.rejects(readPrivateMedia(session, 'media-1', async () => { reads++; return 'must not open'; }, denied), error => error instanceof ApiError && error.status === 403);
-  assert.equal(authorizations, 1); assert.equal(reads, 0);
+  let authorizations = 0,
+    reads = 0;
+  const denied: typeof request = async <T,>(): Promise<T> => {
+    authorizations++;
+    throw new ApiError(403, 'No longer a group member');
+  };
+  await assert.rejects(
+    readPrivateMedia(
+      session,
+      'media-1',
+      async () => {
+        reads++;
+        return 'must not open';
+      },
+      denied,
+    ),
+    (error) => error instanceof ApiError && error.status === 403,
+  );
+  assert.equal(authorizations, 1);
+  assert.equal(reads, 0);
 });
 
 test('Metadata rejects insecure or already expired bearer URLs before passing them to native readers', async () => {
@@ -122,29 +187,58 @@ test('Metadata rejects insecure or already expired bearer URLs before passing th
 });
 
 test('PDF thumbnails use an authorized in-memory image; photos retain fresh private URLs', async () => {
-  const pdf = { id: 'file/id', name: 'Receipt.pdf', content_type: 'application/pdf', size: 1000 }, paths: string[] = [];
+  const pdf = { id: 'file/id', name: 'Receipt.pdf', content_type: 'application/pdf', size: 1000 },
+    paths: string[] = [];
   const image = 'data:image/jpeg;base64,/9j/';
-  const send: typeof request = async <T>(active: Session, path: string): Promise<T> => {
-    assert.equal(active, session); paths.push(path);
+  const send: typeof request = async <T,>(active: Session, path: string): Promise<T> => {
+    assert.equal(active, session);
+    paths.push(path);
     return (path.endsWith('/thumbnail') ? { data_url: image } : { url: 'https://private.test/photo', expires_at: expires() }) as T;
   };
   assert.equal(await mediaThumbnail(session, pdf, send), image);
   assert.equal(await mediaThumbnail(session, { ...pdf, content_type: 'image/jpeg' }, send), 'https://private.test/photo');
   assert.deepEqual(paths, ['/media/file%2Fid/thumbnail', '/media/file%2Fid/url']);
-  for (const data_url of ['https://third-party.test/thumbnail', 'data:text/html;base64,PHNjcmlwdD4=', image + 'x'.repeat(100_000), null]) {
-    await assert.rejects(mediaThumbnail(session, pdf, async <T>() => ({ data_url }) as T), /preview is unavailable/);
+  for (const data_url of [
+    'https://third-party.test/thumbnail',
+    'data:text/html;base64,PHNjcmlwdD4=',
+    image + 'x'.repeat(100_000),
+    null,
+  ]) {
+    await assert.rejects(
+      mediaThumbnail(session, pdf, async <T,>() => ({ data_url }) as T),
+      /preview is unavailable/,
+    );
   }
-  await assert.rejects(mediaThumbnail(session, pdf, async () => { throw new ApiError(404, 'File not found'); }), error => error instanceof ApiError && error.status === 404);
+  await assert.rejects(
+    mediaThumbnail(session, pdf, async () => {
+      throw new ApiError(404, 'File not found');
+    }),
+    (error) => error instanceof ApiError && error.status === 404,
+  );
 });
 
 test('avatar upload expires old profile reads while retaining the last confirmed photo', async () => {
- const previousFormData=globalThis.FormData, scope=readScope(session);globalThis.FormData=NativeFormData as unknown as typeof FormData;readPrefetch.configure(scope,true);
- try {
-  await readPrefetch.read(scope,'/me',async()=>({avatar:{id:'old'}}));assert.ok(readPrefetch.peek(scope,'/me'));
-  const send:typeof fetch=async()=>{assert.equal(readPrefetch.fresh(scope,'/me'),false);assert.deepEqual(readPrefetch.peek(scope,'/me'),{avatar:{id:'old'}});await readPrefetch.read(scope,'/me',async()=>({avatar:{id:'old'}}));return new Response(JSON.stringify({avatar:{id:'new'}}),{headers:{'content-type':'application/json'}})};
-  await uploadMedia(session,'/me/avatar',file,'new',send);assert.equal(readPrefetch.fresh(scope,'/me'),false);
-  const fresh=await readPrefetch.read(scope,'/me',async()=>({avatar:{id:'new'}}));assert.deepEqual(fresh,{avatar:{id:'new'}});
- }finally{globalThis.FormData=previousFormData;readPrefetch.configure('',false)}
+  const previousFormData = globalThis.FormData,
+    scope = readScope(session);
+  globalThis.FormData = NativeFormData as unknown as typeof FormData;
+  readPrefetch.configure(scope, true);
+  try {
+    await readPrefetch.read(scope, '/me', async () => ({ avatar: { id: 'old' } }));
+    assert.ok(readPrefetch.peek(scope, '/me'));
+    const send: typeof fetch = async () => {
+      assert.equal(readPrefetch.fresh(scope, '/me'), false);
+      assert.deepEqual(readPrefetch.peek(scope, '/me'), { avatar: { id: 'old' } });
+      await readPrefetch.read(scope, '/me', async () => ({ avatar: { id: 'old' } }));
+      return new Response(JSON.stringify({ avatar: { id: 'new' } }), { headers: { 'content-type': 'application/json' } });
+    };
+    await uploadMedia(session, '/me/avatar', file, 'new', send);
+    assert.equal(readPrefetch.fresh(scope, '/me'), false);
+    const fresh = await readPrefetch.read(scope, '/me', async () => ({ avatar: { id: 'new' } }));
+    assert.deepEqual(fresh, { avatar: { id: 'new' } });
+  } finally {
+    globalThis.FormData = previousFormData;
+    readPrefetch.configure('', false);
+  }
 });
 
 

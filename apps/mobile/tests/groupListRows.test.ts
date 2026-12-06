@@ -5,9 +5,25 @@ import { visiblePeopleSummary } from '../src/personalBalances.ts';
 import type { CachedGroup } from '../src/types.ts';
 
 function row(id: string, archived?: boolean, direct = false): CachedGroup {
-  return { kind: 'shared', group: { id, name: id, version: 1, archived, is_direct: direct,
-    participants: [{ id: 'self', name: 'You', user_id: 1 }, { id: 'other', name: 'Noor', user_id: 2 }],
-    balances: { self: '-100', other: '100' }, transfers: [{ sender: 'self', recipient: 'other', amount: '100' }], expenses: [], settlements: [], activity: [] } };
+  return {
+    kind: 'shared',
+    group: {
+      id,
+      name: id,
+      version: 1,
+      archived,
+      is_direct: direct,
+      participants: [
+        { id: 'self', name: 'You', user_id: 1 },
+        { id: 'other', name: 'Noor', user_id: 2 },
+      ],
+      balances: { self: '-100', other: '100' },
+      transfers: [{ sender: 'self', recipient: 'other', amount: '100' }],
+      expenses: [],
+      settlements: [],
+      activity: [],
+    },
+  };
 }
 test('default Groups excludes archived rows; explicit archive retains debt and original canonical objects', () => {
   const rows = [row('active'), row('archive', true), row('explicit-active', false), row('person', true, true)];

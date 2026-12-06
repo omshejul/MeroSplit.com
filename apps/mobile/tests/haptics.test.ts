@@ -5,15 +5,37 @@ import ts from 'typescript';
 
 function webFeedback({ coarse = true, visible = true, unavailable = false, reject = false, server = false } = {}) {
   let instances = 0;
-  const patterns: string[] = [], options: unknown[] = [];
+  const patterns: string[] = [],
+    options: unknown[] = [];
   class WebHaptics {
-    constructor(config: unknown) { instances++; options.push(config); if (unavailable) throw Error('Unavailable'); }
-    trigger(pattern: string) { patterns.push(pattern); return reject ? Promise.reject(Error('Blocked')) : Promise.resolve(); }
+    constructor(config: unknown) {
+      instances++;
+      options.push(config);
+      if (unavailable) throw Error('Unavailable');
+    }
+    trigger(pattern: string) {
+      patterns.push(pattern);
+      return reject ? Promise.reject(Error('Blocked')) : Promise.resolve();
+    }
   }
-  const source = readFileSync(new URL('../src/haptics.web.ts', import.meta.url), 'utf8').replace(/^import .*;\n/m, '').replace('export function', 'function');
-  const window = server ? undefined : { matchMedia: (query: string) => { assert.equal(query, '(any-pointer: coarse)'); return { matches: coarse }; } };
+  const source = readFileSync(new URL('../src/haptics.web.ts', import.meta.url), 'utf8')
+    .replace(/^import .*;\n/m, '')
+    .replace('export function', 'function');
+  const window = server
+    ? undefined
+    : {
+        matchMedia: (query: string) => {
+          assert.equal(query, '(any-pointer: coarse)');
+          return { matches: coarse };
+        },
+      };
   const document = server ? undefined : { visibilityState: visible ? 'visible' : 'hidden' };
-  const tap = new Function('WebHaptics', 'window', 'document', ts.transpile(source, { target: ts.ScriptTarget.ES2022 }) + '\nreturn tapHaptic;')(WebHaptics, window, document);
+  const tap = new Function(
+    'WebHaptics',
+    'window',
+    'document',
+    ts.transpile(source, { target: ts.ScriptTarget.ES2022 }) + '\nreturn tapHaptic;',
+  )(WebHaptics, window, document);
   return { tap, patterns, options, instances: () => instances };
 }
 
@@ -40,13 +62,31 @@ test('unavailable or rejected haptics never throw into the action', async () => 
 
 
 test('native feedback selects the platform API and ignores unsupported hardware errors', async () => {
-  const source = readFileSync(new URL('../src/haptics.ts', import.meta.url), 'utf8').replace(/^import .*;\n/gm, '').replace('export function', 'function');
-  for (const platform of ['android', 'ios']) for (const reject of [false, true]) {
-    const calls: string[] = [];
-    const response = () => reject ? Promise.reject(Error('No haptics')) : Promise.resolve();
-    const Haptics = { AndroidHaptics: { Virtual_Key: 'virtual-key' }, performAndroidHapticsAsync: (type: string) => { calls.push(type); return response(); }, selectionAsync: () => { calls.push('selection'); return response(); } };
-    const tap = new Function('Platform', 'Haptics', ts.transpile(source, { target: ts.ScriptTarget.ES2022 }) + '\nreturn tapHaptic;')({ OS: platform }, Haptics);
-    assert.doesNotThrow(() => tap()); await Promise.resolve();
-    assert.deepEqual(calls, [platform === 'android' ? 'virtual-key' : 'selection']);
-  }
+  const source = readFileSync(new URL('../src/haptics.ts', import.meta.url), 'utf8')
+    .replace(/^import .*;\n/gm, '')
+    .replace('export function', 'function');
+  for (const platform of ['android', 'ios'])
+    for (const reject of [false, true]) {
+      const calls: string[] = [];
+      const response = () => (reject ? Promise.reject(Error('No haptics')) : Promise.resolve());
+      const Haptics = {
+        AndroidHaptics: { Virtual_Key: 'virtual-key' },
+        performAndroidHapticsAsync: (type: string) => {
+          calls.push(type);
+          return response();
+        },
+        selectionAsync: () => {
+          calls.push('selection');
+          return response();
+        },
+      };
+      const tap = new Function(
+        'Platform',
+        'Haptics',
+        ts.transpile(source, { target: ts.ScriptTarget.ES2022 }) + '\nreturn tapHaptic;',
+      )({ OS: platform }, Haptics);
+      assert.doesNotThrow(() => tap());
+      await Promise.resolve();
+      assert.deepEqual(calls, [platform === 'android' ? 'virtual-key' : 'selection']);
+    }
 });

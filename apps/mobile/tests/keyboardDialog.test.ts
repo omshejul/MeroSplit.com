@@ -5,22 +5,84 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 
 type Element = { type: unknown; props: Record<string, any>; children: unknown[] };
-const React = { createElement: (type: unknown, props: Record<string, any> | null, ...children: unknown[]): Element => ({ type, props: props ?? {}, children }) };
+const React = {
+  createElement: (type: unknown, props: Record<string, any> | null, ...children: unknown[]): Element => ({
+    type,
+    props: props ?? {},
+    children,
+  }),
+};
 const Dialog = Object.assign(() => {}, { Title: 'Title', Content: 'Content', ScrollArea: 'ScrollArea', Actions: 'Actions' });
 let windowWidth = 375, safeBottom = 0;
 let motionEnabled = true;
-const env = { DialogContext: { Provider: 'DialogProvider' }, DialogOverlays: 'DialogOverlays', useLayoutEffect() {}, useContext: () => ({}), useWindowDimensions: () => ({ width: windowWidth, height: 667 }), Platform: { OS: 'ios' }, DialogScrollBody: undefined as any, CancelDialogActions: undefined as any, React, Dialog, useEffect() {}, View: 'View', TouchableRipple: 'TouchableRipple', radii: { pill: 999, sheet: 24 }, Icon: 'Icon', UPIAppIcon: 'UPIAppIcon', CopyLinkIcon: 'CopyLinkIcon', Pressable: 'Pressable',
-  LoadingOverlay: 'LoadingOverlay', useId: () => 'dialog-title', StyleSheet: { absoluteFill: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }, create: (style: unknown) => style }, KeyboardAvoidingView: 'KeyboardAvoidingView', KeyboardDialog: 'KeyboardDialog', ScrollView: 'ScrollView', Button: 'Button', Field: 'Field', FeedbackNote: 'FeedbackNote', Text: 'Text', s: { field: {} }, useUI: () => ({ ui: {}, palette: { surface: '#fff', line: '#ddd' }, motion: { enabled: motionEnabled } }) };
+const env = {
+  DialogContext: { Provider: 'DialogProvider' },
+  DialogOverlays: 'DialogOverlays',
+  useLayoutEffect() {},
+  useContext: () => ({}),
+  useWindowDimensions: () => ({ width: windowWidth, height: 667 }),
+  Platform: { OS: 'ios' },
+  DialogScrollBody: undefined as any,
+  CancelDialogActions: undefined as any,
+  React,
+  Dialog,
+  useEffect() {},
+  View: 'View',
+  TouchableRipple: 'TouchableRipple',
+  radii: { pill: 999, sheet: 24 },
+  Icon: 'Icon',
+  UPIAppIcon: 'UPIAppIcon',
+  CopyLinkIcon: 'CopyLinkIcon',
+  Pressable: 'Pressable',
+  LoadingOverlay: 'LoadingOverlay',
+  useId: () => 'dialog-title',
+  StyleSheet: { absoluteFill: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }, create: (style: unknown) => style },
+  KeyboardAvoidingView: 'KeyboardAvoidingView',
+  KeyboardDialog: 'KeyboardDialog',
+  ScrollView: 'ScrollView',
+  Button: 'Button',
+  Field: 'Field',
+  FeedbackNote: 'FeedbackNote',
+  Text: 'Text',
+  s: { field: {} },
+  useUI: () => ({ ui: {}, palette: { surface: '#fff', line: '#ddd' }, motion: { enabled: motionEnabled } }),
+};
 function production(file: string, name: string) {
-  const source = ts.createSourceFile(file, readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-  const declaration = source.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === name);
+  const source = ts.createSourceFile(
+    file,
+    readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'),
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TSX,
+  );
+  const declaration = source.statements.find((node) => ts.isFunctionDeclaration(node) && node.name?.text === name);
   assert.ok(declaration, name);
   const code = declaration.getText(source).replace(/^export (default )?/, '');
-  let cursor = 0; const states: any[] = [];
-  const scope = { ...env, Modal: 'Modal', useSafeAreaInsets: () => ({ top: 20, bottom: safeBottom, left: 0, right: 0 }),
-    useState: (initial: any) => { const i = cursor++; if (!(i in states)) states[i] = initial; return [states[i], (value: any) => { states[i] = value; }]; } };
-  const render = new Function('env', `with(env) { ${ts.transpile(code, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React })}; return ${name}; }`)(withSharedUI(scope));
-  return (props: any) => { cursor = 0; return render(props); };
+  let cursor = 0;
+  const states: any[] = [];
+  const scope = {
+    ...env,
+    Modal: 'Modal',
+    useSafeAreaInsets: () => ({ top: 20, bottom: safeBottom, left: 0, right: 0 }),
+    useState: (initial: any) => {
+      const i = cursor++;
+      if (!(i in states)) states[i] = initial;
+      return [
+        states[i],
+        (value: any) => {
+          states[i] = value;
+        },
+      ];
+    },
+  };
+  const render = new Function(
+    'env',
+    `with(env) { ${ts.transpile(code, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React })}; return ${name}; }`,
+  )(withSharedUI(scope));
+  return (props: any) => {
+    cursor = 0;
+    return render(props);
+  };
 }
 env.DialogScrollBody = production('KeyboardDialog.tsx', 'DialogScrollBody');
 env.CancelDialogActions = production('KeyboardDialog.tsx', 'CancelDialogActions');
@@ -29,35 +91,67 @@ function elements(value: unknown): Element[] {
   if (Array.isArray(value)) return value.flatMap(elements);
   if (!value || typeof value !== 'object' || !('children' in value)) return [];
   const node = value as Element;
-  if (node.type === env.DialogScrollBody || node.type === env.CancelDialogActions) return elements((node.type as Function)({ ...node.props, children: node.children }));
+  if (node.type === env.DialogScrollBody || node.type === env.CancelDialogActions)
+    return elements((node.type as Function)({ ...node.props, children: node.children }));
   return [node, ...node.children.flatMap(elements)];
 }
-function one(tree: unknown, type: unknown) { const matches = elements(tree).filter(node => node.type === type); assert.equal(matches.length, 1); return matches[0]; }
+function one(tree: unknown, type: unknown) {
+  const matches = elements(tree).filter((node) => node.type === type);
+  assert.equal(matches.length, 1);
+  return matches[0];
+}
 
 test('Members Add person preserves field values and action guards', () => {
   const render = production('AddPersonDialog.tsx', 'AddPersonDialog');
-  let closed = 0, saved = 0, email = '';
-  const onSave = () => saved++, onClose = () => closed++, onEmail = (value: string) => { email = value; };
-  const base = { visible: false, disabled: false, working: false, archived: false, name: 'Noor', email: 'noor@example.invalid', onName() {}, onEmail, onClose, onSave, feedback: { section: 'add-person', text: 'Try again', error: true } };
+  let closed = 0,
+    saved = 0,
+    email = '';
+  const onSave = () => saved++,
+    onClose = () => closed++,
+    onEmail = (value: string) => {
+      email = value;
+    };
+  const base = {
+    visible: false,
+    disabled: false,
+    working: false,
+    archived: false,
+    name: 'Noor',
+    email: 'noor@example.invalid',
+    onName() {},
+    onEmail,
+    onClose,
+    onSave,
+    feedback: { section: 'add-person', text: 'Try again', error: true },
+  };
   for (const visible of [false, true, false, true]) {
     const tree = render({ ...base, visible });
-    assert.equal(tree.type, 'KeyboardDialog'); assert.equal(tree.props.visible, visible);
-    const scroll = one(tree, 'ScrollView'), actions = one(tree, Dialog.Actions);
+    assert.equal(tree.type, 'KeyboardDialog');
+    assert.equal(tree.props.visible, visible);
+    const scroll = one(tree, 'ScrollView'),
+      actions = one(tree, Dialog.Actions);
     assert.equal(scroll.props.keyboardShouldPersistTaps, 'handled');
     assert.equal(elements(scroll).includes(actions), false, 'actions must remain outside the scrolling input body');
-    const field = elements(tree).find(node => node.type === 'EmailField' && node.props.label === 'Email (optional)')!;
+    const field = elements(tree).find((node) => node.type === 'EmailField' && node.props.label === 'Email (optional)')!;
     assert.equal(one(tree, 'TextField').props.autoFocus, true);
     assert.equal(field.props.autoFocus, undefined);
-    assert.equal(field.props.value, base.email); assert.equal(field.props.onChangeText, onEmail); field.props.onChangeText('edited@example.invalid');
-    const buttons = elements(actions).filter(node => node.type === 'Button');
-    assert.equal(buttons[0].props.onPress, onClose); assert.equal(buttons[1].props.onPress, onSave);
+    assert.equal(field.props.value, base.email);
+    assert.equal(field.props.onChangeText, onEmail);
+    field.props.onChangeText('edited@example.invalid');
+    const buttons = elements(actions).filter((node) => node.type === 'Button');
+    assert.equal(buttons[0].props.onPress, onClose);
+    assert.equal(buttons[1].props.onPress, onSave);
   }
-  assert.equal(email, 'edited@example.invalid'); assert.equal(saved, 0); assert.equal(closed, 0);
-  assert.equal(render({ ...base, visible: true, disabled: true }).props.dismissable, false); assert.equal(closed, 0);
-  render({ ...base, visible: true }).props.onDismiss(); assert.equal(closed, 1);
+  assert.equal(email, 'edited@example.invalid');
+  assert.equal(saved, 0);
+  assert.equal(closed, 0);
+  assert.equal(render({ ...base, visible: true, disabled: true }).props.dismissable, false);
+  assert.equal(closed, 0);
+  render({ ...base, visible: true }).props.onDismiss();
+  assert.equal(closed, 1);
   for (const changed of [{ disabled: true }, { name: ' ' }, { archived: true }]) {
     const tree = render({ ...base, visible: true, ...changed });
-    assert.equal(elements(tree).find(node => node.type === 'Button' && node.props.title === 'Add person')!.props.disabled, true);
+    assert.equal(elements(tree).find((node) => node.type === 'Button' && node.props.title === 'Add person')!.props.disabled, true);
   }
 });
 
