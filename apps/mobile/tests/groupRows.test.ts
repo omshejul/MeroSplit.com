@@ -209,30 +209,40 @@ test('balances group canonical transfers by direction, sum exact paise, and pres
   assert.ok(!incomingNodes.some(node => node.type === 'Text' && text(node) === formatMoney('82834')), 'a single balance does not repeat its amount in the section heading');
 });
 
-test('group balances start collapsed and show canonical debts even when you are settled', () => {
-  const transfers = [{ sender: 'other', recipient: 'third', amount: '125000' }];
+test('group balances start collapsed and list only debts between other members', () => {
+  const others = { sender: 'other', recipient: 'third', amount: '125000' };
+  const transfers = [others];
   const value = { ...group, name: 'Trip', version: 1, transfers, expenses: [], settlements: [], balances: { self: '0' },
     participants: [...group.participants, { id: 'third', name: 'Dev' }], activity: [] };
   const props = { group: value, accepted: value, pending: [], selfId: 'self' };
   const screen = production('GroupScreen')(props);
   assert.match(text(screen), /You’re settled up/);
   assert.doesNotMatch(text(screen), /All settled/);
-  assert.equal(elements(screen).find(node => node.type === 'GroupBalances')?.props.group, value);
+  assert.deepEqual(elements(screen).find(node => node.type === 'GroupBalances')?.props.transfers, [others]);
 
   let expanded = false;
   const render = production('GroupBalances', { useState: (initial: boolean) => {
     assert.equal(initial, false);
     return [expanded, (toggle: (value: boolean) => boolean) => { expanded = toggle(expanded); }];
   } });
-  const closed = render(props);
+  const balanceProps = { group: value, transfers: [others] };
+  const closed = render(balanceProps);
   const toggle = elements(closed).find(node => node.props.accessibilityLabel === 'Group balances')!;
   assert.deepEqual(toggle.props.accessibilityState, { expanded: false });
   assert.doesNotMatch(text(closed), /Noor owes Dev/);
   toggle.props.onPress();
-  const open = render(props);
+  const open = render(balanceProps);
   assert.match(text(open), /Noor owes Dev/);
   assert.equal(elements(open).find(node => node.type === 'AmountText')?.props.amount, '125000');
-  assert.match(text(render({ ...props, group: { ...value, transfers: [] } })), /Everyone’s settled up/);
+
+  const mixed = { ...value, transfers: [others, { sender: 'other', recipient: 'self', amount: '500' }, { sender: 'self', recipient: 'third', amount: '700' }] };
+  assert.deepEqual(elements(production('GroupScreen')({ ...props, group: mixed, accepted: mixed })).find(node => node.type === 'GroupBalances')?.props.transfers, [others],
+    'debts involving you stay under Your balances only');
+  for (const hidden of [[], [{ sender: 'other', recipient: 'self', amount: '500' }]]) {
+    const only = { ...value, transfers: hidden };
+    assert.ok(!elements(production('GroupScreen')({ ...props, group: only, accepted: only })).some(node => node.type === 'GroupBalances'),
+      'the section is hidden when no one else owes anyone');
+  }
 });
 
 test('complete offline caches keep every payment in the dated bill timeline and preserve detail actions', () => {
