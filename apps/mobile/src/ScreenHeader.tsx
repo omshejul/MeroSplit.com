@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import AppLogo from './AppLogo';
 import { Chip } from './Chip';
 import { pageGutter, pageWidthStyle } from './pageLayout';
+import { mobileText } from './theme';
 import { IconAction, IconButton, SectionHeading } from './ui';
 
 type Props = React.PropsWithChildren<{
@@ -73,7 +74,7 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   titleArea: { flex: 1, minWidth: 0, overflow: 'hidden', justifyContent: 'center' },
-  title: { fontSize: 24, lineHeight: 30, textAlign: 'left' },
+  title: { ...mobileText.screenTitle, textAlign: 'left' },
   context: { alignSelf: 'flex-start', marginLeft: pageGutter, marginRight: pageGutter, marginBottom: 8 },
   backContext: { marginLeft: pageGutter + 52 },
 });
