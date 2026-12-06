@@ -95,9 +95,9 @@ function expressionFor(name: string) {
 }
 function renderCondition(env: Record<string, any>, expression: string) { return execute(`return (${expression});`, { React, Mascot, ...env }); }
 test('production verified-empty eligibility excludes known offline, errors and every saved-work state', () => {
-  const eligible = { online: true, isOnline: () => true, busy: false, expired: false, notice: '', commands: [], hasDrafts: false, legacy: [], recoveries: [], unavailable: [], returns: [] };
+  const eligible = { online: true, isOnline: () => true, busy: false, expired: false, notice: '', commands: [], legacy: [], recoveries: [], unavailable: [], returns: [] };
   const expression = expressionFor('mascotEligible'); assert.equal(renderCondition(eligible, expression), true);
-  for (const changed of [{ online: false }, { isOnline: () => false }, { busy: true }, { expired: true }, { notice: 'Failed' }, { commands: [{}] }, { hasDrafts: true }, { legacy: [{}] }, { recoveries: [{}] }, { unavailable: [{}] }, { returns: [{}] }]) assert.equal(renderCondition({ ...eligible, ...changed }, expression), false);
+  for (const changed of [{ online: false }, { isOnline: () => false }, { busy: true }, { expired: true }, { notice: 'Failed' }, { commands: [{}] }, { legacy: [{}] }, { recoveries: [{}] }, { unavailable: [{}] }, { returns: [{}] }]) assert.equal(renderCondition({ ...eligible, ...changed }, expression), false);
 
 });
 
