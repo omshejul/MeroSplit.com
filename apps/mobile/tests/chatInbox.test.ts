@@ -14,7 +14,7 @@ function inbox(send: any) {
     useState: (initial: any) => { const id = cursor++; if (!(id in states)) states[id] = initial; return [states[id], (value: any) => { states[id] = typeof value === 'function' ? value(states[id]) : value; }]; },
     useRef: (initial: any) => { const id = cursor++; return states[id] ??= { current: initial }; },
     useEffect: (fn: () => any, values: any[]) => { const id = cursor++; if (!deps[id] || values.some((value, i) => value !== deps[id][i])) { effects.push(() => { cleanups[id]?.(); cleanups[id] = fn(); }); deps[id] = values; } } };
-  Object.assign(env, { ListRow: 'ListRow', RowGroup: 'RowGroup', Icon: 'Icon', Chip: 'Chip', ErrorState: 'ErrorState',
+  Object.assign(env, { ListRow: 'ListRow', RowGroup: 'RowGroup', Icon: 'Icon', StatusChip: 'StatusChip', PaginationFooter: 'PaginationFooter',
     useUI: () => ({ ui: {}, palette: {} }) });
   const source = ts.createSourceFile('ChatInbox.tsx', readFileSync(new URL('../src/ChatInbox.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const body = source.statements.filter(node => !ts.isImportDeclaration(node)).map(node => node.getText(source).replace(/^export (?:default )?/, '')).join('\n');

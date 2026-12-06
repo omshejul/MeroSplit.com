@@ -2,10 +2,10 @@ import { useLoading } from './LoadingOverlay';
 import React, { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { Text } from 'react-native-paper';
-import { Chip } from './Chip';
+import { StatusChip } from './StatusChip';
 import ListRow from './ListRow';
 import RowGroup from './RowGroup';
-import { ErrorState } from './UIStates';
+import PaginationFooter from './PaginationFooter';
 import { request } from './api';
 import type { Session } from './types';
 import { SectionHeading, Button, Icon, useUI } from './ui';
@@ -100,7 +100,7 @@ export default function ChatInbox({
             key={`${row.group_id}|${row.expense_id}`}
             accessibilityLabel={`${row.bill}, ${row.group}, ${row.unread} unread`}
             leading={<Icon name="feedback" color={palette.muted} />}
-            trailing={<Chip label={`${row.unread} unread`} singleLine />}
+            trailing={<StatusChip label={`${row.unread} unread`} />}
             disabled={disabled}
             onPress={() => onOpen(row.group_id, row.expense_id)}
           >
@@ -109,21 +109,21 @@ export default function ChatInbox({
           </ListRow>
         ))}
       </RowGroup>
-      {(displayed?.before || page?.next_cursor) && (
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          {displayed?.before && <Button title="Latest chats" kind="text" disabled={disabled} onPress={() => changePage(null)} />}
-          {page?.next_cursor && (
-            <Button
-              title="Older chats"
-              kind="text"
-              disabled={disabled}
-              style={{ marginLeft: 'auto' }}
-              onPress={() => changePage(page.next_cursor)}
-            />
-          )}
-        </View>
-      )}
-      {!!error && <ErrorState error={error} disabled={disabled} onRetry={() => changePage(before)} />}
+      <PaginationFooter automatic disabled={disabled} error={error}
+        paging={{
+          loading: false, canLoadMore: false, failed: !!error,
+          loadMore: () => changePage(page?.next_cursor ?? null), retry: () => changePage(before),
+        }}>
+        {(displayed?.before || page?.next_cursor) && (
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            {displayed?.before && <Button title="Latest chats" kind="text" disabled={disabled} onPress={() => changePage(null)} />}
+            {page?.next_cursor && (
+              <Button title="Older chats" kind="text" disabled={disabled}
+                style={{ marginLeft: 'auto' }} onPress={() => changePage(page.next_cursor)} />
+            )}
+          </View>
+        )}
+      </PaginationFooter>
     </View>
   );
 }
