@@ -30,8 +30,11 @@ These rules keep `apps/mobile` consistent and easy to change. Follow them for ev
 - Button kinds are `primary`, `tonal`, `text` and `destructive`. Sizes are 52, 44 and 32. Every button is a pill. Chat uses a 52pt primary circular send button beside its 52pt filled field.
 - Use a 16pt page gutter. Use the shared muted `FieldLabel` for fields in screens and dialogs, including its spacing.
 - Screen titles and their context chips align to the left.
-- The shared bottom bar gives New bill one tab-width slot with the same height, pill radius, icon size, and label baseline.
-  Keep the slot in place on Activity while the action fades out for 150ms. Reduce Motion removes the fade.
+- iOS 26 and later uses the system Liquid Glass tab bar through `react-native-screens` `Tabs`. Keep this bar native.
+- New bill is icon-only on every platform. Keep its accessibility label and test ID. The native bar uses the separate accent-filled system button.
+- On older iOS, Android, and web, New bill is a separate accent-filled circle with a 28pt on-accent icon.
+  Its diameter matches the custom tab bar height. Leave the page gutter between the two controls.
+  On Activity, keep its empty slot while the circle fades out over 150ms. Reduce Motion switches visibility immediately.
 - Render formatted notes with shared app typography, themed fills and dividers, and rounded cards for block content.
 - Colours come from `palette` only.
 

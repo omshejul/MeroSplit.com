@@ -2,7 +2,7 @@ import { pageGutter, pageWidthStyle } from './pageLayout';
 import FloatingActionContainer from './FloatingActionContainer';
 import BottomSafeArea from './BottomSafeArea';
 import AddActionButton from './AddActionButton';
-import React from 'react';
+import React, { useState } from 'react';
 import { Animated, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -10,7 +10,7 @@ import { Text } from 'react-native-paper';
 import { HugeiconsIcon } from '@hugeicons/react-native';
 import NoteEditIcon from '@hugeicons/core-free-icons/NoteEditIcon';
 import { Button, Icon, radii, useUI } from './ui';
-import { newBillGlyphStroke } from './newBillGlyph';
+import { newBillGlyphSize, newBillGlyphStroke } from './newBillGlyph';
 import { homeTab } from './theme';
 import TabBarSurface from './TabBarSurface';
 import { useMotionValue } from './motion';
@@ -113,6 +113,7 @@ export function AppTabs({
 }) {
   const { palette, motion } = useUI();
   const showAddBill = selected !== 'Activity';
+  const [barHeight, setBarHeight] = useState(initialTabBarHeight);
   const opacity = useMotionValue(showAddBill ? 1 : 0, motion.enabled, 150);
   return (
     <BottomSafeArea
@@ -122,7 +123,9 @@ export function AppTabs({
       pointerEvents="box-none"
       style={pageWidthStyle}
     >
-      <View pointerEvents="box-none" style={styles.navigation}>
+      <View pointerEvents="box-none" style={styles.navigation}
+        onLayout={event => setBarHeight(event.nativeEvent.layout.height)}
+      >
         <TabBarSurface style={styles.tabs}>
           {tabs.map((item) => (
             <TabButton key={item.value} item={item} selected={selected === item.value} busy={busy} onSelect={onSelect} />
@@ -133,7 +136,7 @@ export function AppTabs({
           aria-hidden={!showAddBill}
           accessibilityElementsHidden={!showAddBill}
           importantForAccessibility={showAddBill ? 'auto' : 'no-hide-descendants'}
-          style={[styles.actionSlot, { opacity: motion.enabled ? opacity : showAddBill ? 1 : 0 }]}
+          style={{ width: barHeight, opacity: motion.enabled ? opacity : showAddBill ? 1 : 0 }}
         >
           <Button
             testID="add-bill"
@@ -143,13 +146,11 @@ export function AppTabs({
             tabIndex={showAddBill ? undefined : -1}
             disabled={busy}
             onPress={showAddBill ? onAddBill : undefined}
-            style={[styles.tab, { backgroundColor: palette.accent }]}
-          >
-            <View style={styles.tabContent} accessible={false} aria-hidden>
-              <HugeiconsIcon icon={NoteEditIcon} size={homeTab.iconSize} color={palette.onAccent} strokeWidth={newBillGlyphStroke} absoluteStrokeWidth />
-              <Text style={[styles.tabText, { color: palette.onAccent }]}>New bill</Text>
-            </View>
-          </Button>
+            iconOnly
+            icon={() => <HugeiconsIcon icon={NoteEditIcon} size={newBillGlyphSize}
+              color={palette.onAccent} strokeWidth={newBillGlyphStroke} absoluteStrokeWidth />}
+            style={[styles.actionCircle, { backgroundColor: palette.accent }]}
+          />
         </Animated.View>
       </View>
     </BottomSafeArea>
@@ -162,21 +163,23 @@ export function AddBillButton({ disabled, onPress, onHeight }: { disabled: boole
     </FloatingActionContainer>
   );
 }
+const tabLabelGap = Platform.OS === 'ios' ? homeTab.iconLabelGap.ios : homeTab.iconLabelGap.default;
+const initialTabBarHeight = homeTab.iconSize + tabLabelGap + homeTab.labelLineHeight
+  + 2 * (homeTab.itemPaddingVertical + homeTab.padding);
+
 const styles = StyleSheet.create({
   navigation: { flexDirection: 'row', marginHorizontal: pageGutter, marginBottom: 8, gap: pageGutter },
   tabs: {
-    flexGrow: tabs.length,
-    flexShrink: 1,
-    flexBasis: 2 * homeTab.padding + (tabs.length - 1) * homeTab.gap,
+    flex: 1,
     minWidth: 0,
     flexDirection: 'row',
     borderRadius: radii.pill,
     padding: homeTab.padding,
     gap: homeTab.gap,
   },
-  actionSlot: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 },
+  actionCircle: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill },
   tab: { flex: 1, minWidth: 0, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill,
     paddingVertical: homeTab.itemPaddingVertical },
-  tabContent: { zIndex: 1, alignItems: 'center', gap: Platform.OS === 'ios' ? homeTab.iconLabelGap.ios : homeTab.iconLabelGap.default, width: '100%' },
+  tabContent: { zIndex: 1, alignItems: 'center', gap: tabLabelGap, width: '100%' },
   tabText: { fontSize: homeTab.labelSize, lineHeight: homeTab.labelLineHeight, fontWeight: '500', textAlign: 'center' },
 });
