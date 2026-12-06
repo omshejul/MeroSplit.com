@@ -81,11 +81,14 @@ test('restart restores only proven departure and freezes paise, payee and each d
 // React renderer, payment app, network, or copied implementation is involved.
 const source = readFileSync(new URL('../src/SettleForm.tsx', import.meta.url), 'utf8');
 const file = ts.createSourceFile('SettleForm.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+const returnHook = readFileSync(new URL('../src/useSettleReturn.ts', import.meta.url), 'utf8');
+const returnFile = ts.createSourceFile('useSettleReturn.ts', returnHook, ts.ScriptTarget.Latest, true);
 function productionFunction(name: string, context: Record<string, unknown>) {
   let found: ts.FunctionDeclaration | undefined;
   function visit(node: ts.Node) { if (ts.isFunctionDeclaration(node) && node.name?.text === name) found = node; ts.forEachChild(node, visit); }
-  visit(file); assert.ok(found, `${name} production callsite exists`);
-  const javascript = ts.transpileModule(found.getText(file), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+  const sourceFile = name === 'resolveReturn' ? returnFile : file;
+  visit(sourceFile); assert.ok(found, `${name} production callsite exists`);
+  const javascript = ts.transpileModule(found.getText(sourceFile), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
   return Function(...Object.keys(context), `${javascript}; return ${name};`)(...Object.values(context));
 }
 
@@ -124,6 +127,7 @@ test('production Yes is single-flight; uncertain retry preserves one frozen payl
   let first = true;
   const resolveReturn = productionFunction('resolveReturn', {
     lock, busy: false, returnRef, paymentReturnNeedsConfirmation, setSaving: () => {}, setReturnError: (value: string) => errors.push(value), setReturnReview: () => {}, mounted: { current: true }, PaymentReturnReviewError,
+    setAnswering: () => {},
     transitionReturn: async (event: PaymentReturnEvent) => { returnRef.current = paymentReturnEvent(returnRef.current, event); }, returnWrites: { current: Promise.resolve() },
     onResolveReturn: async (frozen: PaymentReturn, paid: boolean) => { assert.equal(paid, true); sent.push(structuredClone(frozen)); if (first) { first = false; await gate; throw Error('response lost'); } },
   });

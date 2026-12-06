@@ -1,3 +1,4 @@
+import { componentSource } from './sourceHarness.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -68,9 +69,8 @@ function screen(overrides: Record<string, any> = {}) {
     formatMoney, integer, rupeesToPaise, isPersonalPayment, paymentReturnNeedsConfirmation, UPIPaymentReviewError: ReviewError,
     currencySymbol: () => '₹', Platform: { OS: 'ios' }, Alert: { alert: (_title: string, _body: string, actions: any[]) => actions.find(action => action.text === 'Record payment')?.onPress() }, addSettlement() {},
   };
-  const source = code('src/SettleForm.tsx');
-  const body = source.statements.filter(node => !ts.isImportDeclaration(node)).map(node => node.getText(source).replace(/^export (?:default )?/, '')).join('\n');
-  Object.assign(env, { PaymentPersonChoices: 'PaymentPersonChoices' });
+  const body = componentSource('src/useSettleReturn.ts', 'src/SettleForm.tsx');
+  Object.assign(env, { PaymentPersonChoices: 'PaymentPersonChoices', Card: 'Card', SectionHeading: 'SectionHeading', pageGutter: 16, pageWidthStyle: {} });
   const render = new Function('env', `with(env){${ts.transpile(body, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React })};return SettleForm;}`)(env);
   const props: any = { group: structuredClone(group), initial: payment, selfId: 'self', busy: false, returnPayment: null, onReviewAttempt: async () => {}, onCancel: () => {}, onSave: async (value: any) => saved.push(value), onCancelUPI: async (id: string) => { cancelled.push(id); props.group = { ...props.group, payment_attempts: [] }; }, onPrepareUPI: async () => { opened.push('prepare'); }, ...overrides };
   const tree = () => { cursor = 0; return render(props); };

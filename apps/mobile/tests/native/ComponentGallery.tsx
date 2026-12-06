@@ -41,7 +41,7 @@ import BillAttachments from '../../src/BillAttachments';
 import ProfilePhoto from '../../src/ProfilePhoto';
 import CreateGroupForm from '../../src/CreateGroupForm';
 import ActivityScreen from '../../src/ActivityScreen';
-import ExpenseVersionHistory from '../../src/ExpenseVersionHistory';
+import BillVersionHistory from '../../src/BillVersionHistory';
 import SavedChangeScreen from '../../src/SavedChangeScreen';
 import { SavedChanges, LegacyRecovery } from '../../src/AccountRecovery';
 import GroupJoinDialog from '../../src/GroupJoinDialog';
@@ -160,7 +160,8 @@ function Gallery() {
   if (page === 'Saved change') content = <SavedChangeScreen command={command} group={group} busy={false} onApplySetting={() => done('Applied saved setting')} onDiscard={() => done('Discarded saved change')} onEditSaved={() => setPage('Expense')} />;
   if (page === 'Recovery') content = <><SavedChanges expanded commands={[command]} groups={[{ kind: 'shared', group }]} busy={false} expired={false} onOpen={() => setPage('Group')} onReview={() => setPage('Saved change')} onDiscard={() => done('Discarded change')} onRetry={() => done('Retried sync')} /><LegacyRecovery groups={[group]} email={session.email} selected={{ [group.id]: chosen }} busy={false} onSelect={(_, id) => setChosen(id)} onRecover={() => done('Recovered QA records')} /></>;
   if (page === 'Activity') content = <ActivityScreen items={[{ id: 'activity-qa', kind: 'bill_added', created_at: '2026-10-28T09:00:00Z', group: { id: group.id, name: group.name }, actor: { name: 'Me', is_self: true }, bill: { id: 'bill-qa', description: 'Dinner with friends', deleted: false } }]} busy={false} onRefresh={() => done('Refreshed activity')} onOpen={() => setPage('Bill')} />;
-  if (page === 'Versions') content = <ExpenseVersionHistory session={session} groupId={group.id} expenseId="bill-qa" groupVersion={group.version} title="Dinner with friends" active online onInvalidated={() => setResult('History invalidated')} />;
+  if (page === 'Versions') content = <BillVersionHistory session={session} groupId={group.id} billId="bill-qa" groupVersion={group.version}
+    title="Dinner with friends" active online onInvalidated={() => setResult('History invalidated')} />;
   if (page === 'Attachments') content = <BillAttachments session={session} groupId={group.id} expenseId="bill-qa" busy={false} onBusyChange={() => {}} />;
   if (page === 'Photo') content = <ProfilePhoto session={session} busy={false} onBusyChange={() => {}} />;
   if (page === 'Create') content = <CreateGroupForm direct={false} busy={false} onCreate={value => done(`Created ${value.name}`)} />;

@@ -22,7 +22,7 @@ function component(send: (...args: any[]) => Promise<any>) {
   let effects: (() => void)[] = [];
   const env = { React: { createElement: (type: any, props: any, ...children: any[]) => ({ type, props: props || {}, children }) },
     pageContentStyle: {}, Platform: { OS: 'native' }, View: 'View', Text: 'Text', FlatList: 'FlatList', LoadingSpinner: 'LoadingSpinner', Button: 'Button', ErrorText: 'ErrorText',
-    StyleSheet: { create: (x: any) => x, hairlineWidth: 1 }, useUI: () => ({ ui: {}, palette: {} }),
+    StyleSheet: { create: (x: any) => x, hairlineWidth: 1 }, useUI: () => ({ ui: { micro: { fontSize: 12 } }, palette: {} }),
     historyTime, historyValue, historyActions, historyLabels, ApiError, accountOwner, request: send, getDatabase: async () => { await ready; return db; }, readExpenseHistory, saveExpenseHistory, forgetExpenseHistory,
     setInterval: () => 1, clearInterval: () => {},
     useRef: (initial: any) => { const id = cursor++; return state[id] ??= { current: initial }; },
@@ -32,10 +32,19 @@ function component(send: (...args: any[]) => Promise<any>) {
   const hook = ts.createSourceFile('useScrollPagination.ts', readFileSync(new URL('../src/useScrollPagination.ts', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true);
   const hookBody = hook.statements.filter(n => !ts.isImportDeclaration(n) && !ts.isExportDeclaration(n)).map(n => n.getText(hook).replace(/^export /, '')).join('\n');
   Object.assign(env, { useScrollPagination: new Function('env', `with(env){${ts.transpile(hookBody, { target: ts.ScriptTarget.ES2022 })};return useScrollPagination;}`)(withSharedUI(env)) });
-  const source = ts.createSourceFile('ExpenseVersionHistory.tsx', readFileSync(new URL('../src/ExpenseVersionHistory.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-  const body = source.statements.filter(n => !ts.isImportDeclaration(n) && !ts.isExportDeclaration(n)).map(n => n.getText(source).replace(/^export (?:default )?/, '')).join('\n');
-  const methods = new Function('env', `with(env){${ts.transpile(body, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React })};return {ExpenseVersionHistory,VersionHistoryRow};}`)(withSharedUI(env));
-  return { render: (changes: any = {}) => { cursor = 0; return methods.ExpenseVersionHistory({ session, groupId: 'group', expenseId: 'bill', groupVersion: 3, title: 'Dinner', active: true, online: true, onInvalidated: () => { invalidations++; }, ...changes }); },
+  const filename = 'BillVersionHistory.tsx';
+  const source = ts.createSourceFile(filename, readFileSync(new URL(`../src/${filename}`, import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true);
+  const body = source.statements.filter(node => !ts.isImportDeclaration(node))
+    .map(node => node.getText(source).replace(/^export (?:default )?/, '')).join('\n');
+  const js = ts.transpile(body, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React });
+  const methods = new Function('env', `with(env){${js};return {BillVersionHistory,VersionHistoryRow};}`)(withSharedUI(env));
+  return { render: (changes: any = {}) => {
+    cursor = 0;
+    return methods.BillVersionHistory({
+      session, groupId: 'group', billId: 'bill', groupVersion: 3, title: 'Dinner', active: true, online: true,
+      onInvalidated: () => { invalidations++; }, ...changes,
+    });
+  },
     cacheHistory: async (value: ExpenseHistoryPage, before?: number) => { await ready; return saveExpenseHistory(db, accountOwner(session), 'group', 'bill', value, before); },
     row: methods.VersionHistoryRow, invalidations: () => invalidations, commit: async () => { const run = effects; effects = []; run.forEach(fn => fn()); await tick(); }, unmount: () => { Object.values(cleanup).forEach(fn => fn?.()); raw.close(); } };
 }
@@ -133,12 +142,12 @@ test('empty bounded pages retain earlier-history navigation instead of claiming 
 });
 
 
-test('via MCP is a small muted marker only for durable server provenance', () => {
+test('via assistant is a small muted marker only for durable server provenance', () => {
   const app = component(async () => page());
   const marked = app.row({ version: { ...version(), via_mcp: true }, change: version().changes[0] });
   const plain = app.row({ version: version(), change: version().changes[0] });
-  assert.equal(marked.children[0].children[1].children[0], 'via MCP');
-  assert.equal(marked.children[0].children[1].props.style[1].fontSize, 12);
+  assert.equal(marked.children[0].children[1].children[0], 'via assistant');
+  assert.deepEqual(marked.children[0].children[1].props.style, { fontSize: 12 });
   assert.equal(plain.children[0].children[1], false);
   assert.equal(marked.children[1].props.accessibilityLabel, plain.children[1].props.accessibilityLabel);
 });

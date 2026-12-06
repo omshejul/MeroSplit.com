@@ -61,7 +61,7 @@ test('Members Add person preserves field values and action guards', () => {
   }
 });
 
-test('UPI chooser dispatches the selected app on the first handled tap and retains Cancel', () => {
+test('UPI chooser dispatches the selected app on the first handled tap and retains Done', () => {
   const render = production('PaymentPanels.tsx', 'UPIAppChooser');
   const app = { id: 'gpay', name: 'Google Pay', url: 'gpay://upi/pay' };
   const chosen: unknown[] = []; let dismissed = 0;
@@ -71,8 +71,8 @@ test('UPI chooser dispatches the selected app on the first handled tap and retai
   assert.equal(one(shown, 'ScrollView').props.keyboardShouldPersistTaps, 'handled');
   const choose = elements(shown).find(node => node.type === 'Button' && node.props.title === app.name)!;
   choose.props.onPress(); assert.deepEqual(chosen, [app]); assert.equal(chosen[0], app);
-  const cancel = elements(one(shown, Dialog.Actions)).find(node => node.type === 'Button')!;
-  cancel.props.onPress(); assert.equal(dismissed, 1); assert.equal(chosen.length, 1);
+  const done = elements(one(shown, Dialog.Actions)).find(node => node.props.title === 'Done')!;
+  done.props.onPress(); assert.equal(dismissed, 1); assert.equal(chosen.length, 1);
   const busy = render({ ...props, apps: [app], disabled: true });
   assert.ok(elements(busy).filter(node => node.type === 'Button').every(node => node.props.disabled));
 });

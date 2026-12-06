@@ -1563,7 +1563,7 @@ function AppContent() {
     return <>
     {screen !== 'login' && screen !== 'addBill' && <ScreenHeader title={title}
       context={screen === 'expense' ? (splitDraft ? `Quick split with ${splitDraft.group.name}`
-        : groupName) : undefined}
+        : groupName) : screen === 'settle' ? preview?.name : undefined}
       onProfile={session && !authHeld && screen === 'home' ? openProfile : undefined}
       titleLines={screen === 'expenseDetail' ? 0 : 1} brand={!session} busy={busyRoutes.length > 0 || reading > 0}
       onFeedback={session && !authHeld && !expired && screen === 'home' ? () => setFeedbackOpen(true) : undefined}

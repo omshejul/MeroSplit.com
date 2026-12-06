@@ -17,8 +17,36 @@ function picker(props: Record<string, any>, name = 'BillIconPicker') {
  const source=readFileSync(new URL('../src/BillIconPicker.tsx',import.meta.url),'utf8').replace(/^import .*;\n/gm,'').replace(/^export (?:default )?/gm,'');
  const slots:any[]=[];let cursor=0,blocked=false;const cleanups:(()=>void)[]=[];
  const React={createElement:(type:string,props:any,...children:any[]):Element=>({type,props:props??{},children})};
- const env={React,Platform:{OS:'ios'},View:'View',SectionList:'SectionList',Pressable:'Pressable',Icon:'Icon',Text:'Text',TextField:'TextField',Button:'Button',ErrorText:'ErrorText',useDialogRegistration(){},StyleSheet:{absoluteFill:{}},requestAnimationFrame:(call:()=>void)=>call(),categoryIcon,expenseIconChoices,expenseIconGroups,manualCategory,useWindowDimensions:()=>({width:393,height:852,fontScale:props.fontScale??1}),useSafeAreaInsets:()=>({top:44,bottom:34}),useScreenRemovalLock:(value:boolean)=>{blocked=value;},useUI:()=>({ui:{caption:{}},palette:{text:'white',muted:'gray',accent:'purple',soft:'soft',surface:'surface',outline:'line'},motion:{enabled:false}}),useEffect(effect:()=>void|(()=>void)){const index=cursor++;if(!(index in slots)){slots[index]=true;const cleanup=effect();if(cleanup)cleanups.push(cleanup);}},useState(initial:any){const index=cursor++;if(!(index in slots))slots[index]=initial;return [slots[index],(value:any)=>{slots[index]=typeof value==='function'?value(slots[index]):value;}];},useRef(initial:any){const index=cursor++;if(!(index in slots))slots[index]={current:initial};return slots[index];}};
- Object.assign(env, { IconButton: 'IconButton', sheetHandle: { width: 36, height: 4 }, radii: { badge: 12, pill: 999, sheet: 24 } });
+ const env = {
+  React, Platform: { OS: 'ios' }, View: 'View', SectionList: 'SectionList', Icon: 'Icon', Text: 'Text',
+  SearchField: 'SearchField', SectionHeading: 'SectionHeading', Button: 'Button', IconButton: 'IconButton', ErrorText: 'ErrorText',
+  useDialogRegistration() {}, StyleSheet: { absoluteFill: {} }, categoryIcon, expenseIconGroups, manualCategory,
+  useWindowDimensions: () => ({ width: 393, height: 852, fontScale: props.fontScale ?? 1 }),
+  useSafeAreaInsets: () => ({ top: 44, bottom: 34 }),
+  useScreenRemovalLock: (value: boolean) => { blocked = value; },
+  useUI: () => ({
+   ui: { caption: {}, micro: {} },
+   palette: { text: 'white', muted: 'gray', accent: 'purple', soft: 'soft', surface: 'surface', outline: 'line' },
+   motion: { enabled: false },
+  }),
+  useEffect(effect: () => void | (() => void)) {
+   const index = cursor++;
+   if (index in slots) return;
+   slots[index] = true;
+   const cleanup = effect();
+   if (cleanup) cleanups.push(cleanup);
+  },
+  useState(initial: any) {
+   const index = cursor++;
+   if (!(index in slots)) slots[index] = initial;
+   return [slots[index], (value: any) => { slots[index] = typeof value === 'function' ? value(slots[index]) : value; }];
+  },
+  useRef(initial: any) {
+   const index = cursor++;
+   return slots[index] ??= { current: initial };
+  },
+  pageGutter: 16, sheetHandle: { width: 36, height: 4 }, radii: { badge: 12, pill: 999, sheet: 24 },
+ };
  const component=new Function('env',`with(env){ const useLoading = env.useLoading ?? (() => {}), LoadingOverlay = env.LoadingOverlay ?? 'LoadingOverlay';${ts.transpile(source,{target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.React})};return ${name};}`)(env);
  const render=()=>{cursor=0;return component(props);};return Object.assign(render,{unmount:()=>cleanups.forEach(fn=>fn()),blocked:()=>blocked});
 }
@@ -46,14 +74,21 @@ test('native picker has 62 labeled radio cells, and waits for durable acceptance
 test('failed local save retains picker content and error, releases removal lock and permits retry',async()=>{
  let calls=0;const render=picker({category:'general',onClose(){assert.fail();},onSelect:async()=>{calls++;throw new Error('Disk is full');}});
  cell(render(),expenseIconChoices[1].category).props.onPress();await settle();
- const tree=render();assert.deepEqual(find(tree,'ErrorText').children,['Disk is full']);assert.equal(find(tree,'SectionList').props.ListHeaderComponent,undefined,'failure stays beside the fixed search field without moving the list');assert.equal(render.blocked(),false);assert.equal(cell(tree,expenseIconChoices[1].category).props.disabled,false);
+ const tree = render();
+ assert.deepEqual(find(tree, 'ErrorText').children, ['Disk is full']);
+ assert.equal(find(tree, 'SectionList').props.ListHeaderComponent, undefined, 'failure leaves the list header unchanged');
+ assert.equal(render.blocked(), false);
+ assert.equal(cell(tree, expenseIconChoices[1].category).props.disabled, false);
  cell(tree,expenseIconChoices[1].category).props.onPress();await settle();assert.equal(calls,2);render.unmount();
 });
 
 test('reversed and readonly bill buttons do not open a picker, and disabled content rejects selection',async()=>{
- const readonly=picker({category:'food'},'BillIconButton');assert.equal(find(readonly(),'Button'),undefined);
- const reversed=picker({category:'food',reversed:true,onPress(){assert.fail();}},'BillIconButton');assert.equal(find(reversed(),'Button'),undefined);assert.equal(find(reversed(),'Icon').props.name,'refresh');
- const disabled=picker({category:'food',disabled:true,onPress(){}},'BillIconButton');assert.equal(find(disabled(),'Button').props.disabled,true);
+ const readonly=picker({category:'food'},'BillIconButton');assert.equal(find(readonly(),'IconButton'),undefined);
+ const reversed = picker({ category: 'food', reversed: true, onPress() { assert.fail(); } }, 'BillIconButton');
+ assert.equal(find(reversed(), 'IconButton'), undefined);
+ assert.equal(find(reversed(), 'Icon').props.name, 'refresh');
+ const disabled = picker({ category: 'food', disabled: true, onPress() {} }, 'BillIconButton');
+ assert.equal(find(disabled(), 'IconButton').props.disabled, true);
  for(const options of [{disabled:true},{active:false}]){const render=picker({category:'food',...options,onClose(){},onSelect:async()=>{assert.fail();}});cell(render(),expenseIconChoices[0].category).props.onPress();await settle();render.unmount();}
 });
 
@@ -104,12 +139,12 @@ test('large text uses fewer columns so labels fit without shrinking text',()=>{
 
 test('category search filters specific choices and clearing restores the full catalog',()=>{
  const render=picker({category:'general',onClose(){},onSelect:async()=>{}});
- find(render(),'TextField').props.onChangeText('mortgage');
+ find(render(),'SearchField').props.onChangeText('mortgage');
  assert.deepEqual(choices(render()).map((item:any)=>item.category),['mortgage']);
- find(render(),'TextField').props.onChangeText('no such category');
+ find(render(),'SearchField').props.onChangeText('no such category');
  assert.equal(choices(render()).length,0);
  assert.equal(find(render(),'SectionList').props.ListEmptyComponent.children[0],'No matching categories');
- find(render(),'TextField').props.onChangeText('');assert.equal(choices(render()).length,62);
+ find(render(),'SearchField').props.onChangeText('');assert.equal(choices(render()).length,62);
  render.unmount();
 });
 
@@ -119,8 +154,16 @@ test('sections cover every category once and search keeps only matching group he
  const all=choices(render()).map((item:any)=>item.category);
  assert.equal(all.length,new Set(all).size);assert.deepEqual(new Set(all),new Set(expenseIconChoices.map(item=>item.category)));
  assert.deepEqual(find(render(),'SectionList').props.sections.map((section:any)=>section.title),expenseIconGroups.map(group=>group.title));
- for(const section of find(render(),'SectionList').props.sections)assert.equal(find(render(),'SectionList').props.renderSectionHeader({section}).props.accessibilityRole,'header');
- find(render(),'TextField').props.onChangeText('mortgage');assert.deepEqual(find(render(),'SectionList').props.sections.map((section:any)=>section.title),['Home']);
- find(render(),'TextField').props.onChangeText('utilities');assert.deepEqual(find(render(),'SectionList').props.sections.map((section:any)=>section.title),['Utilities']);assert.equal(choices(render()).length,6);
+ const list = find(render(), 'SectionList');
+ for (const section of list.props.sections) {
+  const heading = list.props.renderSectionHeader({ section });
+  assert.equal(heading.type, 'SectionHeading');
+  assert.deepEqual(heading.children, [section.title]);
+ }
+ find(render(),'SearchField').props.onChangeText('mortgage');
+ assert.deepEqual(find(render(),'SectionList').props.sections.map((section:any)=>section.title),['Home']);
+ find(render(),'SearchField').props.onChangeText('utilities');
+ assert.deepEqual(find(render(),'SectionList').props.sections.map((section:any)=>section.title),['Utilities']);
+ assert.equal(choices(render()).length, 6);
  render.unmount();
 });
