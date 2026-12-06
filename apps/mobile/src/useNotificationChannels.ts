@@ -28,7 +28,9 @@ export function useNotificationChannels(session: Session | null) {
       try {
         const db = await getDatabase(); if (closed) return;
         controller = channelPreferences(db, owner, Crypto.randomUUID,
-          patch => { const active = activeSession.current; if (!active || accountOwner(active) !== owner) throw new Error('The signed-in account changed.'); return request<Channels>(active, patch ? '/me/notifications/channels' : `/me/notifications/channels?refresh=${Crypto.randomUUID()}`, patch ? 'PUT' : 'GET', patch); },
+          patch => { const active = activeSession.current; if (!active || accountOwner(active) !== owner) throw new Error('The signed-in account changed.');
+            return request<Channels>(active, patch ? '/me/notifications/channels' : `/me/notifications/channels?refresh=${Crypto.randomUUID()}`,
+            patch ? 'PUT' : 'GET', patch); },
           state => { if (!closed) setView({ owner, state }); });
         current.current = { owner, controller };
         await controller.load();
@@ -39,13 +41,18 @@ export function useNotificationChannels(session: Session | null) {
     const online = () => { void reconcile(true); };
     if (Platform.OS === 'web') { window.addEventListener('online', online); document.addEventListener('visibilitychange', online); }
     const timer = setInterval(() => { void reconcile(); }, 15_000);
-    return () => { closed = true; controller?.stop(); if (current.current?.controller === controller) current.current = null; clearInterval(timer); foregroundListener.remove(); unsubscribe(); if (Platform.OS === 'web') { window.removeEventListener('online', online); document.removeEventListener('visibilitychange', online); } };
+    return () => { closed = true; controller?.stop(); if (current.current?.controller === controller) current.current = null; clearInterval(timer);
+      foregroundListener.remove(); unsubscribe(); if (Platform.OS === 'web') { window.removeEventListener('online', online);
+      document.removeEventListener('visibilitychange', online); } };
   }, [owner, reload]);
-  const controller = () => { const value = current.current; if (!value || value.owner !== owner) throw new Error('Notification settings are still loading.'); return value.controller; };
+  const controller = () => { const value = current.current; if (!value || value.owner !== owner) throw new Error('Notification settings are still loading.');
+    return value.controller; };
   const change = (patch: ChannelPatch) => { try { return controller().change(patch); } catch (cause) { return Promise.reject(cause); } };
   return { state: view.owner === owner ? view.state : empty, change,
-    retry: async () => { const active = current.current; if (!active || active.owner !== owner) { setReload(value => value + 1); return false; } try { return await active.controller.retry(); } catch { return false; } },
-    activatePush: async () => { await change({ activate_push: true }); const value = controller(); await value.retry(); if (value.state.pending || value.state.value?.legacy_muted) throw new Error('Saved on this device. Will sync when connected.'); },
+    retry: async () => { const active = current.current; if (!active || active.owner !== owner) { setReload(value => value + 1); return false;
+      } try { return await active.controller.retry(); } catch { return false; } },
+    activatePush: async () => { await change({ activate_push: true }); const value = controller(); await value.retry();
+      if (value.state.pending || value.state.value?.legacy_muted) throw new Error('Saved on this device. Will sync when connected.'); },
   };
 }
 export type NotificationChannels = ReturnType<typeof useNotificationChannels>;

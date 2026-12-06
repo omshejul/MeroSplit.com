@@ -11,6 +11,9 @@ import { groupDisplayName, selfParticipant } from './personalBalances';
 import type { CachedGroup, Command } from './types';
 import { Avatar, balanceColor, Icon, IconBadge, SectionHeading, useUI } from './ui';
 import { EmptyState } from './UIStates';
+import { concentricRadius, radii } from './theme';
+
+const innerRadius = concentricRadius(radii.surface, 12);
 
 function GroupListRow({
   row,
@@ -63,7 +66,7 @@ function GroupListRow({
   return (
     <Card segment={{ first, last }}>
       {group.is_direct ? (
-        <PersonRow {...props} name={name} titleContent={title} photo={counterpart?.profile_photo}>
+        <PersonRow {...props} name={name} titleContent={title} photo={counterpart?.profile_photo} avatarRadius={innerRadius} style={styles.row}>
           {body}
         </PersonRow>
       ) : (
@@ -72,9 +75,9 @@ function GroupListRow({
           style={styles.row}
           leading={
             group.group_photo && !group.quick_split ? (
-              <Avatar name={name} photo={group.group_photo} />
+              <Avatar name={name} photo={group.group_photo} size={40} radius={innerRadius} />
             ) : (
-              <IconBadge name={group.quick_split ? 'bill' : 'groups'} size={24} />
+              <IconBadge name={group.quick_split ? 'bill' : 'groups'} size={24} diameter={40} radius={innerRadius} />
             )
           }
         >
@@ -153,5 +156,5 @@ export default function GroupList({
 const styles = StyleSheet.create({
   heading: { marginBottom: 12 },
   separated: { marginTop: 12 },
-  row: { minHeight: standardRowHeight },
+  row: { paddingHorizontal: 0, minHeight: standardRowHeight },
 });

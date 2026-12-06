@@ -102,7 +102,8 @@ export async function claimPushInvitation(owner: string): Promise<boolean> {
 }
 
 const CURRENCY_KEY = 'merosplit.currency';
-export async function savedCurrency(): Promise<Currency> { const value = await SecureStore.getItemAsync(CURRENCY_KEY); return isCurrency(value) ? value : DEFAULT_CURRENCY; }
+export async function savedCurrency(): Promise<Currency> { const value = await SecureStore.getItemAsync(CURRENCY_KEY);
+  return isCurrency(value) ? value : DEFAULT_CURRENCY; }
 export async function saveCurrency(value: Currency): Promise<void> {
   if (!isCurrency(value)) throw new Error('Choose a currency.');
   await SecureStore.setItemAsync(CURRENCY_KEY, value);

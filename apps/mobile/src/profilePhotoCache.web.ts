@@ -4,7 +4,8 @@ const cacheName = 'merosplit-profile-photos-v1';
 const urls = new Map<string, Promise<string>>();
 let generation = 0;
 const ready = new Map<string, string>();
-const photoKey = (session: Session, photo: ProfilePhoto) => `${session.baseUrl}/api/v1/profile-photo-cache?owner=${encodeURIComponent(session.userId)}&photo=${encodeURIComponent('id' in photo ? photo.id : photo.url)}`;
+const photoKey = (session: Session, photo: ProfilePhoto) => `${session.baseUrl}/api/v1/profile-photo-cache?owner=${encodeURIComponent(
+  session.userId)}&photo=${encodeURIComponent('id' in photo ? photo.id : photo.url)}`;
 export const peekProfilePhoto = (session: Session, photo: ProfilePhoto) => ready.get(photoKey(session, photo));
 export async function cachedProfilePhoto(session: Session, photo: ProfilePhoto): Promise<string> {
   const key = photoKey(session, photo);

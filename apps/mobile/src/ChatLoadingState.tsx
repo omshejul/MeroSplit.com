@@ -10,7 +10,8 @@ export default function ChatLoadingState() {
     const pulse = Animated.loop(Animated.sequence([timing(1), timing(0.55)])); pulse.start();
     return () => { pulse.stop(); opacity.setValue(1); };
   }, [motion.enabled, opacity]);
-  return <View accessible accessibilityRole="progressbar" accessibilityLabel="Loading messages" accessibilityLiveRegion="polite" pointerEvents="none" style={{ flex: 1 }}>
+  return <View accessible accessibilityRole="progressbar" accessibilityLabel="Loading messages" accessibilityLiveRegion="polite" pointerEvents="none"
+    style={{ flex: 1 }}>
     <Text accessible={false} style={[ui.caption, { textAlign: 'center', paddingTop: 12, paddingBottom: 18 }]}>Loading messages…</Text>
     <Animated.View aria-hidden importantForAccessibility="no-hide-descendants" style={{ gap: 16, opacity }}>
       <View style={{ width: '74%', height: 58, borderRadius: 18, borderBottomLeftRadius: 4, backgroundColor: palette.soft }} />

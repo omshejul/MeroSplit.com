@@ -2,8 +2,10 @@ import { addExpense, addSettlement, proposeTransfers, validateExpense, billTrans
 import type { Command, Expense, Group, GroupTransaction, Participant } from './types';
 
 export function emptyGroup(id: string, name: string, participants: Participant[]): Group {
-  if (!name.trim() || name.trim().length > 120 || !participants.length || participants.length > 100 || participants.some(p => !p.name.trim() || p.name.length > 120)) throw new Error('Enter group/participant names of at most 120 characters, with 1 to 100 participants.');
-  return { id, name: name.trim(), version: 0, participants, expenses: [], settlements: [], balances: Object.fromEntries(participants.map(p => [p.id, '0'])), transfers: [], activity: [] };
+  if (!name.trim() || name.trim().length > 120 || !participants.length || participants.length > 100 || participants.some(p => !p.name.trim() ||
+    p.name.length > 120)) throw new Error('Enter group/participant names of at most 120 characters, with 1 to 100 participants.');
+  return { id, name: name.trim(), version: 0, participants, expenses: [], settlements: [], balances: Object.fromEntries(participants.map(p => [p.id, '0'])),
+    transfers: [], activity: [] };
 }
 
 // Local revision counters and server bookkeeping are not comparable. Keep the
@@ -13,24 +15,28 @@ export function legacyMatchesServer(legacy: Group, canonical: Group): boolean {
   const sort = <T extends { id: string }>(rows: T[]) => [...rows].sort((a, b) => a.id.localeCompare(b.id));
   const amounts = (values: Record<string, string>) => Object.entries(values).filter(([, value]) => value !== '0').sort(([a], [b]) => a.localeCompare(b));
   const content = (group: Group) => ({
-    id: group.id, name: group.name, is_direct: !!group.is_direct, archived: !!group.archived, simplify_debts: group.simplify_debts !== false, debt_checkpoint: group.debt_checkpoint ?? [],
+    id: group.id, name: group.name, is_direct: !!group.is_direct, archived: !!group.archived, simplify_debts: group.simplify_debts !== false,
+      debt_checkpoint: group.debt_checkpoint ?? [],
     participants: sort(group.participants).map(({ id, name, recorded_name, removed }) => ({ id, name: recorded_name ?? name, removed: !!removed })),
     expenses: sort(group.expenses).map(({ id, description, total, paid, shares, split, date, time, category, notes, deleted }) => ({
-      id, description, total, paid: amounts(paid), shares: amounts(shares), split: { mode: split.mode, values: amounts(split.values) }, date, ...(time ? {time} : {}), category, notes, deleted,
+      id, description, total, paid: amounts(paid), shares: amounts(shares), split: { mode: split.mode, values: amounts(split.values) }, date,
+        ...(time ? {time} : {}), category, notes, deleted,
     })),
     settlements: sort(group.settlements).map(({ id, sender, recipient, amount, reversed, date }) => ({
       id, sender, recipient, amount, reversed: !!reversed,
       // Early phone-only payments did not record a date.
       date: legacy.settlements.find(row => row.id === id)?.date ? date : undefined,
     })),
-    opening_balance: group.opening_balance ? { balances: amounts(group.opening_balance.balances), source: group.opening_balance.source, cutoff: group.opening_balance.cutoff, accepted: group.opening_balance.accepted } : null,
+    opening_balance: group.opening_balance ? { balances: amounts(group.opening_balance.balances), source: group.opening_balance.source,
+      cutoff: group.opening_balance.cutoff, accepted: group.opening_balance.accepted } : null,
   });
   return JSON.stringify(content(legacy)) === JSON.stringify(content(canonical));
 }
 
 // Accepted balances remain untouched. This is explicitly a pending preview.
 export function previewPending(accepted: Group, commands: Command[]): Group {
-  if (accepted.read_mode === 'summary' && commands.some(command => command.group_id === accepted.id && command.base_version !== accepted.version)) throw new Error('Balances show accepted records. Sync or review saved changes before previewing a new total.');
+  if (accepted.read_mode === 'summary' && commands.some(command => command.group_id === accepted.id &&
+    command.base_version !== accepted.version)) throw new Error('Balances show accepted records. Sync or review saved changes before previewing a new total.');
   let group: Group = JSON.parse(JSON.stringify(accepted));
   const direct = group.simplify_debts === false;
   const changes = direct ? [...group.transfers] : [];

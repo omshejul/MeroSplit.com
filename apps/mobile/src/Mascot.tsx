@@ -13,7 +13,8 @@ export default function Mascot({ size, visible = true, children }: { size: 'welc
   }, []);
   if (height < 600 || keyboardVisible) return children ? <>{children}</> : null;
   const side = size === 'welcome' ? 112 : 80;
-  const image = !visible ? <View aria-hidden accessible={false} importantForAccessibility="no-hide-descendants" style={{ width: side, height: side, alignSelf: 'center' }} /> : <Image source={require('../assets/mascot.png')} resizeMode="contain" alt="" accessible={false}
+  const image = !visible ? <View aria-hidden accessible={false} importantForAccessibility="no-hide-descendants" style={{ width: side, height: side,
+    alignSelf: 'center' }} /> : <Image source={require('../assets/mascot.png')} resizeMode="contain" alt="" accessible={false}
     accessibilityElementsHidden importantForAccessibility="no-hide-descendants" focusable={false}
     style={{ width: side, height: side, alignSelf: 'center' }} />;
   return children ? <>{image}<View style={{ alignItems: 'center' }}>{children}</View></> : image;

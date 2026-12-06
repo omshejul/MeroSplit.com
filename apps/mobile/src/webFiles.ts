@@ -23,7 +23,8 @@ export async function stagedBlob(id: string): Promise<Blob> {
   const db = await filesDatabase();
   return new Promise((resolve, reject) => {
     const request = db.transaction('files').objectStore('files').get(id);
-    request.onsuccess = () => request.result instanceof Blob ? resolve(request.result) : reject(new Error('This saved upload is unavailable. Choose the original file again.'));
+    request.onsuccess = () => request.result instanceof Blob ? resolve(request.result) : reject(new Error(
+      'This saved upload is unavailable. Choose the original file again.'));
     request.onerror = () => reject(new Error('Could not read the saved upload. Try again.'));
   });
 }

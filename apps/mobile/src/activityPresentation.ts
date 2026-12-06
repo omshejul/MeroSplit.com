@@ -13,7 +13,8 @@ export function paymentPresentation(payment: Settlement, selfId: string, name: (
 export function activityPresentation(item: ActivityItem) {
   const actor = item.actor?.is_self ? 'You' : item.actor?.name || 'Someone';
   const person = item.person?.is_self ? 'You' : item.person?.name || 'A person';
-  const target: ActivityTarget = item.bill ? { kind: 'bill', groupId: item.group.id, expenseId: item.bill.id, ...(item.kind === 'bill_edited' ? { activityEditId: item.id } : {}) }
+  const target: ActivityTarget = item.bill ? { kind: 'bill', groupId: item.group.id, expenseId: item.bill.id,
+    ...(item.kind === 'bill_edited' ? { activityEditId: item.id } : {}) }
     : item.payment ? { kind: 'payment', groupId: item.group.id, settlementId: item.payment.id }
       : { kind: 'group', groupId: item.group.id };
   let title: string;
@@ -31,10 +32,12 @@ export function activityPresentation(item: ActivityItem) {
     case 'member_joined': title = `${person} joined the group`; break;
     case 'member_removed': title = `${actor} removed ${item.person?.is_self ? 'you' : person}`; break;
     case 'simplify_debts_changed': title = `${actor} changed Simplify debts`; break;
-    case 'group_renamed': title = `${actor} renamed the group from ${item.name_change?.before ?? 'its previous name'} to ${item.name_change?.after ?? item.group.name}`; break;
+    case 'group_renamed': title = `${actor} renamed the group from ${item.name_change?.before ?? 'its previous name'} to ${item.name_change?.after ??
+      item.group.name}`; break;
     case 'group_photo_changed': title = `${actor} changed the group photo`; break;
     case 'group_photo_removed': title = `${actor} removed the group photo`; break;
-    case 'member_nickname_changed': title = `${actor} changed ${item.person?.is_self ? 'your' : `${item.name_change?.before ?? person}'s`} nickname to ${item.name_change?.after ?? person}`; break;
+    case 'member_nickname_changed': title = `${actor} changed ${item.person?.is_self ? 'your' : `${item.name_change?.before ??
+      person}'s`} nickname to ${item.name_change?.after ?? person}`; break;
     case 'group_created': title = `${actor} created the group`; break;
     case 'group_archived': title = `${actor} archived the group`; break;
     case 'group_unarchived': title = `${actor} reopened the group`; break;

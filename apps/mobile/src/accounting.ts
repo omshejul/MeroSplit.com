@@ -134,12 +134,14 @@ export function addSettlement(balances: Amounts, sender: string, recipient: stri
 }
 
 export function proposeTransfers(balances: Amounts): Transfer[] {
-  if (!balances || typeof balances !== 'object' || Array.isArray(balances) || Object.keys(balances).some(id => !id.trim())) throw new Error('Expected balances by participant ID.');
+  if (!balances || typeof balances !== 'object' || Array.isArray(balances) || Object.keys(balances).some(id =>
+    !id.trim())) throw new Error('Expected balances by participant ID.');
   const nets = Object.entries(balances).map(([id, amount]) => ({ id, amount: integer(amount, true) }));
   if (nets.reduce((sum, row) => sum + row.amount, 0n) !== 0n) throw new Error('Balances must sum to zero.');
   const debtors = nets.filter(row => row.amount < 0n).map(row => ({ id: row.id, amount: -row.amount }));
   const creditors = nets.filter(row => row.amount > 0n);
-  const byAmount = (a: typeof nets[number], b: typeof nets[number]) => a.amount === b.amount ? (a.id < b.id ? -1 : a.id > b.id ? 1 : 0) : a.amount > b.amount ? -1 : 1;
+  const byAmount = (a: typeof nets[number], b: typeof nets[number]) => a.amount === b.amount ? (a.id < b.id ? -1 : a.id > b.id ? 1 : 0) : a.amount > b.amount ?
+    -1 : 1;
   const transfers: Transfer[] = [];
   while (debtors.length && creditors.length) {
     debtors.sort(byAmount); creditors.sort(byAmount);
@@ -164,7 +166,8 @@ export function combineTransfers(rows: Transfer[]): Transfer[] {
     pairs.set(key, { left, right, amount: before + integer(row.amount) * (row.sender === left ? 1n : -1n) });
   }
   return [...pairs.values()].sort((a, b) => a.left < b.left ? -1 : a.left > b.left ? 1 : a.right < b.right ? -1 : a.right > b.right ? 1 : 0)
-    .filter(row => row.amount !== 0n).map(({ left, right, amount }) => ({ sender: amount > 0n ? left : right, recipient: amount > 0n ? right : left, amount: (amount > 0n ? amount : -amount).toString() }));
+    .filter(row => row.amount !== 0n).map(({ left, right, amount }) => ({ sender: amount > 0n ? left : right, recipient: amount > 0n ? right : left,
+      amount: (amount > 0n ? amount : -amount).toString() }));
 }
 
 export function billTransfers(paid: Amounts, shares: Amounts): Transfer[] {
@@ -176,7 +179,8 @@ export function reverseTransfers(rows: Transfer[]): Transfer[] {
   return rows.map(row => ({ sender: row.recipient, recipient: row.sender, amount: row.amount }));
 }
 
-export function directTransfers(expenses: { paid: Amounts; shares: Amounts; deleted?: boolean }[], settlements: { sender: string; recipient: string; amount: string; reversed?: boolean }[], opening?: Amounts, checkpoint: Transfer[] = []): Transfer[] {
+export function directTransfers(expenses: { paid: Amounts; shares: Amounts; deleted?: boolean }[], settlements: { sender: string; recipient: string;
+  amount: string; reversed?: boolean }[], opening?: Amounts, checkpoint: Transfer[] = []): Transfer[] {
   return combineTransfers([
     ...expenses.filter(row => !row.deleted).flatMap(row => billTransfers(row.paid, row.shares)),
     ...(opening ? proposeTransfers(opening) : []),

@@ -36,7 +36,7 @@ export default function PersonalTransferRow({
   const direction = outgoing ? 'You owe' : 'Owed to you';
   const explanationLabel = `Why ${outgoing ? 'you owe' : 'you are owed'} ${formatMoney(transfer.amount)} ${outgoing ? 'to' : 'by'} ${name}`;
   return (
-    <Card style={s.card}>
+    <Card insetSurface={{ innerRadius: balanceRow.actionRadius, inset: balanceRow.actionInset }} style={s.card}>
       <PersonRow
         divider={false}
         name={name}
@@ -73,13 +73,11 @@ export default function PersonalTransferRow({
 const s = StyleSheet.create({
   card: {
     minHeight: balanceRow.height,
-    borderRadius: balanceRow.height / 2,
     paddingLeft: balanceRow.leadingInset,
-    paddingRight: balanceRow.actionInset,
     flexDirection: 'row',
     alignItems: 'center',
     gap: balanceRow.amountGap,
   },
-  identity: { flex: 1, minWidth: 0, minHeight: balanceRow.height, paddingHorizontal: 0, gap: 8 },
+  identity: { flex: 1, minWidth: 0, minHeight: 44, paddingHorizontal: 0, gap: 8 },
   action: { height: balanceRow.height - 2 * balanceRow.actionInset, borderRadius: balanceRow.actionRadius, paddingVertical: 0 },
 });

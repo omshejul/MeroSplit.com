@@ -14,11 +14,13 @@ export function oauthConsentPath(value: unknown): string | null {
 }
 
 // Browser cookies and the server-held selector own consent. Not now only hides this UI.
-export default function OAuthContinuation({ session, busy, onSaveName, beforeContinue }: { session: Session; busy: boolean; onSaveName: (name: string) => Promise<void>; beforeContinue: () => Promise<void> }) {
+export default function OAuthContinuation({ session, busy, onSaveName, beforeContinue }: { session: Session; busy: boolean;
+  onSaveName: (name: string) => Promise<void>; beforeContinue: () => Promise<void> }) {
   const { ui } = useUI(), { height } = useWindowDimensions();
   const scope = `${session.baseUrl}|${session.userId}|${session.token}`, current = useRef(scope), flight = useRef(false);
   current.current = scope;
-  const [pending, setPending] = useState<{ scope: string; path: string } | null>(null), [working, setWorking] = useState(false), [error, setError] = useState('');
+  const [pending, setPending] = useState<{ scope: string; path: string } | null>(null), [working, setWorking] = useState(false), [error,
+    setError] = useState('');
   useEffect(() => {
     let active = true; current.current = scope;
     setPending(null); setError('');
@@ -37,7 +39,8 @@ export default function OAuthContinuation({ session, busy, onSaveName, beforeCon
       if (current.current !== scope) return;
       const value = await request<{ authorization_url: string | null }>(session, '/me/mcp/pending');
       if (current.current !== scope) return;
-      if (oauthConsentPath(value.authorization_url) !== pending.path) throw new Error('This connection request changed or expired. Start again from your agent.');
+      if (oauthConsentPath(value.authorization_url) !== pending.path) throw new Error(
+        'This connection request changed or expired. Start again from your agent.');
       window.location.assign(pending.path);
     } catch (cause) { if (current.current === scope) setError(cause instanceof Error ? cause.message : 'Could not continue. Try again.'); }
     finally { flight.current = false; if (current.current === scope) setWorking(false); }

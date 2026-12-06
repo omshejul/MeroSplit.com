@@ -77,15 +77,19 @@ export default function SavedChangeScreen({ command, group, busy, onDiscard, onE
 
   return <View style={s.content}>
     <Text style={ui.caption}>{group.name}</Text>
-    {!expenseCommand && <NoticeBanner tone="warning">{setting ? 'This setting change has not synced. Later bills are waiting for it.' : 'This change has not synced.'}</NoticeBanner>}
+    {!expenseCommand && <NoticeBanner tone="warning">{setting ? 'This setting change has not synced. Later bills are waiting for it.' :
+      'This change has not synced.'}</NoticeBanner>}
     <View style={s.section}>
       <SectionHeading>Your change</SectionHeading>
-      {setting ? <><Text style={ui.rowTitle}>{setting.label}</Text><Text style={ui.body}>Your saved setting: {setting.saved}</Text><Text style={ui.body}>Current setting: {setting.current}</Text></> : saved ? <SavedBillSummary expense={saved} participants={group.participants} /> : <Text accessibilityRole="alert" style={ui.body}>{issue}</Text>}
+      {setting ? <><Text style={ui.rowTitle}>{setting.label}</Text><Text style={ui.body}>Your saved setting: {setting.saved}</Text><Text
+        style={ui.body}>Current setting: {setting.current}</Text></> : saved ? <SavedBillSummary expense={saved} participants={group.participants} /> : <Text
+        accessibilityRole="alert" style={ui.body}>{issue}</Text>}
     </View>
     {expenseCommand && <>
       <View style={s.section}>
         <SectionHeading>Latest</SectionHeading>
-        {current ? <SavedBillSummary expense={current} participants={group.participants} /> : <Text style={ui.body}>This bill is not in the group's latest records.</Text>}
+        {current ? <SavedBillSummary expense={current} participants={group.participants} /> : <Text
+          style={ui.body}>This bill is not in the group's latest records.</Text>}
       </View>
       {creating && current && <NoticeBanner tone="warning">This bill already exists. Your saved change will not overwrite it.</NoticeBanner>}
       {updating && current?.deleted && <NoticeBanner tone="warning">Restore the latest bill before editing it.</NoticeBanner>}
@@ -94,7 +98,8 @@ export default function SavedChangeScreen({ command, group, busy, onDiscard, onE
     <View style={s.section}>
       {canEdit && <Button title="Edit your change" kind="primary" disabled={busy} onPress={editSaved} />}
       {setting?.canApply && <Button title="Apply saved setting" icon="check" kind="primary" disabled={busy} onPress={onApplySetting} />}
-      {setting && !setting.canApply && <Text style={ui.caption}>This setting cannot be applied right now. Keep the current setting to continue syncing your bills.</Text>}
+      {setting && !setting.canApply && <Text
+        style={ui.caption}>This setting cannot be applied right now. Keep the current setting to continue syncing your bills.</Text>}
       <Button title={setting ? 'Keep current setting' : 'Discard saved change'} kind={setting ? 'text' : 'destructive'} disabled={busy} onPress={onDiscard} />
     </View>
   </View>;

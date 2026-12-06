@@ -2,7 +2,7 @@ import { integer, proposeTransfers, directTransfers, billTransfers, type Transfe
 import { previewPending } from './ledger.ts';
 import type { Command, Expense, Group, Settlement } from './types.ts';
 
-export const changedBalance = 'This balance changed. Reopen the group to see the latest amount.';
+export const changedBalance = 'This balance changed. Tap Done and reopen the group to see the latest amount.';
 export const balanceKey = (group: Group, commands: Command[]) =>
   JSON.stringify([
     group.id,

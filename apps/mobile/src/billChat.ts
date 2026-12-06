@@ -3,8 +3,10 @@ import { readDraft, saveDraft } from './storage.ts';
 import type { Database } from './storage.ts';
 import type { Session } from './types.ts';
 
-export type ChatMessage = { id: string; client_id: string; sender_id: string; sender: string; text: string; hidden: boolean; created_at: string; seen_token: string };
-export type ChatPage = { messages: ChatMessage[]; older_cursor: string | null; after_cursor: string; has_more_newer: boolean; removed_ids: string[]; unread: number; can_send: boolean; policy_accepted: boolean; policy_version: number; blocked_users: { id: string; name: string }[] };
+export type ChatMessage = { id: string; client_id: string; sender_id: string; sender: string; text: string; hidden: boolean; created_at: string;
+  seen_token: string };
+export type ChatPage = { messages: ChatMessage[]; older_cursor: string | null; after_cursor: string; has_more_newer: boolean; removed_ids: string[];
+  unread: number; can_send: boolean; policy_accepted: boolean; policy_version: number; blocked_users: { id: string; name: string }[] };
 export type PendingMessage = { id: string; text: string; error?: string; rejected?: boolean; created_at?: string };
 export type ChatWork = { draft: string; pending: PendingMessage[] };
 export const chatPath = (group: string, bill: string) => `/groups/${encodeURIComponent(group)}/expenses/${encodeURIComponent(bill)}/chat`;
@@ -19,7 +21,8 @@ export async function flushChatWrites(owner?: string): Promise<void> {
 async function storedChatWork(db: Database, owner: string, path: string): Promise<ChatWork> {
   const value = await readDraft<ChatWork>(db, owner, key(path)) ?? { draft: '', pending: [] };
   if (typeof value.draft !== 'string' || value.draft.length > 2000 || !Array.isArray(value.pending) || value.pending.length > 20
-    || value.pending.some(row => !row || typeof row.id !== 'string' || typeof row.text !== 'string' || row.text.length > 2000)) throw Error('Could not read saved chat work. Export Saved work before clearing app data.');
+    || value.pending.some(row => !row || typeof row.id !== 'string' || typeof row.text !== 'string' ||
+      row.text.length > 2000)) throw Error('Could not read saved chat work. Export Saved work before clearing app data.');
   return value;
 }
 export async function readChatWork(db: Database, session: Session, path: string): Promise<ChatWork> {
@@ -52,7 +55,8 @@ export function queueChatMessage(db: Database, session: Session, path: string, i
     if (work.pending.length >= 20) throw Error('Retry the saved messages before adding more.');
     const existing = work.pending.find(row => row.id === id);
     if (existing && existing.text !== text) throw Error('This message ID is already used.');
-    return { draft: work.draft === text ? '' : work.draft, pending: existing ? work.pending : [...work.pending, { id, text, created_at: new Date().toISOString() }] };
+    return { draft: work.draft === text ? '' : work.draft, pending: existing ? work.pending : [...work.pending, { id, text,
+      created_at: new Date().toISOString() }] };
   });
 }
 export async function sendChatMessage(db: Database, session: Session, path: string, id: string, send: typeof request = request): Promise<ChatMessage> {
@@ -63,7 +67,8 @@ export async function sendChatMessage(db: Database, session: Session, path: stri
     if (!pending) throw Error('This message is no longer pending.');
     try {
       const accepted = await send<ChatMessage>(session, path, 'POST', { client_id: id, text: pending.text });
-      if (accepted.client_id !== id || accepted.sender_id !== session.userId || (!accepted.hidden && accepted.text !== pending.text)) throw Error('Could not confirm this message. Retry it.');
+      if (accepted.client_id !== id || accepted.sender_id !== session.userId || (!accepted.hidden && accepted.text !== pending.text)) throw Error(
+        'Could not confirm this message. Retry it.');
       await changeChatWork(db, session, path, work => ({ ...work, pending: work.pending.filter(row => row.id !== id) }));
       return accepted;
     } catch (cause) {
@@ -84,7 +89,8 @@ export function editRejectedChat(db: Database, session: Session, path: string, i
 export function mergeChatMessages(previous: ChatMessage[], incoming: ChatMessage[], removed: string[] = []): ChatMessage[] {
   const hidden = new Set(removed), all = new Map(previous.map(row => [row.id, row]));
   incoming.forEach(row => all.set(row.id, row));
-  return [...all.values()].filter(row => !row.hidden && !hidden.has(row.id)).sort((a, b) => BigInt(a.id) < BigInt(b.id) ? -1 : BigInt(a.id) > BigInt(b.id) ? 1 : 0);
+  return [...all.values()].filter(row => !row.hidden && !hidden.has(row.id)).sort((a, b) => BigInt(a.id) < BigInt(b.id) ? -1 : BigInt(a.id) > BigInt(b.id) ?
+    1 : 0);
 }
 // Display-only optimistic rows never enter the authoritative messages/read-token state.
 export type ChatDisplayMessage = ChatMessage & { pending?: PendingMessage };
@@ -142,5 +148,6 @@ export function startChatReads(session: Session, path: string, known: () => stri
     }
   }
   void read(false);
-  return { refresh: (reset = false) => { if (reset) resetRequested = true; void read(false); }, older: (signal?: AbortSignal) => read(true, signal), stop: () => { stopped = true; if (timer) timers.clear(timer); controller?.abort(); }, hasOlder: () => !!before };
+  return { refresh: (reset = false) => { if (reset) resetRequested = true; void read(false); }, older: (signal?: AbortSignal) => read(true, signal),
+    stop: () => { stopped = true; if (timer) timers.clear(timer); controller?.abort(); }, hasOlder: () => !!before };
 }

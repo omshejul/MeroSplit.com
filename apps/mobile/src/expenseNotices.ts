@@ -10,14 +10,16 @@ export function noticeAcknowledgments(notices: ExpenseNotice[], groupId: string,
 }
 
 export function visiblyIntersects(row: WindowFrame, viewport: WindowFrame | null): boolean {
-  if (!viewport || [...Object.values(row), ...Object.values(viewport)].some(value => !Number.isFinite(value)) || row.width <= 0 || row.height <= 0 || viewport.width <= 0 || viewport.height <= 0) return false;
+  if (!viewport || [...Object.values(row), ...Object.values(viewport)].some(value => !Number.isFinite(value)) || row.width <= 0 || row.height <= 0 ||
+    viewport.width <= 0 || viewport.height <= 0) return false;
   const width = Math.max(0, Math.min(row.x + row.width, viewport.x + viewport.width) - Math.max(row.x, viewport.x));
   const height = Math.max(0, Math.min(row.y + row.height, viewport.y + viewport.height) - Math.max(row.y, viewport.y));
   return width * height >= Math.min(row.width, viewport.width) * Math.min(row.height, viewport.height) / 2;
 }
 
 /** A late response from a hidden or replaced session cannot refresh or expose its feed. */
-export async function pollExpenseNotices(read: () => Promise<NoticeFeed>, current: () => boolean, refresh: (groupIds: string[]) => Promise<void>): Promise<NoticeFeed | null> {
+export async function pollExpenseNotices(read: () => Promise<NoticeFeed>, current: () => boolean, refresh: (groupIds: string[]) =>
+  Promise<void>): Promise<NoticeFeed | null> {
   if (!current()) return null;
   const feed = await read();
   if (!current()) return null;
@@ -32,7 +34,8 @@ export async function readExpenseNotices(read: (path: string) => Promise<NoticeF
     read('/me/notifications?limit=50'),
     ids.length ? read(`/me/notifications?limit=50&expense_ids=${encodeURIComponent(ids.join(','))}`) : Promise.resolve({ notices: [], has_more: false }),
   ]);
-  return { notices: [...new Map([...global.notices, ...scoped.notices].map(notice => [notice.id, notice])).values()], has_more: global.has_more || scoped.has_more };
+  return { notices: [...new Map([...global.notices, ...scoped.notices].map(notice => [notice.id, notice])).values()], has_more: global.has_more ||
+    scoped.has_more };
 }
 
 export function matchesNoticePush(notice: ExpenseNotice, userId: string, data: unknown): boolean {

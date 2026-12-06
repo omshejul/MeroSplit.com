@@ -3,12 +3,14 @@ import KeyboardDialog, { Dialog, CancelDialogActions } from './KeyboardDialog';
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
-import { NavigationContainer, StackActions, getPathFromState, getStateFromPath, useIsFocused, useNavigationContainerRef, usePreventRemove, type NavigationAction } from '@react-navigation/native';
+import { NavigationContainer, StackActions, getPathFromState, getStateFromPath, useIsFocused, useNavigationContainerRef, usePreventRemove,
+  type NavigationAction } from '@react-navigation/native';
 import { createNativeStackNavigator, type NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { Button, radii, useUI } from './ui';
 import { ScreenDraftDiscard, ScreenRemovalLock, type DraftDiscard } from './screenRemoval';
-import { contentRoute, destination, routeParents, routePaths, sameRoute, screenNames, type AppRoute, type RouteParams, type Routes, type Screen } from './routes';
+import { contentRoute, destination, routeParents, routePaths, sameRoute, screenNames, type AppRoute, type RouteParams, type Routes,
+  type Screen } from './routes';
 import { NativeSheetProvider, NativeSheetScreen } from './NativeSheet';
 
 export { NavigationContainer };
@@ -88,7 +90,8 @@ export function useAppNavigation() {
     } else {
       const parents = routeParents(target), parent = parents.at(-1);
       if (!parent || sameRoute(current.routes[current.index] as AppRoute, parent)
-        || current.routes[0].name === 'home' && (current.routes[0].params as RouteParams)?.tab === 'Activity' && !current.routes.some(route => route.name === 'group') && ['expenseDetail', 'paymentDetail', 'billChat'].includes(name)) {
+        || current.routes[0].name === 'home' && (current.routes[0].params as RouteParams)?.tab === 'Activity' && !current.routes.some(route =>
+          route.name === 'group') && ['expenseDetail', 'paymentDetail', 'billChat'].includes(name)) {
         ref.dispatch({ ...StackActions.push(name, target.params), appNavigation: true } as AppAction);
       } else {
         // Link/notification entry has a real parent stack even when opened cold.

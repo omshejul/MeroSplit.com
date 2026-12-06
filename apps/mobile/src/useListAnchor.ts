@@ -5,7 +5,8 @@ import type React from 'react';
 type Node = React.ComponentRef<typeof View>;
 // Preserve a visible record across inserted rows/header height changes. Dragging
 // takes control away from an animated correction; reduced motion stays immediate.
-export function useListAnchor<T>(list: React.RefObject<FlatList<T> | null>, revision: unknown, active: boolean, animate: boolean, scope?: unknown, pinTop = false) {
+export function useListAnchor<T>(list: React.RefObject<FlatList<T> | null>, revision: unknown, active: boolean, animate: boolean, scope?: unknown,
+  pinTop = false) {
  const nodes=useRef(new Map<string,Node>()), visible=useRef<string[]>([]), saved=useRef<{key:string;y:number}[]>([]);
  const offset=useRef(0), restoring=useRef(false), generation=useRef(0), timer=useRef<ReturnType<typeof setTimeout>|null>(null);
  const live=useRef(active);live.current=active;

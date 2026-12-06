@@ -5,7 +5,8 @@ import { transactionLiftTiming } from './motionShared';
 
 // FlatList can only center a measured cell. For a distant record, approach its
 // estimated position first, then center the actual cell once it is mounted.
-export function useTransactionReveal(list: React.RefObject<FlatList<GroupTransaction> | null>, key: string | undefined, index: number, ready: boolean, animated: boolean, request = key) {
+export function useTransactionReveal(list: React.RefObject<FlatList<GroupTransaction> | null>, key: string | undefined, index: number, ready: boolean,
+  animated: boolean, request = key) {
   const [highlight, setHighlight] = useState('');
   const failed = useRef<(average: number) => void>(() => {});
   const stop = useRef(() => {});
@@ -52,5 +53,6 @@ export function useTransactionReveal(list: React.RefObject<FlatList<GroupTransac
       setHighlight('');
     };
   }, [list, key, index, ready, animated, request]);
-  return { highlight, visible, scrolled: () => settled.current(), cancel: () => stop.current(), failed: (info: { averageItemLength: number }) => failed.current(info.averageItemLength) };
+  return { highlight, visible, scrolled: () => settled.current(), cancel: () => stop.current(), failed: (info: { averageItemLength: number }) =>
+    failed.current(info.averageItemLength) };
 }

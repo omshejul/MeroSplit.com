@@ -92,7 +92,7 @@ test('One Export data action invokes once, has no chooser and blocks repeats unt
 function appAction(name: string, env: Record<string, any>) {
   env.navigation ??= { complete: env.navigate };
   if (name === 'saveExpense') env.vpa ??= 'already@bank';
-  const path = name === 'withBill' ? '../src/billRoutes.ts' : '../App.tsx';
+  const path = name === 'withBill' ? '../src/billRoutes.ts' : name === 'withPayment' ? '../src/groupPaymentDetail.ts' : '../App.tsx';
   const source = ts.createSourceFile(path, readFileSync(new URL(path, import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true);
   const app = source.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === 'AppContent') as ts.FunctionDeclaration;
   const fn = (app?.body?.statements ?? source.statements).find(node => ts.isFunctionDeclaration(node) && node.name?.text === name)!;

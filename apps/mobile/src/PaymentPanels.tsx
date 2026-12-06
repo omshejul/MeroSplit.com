@@ -6,12 +6,13 @@ import { Text } from 'react-native-paper';
 import QRCode from 'react-native-qrcode-svg';
 import { formatMoney } from './accounting';
 import type { UPIApp, UPILaunchQuote } from './upi';
-import { Button, radii, useUI } from './ui';
+import { Button, useUI } from './ui';
 import { copyText } from './clipboard';
 import UPIAppIcon from './UPIAppIcon';
 import { useToast } from './Toast';
 import { Chip } from './Chip';
 import { ChipRow } from './ChipRow';
+import { Card } from './Card';
 
 export function PaymentAddress({ name, vpa, tonalCopy = false }: { name: string; vpa: string; tonalCopy?: boolean }) {
   const { ui } = useUI();
@@ -36,10 +37,10 @@ export function WebPaymentQuote({ quote, url, disabled, onCopy, onOpen, onReview
   const { ui, palette } = useUI();
   return <View style={{ gap: 12 }}>
     <Text style={ui.rowTitle}>{quote.recipient} · {formatMoney(quote.amount, quote.currency)}</Text>
-    <View accessibilityRole="image" accessibilityLabel="Scan this UPI payment QR with your payment app"
-      style={{ alignSelf: 'center', padding: 12, borderRadius: radii.badge, backgroundColor: palette.qrBackground }}>
+    <Card accessibilityRole="image" accessibilityLabel="Scan this UPI payment QR with your payment app"
+      insetSurface={{ innerRadius: 0, inset: 12 }} style={{ alignSelf: 'center', backgroundColor: palette.qrBackground }}>
       <QRCode value={url} size={200} quietZone={12} backgroundColor={palette.qrBackground} />
-    </View>
+    </Card>
     <PaymentAddress name={quote.recipient} vpa={quote.vpa} />
     <Button title="Copy payment link" kind="text" disabled={disabled} onPress={() => onCopy(url)} />
     <Button title="Open UPI app on this device" kind="tonal" disabled={disabled} onPress={onOpen} />

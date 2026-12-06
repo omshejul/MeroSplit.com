@@ -42,6 +42,7 @@ import BillRoute from './src/BillRoute';
 import BillActivityRoute from './src/BillActivityRoute';
 import { screenTitle } from './src/screenTitle';
 import { readQuickSplitDraft } from './src/expenseDraft';
+import { withPayment } from './src/groupPaymentDetail';
 import { createBillActions, withBill, type QuickBillDraft } from './src/billRoutes';
 import BillTargetPicker from './src/BillTargetPicker';
 import EditableName from './src/EditableName';
@@ -110,7 +111,7 @@ import { accountDeletionInput } from './src/accountDeletion';
 import ExportData from './src/ExportData';
 import { clearAccountMediaUploads, clearMediaPreviews, clearStagedMedia, discardQuickSplit, enqueueExpenseWithMedia, retryAccountMediaUploads, type PendingMediaUpload } from './src/media';
 import type { CachedGroup, Command, Expense, Group, LegacyRecovery, Session, Settlement, HistoryResource, ActivityPage, ActivityTarget, BillRow } from './src/types';
-import { Button, IconAction, SettingsRow, UIProvider, useUI, type Palette } from './src/ui';
+import { Button, IconAction, SettingsRow, UIProvider, useUI } from './src/ui';
 import { groupDisplayName, visiblePeopleSummary } from './src/personalBalances';
 import { useExpenseIcons } from './src/useExpenseIcons';
 import { expenseCategory, type ExpenseIconRef } from './src/categoryIcons';
@@ -125,7 +126,6 @@ type Transfer = { sender: string; recipient: string; amount: string };
 type EmailEntry = { id: string | null; phase: 'opening' | 'switch' | 'target' | 'name' | 'error'; error: string; sent: boolean; target?: EmailTarget; inspection?: EmailLinkInspection; switchFromUserId?: number };
 function AppContent() {
   const { palette: colors, ui, motion, changeAppearance, changeColorFamily, changeCurrency } = useUI();
-  const s = makeStyles(colors);
   const [session, setSession] = useState<Session | null>(null), [ready, setReady] = useState(false), [expired, setExpired] = useState(false);
   const launchIcon = useLaunchSplash(ready);
   const [storageError, setStorageError] = useState('');
@@ -578,15 +578,6 @@ function AppContent() {
       if (group !== selected.group && !await saveReadGroup(active, group, current)) return;
       if (current()) navigate('expenseDetail', { expenseId: bill.id });
     });
-  }
-  async function withPayment(active: Session, group: Group, id: string): Promise<Group> {
-    const cached = group.settlements.find(value => value.id === id) ?? (group.focused_settlement?.id === id ? group.focused_settlement : undefined);
-    if (cached) return group;
-    let payment: Settlement & { group_version: number };
-    try { payment = await request(active, `/groups/${group.id}/settlements/${encodeURIComponent(id)}?version=${group.version}`); }
-    catch (error) { if (cached && !(error instanceof ApiError)) return group; throw error; }
-    if (payment.id !== id || payment.group_version !== group.version) throw new Error('This payment changed. Refresh and try again.');
-    return { ...group, settlements: group.settlements.map(value => value.id === id ? payment : value), focused_settlement: payment };
   }
   async function openPayment(id: string) {
     await browse(`payment:${selected?.group.id}:${id}`, async current => {
@@ -1498,7 +1489,7 @@ function AppContent() {
       </View>
     );
     if (storageError) return (
-      <SafeAreaView role="main" style={[s.screen, pageContentStyle]}>
+      <SafeAreaView role="main" style={[{ flex: 1, backgroundColor: colors.background }, pageContentStyle]}>
         <SectionHeading level={1}>Could not open saved records</SectionHeading>
         <ErrorState error={storageError} disabled={busy} onRetry={() => launch(restore)} />
       </SafeAreaView>
@@ -1652,7 +1643,7 @@ function AppContent() {
 
       {screen === 'home' && (tab === 'Groups' || tab === 'Friends') && <>
         <GroupList emptyLabel={!direct && showHidden ? 'No removed groups' : !direct && showArchived ? 'No archived groups' : !direct && archivedGroups.length ? 'No active groups' : undefined} emptyVerified={!showArchived && !showHidden && !archivedGroups.length && !hiddenGroups.length && mascotEligible && !!owner && verifiedEmptyOwner === owner} decorated={!showArchived && !showHidden && !archivedGroups.length && !hiddenGroups.length} groups={visibleGroups} commands={commands} userId={session?.userId} busy={busy} direct={direct} onOpen={row => open(() => openGroup(row))} />
-        {showCreate && <HomeCreateButton direct={direct} disabled={busy} style={s.homeFooterAction} onPress={() => navigate('create')} />}
+        {showCreate && <HomeCreateButton direct={direct} disabled={busy} style={{ marginTop: 12 }} onPress={() => navigate('create')} />}
         <HomeListActions disabled={busy} review={legacy.length || unavailable.length ? openProfile : undefined} payment={onReviewPayment}
           archived={!direct && !showArchived && !showHidden && archivedGroups.length ? () => viewGroupList(setShowArchived) : undefined}
           hidden={!direct && !showArchived && !showHidden && hiddenGroups.length ? () => viewGroupList(setShowHidden) : undefined} />
@@ -1774,7 +1765,3 @@ function AppContent() {
   </></NavigationContainer></PhotoSession.Provider>;
 }
 export default function App() { return <SafeAreaProvider initialMetrics={initialWindowMetrics}><FoldProvider><UIProvider><LoadingProvider><AppContent /></LoadingProvider></UIProvider></FoldProvider></SafeAreaProvider>; }
-const makeStyles = (colors: Palette) => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  homeFooterAction: { marginTop: 12 },
-});

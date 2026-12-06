@@ -32,7 +32,8 @@ export default function PushInvitation({ owner, session, eligible, push, onVisib
     const controller = new AbortController();
     const timer = setTimeout(() => {
       if (hasOpenDialogs() || Keyboard.isVisible() || hasFocusedInput()) return;
-      void request<{ expense_updates: boolean }>(session, '/me/notifications/preferences', 'GET', undefined, 'json', controller.signal).then(async preferences => {
+      void request<{ expense_updates: boolean }>(session, '/me/notifications/preferences', 'GET', undefined, 'json',
+        controller.signal).then(async preferences => {
         if (stopped || preferences.expense_updates !== true || hasOpenDialogs() || Keyboard.isVisible() || hasFocusedInput()) return;
         const first = await claimPushInvitation(owner);
         if (!stopped) { offered.current = true; if (first) setVisible(true); }
@@ -53,7 +54,9 @@ export default function PushInvitation({ owner, session, eligible, push, onVisib
   }
   return <KeyboardDialog label="Push notifications" visible={show} onDismiss={() => setVisible(false)}>
     <Dialog.Title>Get notified about shared bills?</Dialog.Title>
-    <DialogScrollBody paddingVertical={0} paddingHorizontal={24}><Text style={ui.body}>Get alerts when someone adds a shared bill or sends you a message.</Text></DialogScrollBody>
-    <Dialog.Actions style={{ flexWrap: 'wrap' }}><Button title="Not now" kind="text" onPress={() => setVisible(false)} /><Button title="Turn on notifications" kind="primary" style={{ flexShrink: 1 }} onPress={() => { void enable(); }} /></Dialog.Actions>
+    <DialogScrollBody paddingVertical={0} paddingHorizontal={24}><Text style={ui.body}>Get alerts when someone adds a shared bill or sends you a message.</Text>
+      </DialogScrollBody>
+    <Dialog.Actions style={{ flexWrap: 'wrap' }}><Button title="Not now" kind="text" onPress={() => setVisible(false)} /><Button title="Turn on notifications"
+      kind="primary" style={{ flexShrink: 1 }} onPress={() => { void enable(); }} /></Dialog.Actions>
   </KeyboardDialog>;
 }

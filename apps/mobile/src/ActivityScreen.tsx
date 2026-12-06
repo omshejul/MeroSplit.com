@@ -117,7 +117,7 @@ export default function ActivityScreen({
           <View ref={anchor.rowRef(item.id)} collapsable={false}>
             {first && <DateHeader>{day}</DateHeader>}
             <StaggerItem entry={arrivals.current.entries.get(item.id)}>
-              <Card segment={{ first, last }}>
+              <Card segment={{ first, last }} style={s.dateCard}>
                 <ActivityRow categoryIcons={categoryIcons} item={item} busy={busy} onOpen={onOpen} />
               </Card>
             </StaggerItem>
@@ -171,6 +171,7 @@ function ActivityRow({
       accessibilityRole="button"
       accessibilityLabel={label}
       disabled={busy}
+      style={s.activityRow}
       onPress={() => onOpen(row.target)}
       leading={
         <IconBadge
@@ -205,6 +206,8 @@ function ActivityRow({
 
 const s = StyleSheet.create({
   listContent: { gap: 0 },
+  dateCard: { paddingHorizontal: 8 },
+  activityRow: { paddingHorizontal: 0 },
   status: { alignSelf: 'flex-start' },
   trailing: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 },
   empty: { alignItems: 'center', gap: 10, paddingVertical: 24 },

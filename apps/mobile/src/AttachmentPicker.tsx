@@ -2,13 +2,14 @@ import React, { useEffect } from 'react';
 import { BackHandler, Platform } from 'react-native';
 import { Menu } from 'react-native-paper';
 import { radii, useUI } from './ui';
+import { concentricRadius } from './theme';
 import { PickerRow } from './PickerRow';
 import { useDialogRegistration } from './KeyboardDialog';
 import { canTakePhoto } from './cameraSupport';
 import type { MediaSource } from './media';
 
 const menuInset = 4;
-const rowShape = { borderRadius: radii.surface - menuInset };
+const rowShape = { borderRadius: concentricRadius(radii.surface, menuInset) };
 
 export function AttachmentOptions({ disabled, onPick, inMenu = false }: {
   disabled: boolean; onPick: (source: MediaSource) => void; inMenu?: boolean;

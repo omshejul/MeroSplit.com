@@ -19,7 +19,13 @@ import { savedAppIcon, saveAppIcon } from './native';
 import { useSavedChoice } from './savedChoice';
 import { colorFamilies } from './theme';
 import { pageGutter } from './pageLayout';
-import { Button, ErrorText, radii, SettingsRow, useUI } from './ui';
+import { Card } from './Card';
+import { Button, ErrorText, SettingsRow, useUI } from './ui';
+
+const previewSize = 52;
+const artworkRadius = 22.5;
+const selectionBorder = 2;
+const selectionPadding = 3;
 
 export function AppIconPreview({ icon, size }: { icon: AppIcon; size: number }) {
   return (
@@ -29,7 +35,7 @@ export function AppIconPreview({ icon, size }: { icon: AppIcon; size: number }) 
         y={0.5}
         width={99}
         height={99}
-        rx={22.5}
+        rx={artworkRadius}
         fill={icon.ground}
         stroke="#D8D8D8"
         strokeWidth={icon.ground === '#FFFFFF' ? 1 : 0}
@@ -150,16 +156,17 @@ export default function AppIconSettings({ busy }: { busy: boolean }) {
                       onPress={() => void pick(icon.id)}
                       style={{ width: '25%', alignItems: 'center', gap: 4, paddingVertical: 6 }}
                     >
-                      <View
+                      <Card
+                        insetSurface={{ innerRadius: previewSize * artworkRadius / 100, inset: selectionBorder + selectionPadding }}
                         style={{
-                          padding: 3,
-                          borderRadius: radii.surface,
-                          borderWidth: 2,
+                          padding: selectionPadding,
+                          borderWidth: selectionBorder,
                           borderColor: selected ? palette.accent : 'transparent',
+                          backgroundColor: 'transparent',
                         }}
                       >
-                        <AppIconPreview icon={icon} size={52} />
-                      </View>
+                        <AppIconPreview icon={icon} size={previewSize} />
+                      </Card>
                       <Text numberOfLines={1} style={[ui.caption, selected && { color: palette.text }]}>
                         {icon.label}
                       </Text>

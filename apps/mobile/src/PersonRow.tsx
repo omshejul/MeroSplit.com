@@ -10,12 +10,13 @@ type Props = React.ComponentProps<typeof ListRow> & {
   photo?: ProfilePhoto | null;
   title?: string;
   avatar?: boolean;
+  avatarRadius?: number;
   titleContent?: React.ReactNode;
   titleStyle?: React.ComponentProps<typeof Text>['style'];
   selection?: { role: 'checkbox' | 'radio'; checked: boolean };
 };
 export default function PersonRow({
-  name, photo, title = name, avatar = true, titleStyle, titleContent, children, selection, style, trailing, ...props
+  name, photo, title = name, avatar = true, avatarRadius, titleStyle, titleContent, children, selection, style, trailing, ...props
 }: Props) {
   const { ui } = useUI();
   const rowHeight = avatar && { minHeight: standardRowHeight };
@@ -25,7 +26,7 @@ export default function PersonRow({
     : props.accessibilityState;
   return (
     <ListRow
-      leading={avatar ? <Avatar name={name} photo={photo} size={40} /> : undefined}
+      leading={avatar ? <Avatar name={name} photo={photo} size={40} radius={avatarRadius} /> : undefined}
       {...props}
       style={rowStyle}
       accessibilityRole={selection?.role ?? props.accessibilityRole}
@@ -37,7 +38,9 @@ export default function PersonRow({
     </ListRow>
   );
 }
-export function PersonAmountRow({ amount, amountLabel, amountStyle, ...props }: Props & ({ amount: string; amountLabel?: never } | { amount?: never; amountLabel: string }) & { amountStyle?: React.ComponentProps<typeof Text>['style'] }) {
+export function PersonAmountRow({ amount, amountLabel, amountStyle, ...props }: Props & ({ amount: string; amountLabel?: never } | { amount?: never;
+  amountLabel: string }) & { amountStyle?: React.ComponentProps<typeof Text>['style'] }) {
   const { ui } = useUI();
-  return <PersonRow {...props} trailing={amountLabel !== undefined ? <Text style={[ui.amount, amountStyle]}>{amountLabel}</Text> : <AmountText amount={amount} style={amountStyle} />} />;
+  return <PersonRow {...props} trailing={amountLabel !== undefined ? <Text style={[ui.amount, amountStyle]}>{amountLabel}</Text> : <AmountText amount={amount}
+    style={amountStyle} />} />;
 }

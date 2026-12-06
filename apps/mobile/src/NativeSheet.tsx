@@ -40,7 +40,8 @@ export function NativeSheetScreen({ route, navigation, blocked }: NativeStackScr
   const disabled = blocked || !!entry?.disabled;
   const [deferred, setDeferred] = useState<NavigationAction | null>(null);
   usePreventRemove(disabled, ({ data }) => { if ((data.action as NavigationAction & { appNavigation?: boolean }).appNavigation) setDeferred(data.action); });
-  useEffect(() => { if (!disabled && deferred && navigation.isFocused()) { setDeferred(null); navigation.dispatch(deferred); } }, [disabled, deferred, navigation]);
+  useEffect(() => { if (!disabled && deferred && navigation.isFocused()) { setDeferred(null); navigation.dispatch(deferred); } }, [disabled, deferred,
+    navigation]);
   useEffect(() => () => {
     const current = store?.get(id);
     store?.remove(id);

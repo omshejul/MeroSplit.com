@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 
-type Options = { scope: string; cursor: string | number | null | undefined; enabled: boolean; automatic?: boolean; load: (signal: AbortSignal) => Promise<boolean | null> };
+type Options = { scope: string; cursor: string | number | null | undefined; enabled: boolean; automatic?: boolean;
+  load: (signal: AbortSignal) => Promise<boolean | null> };
 const initial = (scope: string) => ({ scope, pending: false, failed: false, completed: null as string | null, controller: null as AbortController | null });
 
 // Scope and cursor guards keep overlapping scroll events and stale responses

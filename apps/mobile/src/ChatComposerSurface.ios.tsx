@@ -22,10 +22,12 @@ export default function ChatComposerSurface({ children, style, interactive = fal
     let mounted = true, revision = 0;
     const subscription = AccessibilityInfo.addEventListener('reduceTransparencyChanged', value => { revision++; if (mounted) setReduced(value); });
     const current = revision;
-    void AccessibilityInfo.isReduceTransparencyEnabled().then(value => { if (mounted && current === revision) setReduced(value); }).catch(() => { /* Retain the opaque fallback. */ });
+    void AccessibilityInfo.isReduceTransparencyEnabled().then(value => { if (mounted && current === revision) setReduced(value);
+      }).catch(() => { /* Retain the opaque fallback. */ });
     return () => { mounted = false; subscription.remove(); };
   }, [motion.active]);
   return GlassView && !reduced && motion.enabled
-    ? <GlassView style={style} isInteractive={interactive} tintColor={tintColor} glassEffectStyle="regular" colorScheme={dark ? 'dark' : 'light'}>{children}</GlassView>
+    ? <GlassView style={style} isInteractive={interactive} tintColor={tintColor} glassEffectStyle="regular"
+      colorScheme={dark ? 'dark' : 'light'}>{children}</GlassView>
     : <View style={[style, { backgroundColor: tintColor ?? palette.surface }]}>{children}</View>;
 }

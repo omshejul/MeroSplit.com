@@ -18,10 +18,12 @@ export type { EmailCodeChallenge } from './emailCode.ts';
 import { challengeFromResponse, emailCodeError } from './emailCode.ts';
 import type { EmailCodeChallenge, EmailCodeResponse } from './emailCode.ts';
 const preAuth = new Map<string, string>();
-async function postEmailCode(base: string, action: 'request' | 'confirm', body: unknown, token?: string): Promise<{ response: Response; data: EmailCodeResponse }> {
+async function postEmailCode(base: string, action: 'request' | 'confirm', body: unknown, token?: string): Promise<{ response: Response;
+  data: EmailCodeResponse }> {
   const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 15_000);
   try {
-    const response = await fetch(`${base}/_allauth/app/v1/auth/code/${action}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { 'X-Session-Token': token } : {}) }, body: JSON.stringify(body), signal: controller.signal })
+    const response = await fetch(`${base}/_allauth/app/v1/auth/code/${action}`, { method: 'POST', headers: { 'Content-Type': 'application/json',
+      ...(token ? { 'X-Session-Token': token } : {}) }, body: JSON.stringify(body), signal: controller.signal })
       .catch(() => { throw new Error('Could not connect. Check your connection and try again.'); });
     if (!response.headers.get('content-type')?.includes('json')) throw new Error('Email sign-in is temporarily unavailable. Try again.');
     return { response, data: await response.json() as EmailCodeResponse };
@@ -38,8 +40,10 @@ export async function requestEmailCode(baseUrl: string, email: string, emailRemi
 }
 export async function confirmEmailCode(baseUrl: string, challengeId: string, code: string): Promise<Session> {
   const base = baseUrl.trim().replace(/\/+$/, '');
-  const { response, data } = await postEmailCode(base, 'confirm', { challenge_id: challengeId, code, email_reminders_disclosed: false }, preAuth.get(challengeId));
-  if (!response.ok || !data.data?.user || !data.meta?.session_token || data.meta.is_authenticated === false) throw new Error(emailCodeError(data, 'The code is incorrect or expired. Try again.'));
+  const { response, data } = await postEmailCode(base, 'confirm', { challenge_id: challengeId, code, email_reminders_disclosed: false },
+    preAuth.get(challengeId));
+  if (!response.ok || !data.data?.user || !data.meta?.session_token || data.meta.is_authenticated === false) throw new Error(emailCodeError(data,
+    'The code is incorrect or expired. Try again.'));
   preAuth.delete(challengeId);
   return { baseUrl: base, userId: String(data.data.user.id), email: data.data.user.email ?? '', token: data.meta.session_token };
 }

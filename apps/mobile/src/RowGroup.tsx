@@ -12,5 +12,6 @@ export function groupRows(children: React.ReactNode, prefix = ''): { key: string
 }
 export default function RowGroup({ children, ...view }: React.ComponentProps<typeof View>) {
   const rows = groupRows(children);
-  return <View {...view}>{rows.map(({ key, child }, index) => <RowDividerContext.Provider key={key} value={index < rows.length - 1}>{child}</RowDividerContext.Provider>)}</View>;
+  return <View {...view}>{rows.map(({ key, child }, index) => <RowDividerContext.Provider key={key}
+    value={index < rows.length - 1}>{child}</RowDividerContext.Provider>)}</View>;
 }

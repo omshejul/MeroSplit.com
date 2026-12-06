@@ -17,7 +17,8 @@ export function personRequest(name: string, email: string, previous: AddPersonRe
   name = name.trim(); email = email.trim().toLowerCase();
   if (!name) throw new PersonInputError('name', 'Enter a name.');
   if (name.length > 120) throw new PersonInputError('name', 'Use a name of up to 120 characters.');
-  if (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) throw new PersonInputError('email', 'Enter a valid email, or leave it empty.');
+  if (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) throw new PersonInputError('email',
+    'Enter a valid email, or leave it empty.');
   if (previous?.name === name && previous.email === email) return previous;
   return { command_id: newId(), id: newId(), name, email };
 }
@@ -38,7 +39,8 @@ function personLinkResult(result: Record<string, unknown>, personId: string): Pe
 
 export async function addPerson(groupId: string, request: AddPersonRequest, onAction: Action): Promise<PersonLinkResult> {
   const result = await onAction('/participants', request);
-  if (result.pending === true && result.id === groupId && result.participant_id === request.id) return { linked: false, linkedParticipantIds: [], pending: true };
+  if (result.pending === true && result.id === groupId && result.participant_id === request.id) return { linked: false, linkedParticipantIds: [],
+    pending: true };
   acceptedGroup(result, groupId);
   return personLinkResult(result, request.id);
 }
