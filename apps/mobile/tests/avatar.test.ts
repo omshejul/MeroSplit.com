@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
+import { avatarCorner } from '../src/theme.ts';
 const source=ts.createSourceFile('Avatar.tsx',readFileSync(new URL('../src/Avatar.tsx',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
 const body=source.statements.filter(n=>!ts.isImportDeclaration(n)).map(n=>n.getText(source).replace(/^export (?:default )?/,'')).join('\n');
 function fixture() {
@@ -13,6 +14,7 @@ function fixture() {
   const React = { createElement: (type: any, props: any, ...children: any[]) => ({ type, props: props ?? {}, children }) };
   const env = {
     React,
+    avatarCorner,
     View: 'View',
     Image: 'Image',
     createContext: () => ({}),
