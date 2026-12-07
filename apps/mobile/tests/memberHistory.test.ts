@@ -135,7 +135,7 @@ test('actual App join callback adopts only the active account and ignores late a
 });
 
 test('Previous members appear only in the counted dialog, leaving historical records untouched', () => {
-  const app = production('MembersScreen.tsx');
+  const app = production('MembersScreen.tsx', { RaisedListSurface: { Provider: 'RaisedListSurface' } });
   const group: Group = { id: 'history-group', name: 'Trip', owner_id: 1, version: 4,
     participants: [{ id: 'self', name: 'You', user_id: 1 }, { id: 'active', name: 'Sam', user_id: 2 },
       { id: 'old', name: 'John Doe', user_id: 3, removed: true, account_email: 'john@example.invalid' }],

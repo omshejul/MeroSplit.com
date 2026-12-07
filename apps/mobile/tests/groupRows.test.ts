@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import { expenseBalanceChange, formatMoney } from '../src/accounting.ts';
 import { billRow, elements, group, production, text, type Element } from './groupRowsFixtures.ts';
 
-const effectOf = (tree: unknown) => elements(tree).find(node => node.type === 'LogRow')!.props.trailing as Element;
+const effectOf = (tree: unknown) => elements(tree).find(node => node.type === 'BillEffect')!;
+const grossOf = (tree: unknown) => elements(tree).find(node => node.type === 'AmountText')!;
 
-test('compact bill row: title, who paid the gross total, and only your balance effect on the right', () => {
+test('compact bill row: gross total and balance effect use dedicated amount columns', () => {
   const bill = billRow(),
     opened: unknown[] = [],
     render = production('BillTimelineRow');
@@ -18,14 +19,19 @@ test('compact bill row: title, who paid the gross total, and only your balance e
   assert.equal(row.props.busy, false);
   const lines = row.children.flat().filter(Boolean) as Element[];
   assert.deepEqual(
-    lines.map(text),
-    ['Lunch', `You and Noor paid ${formatMoney('1001')}`],
-    'two visible lines; share and per-payer amounts live in details and the label',
+    lines.map(line => text(line.children[0])),
+    ['Lunch', 'You and Noor paid'],
+    'the two text fields omit numeric amounts',
   );
   for (const line of lines) {
-    assert.equal(line.props.numberOfLines, 1);
-    assert.equal(line.props.ellipsizeMode, 'tail');
+    const label = line.children[0] as Element;
+    assert.equal(label.props.numberOfLines, 1);
+    assert.equal(label.props.ellipsizeMode, 'tail');
   }
+  const gross = lines[0].children[1] as Element;
+  assert.equal(gross.props.amount, '1001');
+  assert.equal(gross.props.style.textAlign, 'right');
+  assert.equal(gross.props.style.flexShrink, 0);
   assert.deepEqual(effectOf(tree).props, { change: '-266', involved: true, reversed: false });
   for (const fact of [
     `total ${formatMoney('1001')}`,
@@ -68,7 +74,8 @@ test('bill effect stays truthful for lent, borrowed, zero, uninvolved, payer-onl
   for (const [overrides, effect, sub] of cases) {
     const tree = render({ expense: billRow(overrides), group, selfId: 'self', busy: false });
     assert.deepEqual(effectOf(tree).props, effect);
-    assert.ok(text(tree).includes(`${sub} ${formatMoney('1001')}`));
+    assert.ok(text(tree).includes(sub));
+    assert.equal(grossOf(tree).props.amount, '1001');
   }
   const reversed = elements(render({ expense: billRow({ deleted: true }), group, selfId: 'self', busy: false })).find(
     (node) => node.type === 'LogRow',
@@ -80,13 +87,15 @@ test('bill effect stays truthful for lent, borrowed, zero, uninvolved, payer-onl
     selfId: 'self',
     busy: false,
   });
-  assert.ok(text(three).includes(`3 people paid ${formatMoney('1001')}`));
+  assert.ok(text(three).includes('3 people paid'));
+  assert.equal(grossOf(three).props.amount, '1001');
   const big = '1234567890123456789012345678901234567890';
   const large = elements(
     render({ expense: billRow({ total: big, paid: { other: big }, shares: { self: big } }), group, selfId: 'self', busy: false }),
   ).find((node) => node.type === 'LogRow')!;
   assert.ok(large.props.label.includes(formatMoney(big)));
-  assert.equal(large.props.trailing.props.change, `-${big}`);
+  assert.equal(effectOf(large).props.change, `-${big}`);
+  assert.equal(grossOf(large).props.amount, big);
 });
 
 test('BillEffect labels direction in words and shows the exact unsigned amount in balance color', () => {
@@ -103,7 +112,8 @@ test('BillEffect labels direction in words and shows the exact unsigned amount i
   assert.deepEqual(view({ change: '0', involved: true, reversed: false }), { label: 'No balance change', amount: undefined });
   assert.deepEqual(view({ change: '0', involved: false, reversed: false }), { label: 'Not involved', amount: undefined });
   assert.deepEqual(view({ change: '0', involved: true, reversed: true }), { label: 'Reversed', amount: undefined });
-  assert.equal(render({ change: '1', involved: true, reversed: false }).props.style.maxWidth, '45%');
+  const amount = elements(render({ change: '1', involved: true, reversed: false })).find(node => node.type === 'AmountText')!;
+  assert.equal(amount.props.style[0].flexShrink, 0);
 });
 
 test('responsive bill rows retain one exact balance effect, spoken facts and details action across text sizes', () => {
@@ -123,13 +133,14 @@ test('responsive bill rows retain one exact balance effect, spoken facts and det
       onExpense: (value: unknown) => opened.push(value),
     });
     const row = elements(tree).find((node) => node.type === 'LogRow')!;
-    const effects = [...elements(row.children), ...elements(row.props.trailing)].filter((node) => node.type === 'BillEffect');
+    const effects = elements(row.children).filter((node) => node.type === 'BillEffect');
     assert.equal(effects.length, 1, 'moving the balance into the content must not duplicate or omit it');
     assert.equal(effects[0].props.change, '-266');
     assert.equal(effects[0].props.involved, true);
     label ??= row.props.label;
     assert.equal(row.props.label, label);
-    assert.ok(text(row.children).includes(`You and Noor paid ${formatMoney('1001')}`));
+    assert.ok(text(row.children).includes('You and Noor paid'));
+    assert.equal(grossOf(row).props.amount, '1001');
     row.props.onPress();
   }
   assert.deepEqual(opened, [bill, bill, bill]);
@@ -141,7 +152,6 @@ test('log row keeps a 44px+ button target with a date column and the full spoken
     label: 'Bill, Lunch',
     busy: false,
     onPress() {},
-    trailing: 'Effect',
     children: 'Body',
   });
   const tree = elements(card).find((node) => node.props.testID === 'transaction-row')!;
@@ -156,7 +166,7 @@ test('log row keeps a 44px+ button target with a date column and the full spoken
       .flat()
       .filter((node: any) => node != null)
       .map((node: any) => node?.type ?? node),
-    ['LogDate', 'View', 'Effect'],
+    ['LogDate', 'View'],
   );
   const date = production('LogDate');
   const current = date({ date: `${new Date().getFullYear()}-10-18` });

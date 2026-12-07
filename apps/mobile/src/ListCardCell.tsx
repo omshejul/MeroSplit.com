@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useContext } from 'react';
 import { View } from 'react-native';
-import { CardRowContext, ListCardContext } from './cardRows';
+import { CardRowContext, ListCardContext, RaisedListSurface } from './cardRows';
 import { RowDividerContext } from './rowDividers';
 import { radii, useUI } from './ui';
 
@@ -9,6 +9,7 @@ export function ListCardCell({ first, last, style, children }: React.PropsWithCh
   first: boolean; last: boolean; style?: React.ComponentProps<typeof View>['style'];
 }>) {
   const { palette } = useUI();
+  const surface = useContext(RaisedListSurface) ? palette.surfaceRaised : palette.surface;
   const corners = {
     borderTopLeftRadius: first ? radii.surface : 0,
     borderTopRightRadius: first ? radii.surface : 0,
@@ -19,7 +20,7 @@ export function ListCardCell({ first, last, style, children }: React.PropsWithCh
     <ListCardContext.Provider value>
       <CardRowContext.Provider value={0}>
         <RowDividerContext.Provider value={!last}>
-          <View style={[{ backgroundColor: palette.surface, overflow: 'hidden' }, corners, style]}>{children}</View>
+          <View style={[{ backgroundColor: surface, overflow: 'hidden' }, corners, style]}>{children}</View>
         </RowDividerContext.Provider>
       </CardRowContext.Provider>
     </ListCardContext.Provider>

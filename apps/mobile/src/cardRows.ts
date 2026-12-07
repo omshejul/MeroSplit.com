@@ -3,6 +3,7 @@ import { cardLayout } from './theme';
 
 export const CardRowContext = createContext<number | undefined>(undefined);
 export const ListCardContext = createContext(false);
+export const RaisedListSurface = createContext(false);
 
 export function useCardRow(leading: boolean) {
   const inset = useContext(CardRowContext);

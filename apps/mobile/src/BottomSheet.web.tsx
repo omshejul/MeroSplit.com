@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Drawer } from '@base-ui/react/drawer';
 import RowGroup from './RowGroup';
+import { RaisedListSurface } from './cardRows';
 import { ScrollPrefetch } from './ScrollPrefetch';
 import LoadingOverlay from './LoadingOverlay';
 import { DialogScrollEdge, useDialogScrollEdge } from './dialogScrollEdge';
@@ -101,7 +102,9 @@ function Sheet({
               </header>
               <Drawer.Content className="mero-sheet-body" ref={body} onScroll={checkPrefetch}>
                 <ScrollPrefetch.Provider value={viewport}>
-                  <RowGroup style={{ gap }}>{children}</RowGroup>
+                  <RaisedListSurface.Provider value>
+                    <RowGroup style={{ gap }}>{children}</RowGroup>
+                  </RaisedListSurface.Provider>
                 </ScrollPrefetch.Provider>
               </Drawer.Content>
               {visible && (
