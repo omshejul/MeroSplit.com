@@ -38,6 +38,7 @@ Linking.getInitialURL = async () => scenario.route.includes('/invite/join#')
   ? 'https://merosplit.com' + scenario.route : null;
 
 async function prepare() {
+  require('./secure-store.fixture.cjs').reset();
   const login = scenario.state === 'login';
   const db = await getDatabase();
   const owner = accountOwner(session);
