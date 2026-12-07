@@ -9,6 +9,7 @@ import { sendStatementRequest, type StatementDelivery as Delivery } from './stat
 import type { Session } from './types';
 import { Button, SectionHeading, SettingsRow } from './ui';
 import { useToast } from './Toast';
+import { Card } from './Card';
 
 type Preferences = { enabled: boolean; frequency: 'monthly' | 'weekly'; next_at: string | null; delivery: Delivery | null };
 const path = '/me/balance-statements';
@@ -97,13 +98,15 @@ export default function BalanceStatements({
   return (
     <View role="region" accessibilityLabel="Balance statements" style={styles.section}>
       <SectionHeading level={3} parentGap={8}>Balance statements</SectionHeading>
-      <SettingsRow
-        icon="history"
-        label="Frequency"
-        value={!preferences?.statement_enabled ? 'Not scheduled' : preferences.statement_frequency === 'weekly' ? 'Weekly' : 'Monthly'}
-        disabled={busy}
-        onPress={onOpenFrequency}
-      />
+      <Card list={true}>
+        <SettingsRow
+          icon="history"
+          label="Frequency"
+          value={!preferences?.statement_enabled ? 'Not scheduled' : preferences.statement_frequency === 'weekly' ? 'Weekly' : 'Monthly'}
+          disabled={busy}
+          onPress={onOpenFrequency}
+        />
+      </Card>
       <Button
         title={working ? 'Sending…' : 'Email statement now'}
         accessibilityLabel="Email statement now"
@@ -116,4 +119,4 @@ export default function BalanceStatements({
   );
 }
 
-const styles = StyleSheet.create({ section: { gap: 8, paddingTop: 8 } });
+const styles = StyleSheet.create({ section: { gap: 8 } });

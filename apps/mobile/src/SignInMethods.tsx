@@ -11,10 +11,11 @@ import type { ProviderConnections } from './useLinkedProviders';
 import type { ConnectedProvider } from './linkedProviders';
 import { ConfirmDialog } from './ConfirmDialog';
 import ListRow from './ListRow';
-import RowGroup from './RowGroup';
-import NotificationSwitch from './NotificationSwitch';
+import { Card } from './Card';
+import { SwitchRow } from './SwitchRow';
+import { cardTileRadius, sectionSpacing } from './theme';
 import { ErrorState, NoticeBanner } from './UIStates';
-import { Button, Icon, useUI } from './ui';
+import { Button, IconBadge, useUI } from './ui';
 
 function ConnectedProviderRow({
   account,
@@ -70,23 +71,25 @@ export default function SignInMethods({
   useLoading(connections.working || (!connections.connected && connections.status === 'loading'));
   const [disconnecting, setDisconnecting] = useState<ConnectedProvider | null>(null);
   const providerName = disconnecting?.provider === 'google' ? 'Google' : 'Apple';
+  function changeAutoLink(value: boolean) {
+    if (disabled || !linked || value === linked.autoLink) return;
+    void connections.setAutoLink(value);
+  }
   return (
-    <View style={{ gap: 20 }}>
-      {linked && (
-        <NotificationSwitch
-          immediate={false}
-          icon="key"
-          label="Auto-link accounts"
-          description="Link sign-ins with the same verified email."
-          checked={linked.autoLink}
-          disabled={disabled}
-          onChange={(value) => {
-            void connections.setAutoLink(value);
-          }}
-        />
-      )}
-      <RowGroup>
-        <ListRow leading={<Icon name="mail" />}>
+    <View style={{ gap: sectionSpacing.above }}>
+      <Card list={true}>
+        {linked && (
+          <SwitchRow
+            leading={<IconBadge name="key" diameter={40} radius={cardTileRadius} />}
+            label="Auto-link accounts"
+            description="Link sign-ins with the same verified email."
+            value={linked.autoLink}
+            disabled={disabled}
+            onValueChange={changeAutoLink}
+            onLabelPress={() => changeAutoLink(!linked.autoLink)}
+          />
+        )}
+        <ListRow leading={<IconBadge name="mail" diameter={40} radius={cardTileRadius} />}>
           <Text style={ui.body}>Email</Text>
           <ProviderEmail value={session.email} />
         </ListRow>
@@ -98,22 +101,24 @@ export default function SignInMethods({
             onDisconnect={() => setDisconnecting(account)}
             leading={
               account.provider === 'google' ? (
-                <Image
-                  accessible={false}
-                  importantForAccessibility="no"
-                  source={
-                    dark ? require('../assets/oauth/google-g-dark.png') : require('../assets/oauth/google-g-light.png')
-                  }
-                  resizeMode="contain"
-                  style={{ width: 26, height: 26 }}
-                />
+                <View style={[ui.iconBadge, { width: 40, height: 40, borderRadius: cardTileRadius }]}>
+                  <Image
+                    accessible={false}
+                    importantForAccessibility="no"
+                    source={
+                      dark ? require('../assets/oauth/google-g-dark.png') : require('../assets/oauth/google-g-light.png')
+                    }
+                    resizeMode="contain"
+                    style={{ width: 26, height: 26 }}
+                  />
+                </View>
               ) : (
-                <Icon name="apple" size={26} />
+                <IconBadge name="apple" size={26} diameter={40} radius={cardTileRadius} />
               )
             }
           />
         ))}
-      </RowGroup>
+      </Card>
       {linked ? (
         <>
           {!linked.google && (

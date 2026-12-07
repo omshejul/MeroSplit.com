@@ -4,7 +4,7 @@ import { Text } from 'react-native-paper';
 import { ErrorState, LoadingState } from './UIStates';
 import KeyboardDialog, { CloseDialogActions, Dialog, DialogScrollBody } from './KeyboardDialog';
 import PushSettings, { PushStatus, type PushControls } from './PushSettings';
-import RowGroup from './RowGroup';
+import { Card } from './Card';
 import NotificationSwitch from './NotificationSwitch';
 import BalanceStatements from './BalanceStatements';
 import StatementFrequency from './StatementFrequency';
@@ -66,7 +66,7 @@ export default function AccountNotifications({
             </Text>
             {value && (
               <>
-                <RowGroup>
+                <Card list={true}>
                   <PushSettings push={push} busy={busy} />
                   <NotificationSwitch
                     icon="mail"
@@ -77,7 +77,7 @@ export default function AccountNotifications({
                       void channels.change({ email_notifications }).catch(() => {});
                     }}
                   />
-                </RowGroup>
+                </Card>
                 <PushStatus push={push} busy={busy} hideSyncFeedback={pending || saving} />
                 {!value.email_available && <Text style={ui.caption}>Add a verified email address to receive emails.</Text>}
                 {value.email_notifications ? (

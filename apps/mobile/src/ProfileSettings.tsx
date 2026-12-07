@@ -3,7 +3,7 @@ import KeyboardDialog, { CloseDialogActions, DialogError, FieldDialog, Dialog, D
 import AppIconSettings from './AppIconSettings';
 import { syncAppIcon } from './appIcon';
 import { useLoading } from './LoadingOverlay';
-import RowGroup from './RowGroup';
+import { Card } from './Card';
 import { TextField, UPIAddressField } from './FormFields';
 import ProfileChoiceOptions, { modes } from './ProfileChoiceOptions';
 import type { Currency } from './currency';
@@ -120,7 +120,7 @@ export default function ProfileSettings({
   }
   return (
     <>
-      <RowGroup>
+      <Card list={true}>
         <SettingsRow rowRef={nameRow} icon="edit" label="Name" value={name} disabled={busy} onPress={() => open('name')} />
         <SettingsRow
           rowRef={upiRow}
@@ -149,7 +149,7 @@ export default function ProfileSettings({
           onPress={() => open('appearance')}
         />
         <AppIconSettings busy={busy} />
-      </RowGroup>
+      </Card>
       <KeyboardDialog
         visible={!!editing && isChoice}
         onDismiss={() => {
