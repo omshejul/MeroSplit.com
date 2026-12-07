@@ -81,7 +81,8 @@ test('adjustment split previews equal remainder plus signed amounts and reports 
  const f=fixture();
  const flat=nodes(f.SplitFields({...props,draft:{...draft,amount:'100',mode:'adjustment',splitValues:{a:'10',b:'-20'}}}));
  const fields=flat.filter(n=>n.type==='TextField');assert.deepEqual(fields.map(n=>n.props.value),['10','20']);
- assert.ok(flat.some(n=>n.type==='Text'&&n.children.includes('₹65.00')));assert.ok(flat.some(n=>n.type==='Text'&&n.children.includes('₹35.00')));
+ const rows=flat.filter(n=>n.type==='Button'&&n.props.accessibilityRole==='checkbox');
+ assert.deepEqual(rows.map(n=>n.props.accessibilityLabel),['a, ₹65.00','b, ₹35.00']);
  const invalid=nodes(f.SplitFields({...props,draft:{...draft,amount:'100',mode:'adjustment',splitValues:{a:'-200',b:'0'}}}));
  assert.ok(invalid.some(n=>n.type==='ErrorText'&&n.children.some((v:any)=>typeof v==='string'&&v.includes('negative'))));
 });

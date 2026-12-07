@@ -7,7 +7,7 @@ import { pageGutter } from '../src/pageLayout.ts';
 import { accentForeground, avatarCorner, concentricRadius, homeTab, mobileText, selection } from '../src/theme.ts';
 
 const files = [
-  'AttachmentGallery', 'AttachmentTile', 'ListRow', 'PersonRow', 'PersonSelectionList', 'SplitPersonRow',
+  'AttachmentGallery', 'AttachmentTile', 'ListRow', 'PersonRow', 'PersonSelectionList', 'SplitPersonRow', 'PayerAmountRow',
   'ChoiceGroup', 'UIStates', 'PaginationFooter', 'AttachmentPicker', 'AttachmentRow', 'MediaPreviewFrame',
   'OverflowMenu', 'AppLogo', 'ResendControls', 'FallbackTabLayout', 'BillSummary', 'FloatingActionContainer',
   'KeyboardDialog', 'Chip', 'StatusChip', 'ChipRow', 'SettlePeople', 'PickerRow', 'SelectionIndicator', 'ProfileChoiceOptions',
@@ -114,6 +114,7 @@ export function withSharedUI<T extends Record<string, any>>(input: T): T & Recor
   env.Animated ??= { View: 'Animated.View' };
   env.useListAnchor ??= () => ({ rowRef: () => () => {}, viewable() {}, scrolled() {}, dragging() {} });
   env.useRef ??= (initial: any) => ({ current: initial });
+  env.useState ??= (initial: any) => [typeof initial === 'function' ? initial() : initial, () => {}];
   env.useWindowDimensions ??= () => ({ width: 390, height: 844, fontScale: 1 });
   env.useFoldRegions ??= () => [];
   env.usableFoldRegion ??= usableFoldRegion;
