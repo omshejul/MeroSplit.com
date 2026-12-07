@@ -27,7 +27,7 @@ export function concentricRadius(outer: number, inset: number, minimum = 8): num
 
 export const avatarCorner = (size: number) => size / 3;
 export const balanceRow = { height: 64, actionRadius: 22, actionInset: 10, leadingInset: 16, amountGap: 12, gap: 8 } as const;
-export const selection = { dot: 11, badge: 20 } as const;
+export const selection = { dot: 11, badge: 20, size: 23 } as const;
 export const homeTab = {
   labelSize: 13, labelLineHeight: 18, iconSize: 26, padding: 4, gap: 4, itemPaddingVertical: 6,
   iconLabelGap: { ios: 4, default: 1 },

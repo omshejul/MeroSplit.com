@@ -32,8 +32,8 @@ export function SelectionIndicator({
 
 const styles = StyleSheet.create({
   check: {
-    width: 23,
-    height: 23,
+    width: selection.size,
+    height: selection.size,
     borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',

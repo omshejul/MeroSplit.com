@@ -239,6 +239,6 @@ export const group = { id: 'g', name: 'Example', expenses: [], participants: [{ 
 
 export function payerFields(app: ReturnType<typeof harness>, props: any) {
   const selection = payerContent(app.render(props));
-  const tree = harness('src/BillForm.tsx', 'PayerFields', { SplitPersonRow: 'SplitPersonRow' }).render(selection.props);
-  return { ...selection.props, fields: nodes(tree).filter(node => node.type === 'SplitPersonRow' && node.props.selected) };
+  const tree = harness('src/BillForm.tsx', 'PayerFields', { PayerAmountRow: 'PayerAmountRow' }).render(selection.props);
+  return { ...selection.props, fields: nodes(tree).filter(node => node.type === 'PayerAmountRow' && node.props.selected) };
 }

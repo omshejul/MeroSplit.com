@@ -81,6 +81,8 @@ These rules keep `apps/mobile` consistent and easy to change. Follow them for ev
   Show statuses in chips.
 - Person rows use 40pt avatars and a 64pt minimum height. Use a trailing checkbox for multiple choices and a radio for a single choice.
 - Split-method and selected-person chips use `ChipRow` with single-line labels. Keep the page gutter at both ends of the row.
+- Split bill rows keep a 44pt by 112pt value field between the one-line name and checkbox. Keep the field visible and empty when unchecked.
+  If the measured row leaves less than 88pt for the name at its text scale, move the field below the name with an 8pt gap. Indent dividers to the name.
 - Use the 64pt `AmountField` and the circular 64pt `AttachmentTile`. Pressed controls use 0.65 opacity. Use `softPressed` for selected list rows and
   `accentTint` for tinted cards.
 - Use `palette.onAccent` and the 40% black `palette.scrim`. Colour literals live in the theme, with named, documented exceptions for Google brand colours and QR
