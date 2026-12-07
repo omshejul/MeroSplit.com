@@ -19,7 +19,7 @@ test('Basic light and dark keep the released colors exactly', () => {
   assert.deepEqual(themeColors.basic.light.palette, {
     background: '#F7F7F7', surface: '#FFFFFF', text: '#161616', muted: '#626262', accent: '#075DB4', accentTint: '#075DB424',
     surfaceRaised: '#F2F2F2',
-    soft: '#ECECEC', softPressed: '#ECECEC80', line: '#D4D4D4', outline: '#8A8A8A',
+    soft: '#ECECEC', softPressed: '#ECECEC80', line: '#D4D4D4', timelineDivider: '#D4D4D480', outline: '#8A8A8A',
     error: '#B42318', positive: '#176B3A', negative: '#B42318', negativeSoft: '#FAE8E6',
     onAccent: '#FFFFFF', scrim: 'rgba(0, 0, 0, 0.4)',
     info: '#075DB4', warning: '#8A5300', switchOn: '#007AFF', qrBackground: '#FFFFFF',
@@ -27,7 +27,7 @@ test('Basic light and dark keep the released colors exactly', () => {
   assert.deepEqual(themeColors.basic.dark.palette, {
     background: '#111111', surface: '#1C1C1C', text: '#F5F5F5', muted: '#B5B5B5', accent: '#83B9FF', accentTint: '#83B9FF24',
     surfaceRaised: '#282828',
-    soft: '#2D2D2D', softPressed: '#2D2D2D80', line: '#444444', outline: '#808080',
+    soft: '#2D2D2D', softPressed: '#2D2D2D80', line: '#444444', timelineDivider: '#44444480', outline: '#808080',
     error: '#FF9B93', positive: '#78D9A0', negative: '#FF9B93', negativeSoft: '#432622',
     onAccent: '#161616', scrim: 'rgba(0, 0, 0, 0.4)',
     info: '#83B9FF', warning: '#F2C266', switchOn: '#007AFF', qrBackground: '#FFFFFF',

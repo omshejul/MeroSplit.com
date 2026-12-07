@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import ts from 'typescript';
 import {categoryIcon,categoryIcons,categoryMeaning} from '../src/categoryIcons.ts';
+import { timeline } from '../src/theme.ts';
 
 test('only known expense categories select installed icon names', () => {
   for (const category of Object.keys(categoryIcons))
@@ -67,9 +68,9 @@ test('transaction icon is a fixed decorative slot with no extra focus stop', () 
   const body = source.split('export default ')[1];
   const jsx = ts.transpile(body + ';return TransactionIcon;', { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React });
   const React = { createElement: (type: any, props: any, ...children: any[]) => ({ type, props, children }) };
-  const component = new Function('React', 'View', 'Icon', 'useUI', jsx)(React, 'View', 'Icon', () => ({
+  const component = new Function('React', 'View', 'Icon', 'useUI', 'timeline', jsx)(React, 'View', 'Icon', () => ({
     palette: { muted: '#888' },
-  }));
+  }), timeline);
   const icon = component({ name: 'water' });
   assert.equal(icon.props.style.width, 20);
   assert.equal(icon.props.style.flexShrink, 0);

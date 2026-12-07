@@ -67,8 +67,7 @@ test('actual bill and payment row controls warm on hover/focus without triggerin
     withSharedUI(withSharedUI({React,useUI:()=>({ui:{},palette:{}}),useTheme:()=>({colors:{}}),Button:'Button',LogDate:'LogDate',View:'View',s:{}})),
   );
   let warmed=0,opened=0;
-  const card=render({label:'Bill',busy:false,onPrefetch:()=>warmed++,onPress:()=>opened++});
-  const row=card.children[0];
+  const row=render({label:'Bill',busy:false,onPrefetch:()=>warmed++,onPress:()=>opened++});
   assert.equal(warmed,0);
   row.props.onHoverIn();
   row.props.onFocus();
