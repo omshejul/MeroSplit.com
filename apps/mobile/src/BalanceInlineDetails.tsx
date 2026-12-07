@@ -90,7 +90,7 @@ export default function InlineDetails({
         }}
       >
         <Icon name={icon} size={20} color={palette.muted} />
-        <Text style={[ui.body, { flex: 1 }]}>{open ? (expandedTitle ?? title) : title}</Text>
+        <Text numberOfLines={1} ellipsizeMode="tail" style={[ui.body, { flex: 1 }]}>{open ? (expandedTitle ?? title) : title}</Text>
         {amount !== undefined && (
           <Text
             style={[

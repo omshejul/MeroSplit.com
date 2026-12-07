@@ -1,4 +1,5 @@
 import React, { useContext, useState } from 'react';
+import { Card } from './Card';
 import { View } from 'react-native';
 import { Text } from 'react-native-paper';
 import DateHeader from './DateHeader';
@@ -70,8 +71,8 @@ export function RecordRow({
     );
   return (
     <View style={{ gap: 4 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
-        <Text style={ui.body}>{title}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 6 }}>
+        <Text numberOfLines={1} ellipsizeMode="tail" style={[ui.body, { flexShrink: 1 }]}>{title}</Text>
         <Text style={ui.caption}>{dateText(row.date)}</Text>
       </View>
       <Text style={ui.caption}>
@@ -120,7 +121,7 @@ export default function HistoryRecords({
   const boundary = useRowBoundary();
   const compact = group.participants.length > 2 && group.simplify_debts !== false;
   return (
-    <>
+    <Card flush>
       {rows.slice(0, limit).map((row, index) => (
         <React.Fragment key={row.key}>
           {compact && (index === 0 || row.date !== rows[index - 1].date) && <DateHeader>{dateText(row.date)}</DateHeader>}
@@ -147,6 +148,6 @@ export default function HistoryRecords({
       {rows.length > limit && (
         <PrefetchTrigger enabled={open} key={limit} onApproach={() => setLimit((value) => Math.min(value + 20, rows.length))} />
       )}
-    </>
+    </Card>
   );
 }

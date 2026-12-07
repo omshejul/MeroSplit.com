@@ -1,14 +1,21 @@
 import React from 'react';
+import { SelectionIndicator } from './SelectionIndicator';
 import type { RadioChoiceProps } from './RadioChoice';
 import { useUI } from './ui';
+import './radioChoice.css';
 
 export default function RadioChoice({ label, value, selected, disabled, onPress, accessibilityLabel = label, group }: RadioChoiceProps) {
-  const { palette, dark, ui } = useUI();
-  return <label style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 48, padding: '12px 16px', boxSizing: 'border-box',
-    fontFamily: ui.body.fontFamily, fontSize: ui.body.fontSize, lineHeight: `${ui.body.lineHeight}px`,
-    color: disabled ? palette.muted : palette.text, cursor: disabled ? 'default' : 'pointer' }}>
-    <span style={{ flex: 1 }}>{label}</span>
-    <input type="radio" name={group} value={value} checked={selected} disabled={disabled} aria-label={accessibilityLabel} onChange={onPress}
-      style={{ width: 20, height: 20, margin: 0, accentColor: palette.accent, colorScheme: dark ? 'dark' : 'light', flexShrink: 0 }} />
-  </label>;
+  const { palette, ui } = useUI();
+  return (
+    <label className="mero-radio-choice" data-disabled={disabled || undefined} style={{
+      color: palette.text, borderColor: palette.line,
+      fontFamily: ui.body.fontFamily, fontSize: ui.body.fontSize, lineHeight: `${ui.body.lineHeight}px`,
+    }}>
+      <span className="mero-radio-label">{label}</span>
+      <input type="radio" name={group} value={value} checked={selected} disabled={disabled} aria-label={accessibilityLabel} onChange={onPress} />
+      <span aria-hidden="true" className="mero-radio-indicator" style={{ color: palette.accent }}>
+        <SelectionIndicator checked={selected} role="radio" />
+      </span>
+    </label>
+  );
 }

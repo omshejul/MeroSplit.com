@@ -155,7 +155,7 @@ export default function SplitwiseImportScreen({
             disabled={disabled}
             onPress={() => void run(finishImport)}
           />
-          <Button title="Done" kind="text" disabled={disabled} onPress={onCancel} />
+          <Button title="Done" kind="primary" size="large" disabled={disabled} onPress={onCancel} />
         </>
       ) : (
         <>

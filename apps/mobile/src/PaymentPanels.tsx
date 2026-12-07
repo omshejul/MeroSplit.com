@@ -12,6 +12,7 @@ import UPIAppIcon from './UPIAppIcon';
 import { useToast } from './Toast';
 import { Chip } from './Chip';
 import { ChipRow } from './ChipRow';
+import { pageGutter } from './pageLayout';
 import { Card } from './Card';
 
 export function PaymentAddress({ name, vpa }: { name: string; vpa: string }) {
@@ -55,8 +56,8 @@ export function UPIAppChooser({ apps, recipient, disabled, onChoose, onDismiss }
   useEffect(() => { if (!apps) setHelp(false); }, [apps]);
   return <KeyboardDialog visible={apps !== null} onDismiss={onDismiss} dismissable={!disabled}>
     <Dialog.Title aria-level={2} icon="pay">Pay with UPI</Dialog.Title>
-    <DialogScrollBody>
-      <ChipRow>
+    <DialogScrollBody edgeToEdge>
+      <ChipRow inset={pageGutter}>
         {apps?.map(app => (
           <React.Fragment key={app.id}>
             <Chip label={app.name} singleLine leadingIcon={({ size }) => <UPIAppIcon app={app.id} size={size} />}
@@ -85,7 +86,7 @@ export function PaymentHelpDialog({ kind = 'failed', visible, name, vpa, onClose
     : 'Bank or network issues, payment limits, or the recipient’s UPI ID can stop a payment. Some app-to-app payments may also be rejected.';
   return <KeyboardDialog visible={visible} onDismiss={onClose}>
     <Dialog.Title>{googlePay ? 'Google Pay might fail' : 'Payment failed'}</Dialog.Title>
-    <DialogScrollBody paddingVertical={googlePay ? 0 : undefined}>
+    <DialogScrollBody>
       <Text style={ui.body}>{message}</Text>
       {!googlePay && <Text style={ui.body}>
         If the payment failed and no money was debited, copy this UPI ID and try paying inside your UPI app.

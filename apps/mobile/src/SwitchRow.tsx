@@ -1,5 +1,5 @@
 import React from 'react';
-import { Switch, View } from 'react-native';
+import { Platform, Switch, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import ListRow from './ListRow';
 import { switchThumb } from './theme';
@@ -21,8 +21,8 @@ export function SwitchRow({ label, description, divider, leading, icon, onLabelP
   const accessory = leading ?? (icon && <IconBadge name={icon} />);
   const labelContent = (
     <>
-      <Text style={ui.body}>{label}</Text>
-      {!!description && <Text style={ui.caption}>{description}</Text>}
+      <Text numberOfLines={1} ellipsizeMode="tail" style={ui.body}>{label}</Text>
+      {!!description && <Text numberOfLines={1} ellipsizeMode="tail" style={ui.caption}>{description}</Text>}
     </>
   );
   return (
@@ -37,6 +37,7 @@ export function SwitchRow({ label, description, divider, leading, icon, onLabelP
           value={value}
           trackColor={{ true: palette.accent, false: palette.outline }}
           thumbColor={switchThumb}
+          {...(Platform.OS === 'web' && { activeThumbColor: switchThumb })}
           {...switchProps}
         />
       }

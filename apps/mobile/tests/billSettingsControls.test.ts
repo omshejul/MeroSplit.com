@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { find, harness, nodes } from './billSimplificationFixtures.ts';
 import { notificationPanel } from './billSettingsFixtures.ts';
 
-test('shared radio keeps Paper on native and a labelled standard input on web', () => {
+test('shared radio uses the same indicator and preserves native web keyboard behavior', () => {
   let choices = 0;
   const props = {
     label: 'Weekly',
@@ -24,10 +24,12 @@ test('shared radio keeps Paper on native and a labelled standard input on web', 
   assert.equal(input.props.name, props.group);
   input.props.onChange();
   assert.equal(choices, 1);
-  const native = harness('src/RadioChoice.tsx', 'RadioChoice', { RadioButton: { Item: 'RadioItem' } }).render(props);
-  assert.equal(native.type, 'RadioItem');
-  assert.equal(native.props.status, 'checked');
-  assert.equal(native.props.value, props.value);
+  assert.ok(nodes(web).some(node => node.props.role === 'radio' && node.props.checked === true) ||
+    nodes(web).some(node => node.props['aria-hidden'] && node.props.className === 'mero-radio-indicator'));
+  const native = harness('src/RadioChoice.tsx', 'RadioChoice', { ListRow: 'ListRow' }).render(props);
+  assert.equal(native.type, 'ListRow');
+  assert.equal(native.props.accessibilityRole, 'radio');
+  assert.equal(native.props.accessibilityState.checked, true);
 });
 
 test('the notification dialog uses the shared long-list height cap', () => {

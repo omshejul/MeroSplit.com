@@ -3,7 +3,7 @@ import { StackActions, useNavigation, useRoute, usePreventRemove, type Navigatio
 import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
 import { createNativeSheetStore } from './nativeSheetStore';
 import type { Routes } from './routes';
-import { Button } from './ui';
+import { CloseDialogActions } from './KeyboardDialog';
 
 type Entry = { children: React.ReactNode; disabled: boolean; onDismiss: () => void };
 const Sheets = createContext<ReturnType<typeof createNativeSheetStore<Entry>> | null>(null);
@@ -47,6 +47,6 @@ export function NativeSheetScreen({ route, navigation, blocked }: NativeStackScr
     store?.remove(id);
     current?.onDismiss();
   }, [store, id]);
-  return entry?.children ?? <Button title="Done" onPress={() => navigation.goBack()} />;
+  return entry?.children ?? <CloseDialogActions onClose={() => navigation.goBack()} />;
 }
 

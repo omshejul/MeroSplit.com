@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { expenseBalanceChange, formatMoney } from '../src/accounting.ts';
 import { elements, group, production, text } from './groupRowsFixtures.ts';
 
-test('accepted payment is a compact, wrapping sentence with an unboxed icon and the same details action', () => {
+test('accepted payment is a compact, single-line sentence with an unboxed icon and the same details action', () => {
   const render = production('PaymentRow');
   const payment = { id: 'record', sender: 'self', recipient: 'other', amount: '334', method: 'manual_record', date: null };
   const opened: unknown[] = [];
@@ -16,7 +16,8 @@ test('accepted payment is a compact, wrapping sentence with an unboxed icon and 
   assert.equal(text(sentence), `You paid Noor ${formatMoney('334')}`);
   assert.equal(tree.props.leading.type, 'TransactionIcon'); assert.equal(tree.props.leading.props.name, 'payment');
   assert.ok(!nodes.some(node => ['IconBadge', 'AmountText'].includes(String(node.type))));
-  assert.ok(nodes.filter(node => node.type === 'Text').every(node => !node.props.numberOfLines && !node.props.ellipsizeMode));
+  assert.equal(sentence.props.numberOfLines, 1);
+  assert.equal(sentence.props.ellipsizeMode, 'tail');
   tree.props.onPress(); assert.equal(opened[0], payment);
   assert.equal(render({ ...base, busy: true, accepted: { settlements: [payment] } }).props.busy, true);
 });

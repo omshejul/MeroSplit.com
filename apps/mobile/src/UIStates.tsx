@@ -1,6 +1,7 @@
 import React from 'react';
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from 'react-native-paper';
+import { Card } from './Card';
 import { Button, ErrorText, useUI } from './ui';
 import LoadingSpinner from './LoadingSpinner';
 import { pageGutter } from './pageLayout';
@@ -46,7 +47,6 @@ export function ErrorState({
   error,
   onRetry,
   retryLabel = 'Try again',
-  retryKind = 'tonal',
   disabled = false,
   retryAccessibilityLabel,
   style,
@@ -54,26 +54,27 @@ export function ErrorState({
   error: string;
   onRetry?: () => void;
   retryLabel?: string;
-  retryKind?: 'text' | 'tonal';
   retryAccessibilityLabel?: string;
   disabled?: boolean;
   style?: ViewStyle;
 }) {
-  return (
-    <View style={[styles.error, style]}>
+  const { palette } = useUI();
+  const card = (
+    <Card style={[styles.error, { backgroundColor: palette.negativeSoft }]}>
       <ErrorText live>{error}</ErrorText>
       {onRetry && (
         <Button
           title={retryLabel}
           accessibilityLabel={retryAccessibilityLabel ?? retryLabel}
-          kind={retryKind}
+          kind="tonal"
           size="regular"
           disabled={disabled}
           onPress={onRetry}
         />
       )}
-    </View>
+    </Card>
   );
+  return style ? <View style={style}>{card}</View> : card;
 }
 export function EmptyState({ message, illustration, style }: { message: string; illustration?: React.ReactNode; style?: ViewStyle }) {
   const { ui } = useUI();
@@ -98,7 +99,7 @@ export function LoadingState({ label, spinner = false, style }: { label: string;
 
 const styles = StyleSheet.create({
   status: { flexGrow: 0, flexShrink: 1 },
-  error: { gap: 12 },
+  error: { padding: pageGutter, gap: 12 },
   empty: { gap: 10, paddingVertical: pageGutter },
   loading: { gap: 8 },
 });

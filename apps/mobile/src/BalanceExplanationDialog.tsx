@@ -1,5 +1,5 @@
 import { useLoading } from './LoadingOverlay';
-import { LoadingState } from './UIStates';
+import { ErrorState, LoadingState } from './UIStates';
 import React, { useEffect, useState } from 'react';
 import { Text } from 'react-native-paper';
 import { type Transfer } from './accounting';
@@ -11,8 +11,7 @@ import { type ExpenseIcons } from './categoryIcons';
 import { useExpenseIcons } from './useExpenseIcons';
 import ExplanationBody from './BalanceExplanationBody';
 import type { Explanation } from './balanceExplanationDisplay';
-import { Card } from './Card';
-import { Button, ErrorText, useUI } from './ui';
+import { useUI } from './ui';
 
 export type BalanceSelection = {
   group: Group;
@@ -86,10 +85,7 @@ export default function BalanceExplanation({
   return (
     <BottomSheet visible={!!selection} onDismiss={close} disabled={false} title="Amount breakdown" icon="info" gap={12}>
       {stale || error ? (
-        <Card style={{ padding: 12, gap: 12 }}>
-          <ErrorText live>{stale ? changedBalance : error}</ErrorText>
-          {!stale && <Button title="Try again" kind="tonal" onPress={() => setRetry((value) => value + 1)} />}
-        </Card>
+        <ErrorState error={stale ? changedBalance : error} onRetry={stale ? undefined : () => setRetry((value) => value + 1)} />
       ) : !result || !selection ? (
         <LoadingState label="Loading the full breakdown…" />
       ) : (

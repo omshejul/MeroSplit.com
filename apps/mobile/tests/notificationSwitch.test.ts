@@ -108,3 +108,13 @@ test('controlled security settings wait for their owner for native and label cha
   assert.equal(switchValue(controlled.render()),false);
   assert.deepEqual(controlled.calls,[true,true]);
 });
+
+test('the web switch uses the white thumb on both accent and neutral tracks', () => {
+  for (const isOn of [true, false]) {
+    const { props } = nodes(control(isOn, 'web').render()).find(node => node.type === 'Switch');
+    assert.equal(props.value, isOn);
+    assert.equal(props.thumbColor, switchThumb);
+    assert.equal(props.activeThumbColor, switchThumb);
+    assert.deepEqual(props.trackColor, { true: '#08f', false: '#888' });
+  }
+});

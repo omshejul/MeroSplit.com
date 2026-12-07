@@ -101,7 +101,7 @@ test('Google Pay info pill opens address help without selecting an app or prepar
   assert.equal(help.props.vpa, props.recipient.vpa);
   assert.equal(chosen, 0);
   const content = harness('src/PaymentPanels.tsx', 'PaymentHelpDialog').render(help.props);
-  assert.equal(nodes(content).find((node) => node.type === 'DialogScrollBody')!.props.paddingVertical, 0);
+  assert.equal(nodes(content).find((node) => node.type === 'DialogScrollBody')!.props.paddingVertical, undefined);
   const address = nodes(content).find((node) => node.type?.name === 'PaymentAddress')!;
   assert.equal(address.props.name, 'Asha');
   help.props.onClose();

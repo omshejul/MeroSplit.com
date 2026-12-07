@@ -257,7 +257,7 @@ export default function SettleForm({
     <SettlePeople group={group} sender={sender} recipient={recipient} label={label} />
     <AmountField label={`Amount (${currencySymbol()})`} value={amount}
       onChangeText={value => { setAmount(value); setError(''); setWebQuote(null); }} editable={!disabled && !webQuote} placeholder="0" />
-    <DetailDialog busy={disabled} title="Change people" icon="people" alignDone>
+    <DetailDialog busy={disabled} title="Change people" icon="people">
       <PaymentPersonChoices direction="From" people={group.participants.filter(person => !person.removed)} selected={sender}
         label={label} disabled={disabled}
         onSelect={id => { setSender(id); if (id !== selfId) setRecipient(selfId); else if (recipient === selfId) setRecipient(''); setError('');

@@ -41,7 +41,7 @@ function harness(store=createNativeSheetStore<any>()) {
     React:{createElement:(type:any,props:any,...children:any[])=>({type,props:props??{},children})},
     createContext:()=>({Provider:'Provider'}),
     createNativeSheetStore,
-    Button:'Button',
+    Button:'Button', CloseDialogActions:'CloseDialogActions',
     useContext:()=>store,
     useNavigation:()=>navigation,
     useRoute:()=>state.routes[0],
@@ -146,7 +146,7 @@ test('split Done reserves the feedback row and fades the error without moving th
   const motion: [number, boolean][] = [];
   const render = new Function('env', `with(env){${code}; return SheetActions;}`)({
     React: { createElement: (type: any, props: any, ...children: any[]) => ({ type, props: props ?? {}, children }) },
-    Button: 'Button', ErrorText: 'ErrorText', View: 'View', Animated: { View: 'AnimatedView' },
+    Button: 'Button', DialogActions: 'DialogActions', ErrorText: 'ErrorText', View: 'View', Animated: { View: 'AnimatedView' }, pageGutter: 16,
     useUI: () => ({ motion: { enabled: motionEnabled } }),
     useMotionValue: (target: number, enabled: boolean) => { motion.push([target, enabled]); return target; },
     useState: () => [attempted, (value: boolean) => { attempted = value; }],
@@ -154,7 +154,9 @@ test('split Done reserves the feedback row and fades the error without moving th
   const actions = (count: number, requireSelection = true) => render({
     count, requireSelection, disabled: false, onDone: () => dismissals++,
   }).children;
-  const [empty, done] = actions(0);
+  const [empty, row] = actions(0);
+  assert.equal(row.type, 'DialogActions');
+  const [done] = row.children;
   assert.equal(empty.type, 'AnimatedView');
   assert.equal(empty.props['aria-hidden'], true);
   assert.equal(empty.props.style.opacity, 0);
@@ -171,7 +173,7 @@ test('split Done reserves the feedback row and fades the error without moving th
   assert.equal(actions(1)[0].props['aria-hidden'], true);
   assert.deepEqual(motion.at(-1), [0, false]);
   assert.equal(actions(1, false)[0], false);
-  actions(1)[1].props.onPress();
+  actions(1)[1].children[0].props.onPress();
   assert.equal(dismissals, 1);
   for (const file of ['BottomSheet.tsx', 'BottomSheet.web.tsx']) {
     const source = readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8');

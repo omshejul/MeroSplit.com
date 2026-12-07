@@ -38,7 +38,6 @@ export default function MemberRow({
     <PersonRow
       name={person.name}
       title={title}
-      titleLines={1}
       photo={person.profile_photo}
       avatarRadius={concentricRadius(radii.surface, 12)}
       style={{ paddingLeft: 0, paddingRight: 8 }}

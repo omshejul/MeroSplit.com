@@ -153,6 +153,7 @@ export default function MCPSettings({
               </View>
               <Button
                 title="Disconnect"
+                size="small"
                 accessibilityLabel={`Disconnect ${value.client_name}`}
                 kind="destructive"
                 disabled={disabled || loading}

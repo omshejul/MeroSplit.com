@@ -97,7 +97,7 @@ export default function ChatControls({
           <>
             <View style={{ gap: 12 }}>
               <SectionHeading level={3}>Help</SectionHeading>
-              <Card>
+              <Card flush>
                 <SettingsRow icon="privacy" label="Chat policy" external onPress={() => void Linking.openURL(policyUrl)} />
                 <SettingsRow icon="help" label="Support" external onPress={() => void Linking.openURL('mailto:mail@merosplit.com')} />
               </Card>
@@ -105,7 +105,7 @@ export default function ChatControls({
             <View style={{ gap: 12 }}>
               <SectionHeading level={3}>Blocked chat users</SectionHeading>
               {blocked?.length ? (
-              <Card>
+              <Card flush>
                 {blocked.map((row) => (
                   <PersonRow
                     key={row.id}

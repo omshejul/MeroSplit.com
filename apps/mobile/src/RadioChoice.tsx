@@ -1,12 +1,32 @@
 import React from 'react';
-import { RadioButton } from 'react-native-paper';
+import { Text } from 'react-native-paper';
+import ListRow from './ListRow';
+import { SelectionIndicator } from './SelectionIndicator';
 import { useUI } from './ui';
 
-export type RadioChoiceProps = { label: string; value: string; selected: boolean; disabled?: boolean; onPress: () => void; accessibilityLabel?: string;
-  group?: string };
+export type RadioChoiceProps = {
+  label: string;
+  value: string;
+  selected: boolean;
+  disabled?: boolean;
+  onPress: () => void;
+  accessibilityLabel?: string;
+  group?: string;
+};
 
-export default function RadioChoice({ label, value, selected, disabled, onPress, accessibilityLabel = label }: RadioChoiceProps) {
+export default function RadioChoice({ label, selected, disabled, onPress, accessibilityLabel = label }: RadioChoiceProps) {
   const { ui } = useUI();
-  return <RadioButton.Item label={label} value={value} status={selected ? 'checked' : 'unchecked'} disabled={disabled}
-    onPress={onPress} accessibilityLabel={accessibilityLabel} labelStyle={ui.body} mode="android" />;
+  return (
+    <ListRow
+      accessibilityLabel={accessibilityLabel}
+      accessibilityRole="radio"
+      accessibilityState={{ checked: selected }}
+      disabled={disabled}
+      onPress={onPress}
+      style={{ minHeight: 48, paddingHorizontal: 0 }}
+      trailing={<SelectionIndicator checked={selected} role="radio" />}
+    >
+      <Text numberOfLines={1} ellipsizeMode="tail" style={ui.body}>{label}</Text>
+    </ListRow>
+  );
 }

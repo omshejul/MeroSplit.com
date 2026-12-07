@@ -181,7 +181,6 @@ export default function BillForm(props: BillFormProps & { existingAttachments?: 
                   title="Add note"
                   icon="add"
                   disabled={disabled}
-                  style={styles.addNote}
                   onPress={() => {
                     animateLayout(!!motion?.enabled);
                     setAddingNote(true);
@@ -218,5 +217,4 @@ const styles = StyleSheet.create({
   column: { minWidth: 0, gap: 12 },
   amountRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
   amountField: { flex: 1, minWidth: 0 },
-  addNote: { alignSelf: 'flex-start', paddingHorizontal: 0 },
 });

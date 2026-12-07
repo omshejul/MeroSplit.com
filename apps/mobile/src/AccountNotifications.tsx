@@ -92,7 +92,6 @@ export default function AccountNotifications({
                 error={error}
                 disabled={busy}
                 retryLabel="Retry notifications"
-                retryKind="tonal"
                 onRetry={() => void channels.retry()}
               />
             )}

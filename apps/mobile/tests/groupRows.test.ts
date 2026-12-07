@@ -22,7 +22,10 @@ test('compact bill row: title, who paid the gross total, and only your balance e
     ['Lunch', `You and Noor paid ${formatMoney('1001')}`],
     'two visible lines; share and per-payer amounts live in details and the label',
   );
-  assert.equal(lines[0].props.numberOfLines, 2);
+  for (const line of lines) {
+    assert.equal(line.props.numberOfLines, 1);
+    assert.equal(line.props.ellipsizeMode, 'tail');
+  }
   assert.deepEqual(effectOf(tree).props, { change: '-266', involved: true, reversed: false });
   for (const fact of [
     `total ${formatMoney('1001')}`,

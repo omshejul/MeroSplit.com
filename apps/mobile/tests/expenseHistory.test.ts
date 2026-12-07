@@ -123,7 +123,8 @@ test('a changed server revision clears old history instead of mixing redacted or
   app.render(); await app.commit(); let tree = app.render();
   footerButton(tree, 'Load older').props.onPress(); await tick(); tree = app.render(); await app.commit();
   assert.equal(calls, 2); assert.equal(tree.props.data.length, 0);
-  assert.equal(tree.props.ListEmptyComponent.children[0].children[0], 'History changed. Refresh to see the latest.');
+  const error = JSON.stringify(tree.props.ListEmptyComponent);
+  assert.match(error, /History changed\. Refresh to see the latest\./);
   app.unmount();
 });
 
@@ -200,7 +201,7 @@ test('older-page 503 Retry requests the same cursor once and retains all 65 orde
 test('initial-load Retry remains available and makes only its explicit request', async () => {
   let fail=true,calls=0;const app=historyComponent(async()=>{calls++;if(fail)throw new ApiError(503,'Temporary');return page();});
   try { app.render();await app.commit();let tree=app.render();
-    const retry=tree.props.ListEmptyComponent.children.find((node:any)=>node?.props?.title==='Try again');assert.ok(retry);
+    const retry=footerButton({props:{ListFooterComponent:tree.props.ListEmptyComponent}},'Try again');assert.ok(retry);
     fail=false;retry.props.onPress();app.render();await app.commit();tree=app.render();assert.equal(calls,2);assert.equal(tree.props.data.length,1);
   }finally{app.unmount();}
 });

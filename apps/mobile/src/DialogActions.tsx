@@ -6,7 +6,7 @@ import { pageGutter } from './pageLayout';
 type Props = React.PropsWithChildren<{ style?: StyleProp<ViewStyle> }>;
 type Action = React.ReactElement<React.ComponentProps<typeof Button>>;
 const gap = 12;
-const bottomClearance = 20;
+const actionPadding = 12;
 
 export default function DialogActions({ children, style }: Props) {
   const [available, setAvailable] = useState(0);
@@ -25,14 +25,16 @@ export default function DialogActions({ children, style }: Props) {
         const { width, maxWidth: _maxWidth, ...appearance } = StyleSheet.flatten(typeof original === 'function' ? original(state) : original) ?? {};
         return [
           appearance,
-          { flexShrink: 0, minWidth: typeof width === 'number' ? width : appearance.minWidth, width: fullWidth ? '100%' : undefined },
+          action.props.kind === 'text' && { paddingHorizontal: actionPadding },
+          { flexShrink: 0, minWidth: action.props.kind === 'text' ? 0 : typeof width === 'number' ? width : appearance.minWidth,
+            width: fullWidth ? '100%' : undefined },
         ];
       },
     });
   }
 
   return (
-    <View style={[{ paddingHorizontal: pageGutter, paddingTop: 12, paddingBottom: bottomClearance }, style]}>
+    <View style={[{ paddingHorizontal: pageGutter, paddingVertical: actionPadding }, style]}>
       <View onLayout={event => setAvailable(event.nativeEvent.layout.width)}>
         {/* Measure at natural width so font scaling and translated labels use the actual button footprint. */}
         <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants"

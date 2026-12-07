@@ -40,9 +40,9 @@ export function SavedCommandRow({
 }) {
   const { ui } = useUI();
   return (
-    <ListRow bodyStyle={{ gap: 6 }}>
-      <Text style={ui.rowTitle}>{String(command.body.description ?? group?.group.name ?? 'Saved change')}</Text>
-      <Text style={ui.caption}>{command.error ?? (command.state === 'pending' ? 'Pending sync' : 'Needs review')}</Text>
+    <ListRow style={{ paddingHorizontal: 0 }} bodyStyle={{ gap: 6 }}>
+      <Text numberOfLines={1} ellipsizeMode="tail" style={ui.rowTitle}>{String(command.body.description ?? group?.group.name ?? 'Saved change')}</Text>
+      <Text numberOfLines={1} ellipsizeMode="tail" style={ui.caption}>{command.error ?? (command.state === 'pending' ? 'Pending sync' : 'Needs review')}</Text>
       {group ? (
         command.state !== 'pending' ? (
           <Button title="Review" kind="tonal" disabled={busy} onPress={() => onReview(command)} />
@@ -72,13 +72,12 @@ export function SavedChanges({
   const availableGroups = [...new Set(changes.flatMap(({ group }) => group ? [group] : []))];
   const footerGroup = availableGroups.length === 1 ? availableGroups[0] : undefined;
   const discardable = changes.filter(({ group }) => !group);
-  const padding = 24;
   return (
     <Card>
       <DetailDialog
-        busy={busy} title={needsReview ? 'Needs review' : 'Pending sync'} initialOpen={expanded || needsReview} padding={padding}
+        busy={busy} title={needsReview ? 'Needs review' : 'Pending sync'} initialOpen={expanded || needsReview}
         actions={close => (
-          <Dialog.Actions style={{ paddingHorizontal: padding, paddingBottom: padding }}>
+          <Dialog.Actions>
             <Button title="Done" kind="text" disabled={busy} onPress={close} />
             <Button title="Try again" kind="tonal" disabled={busy || expired} onPress={onRetry} />
             <Button title="Open" kind="primary" disabled={busy || !footerGroup} onPress={() => { if (footerGroup) onOpen(footerGroup); }} />
@@ -102,7 +101,7 @@ export function SavedChanges({
           />,
         } : undefined}
       >
-        <Card>
+        <Card flush>
           {changes.map(({ command, group }) => (
             <SavedCommandRow
               key={command.command_id}

@@ -127,15 +127,15 @@ function DialogOverlays({ blocksRestart }: { blocksRestart: boolean }) {
     </>
   );
 }
-function Title({ children, icon = 'info', padding, ...props }: React.PropsWithChildren<{
-  icon?: IconName; padding?: number; 'aria-level'?: number;
+function Title({ children, icon = 'info', ...props }: React.PropsWithChildren<{
+  icon?: IconName; 'aria-level'?: number;
 }>) {
   const { palette } = useUI(),
     { titleId } = useContext(DialogContext);
   return (
     <View style={{
       flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 64,
-      paddingHorizontal: padding ?? pageGutter, paddingTop: padding ?? 12, paddingBottom: padding ? 0 : 8,
+      paddingHorizontal: pageGutter, paddingTop: 12, paddingBottom: 8,
     }}>
       <Icon name={icon} size={20} color={palette.muted} />
       <SectionHeading {...props} nativeID={titleId} style={{ flex: 1 }}>
@@ -146,13 +146,13 @@ function Title({ children, icon = 'info', padding, ...props }: React.PropsWithCh
 }
 export const Dialog = { Title, Actions: DialogActions };
 export const LONG_LIST_MAX = 560;
-type ScrollProps = React.PropsWithChildren<{ longList?: boolean; gap?: number; paddingVertical?: number; paddingHorizontal?: number }>;
-export function DialogScrollBody({ longList = false, gap = 12, paddingVertical = 12, paddingHorizontal = pageGutter, children }: ScrollProps) {
+type ScrollProps = React.PropsWithChildren<{ longList?: boolean; gap?: number; paddingVertical?: number; edgeToEdge?: boolean }>;
+export function DialogScrollBody({ longList = false, gap = 12, paddingVertical = 0, edgeToEdge = false, children }: ScrollProps) {
   return (
     <ScrollView
       keyboardShouldPersistTaps="handled"
       style={{ flexGrow: 0, flexShrink: 1, maxHeight: longList ? LONG_LIST_MAX : undefined }}
-      contentContainerStyle={{ paddingVertical, paddingHorizontal }}
+      contentContainerStyle={{ paddingVertical, paddingHorizontal: edgeToEdge ? 0 : pageGutter }}
     >
       <RowGroup style={{ gap }}>{children}</RowGroup>
     </ScrollView>

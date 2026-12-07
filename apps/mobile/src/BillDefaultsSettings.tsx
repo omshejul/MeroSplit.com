@@ -6,6 +6,8 @@ import { Button, ErrorText, SectionHeading, SettingsRow, useUI } from './ui';
 import KeyboardDialog, { CancelDialogActions, Dialog, DialogScrollBody } from './KeyboardDialog';
 import { ConfirmDialog } from './ConfirmDialog';
 import PersonRow from './PersonRow';
+import { Card } from './Card';
+import { ErrorState } from './UIStates';
 import { SplitFields } from './SplitFields';
 import { startingDraft } from './billFormModel';
 import { defaultExpenseChoices, readExpenseDefaults, saveExpenseDefaults } from './expenseDefaults';
@@ -96,30 +98,32 @@ function DefaultsEditor({
         {choices ? (
           <>
             <SectionHeading>Who paid?</SectionHeading>
-            {active.map((person) => {
-              const checked = choices.payerIds.includes(person.id);
-              return (
-                <PersonRow
-                  key={person.id}
-                  name={person.name}
-                  photo={person.profile_photo}
-                  title={label(person.id)}
-                  titleLines={1}
-                  accessibilityLabel={label(person.id)}
-                  selection={{ role: 'checkbox', checked }}
-                  disabled={saving}
-                  onPress={() => {
-                    setError('');
-                    setChoices({
-                      ...choices,
-                      payerIds: checked
-                        ? choices.payerIds.filter((id) => id !== person.id)
-                        : [...choices.payerIds, person.id],
-                    });
-                  }}
-                />
-              );
-            })}
+            <Card flush>
+              {active.map((person) => {
+                const checked = choices.payerIds.includes(person.id);
+                return (
+                  <PersonRow
+                    key={person.id}
+                    name={person.name}
+                    photo={person.profile_photo}
+                    title={label(person.id)}
+                    accessibilityLabel={label(person.id)}
+                    selection={{ role: 'checkbox', checked }}
+                    disabled={saving}
+                    style={{ paddingHorizontal: 0 }}
+                    onPress={() => {
+                      setError('');
+                      setChoices({
+                        ...choices,
+                        payerIds: checked
+                          ? choices.payerIds.filter((id) => id !== person.id)
+                          : [...choices.payerIds, person.id],
+                      });
+                    }}
+                  />
+                );
+              })}
+            </Card>
             {choices.payerIds.length > 1 && (
               <Text style={ui.caption}>
                 The amount starts equally divided between payers. You can change it on each bill.
@@ -148,9 +152,9 @@ function DefaultsEditor({
         ) : !error ? (
           <Text style={ui.caption}>Loading defaults…</Text>
         ) : (
-          <Button title="Try again" kind="tonal" onPress={() => void load()} />
+          <ErrorState error={error} onRetry={() => void load()} />
         )}
-        <ErrorText live>{error}</ErrorText>
+        {!!choices && <ErrorText live>{error}</ErrorText>}
       </DialogScrollBody>
       <CancelDialogActions disabled={saving} onCancel={onClose}>
         <Button

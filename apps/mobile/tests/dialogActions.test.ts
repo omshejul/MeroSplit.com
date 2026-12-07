@@ -24,7 +24,9 @@ test('dialog actions use one trailing row when they fit and stack primary first 
       return [states[index], (update: any) => { states[index] = typeof update === 'function' ? update(states[index]) : update; }];
     },
   });
-  const children = ['Done', 'Try again', 'Open'].map(title => React.createElement('Button', { title, numberOfLines: 1 }));
+  const children = ['Done', 'Try again', 'Open'].map(title => React.createElement('Button', {
+    title, numberOfLines: 1, kind: title === 'Done' ? 'text' : 'tonal',
+  }));
   function layout() {
     cursor = 0;
     const tree = render({ children });
@@ -39,6 +41,8 @@ test('dialog actions use one trailing row when they fit and stack primary first 
   const horizontal = layout().visible;
   assert.equal(horizontal.props.style.flexDirection, 'row');
   assert.equal(horizontal.props.style.justifyContent, 'flex-end');
+  assert.equal(horizontal.children[0][0].props.style({})[1].paddingHorizontal, 12);
+  assert.equal(horizontal.children[0][0].props.style({}).at(-1).minWidth, 0);
   assert.deepEqual(horizontal.children[0].map((entry: Element) => entry.props.title), ['Done', 'Try again', 'Open']);
 
   measured[1].props.onLayout(event(140));

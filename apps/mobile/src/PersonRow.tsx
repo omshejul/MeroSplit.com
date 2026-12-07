@@ -11,13 +11,12 @@ type Props = React.ComponentProps<typeof ListRow> & {
   title?: string;
   avatar?: boolean;
   avatarRadius?: number;
-  titleLines?: number;
   titleContent?: React.ReactNode;
   titleStyle?: React.ComponentProps<typeof Text>['style'];
   selection?: { role: 'checkbox' | 'radio'; checked: boolean };
 };
 export default function PersonRow({
-  name, photo, title = name, avatar = true, avatarRadius, titleLines, titleStyle, titleContent, children, selection, style, trailing, ...props
+  name, photo, title = name, avatar = true, avatarRadius, titleStyle, titleContent, children, selection, style, trailing, ...props
 }: Props) {
   const { ui } = useUI();
   const rowHeight = avatar && { minHeight: standardRowHeight };
@@ -34,7 +33,7 @@ export default function PersonRow({
       accessibilityState={accessibilityState}
       trailing={selection ? <>{trailing}<SelectionIndicator checked={selection.checked} role={selection.role} /></> : trailing}
     >
-      {titleContent ?? <Text accessibilityLabel={title} numberOfLines={titleLines} style={[ui.rowTitle, titleStyle]}>{title}</Text>}
+      {titleContent ?? <Text accessibilityLabel={title} numberOfLines={1} ellipsizeMode="tail" style={[ui.rowTitle, titleStyle]}>{title}</Text>}
       {children}
     </ListRow>
   );

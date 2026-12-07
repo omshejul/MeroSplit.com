@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { Animated, View } from 'react-native';
+import DialogActions from './DialogActions';
+import { pageGutter } from './pageLayout';
 import { useMotionValue } from './motion';
 import { Button, ErrorText, useUI } from './ui';
 
@@ -15,23 +17,24 @@ export function SheetActions({ count, requireSelection, disabled, onDone }: {
   const showError = attempted && invalid;
   const opacity = useMotionValue(showError ? 1 : 0, motion.enabled);
   return (
-    <View style={{ gap: 4 }}>
+    <View>
       {requireSelection && (
-        <Animated.View style={{ opacity }} aria-hidden={!showError} accessibilityElementsHidden={!showError}
+        <Animated.View style={{ opacity, paddingHorizontal: pageGutter }} aria-hidden={!showError} accessibilityElementsHidden={!showError}
           importantForAccessibility={showError ? 'auto' : 'no-hide-descendants'}>
           <ErrorText live={showError} animate={false}>Choose at least one person.</ErrorText>
         </Animated.View>
       )}
-      <Button
-        title="Done"
-        kind="text"
-        disabled={disabled && !requireSelection}
-        style={{ alignSelf: 'flex-end', minWidth: 0, paddingHorizontal: 0 }}
-        onPress={() => {
-          if (invalid) setAttempted(true);
-          else onDone();
-        }}
-      />
+      <DialogActions>
+        <Button
+          title="Done"
+          kind="text"
+          disabled={disabled && !requireSelection}
+          onPress={() => {
+            if (invalid) setAttempted(true);
+            else onDone();
+          }}
+        />
+      </DialogActions>
     </View>
   );
 }

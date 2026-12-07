@@ -70,18 +70,19 @@ These rules keep `apps/mobile` consistent and easy to change. Follow them for ev
 - Use **Cancel** and a specific primary action in editing dialogs. Use **Done** for information and choice dialogs.
   Show the title X only when the dialog is dismissable and has no action row. Dismiss actions have no check icon.
 - Dialog actions share one right-aligned row, with the dismiss text action first, followed by tonal and primary pills.
-  If they cannot fit horizontally at 360pt, stack them at full width with a 12pt gap and the primary action on top. Labels never truncate.
+  Keep the title, body and action row on the same 16pt inset. Text dismiss buttons keep 12pt horizontal padding. Use the same action row in sheets.
+  If actions cannot fit horizontally at 360pt, stack them at full width with a 12pt gap and the primary action on top. Labels never truncate.
 - On web, keyboard focus uses a shared 2pt accent outline. The attachment tile uses an inset outline.
 - End busy labels with `…` and keep the button width stable.
 - Use the wrapping `ErrorText` under a field or just above form actions. Animate visible changes with `animateLayout` for 150ms and leave no empty space. Page
-  errors use `ErrorState` with a **Try again** tonal pill.
+  errors use the 20pt `ErrorState` card, with a 16pt inset and a full-width 44pt **Try again** tonal pill when a retry is available.
 - Use **bill** in UI and code. Keep persisted and API names where compatibility requires them. Use **invite** as a noun and a verb, **assistant** for the
   feature, and **Chat** for bill conversations.
 - Use **Add person**, **New group**, **New bill** for the tab and picker, and **Add bill** for the form.
 - Destructive actions use a destructive pill and the shared confirm dialog.
 - Reuse one `PersonRow`, selection indicator, `SearchField`, `EmptyState`, `DateHeader`, `SwitchRow`, and `StatusChip`. Use the shared section heading size.
   Show statuses in chips.
-- Person rows use 40pt avatars and a 64pt minimum height. Use a trailing checkbox for multiple choices and a radio for a single choice.
+- Row titles and subtitles use a single line and tail truncation. Person rows use 40pt avatars and a 64pt minimum height. Use a trailing checkbox for multiple choices and a radio for a single choice.
 - Split-method and selected-person chips use `ChipRow` with single-line labels. Keep the page gutter at both ends of the row.
 - Split bill rows keep a 44pt by 112pt value field between the one-line name and checkbox. Keep the field visible and empty when unchecked.
   If the measured row leaves less than 88pt for the name at its text scale, move the field below the name with an 8pt gap. Indent dividers to the name.

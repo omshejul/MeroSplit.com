@@ -167,7 +167,7 @@ export default function GroupJoinDialog({
                 <>
                   <SectionHeading level={2}>Do you see your name?</SectionHeading>
                   <Text style={ui.body}>Only pick your own name.</Text>
-                  <Card>
+                  <Card flush>
                     {preview.people.map((person) => (
                       <PersonRow
                         key={person.id}
@@ -175,6 +175,7 @@ export default function GroupJoinDialog({
                         photo={person.profile_photo}
                         selection={{ role: 'radio', checked: choice?.id === person.id }}
                         disabled={working}
+                        style={{ paddingHorizontal: 0 }}
                         onPress={() => choose(person)}
                       />
                     ))}

@@ -1,4 +1,5 @@
 import React from 'react';
+import { Card } from './Card';
 import { View } from 'react-native';
 import { Text } from 'react-native-paper';
 import HistoryRecords, { RecordRow } from './BalanceHistoryRecords';
@@ -58,7 +59,7 @@ export default function ExplanationBody({
         {summary}
         <SimplifyNote>Simplify debts is off. Bills and payments are combined between the same two people.</SimplifyNote>
         <SectionHeading>What makes up this amount</SectionHeading>
-        <View>
+        <Card flush>
           {value.directItems.map((row) => {
             const bill = row.id.startsWith('bill:') ? group.expenses.find((bill) => `bill:${bill.id}` === row.id) : undefined;
             const debtor = BigInt(row.amount) < 0n ? chosen.recipient : chosen.sender,
@@ -103,7 +104,7 @@ export default function ExplanationBody({
               </InlineDetails>
             );
           })}
-        </View>
+        </Card>
         <Text style={ui.caption}>
           Positive amounts add to this payment. Negative amounts reduce it. Each bill keeps its original shares.
         </Text>
@@ -193,7 +194,7 @@ export default function ExplanationBody({
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <IconBadge name={categoryIcon(expenseCategory({ ...bill, groupId: group.id, title: bill.description }, categoryIcons))} />
             <View style={{ flex: 1, gap: 4 }}>
-              <Text style={ui.body}>{bill.description}</Text>
+              <Text numberOfLines={1} ellipsizeMode="tail" style={ui.body}>{bill.description}</Text>
               <Text style={ui.caption}>{dateText(bill.date)}</Text>
             </View>
             <Text style={ui.body}>{formatMoney(bill.total)}</Text>

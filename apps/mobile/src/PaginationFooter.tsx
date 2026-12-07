@@ -41,7 +41,7 @@ export default function PaginationFooter({
         />
       )}
       {paging.failed && (error ? (
-        <ErrorState error={error} retryKind={actionKind} disabled={disabled} onRetry={paging.retry} />
+        <ErrorState error={error} disabled={disabled} onRetry={paging.retry} />
       ) : (
         <Button title="Retry" kind={actionKind} disabled={disabled} onPress={paging.retry} />
       ))}

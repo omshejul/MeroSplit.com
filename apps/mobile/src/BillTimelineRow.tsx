@@ -24,12 +24,12 @@ function LogDate({ date }: { date?: string | null }) {
     <View aria-hidden accessible={false} importantForAccessibility="no-hide-descendants" style={s.date}>
       {value ? (
         <>
-          <Text style={ui.rowSub}>{value.toLocaleDateString('en-IN', { month: 'short' })}</Text>
+          <Text numberOfLines={1} ellipsizeMode="tail" style={ui.rowSub}>{value.toLocaleDateString('en-IN', { month: 'short' })}</Text>
           <Text style={ui.rowTitle}>{value.getDate()}</Text>
-          {value.getFullYear() !== new Date().getFullYear() && <Text style={ui.rowSub}>{value.getFullYear()}</Text>}
+          {value.getFullYear() !== new Date().getFullYear() && <Text numberOfLines={1} ellipsizeMode="tail" style={ui.rowSub}>{value.getFullYear()}</Text>}
         </>
       ) : (
-        <Text style={ui.rowSub}>–</Text>
+        <Text numberOfLines={1} ellipsizeMode="tail" style={ui.rowSub}>–</Text>
       )}
     </View>
   );
@@ -137,7 +137,7 @@ export function PaymentRow({
       label={`Payment, ${presentation.title}, ${formatMoney(payment.amount)}${status ? `, ${status}` : ''}, ${displayDate(payment.date)}`}
     >
       <View style={s.paymentLine}>
-        <Text style={[ui.rowSub, s.paymentSentence, { color: colors.text }]}>
+        <Text numberOfLines={1} ellipsizeMode="tail" style={[ui.rowSub, s.paymentSentence, { color: colors.text }]}>
           {presentation.title}{' '}
           <Text style={{ color: presentation.cashflow === '0' ? colors.text : balanceColor(presentation.cashflow, colors) }}>
             {formatMoney(payment.amount)}
@@ -236,10 +236,10 @@ export default function BillTimelineRow({
           `Your share ${formatMoney(expense.shares[selfId] ?? '0')}`, displayDate(expense.date),
         ].filter(Boolean).join(', ')}
       >
-        <Text numberOfLines={2} ellipsizeMode="tail" style={ui.rowTitle}>
+        <Text numberOfLines={1} ellipsizeMode="tail" style={ui.rowTitle}>
           {expense.description}
         </Text>
-        <Text style={ui.rowSub}>
+        <Text numberOfLines={1} ellipsizeMode="tail" style={ui.rowSub}>
           {paidBy.length ? `${who} paid ${formatMoney(expense.total)}` : `Total ${formatMoney(expense.total)}`}
           {addedDate && ` · Added ${addedDate}`}
         </Text>

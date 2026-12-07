@@ -57,9 +57,9 @@ export function SettingsRow({
           wrapValue && { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', columnGap: 12 },
         ]}
       >
-        <Text style={iconTile ? ui.rowTitle : ui.body}>{label}</Text>
-        {!!description && <Text style={ui.caption}>{description}</Text>}
-        {wrapValue && value !== undefined && <Text style={[ui.caption, { maxWidth: '100%' }]}>{value}</Text>}
+        <Text numberOfLines={1} ellipsizeMode="tail" style={iconTile ? ui.rowTitle : ui.body}>{label}</Text>
+        {!!description && <Text numberOfLines={1} ellipsizeMode="tail" style={ui.caption}>{description}</Text>}
+        {wrapValue && value !== undefined && <Text numberOfLines={1} ellipsizeMode="tail" style={[ui.caption, { maxWidth: '100%' }]}>{value}</Text>}
       </View>
       {!wrapValue && !!value && (
         <Text numberOfLines={1} style={[ui.caption, { maxWidth: '45%' }]}>

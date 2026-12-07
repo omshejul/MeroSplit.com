@@ -173,7 +173,6 @@ export default function SignInMethods({
       {!!connections.error && (
         <ErrorState
           error={connections.error}
-          retryKind="tonal"
           disabled={busy || connections.working}
           onRetry={connections.status === 'error' ? connections.refresh : undefined}
         />

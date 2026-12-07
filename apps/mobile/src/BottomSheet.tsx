@@ -88,7 +88,7 @@ export default function BottomSheet({
         </ScrollPrefetch.Provider>
       </ScrollView>
       {visible && (
-        <View style={[styles.footer, { paddingBottom: insets.bottom }]}>
+        <View style={{ paddingBottom: insets.bottom }}>
           <SheetActions count={count} requireSelection={requireSelection} disabled={disabled} onDone={close} />
         </View>
       )}
@@ -133,10 +133,9 @@ const styles = StyleSheet.create({
   viewport: { flex: 1, justifyContent: 'flex-end' },
   content: { flexShrink: 1 },
   body: { flexGrow: 0, flexShrink: 1 },
-  bodyContent: { paddingHorizontal: pageGutter, paddingBottom: 12 },
+  bodyContent: { paddingHorizontal: pageGutter },
   surface: { flexShrink: 1, borderTopLeftRadius: radii.sheet, borderTopRightRadius: radii.sheet, overflow: 'hidden' },
   header: { paddingHorizontal: pageGutter, paddingBottom: 12, gap: 4 },
-  footer: { paddingHorizontal: pageGutter },
   grabber: { height: 24, alignItems: 'center', justifyContent: 'center' },
   handle: { ...sheetHandle, borderRadius: radii.pill },
 });
