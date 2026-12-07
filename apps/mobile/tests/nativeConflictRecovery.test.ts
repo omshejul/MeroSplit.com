@@ -1,7 +1,7 @@
+import { readAppSource } from './appSource.ts';
 import { groupSettingReview } from '../src/groupSettingReview.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import ts from 'typescript';
 import { sqliteAdapter } from './sqlite.ts';
@@ -10,7 +10,7 @@ import { accountOwner, expensePayload, syncOutbox, ApiError } from '../src/api.t
 import type { Command, Expense, Group, Session } from '../src/types.ts';
 import { type Element, evaluate, component, elements, bill, group } from './nativeConflictRecoveryTestHelpers.ts';
 
-const app = ts.createSourceFile('App.tsx', readFileSync(new URL('../App.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+const app = ts.createSourceFile('App.tsx', readAppSource(), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 
 function find(predicate: (node: ts.Node) => boolean) {
   let result: ts.Node | undefined;

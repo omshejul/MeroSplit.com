@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import PreviousMembersDialog from './PreviousMembersDialog';
 import { Card } from './Card';
+import RowGroup from './RowGroup';
 import GroupIdentity from './GroupIdentity';
 import BillDefaultsSettings from './BillDefaultsSettings';
 import { DialogError } from './KeyboardDialog';
@@ -103,14 +104,14 @@ function MemberSettings(props: MemberSettingsProps) {
             onPress={() => void createGroupLink()} />
         </View>
       )}
-      <Card list>
+      <RowGroup>
         {group.participants
           .filter((person) => !person.removed)
           .map((person) => (
             <MemberRow key={person.id} group={group} person={person} selfId={selfId} canManage={canManage} disabled={disabled}
               canEditNickname={canManage && !group.archived} onAction={onAction} onInvite={() => setManagedPersonId(person.id)} />
           ))}
-      </Card>
+      </RowGroup>
       {previousMembers.length > 0 && (
         <Card list style={s.listSection}>
           <SettingsRow icon="people" label="Previous members" value={String(previousMembers.length)} onPress={() => setShowPrevious(true)} />
@@ -220,7 +221,9 @@ function MemberSettings(props: MemberSettingsProps) {
           'Your agreement was saved.',
         )}
       />
-      {!!owner && <BillDefaultsSettings group={group} selfId={selfId} owner={owner} busy={disabled || !self || !!self.removed} />}
+      {!!owner && <Card list>
+        <BillDefaultsSettings group={group} selfId={selfId} owner={owner} busy={disabled || !self || !!self.removed} />
+      </Card>}
       {canManage && (
         <>
           <Button icon="archive" title={group.archived ? 'Reopen group' : 'Archive group'} kind={group.archived ? 'tonal' : 'destructive'}

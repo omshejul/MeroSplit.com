@@ -1,6 +1,6 @@
+import { readAppSource } from './appSource.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { accountOwner, ApiError, request } from '../src/api.ts';
 import { consentToPush, notificationForAccount, notificationTarget, pushPermission, refreshPushDevice, unregisterPushDevice } from '../src/notifications.ts';
@@ -43,7 +43,7 @@ test('Registration sends the selected display currency and financial push capabi
 });
 
 test('Reminder retry reuses its command after a lost response and offline never sends', async () => {
-  const source = ts.createSourceFile('App.tsx', readFileSync(new URL('../App.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const source = ts.createSourceFile('App.tsx', readAppSource(), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   let declaration: ts.FunctionDeclaration | undefined;
   const visit = (node: ts.Node) => {
     if (ts.isFunctionDeclaration(node) && node.name?.text === 'remindPayment') declaration = node;

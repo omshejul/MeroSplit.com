@@ -1,6 +1,6 @@
+import { readAppSource } from './appSource.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { confirmEmailCode, endSession, accountOwner } from '../src/api.ts';
 import type { Session } from '../src/types.ts';
@@ -8,7 +8,7 @@ import type { Session } from '../src/types.ts';
 const baseUrl = 'https://merosplit.test';
 const old: Session = { baseUrl, userId: '1', email: 'old@example.invalid', token: 'synthetic-old' };
 const fresh: Session = { baseUrl, userId: '2', email: 'new@example.invalid', token: 'synthetic-new' };
-const source = ts.createSourceFile('App.tsx', readFileSync(new URL('../App.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+const source = ts.createSourceFile('App.tsx', readAppSource(), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const names = ['finishSignIn', 'finishGoogleSignIn', 'endPushSession', 'changeScope'], declarations: string[] = [];
 function collect(node: ts.Node) {
   if (ts.isFunctionDeclaration(node) && names.includes(node.name?.text ?? '')) declarations.push(node.getText(source));

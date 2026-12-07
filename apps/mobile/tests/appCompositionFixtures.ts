@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readAppSource } from './appSource.ts';
 import ts from 'typescript';
 
 type Element = { type: unknown; props: Record<string, any>; children: unknown[] };
@@ -19,14 +19,18 @@ export function elements(value: unknown): Element[] {
   return [node, ...node.children.flatMap(elements)];
 }
 
-// Execute the production Profile expression from AppContent's rendered ScrollView.
-// Importing or testing MCPSettings alone cannot satisfy this host-level check.
 export const source = ts.createSourceFile(
   'App.tsx',
-  readFileSync(new URL('../App.tsx', import.meta.url), 'utf8'),
+  readAppSource(),
   ts.ScriptTarget.Latest,
   true,
   ts.ScriptKind.TSX,
 );
 
-export const app = source.statements.find((node): node is ts.FunctionDeclaration => ts.isFunctionDeclaration(node) && node.name?.text === 'AppContent')!;
+export function appModule(name: string): ts.FunctionDeclaration {
+  const declaration = source.statements.find(
+    (node): node is ts.FunctionDeclaration => ts.isFunctionDeclaration(node) && node.name?.text === name,
+  );
+  if (!declaration) throw new Error('Missing App function ' + name);
+  return declaration;
+}

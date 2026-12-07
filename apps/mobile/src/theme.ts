@@ -12,6 +12,7 @@ export type Palette = {
   softPressed: string;
   accentTint: string;
   line: string;
+  timelineDivider: string;
   outline: string;
   error: string;
   positive: string;
@@ -29,6 +30,13 @@ export function concentricRadius(outer: number, inset: number, minimum = 8): num
 export const cardLayout = { rowInset: 12, textInset: 16, rowGap: 12, leadingSize: 40, rowHeight: 64, sectionGap: 24 } as const;
 export const cardTextStart = cardLayout.rowInset + cardLayout.leadingSize + cardLayout.rowGap;
 export const cardTileRadius = concentricRadius(radii.surface, cardLayout.rowInset);
+export const groupScreenGap = 10;
+export const disclosureLayout = { spacing: 12, minHeight: 44, paddingEnd: 8, gap: 6, icon: 16 } as const;
+export const timeline = {
+  rowHeight: 44, gap: 8, dateWidth: 40, iconWidth: 20, iconSize: 18, stackBreakpoint: 320,
+  dateMonth: { fontSize: 11, lineHeight: 14 }, dateDay: { fontSize: 14, lineHeight: 18 },
+  text: { fontSize: 14, lineHeight: 20 },
+} as const;
 export const sectionSpacing = { above: 24, below: 8 } as const;
 export const dialogLayout = { actionGap: 12, titleIcon: 20, divider: 1 } as const;
 export const radioLayout = { minHeight: 48, disabledOpacity: 0.4, focusWidth: 2 } as const;
@@ -57,13 +65,14 @@ export type ThemeColors = { palette: Palette; elevation: readonly [string, strin
 
 // Balance, error and warning colors are shared by every family. Family accents
 // avoid their green, red and amber hues so money states never read as decoration.
-function withTints(palette: Omit<Palette, 'qrBackground' | 'softPressed' | 'accentTint'>): Palette {
+function withTints(palette: Omit<Palette, 'qrBackground' | 'softPressed' | 'accentTint' | 'timelineDivider'>): Palette {
   return {
     ...palette,
     // QR codes need a white quiet zone in both themes.
     qrBackground: '#FFFFFF',
     softPressed: `${palette.soft}80`,
     accentTint: `${palette.accent}24`,
+    timelineDivider: `${palette.line}80`,
   };
 }
 const scrim = 'rgba(0, 0, 0, 0.4)';

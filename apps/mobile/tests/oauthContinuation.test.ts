@@ -1,3 +1,4 @@
+import { readAppSource } from './appSource.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -219,7 +220,7 @@ test('Not now and Escape dismiss locally without denying, granting or navigating
   assert.equal(b.render(props), null);
 });
 test('App mounts one web-only continuation outside the Groups/home content', () => {
-  const app = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
+  const app = readAppSource();
   assert.equal((app.match(/<OAuthContinuation\b/g) ?? []).length, 1);
   assert.ok(!app.slice(app.indexOf('const homeContext'), app.indexOf('const homeContext') + 450).includes('<OAuthContinuation'));
   assert.match(app, /Platform\.OS === 'web'.*<OAuthContinuation/);

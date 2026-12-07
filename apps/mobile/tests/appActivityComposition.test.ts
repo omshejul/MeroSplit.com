@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import ts from 'typescript';
-import { React, app, elements, source } from './appCompositionFixtures.ts';
+import { React, appModule, elements, source } from './appCompositionFixtures.ts';
 
 test('Activity discovers unread chats before a bill is opened and resolves the authorized exact conversation', async () => {
   let expression: ts.Expression | undefined;
@@ -51,7 +51,7 @@ test('Activity discovers unread chats before a bill is opened and resolves the a
   assert.equal(selected.length, 0);
   entry.props.onOpen('g', 'b');
   assert.deepEqual(selected, [[{ kind: 'bill', groupId: 'g', expenseId: 'b' }, true]]);
-  const declaration = app.body!.statements.find(
+  const declaration = appModule('useAppActivity').body!.statements.find(
     (node) => ts.isFunctionDeclaration(node) && node.name?.text === 'openActivityTarget',
   )!;
   const calls: string[] = [],
@@ -90,7 +90,7 @@ test('bill chat drafts stay inside the chat and never feed the app sync status',
 });
 
 test('Chat empty verification is scoped to the current account and session and cannot be restored by an old response', () => {
-  const declaration = app.body!.statements.find(
+  const declaration = appModule('useAppActivity').body!.statements.find(
     (node) => ts.isFunctionDeclaration(node) && node.name?.text === 'chatInboxEmptyChanged',
   )!;
   let verified = '';

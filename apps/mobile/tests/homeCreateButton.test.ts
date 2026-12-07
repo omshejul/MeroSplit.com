@@ -1,3 +1,4 @@
+import { readAppSource } from './appSource.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -34,7 +35,7 @@ test('The inline create action delegates sizing and feedback to the shared Butto
   }
 });
 
-const app = ts.createSourceFile('App.tsx', readFileSync(new URL('../App.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+const app = ts.createSourceFile('App.tsx', readAppSource(), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 function find(predicate: (node: ts.Node) => boolean) {
   let found: ts.Node | undefined;
   function visit(node: ts.Node) { if (!found && predicate(node)) found = node; if (!found) ts.forEachChild(node, visit); }
@@ -90,12 +91,15 @@ test('Create footer keeps the existing route, appears on Groups/People only, and
     (node) =>
       ts.isJsxAttribute(node) && node.name.getText(app) === 'contentContainerStyle' && node.getText(app).includes('showAddBill'),
   ) as ts.JsxAttribute;
+  const clearance = find(
+    (node) => ts.isVariableDeclaration(node) && node.name.getText(app) === 'addBillScrollClearance',
+  ) as ts.VariableDeclaration;
   const styles = new Function(
     'showAddBill',
     'pageContentStyle',
     'screen',
     'homeBottomPadding',
-    `return ${(padding.initializer as ts.JsxExpression).expression!.getText(app)}`,
+    `const ${clearance.getText(app)}; return ${(padding.initializer as ts.JsxExpression).expression!.getText(app)}`,
   );
   assert.equal(styles(false, {}, 'home', 98)[2].paddingBottom, 98);
   assert.equal(styles(true, {}, 'group')[1].paddingBottom, 120);

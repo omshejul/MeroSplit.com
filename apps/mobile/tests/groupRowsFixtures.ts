@@ -1,4 +1,4 @@
-import { balanceRow } from '../src/theme.ts';
+import { balanceRow, disclosureLayout, groupScreenGap, timeline } from '../src/theme.ts';
 import { withSharedUI } from './componentHarness.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -9,6 +9,7 @@ import { billImpact, displayDate } from '../src/recordDisplay.ts';
 import { paymentPresentation } from '../src/activityPresentation.ts';
 import { personalSettlements, personalTransfers } from '../src/personalBalances.ts';
 import { cachedTimeline, orderTimeline } from '../src/groupTimeline.ts';
+import { groupParticipantDisplayName } from '../src/groupParticipants.ts';
 
 export type Element = { type: unknown; props: Record<string, any>; children: unknown[] };
 
@@ -56,7 +57,7 @@ export function production(name: string, overrides: Record<string, any> = {}) {
     .filter(
       (node) =>
         (ts.isVariableStatement(node) &&
-          node.declarationList.declarations.some((declaration) => declaration.name.getText(source) === 's')) ||
+          node.declarationList.declarations.some((declaration) => ['s', 'rowTextGap'].includes(declaration.name.getText(source)))) ||
         (ts.isFunctionDeclaration(node) && node.name?.text === 'transactionKey'),
     )
     .map((node) => node.getText(source))
@@ -76,6 +77,7 @@ export function production(name: string, overrides: Record<string, any> = {}) {
       GroupTimelineSort: 'GroupTimelineSort',
       participantName: (people: any[], self: string, id: string) =>
         id === self ? 'You' : (people.find((person) => person.id === id)?.name ?? 'Former member'),
+      groupParticipantDisplayName,
       useTheme: () => ({ colors: { elevation: { level4: '#F3EEF7' } } }),
       Keyboard: { dismiss() {} },
       TextInput: 'TextInput',
@@ -119,6 +121,7 @@ export function production(name: string, overrides: Record<string, any> = {}) {
       Avatar: 'Avatar',
       AmountText: 'AmountText',
       Text: 'Text',
+      Card: 'Card',
       SectionHeading: 'SectionHeading',
       View: 'View',
       Pressable: 'Pressable',
@@ -138,6 +141,9 @@ export function production(name: string, overrides: Record<string, any> = {}) {
       BillPeople: 'BillPeople',
       RecordAttribution: 'RecordAttribution',
       balanceRow,
+      disclosureLayout,
+      groupScreenGap,
+      timeline,
       PersonalTransferRow: 'PersonalTransferRow',
       PendingChangeRow: 'PendingChangeRow',
       StyleSheet: { create: (styles: unknown) => styles },
@@ -146,7 +152,8 @@ export function production(name: string, overrides: Record<string, any> = {}) {
       useUI: () => ({
         motion: { enabled: false },
         ui: { numeric: { fontSize: 32, fontWeight: '600' }, caption: { fontSize: 14 }, row: { minHeight: 52, paddingVertical: 6 } },
-        palette: { muted: 'muted', line: '#334455', surface: 'surface', text: 'text', accentTint: 'accent tint' },
+        palette: { muted: 'muted', line: '#334455', outline: 'outline', softPressed: 'pressed', surface: 'surface',
+          text: 'text', accentTint: 'accent tint' },
       }),
       ...overrides,
     }),

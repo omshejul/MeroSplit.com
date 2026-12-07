@@ -1,12 +1,12 @@
+import { readAppSource } from './appSource.ts';
 import { withSharedUI } from './componentHarness.ts';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { ApiError } from '../src/api.ts';
 
 export const app = ts.createSourceFile(
   'App.tsx',
-  readFileSync(new URL('../App.tsx', import.meta.url), 'utf8'),
+  readAppSource(),
   ts.ScriptTarget.Latest,
   true,
   ts.ScriptKind.TSX,

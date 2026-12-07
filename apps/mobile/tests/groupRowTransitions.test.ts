@@ -93,11 +93,12 @@ test('the settled reveal styles only its bill or payment without changing row di
       const log = elements(production(String(row.type))(row.props)).find(node => node.type === 'LogRow')!;
       const normal = renderLogRow({ ...log.props, highlighted: false });
       const shown = renderLogRow({ ...log.props, highlighted });
-      const rowStyle = (card: any) => elements(card).find(node => node.props.testID === 'transaction-row')!.props.style({ pressed: false });
-      assert.deepEqual(rowStyle(shown), rowStyle(normal));
-      assert.deepEqual(shown.props.segment, normal.props.segment);
-      assert.equal(Boolean(shown.props.style?.boxShadow), highlighted);
-      if (highlighted) assert.equal(shown.props.style.backgroundColor, 'accent tint');
+      const styles = (tree: any) => Object.assign({}, ...elements(tree)
+        .find(node => node.props.testID === 'transaction-row')!.props.style({ pressed: false }).flat(Infinity).filter(Boolean));
+      const { backgroundColor, boxShadow, ...geometry } = styles(shown);
+      assert.deepEqual(geometry, styles(normal));
+      assert.equal(Boolean(boxShadow), highlighted);
+      assert.equal(backgroundColor, highlighted ? 'accent tint' : undefined);
     }
   }
 });

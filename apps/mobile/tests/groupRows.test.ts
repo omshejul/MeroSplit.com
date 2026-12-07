@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { expenseBalanceChange, formatMoney } from '../src/accounting.ts';
 import { billRow, elements, group, production, text, type Element } from './groupRowsFixtures.ts';
 
-const effectOf = (tree: unknown) => elements(tree).find(node => node.type === 'BillEffect')!;
-const grossOf = (tree: unknown) => elements(tree).find(node => node.type === 'AmountText')!;
+const effectOf = (tree: unknown) => elements(tree).find(node => node.type === 'LogRow')?.props.trailing ??
+  elements(tree).find(node => node.type === 'BillEffect');
 
-test('compact bill row: gross total and balance effect use dedicated amount columns', () => {
+test('compact bill row shows the gross total with the payer and protects the trailing balance', () => {
   const bill = billRow(),
     opened: unknown[] = [],
     render = production('BillTimelineRow');
@@ -17,22 +17,17 @@ test('compact bill row: gross total and balance effect use dedicated amount colu
   const row = elements(tree).find((node) => node.type === 'LogRow')!;
   assert.equal(row.props.date, '2026-10-18');
   assert.equal(row.props.busy, false);
-  const lines = row.children.flat().filter(Boolean) as Element[];
+  const labels = row.children.flat().filter(Boolean) as Element[];
   assert.deepEqual(
-    lines.map(line => text(line.children[0])),
-    ['Lunch', 'You and Noor paid'],
-    'the two text fields omit numeric amounts',
+    labels.map(text),
+    ['Lunch', `You and Noor paid ${formatMoney('1001')}`],
   );
-  for (const line of lines) {
-    const label = line.children[0] as Element;
+  for (const label of labels) {
     assert.equal(label.props.numberOfLines, 1);
     assert.equal(label.props.ellipsizeMode, 'tail');
   }
-  const gross = lines[0].children[1] as Element;
-  assert.equal(gross.props.amount, '1001');
-  assert.equal(gross.props.style.textAlign, 'right');
-  assert.equal(gross.props.style.flexShrink, 0);
-  assert.deepEqual(effectOf(tree).props, { change: '-266', involved: true, reversed: false });
+  assert.equal(labels[0].props.style[1].fontSize, 14);
+  assert.deepEqual(effectOf(tree).props, { change: '-266', involved: true, reversed: false, stacked: false });
   for (const fact of [
     `total ${formatMoney('1001')}`,
     `Balance −${formatMoney('266')}`,
@@ -73,9 +68,9 @@ test('bill effect stays truthful for lent, borrowed, zero, uninvolved, payer-onl
   ];
   for (const [overrides, effect, sub] of cases) {
     const tree = render({ expense: billRow(overrides), group, selfId: 'self', busy: false });
-    assert.deepEqual(effectOf(tree).props, effect);
+    assert.deepEqual(effectOf(tree).props, { ...effect, stacked: false });
     assert.ok(text(tree).includes(sub));
-    assert.equal(grossOf(tree).props.amount, '1001');
+    assert.ok(text(tree).includes(formatMoney('1001')));
   }
   const reversed = elements(render({ expense: billRow({ deleted: true }), group, selfId: 'self', busy: false })).find(
     (node) => node.type === 'LogRow',
@@ -88,14 +83,14 @@ test('bill effect stays truthful for lent, borrowed, zero, uninvolved, payer-onl
     busy: false,
   });
   assert.ok(text(three).includes('3 people paid'));
-  assert.equal(grossOf(three).props.amount, '1001');
+  assert.ok(text(three).includes(formatMoney('1001')));
   const big = '1234567890123456789012345678901234567890';
   const large = elements(
     render({ expense: billRow({ total: big, paid: { other: big }, shares: { self: big } }), group, selfId: 'self', busy: false }),
   ).find((node) => node.type === 'LogRow')!;
   assert.ok(large.props.label.includes(formatMoney(big)));
   assert.equal(effectOf(large).props.change, `-${big}`);
-  assert.equal(grossOf(large).props.amount, big);
+  assert.ok(text(large).includes(formatMoney(big)));
 });
 
 test('BillEffect labels direction in words and shows the exact unsigned amount in balance color', () => {
@@ -112,8 +107,9 @@ test('BillEffect labels direction in words and shows the exact unsigned amount i
   assert.deepEqual(view({ change: '0', involved: true, reversed: false }), { label: 'No balance change', amount: undefined });
   assert.deepEqual(view({ change: '0', involved: false, reversed: false }), { label: 'Not involved', amount: undefined });
   assert.deepEqual(view({ change: '0', involved: true, reversed: true }), { label: 'Reversed', amount: undefined });
-  const amount = elements(render({ change: '1', involved: true, reversed: false })).find(node => node.type === 'AmountText')!;
-  assert.equal(amount.props.style[0].flexShrink, 0);
+  const trailing = render({ change: '1', involved: true, reversed: false });
+  assert.equal(trailing.props.style.flexShrink, 0);
+  assert.equal(trailing.props.style.alignItems, 'flex-end');
 });
 
 test('responsive bill rows retain one exact balance effect, spoken facts and details action across text sizes', () => {
@@ -133,14 +129,14 @@ test('responsive bill rows retain one exact balance effect, spoken facts and det
       onExpense: (value: unknown) => opened.push(value),
     });
     const row = elements(tree).find((node) => node.type === 'LogRow')!;
-    const effects = elements(row.children).filter((node) => node.type === 'BillEffect');
+    const effects = elements([row.children, row.props.trailing]).filter((node) => node.type === 'BillEffect');
     assert.equal(effects.length, 1, 'moving the balance into the content must not duplicate or omit it');
     assert.equal(effects[0].props.change, '-266');
     assert.equal(effects[0].props.involved, true);
     label ??= row.props.label;
     assert.equal(row.props.label, label);
     assert.ok(text(row.children).includes('You and Noor paid'));
-    assert.equal(grossOf(row).props.amount, '1001');
+    assert.ok(text(row).includes(formatMoney('1001')));
     row.props.onPress();
   }
   assert.deepEqual(opened, [bill, bill, bill]);
@@ -159,8 +155,11 @@ test('log row keeps a 44px+ button target with a date column and the full spoken
   assert.equal(tree.props.testID, 'transaction-row');
   assert.equal(tree.props.accessibilityRole, 'button');
   assert.equal(tree.props.accessibilityLabel, 'Bill, Lunch');
-  const styles = Object.assign({}, ...tree.props.style({ pressed: false }).filter(Boolean));
-  assert.ok(styles.minHeight >= 44);
+  const styles = Object.assign({}, ...tree.props.style({ pressed: false }).flat(Infinity).filter(Boolean));
+  assert.equal(styles.minHeight, 44);
+  assert.equal(styles.paddingHorizontal, 16);
+  assert.equal(styles.marginHorizontal, -16);
+  assert.equal(styles.backgroundColor, undefined);
   assert.deepEqual(
     tree.children
       .flat()

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 const read=(path:string)=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 const parse=(path:string)=>ts.createSourceFile(path,read(path),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
-const app=parse('App.tsx');
+const app=parse('src/app/renderAppScroll.tsx');
 function find(source:ts.SourceFile, predicate:(node:ts.Node)=>boolean) {
   let result:ts.Node|undefined;
   function visit(node:ts.Node){if(predicate(node))result=node;ts.forEachChild(node,visit);}

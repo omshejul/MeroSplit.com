@@ -5,8 +5,7 @@ These rules keep `apps/mobile` consistent and easy to change. Follow them for ev
 ## Files
 
 - Aim for at most 250 lines per `.ts`/`.tsx` file, and under 150 for components. 300 lines is the hard cap, enforced by a test. The test has a short allowlist
-  for pure data or generated tables only, and each entry gives a one-line reason. Until the legacy files are split, their main-branch counts are enforced as
-  individual ceilings.
+  for pure data or generated tables only, and each entry gives a one-line reason.
 - Keep lines at 160 characters or fewer. Don't cram code to meet the line count.
 - One component per file, plus its small private helpers.
 - Screens compose components and hooks. API, storage, sync and draft logic live in hooks or modules, not in screen files.
@@ -33,16 +32,22 @@ These rules keep `apps/mobile` consistent and easy to change. Follow them for ev
 - Button kinds are `primary`, `tonal`, `text` and `destructive`. Sizes are 52, 44 and 32. Every button is a pill. Chat uses a 52pt primary circular send button
   beside its 52pt filled field.
 - The 52pt outlined Google sign-in pill is a brand exception.
-- Every action is a pill. The only exception is a dialog dismiss button (Cancel or Done), which stays text in the right-aligned action row.
+- Use pills for actions. A dialog dismiss button (Cancel or Done) stays text in the right-aligned action row.
   Standalone page actions are full-width 44pt tonal pills inside the 16pt gutter, 12pt apart, under the primary action.
   Inline actions next to a value are 32pt tonal pills. Disconnect uses the destructive kind and opens ConfirmDialog.
+  Disclosure links (show or hide extra detail) are low-key muted text with a chevron, with no pill.
 - When a rounded element sits within 16pt of a container corner, the inset is equal on every side that touches, and the radii are concentric
   (outer = inner + inset). Elements farther than 16pt from the container's corners are exempt.
 - In a 20pt card, shared rows use the 12pt `cardLayout.rowInset` on both sides for leading and trailing controls. Use the concentric 8pt
   `cardTileRadius` for 40pt leading tiles and avatars. Text-only content starts at the 16pt `cardLayout.textInset`.
-- Group adjacent person, group and settings rows in one 20pt `ListCard`. Each row is 64pt at standard text size. Draw a one-pixel outline divider
-  from the text’s 64pt start to the trailing card edge, omitting it after the last row. Touch feedback changes only the pressed row to `softPressed`,
-  clipped to the card. Use separate cards for separate sections with 24pt spacing. Standalone balance cards are 8pt apart.
+- Use flat 64pt rows for Groups, People, Activity, Group balances, Members, Previous members, and the chat inbox.
+  The 40pt leading element with radius 8 starts on the 16pt gutter. Text starts 12pt later and trailing controls end on the right 16pt gutter.
+  Use a 1px outline divider from the text start to the right gutter, omitting it after the last row. The full pressed row uses `softPressed`.
+- Keep 20pt cards for settings and switch groups, field pickers, and lists in sheets and dialogs. Use `surfaceRaised` for those lists.
+  Previous members uses the flat list treatment. Settle balance actions and ErrorState keep their specified geometry.
+  Standalone balance action cards are 8pt apart.
+- The bill/payment timeline is a condensed flat list (date column, small icon, secondary-size subtitle).
+  Show first names in the group ledger when unique in that group.
 - Leave 12pt between a row’s leading element and its text using `cardLayout.rowGap`.
 - In sheets, place grouped list cards on the 16pt content gutter and fill them with `palette.surfaceRaised`.
 - Keep bill totals right-aligned on the title line. Let the title and subtitle truncate before their amounts.
@@ -99,7 +104,7 @@ These rules keep `apps/mobile` consistent and easy to change. Follow them for ev
 - Split-method and selected-person chips use `ChipRow` with single-line labels. Keep the page gutter at both ends of the row.
 - Split bill rows keep a 44pt by 112pt value field between the one-line name and checkbox. Keep the field visible and empty when unchecked.
   If the measured row leaves less than 88pt for the name at its text scale, move the field below the name with an 8pt gap. Indent dividers to the name.
-- Use the 64pt `AmountField` and the circular 64pt `AttachmentTile`. Pressed controls use 0.65 opacity. Use `softPressed` for selected list rows and
+- Use the 64pt `AmountField` and the circular 64pt `AttachmentTile`. Pressed controls use 0.65 opacity. Use `softPressed` for pressed list rows and
   `accentTint` for tinted cards.
 - Use `palette.onAccent` and the 40% black `palette.scrim`. Colour literals live in the theme, with named, documented exceptions for Google brand colours and QR
   white.
@@ -110,7 +115,7 @@ These rules keep `apps/mobile` consistent and easy to change. Follow them for ev
 
 ## Groups actions
 
-- Put the actions after the list card and **New group**. Leave 24pt after **New group** if at least one action applies.
+- Put the actions after the groups list and **New group**. Leave 24pt after **New group** if at least one action applies.
 - Group applicable actions in one 20pt `Card` with a 16pt gutter. Use 64pt `SettingsRow`s with icon tiles, primary-weight left labels, chevrons, and row
   dividers.
 - Use the archive icon for **Archived groups** and the hidden icon for **Removed from my list**. Keep **Review saved work** in the same card when it applies.
@@ -123,10 +128,12 @@ Use `pnpm --filter mobile qa:web` from `apps/mobile/qa` as the primary review pr
 Attach the output folder and read `measurements.json` before opening screenshots.
 Pass screen IDs from `screens.json` for a focused run.
 
-The first full `qa:ios` run is pending. The command uses a QA build with screen
-deep links and reuses a compatible simulator binary. Set `QA_IOS_BASE_APP` if
-the local dialog-review artifact is unavailable. Check `run.json` for missing
-captures. Web covers the QR dialog and iOS covers the native UPI chooser.
+Run `pnpm --filter mobile qa:ios` from `apps/mobile/qa` for native proof.
+The command reuses a compatible simulator binary with an isolated QA bundle ID
+and selects scenes through the QA sandbox. Set `QA_IOS_BASE_APP` if the local
+dialog-review artifact is unavailable. Use `measurements.json` for both platforms,
+and check `run.json` for missing captures. Web covers the QR dialog and iOS covers
+the native UPI chooser.
 
 Run `pnpm exec node ../scripts/raw-style-ratchet.ts --update` from
 `apps/mobile/qa` after removing raw style values to lower the per-file limits.

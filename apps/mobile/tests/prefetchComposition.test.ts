@@ -1,9 +1,10 @@
+import { readAppSource } from './appSource.ts';
 import { withSharedUI } from './componentHarness.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
-const file=ts.createSourceFile('App.tsx',readFileSync(new URL('../App.tsx',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+const file=ts.createSourceFile('App.tsx',readAppSource(),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
 let effect='';
 function visit(node:ts.Node) {
   if (
@@ -66,8 +67,7 @@ test('actual bill and payment row controls warm on hover/focus without triggerin
     withSharedUI(withSharedUI({React,useUI:()=>({ui:{},palette:{}}),useTheme:()=>({colors:{}}),Button:'Button',LogDate:'LogDate',View:'View',s:{}})),
   );
   let warmed=0,opened=0;
-  const card=render({label:'Bill',busy:false,onPrefetch:()=>warmed++,onPress:()=>opened++});
-  const row=card.children[0];
+  const row=render({label:'Bill',busy:false,onPrefetch:()=>warmed++,onPress:()=>opened++});
   assert.equal(warmed,0);
   row.props.onHoverIn();
   row.props.onFocus();

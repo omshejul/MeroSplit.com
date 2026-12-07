@@ -29,7 +29,8 @@ export default function PersonRow({
     : props.accessibilityState;
   return (
     <ListRow
-      leading={avatar ? <Avatar name={name} photo={photo} size={cardLayout.leadingSize} radius={card ? cardTileRadius : avatarRadius} /> : undefined}
+      leading={avatar ? <Avatar name={name} photo={photo} size={cardLayout.leadingSize}
+        radius={card || props.flat ? cardTileRadius : avatarRadius} /> : undefined}
       {...props}
       style={rowStyle}
       accessibilityRole={selection?.role ?? props.accessibilityRole}

@@ -21,6 +21,15 @@
     "ready": "Beachside dinner"
   },
   {
+    "id": "chat-inbox",
+    "route": "/app?tab=Activity",
+    "state": "chat-inbox",
+    "steps": [],
+    "ready": "Unread chats",
+    "platforms": ["web"],
+    "focusedOnly": true
+  },
+  {
     "id": "group",
     "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100",
     "state": "default",
@@ -28,11 +37,54 @@
     "ready": "Beachside dinner"
   },
   {
+    "id": "timeline-group",
+    "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100",
+    "state": "timeline",
+    "steps": [],
+    "ready": "Cash paid ₹890.00",
+    "focusedOnly": true
+  },
+  {
+    "id": "timeline-person",
+    "route": "/app/groups/ab1d0000-0000-4000-8000-000000000101",
+    "state": "timeline",
+    "steps": [],
+    "ready": "Cash paid ₹890.00",
+    "focusedOnly": true
+  },
+  {
+    "id": "group-balances-expanded",
+    "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100",
+    "state": "default",
+    "steps": [{ "press": "Group balances" }],
+    "ready": "Ana owes Ravi",
+    "platforms": ["web"],
+    "focusedOnly": true
+  },
+  {
+    "id": "group-settled",
+    "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100",
+    "state": "group-settled",
+    "steps": [],
+    "ready": "🎉 All settled",
+    "platforms": ["web"],
+    "focusedOnly": true
+  },
+  {
     "id": "members",
     "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100/settings",
     "state": "default",
     "steps": [],
     "ready": "Bill defaults"
+  },
+  {
+    "id": "previous-members",
+    "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100/settings",
+    "state": "previous-members",
+    "steps": [{ "press": "Previous members", "prefix": true }],
+    "ready": "Meera Joshi",
+    "platforms": ["web"],
+    "focusedOnly": true
   },
   {
     "id": "join",
@@ -219,7 +271,7 @@
     }
   },
   {
-    "id": "returned-payment",
+    "id": "payment-reviewed",
     "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100",
     "state": "upi",
     "steps": [
@@ -234,7 +286,57 @@
         "press": "Review payment"
       }
     ],
-    "ready": "Yes, I paid",
+    "ready": "Did you pay?",
+    "platforms": [
+      "web"
+    ],
+    "focusedOnly": true
+  },
+  {
+    "id": "payment-decision",
+    "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100",
+    "state": "upi-decision",
+    "steps": [
+      {
+        "press": "Settle balance with Ravi Kumar",
+        "prefix": true
+      },
+      {
+        "press": "Pay with UPI"
+      },
+      {
+        "press": "Review payment"
+      },
+      {
+        "press": "No"
+      }
+    ],
+    "ready": "Unpaid attempt cancelled.",
+    "platforms": [
+      "web"
+    ],
+    "focusedOnly": true
+  },
+  {
+    "id": "returned-payment",
+    "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100",
+    "state": "upi",
+    "steps": [
+      {
+        "press": "Settle balance with Ravi Kumar",
+        "prefix": true
+      },
+      {
+        "press": "Pay with UPI"
+      },
+      {
+        "press": "Done"
+      },
+      {
+        "press": "Review payment"
+      }
+    ],
+    "ready": "Did you pay?",
     "ios": {
       "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100/payment",
       "state": "returned-payment"

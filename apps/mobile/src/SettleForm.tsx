@@ -22,7 +22,6 @@ import { pageGutter } from './pageLayout';
 import { useSettleReturn, type Payment } from './useSettleReturn';
 import { AmountField } from './FormFields';
 import { PaymentAddress, PaymentHelpDialog, UPIAppChooser, WebPaymentQuote } from './PaymentPanels';
-import { copyText } from './clipboard';
 import { UPIPaymentReviewError, availableUPIApps, buildUPIUrl, openUPIPayment, validateUPIPayment } from './upi';
 import type { UPIApp, UPILaunchQuote, UPIPaymentAttempt } from './upi';
 import { openAndroidUPIChooser } from './upiHandoff';
@@ -164,10 +163,6 @@ export default function SettleForm({
     }
     finally { lock.current = false; if (mounted.current) { setSaving(false); setSavingAction(null); } }
   }
-  async function copy(text: string) {
-    try { await copyText(text); notify('Copied.'); }
-    catch { setError('Select the payment details below and copy them.'); }
-  }
   function confirm(value?: Payment) {
     if (disabled || group.archived) return;
     try {
@@ -204,7 +199,7 @@ export default function SettleForm({
     const review = () => void transitionReturn({ type: 'review' }).catch(() => setReturnError('Could not save this payment reminder. Try again.'));
     return <View style={styles.form}>
       <SectionHeading>{needsAnswer
-        ? `Did you pay ${pendingReturn.payeeName} ${formatMoney(pendingReturn.amount, 'INR')}?`
+        ? 'Did you pay?'
         : `${formatMoney(pendingReturn.amount, 'INR')} to ${pendingReturn.payeeName}`}</SectionHeading>
       <PaymentAddress name={pendingReturn.payeeName} vpa={pendingReturn.vpa} />
       <StatusSlot error message={returnError} />
@@ -289,7 +284,7 @@ export default function SettleForm({
     <KeyboardDialog visible={!!webQuote} label="Pay with UPI" dismissable={!saving} onDismiss={() => { if (!saving) setWebQuote(null); }}>
       <Dialog.Title>Pay with UPI</Dialog.Title>
       <DialogScrollBody>{!!error && <DialogError message={error} />}{webQuote && <WebPaymentQuote quote={webQuote.quote} url={webQuote.url} disabled={disabled}
-        onCopy={text => void copy(text)} onOpen={openWebPayment} onReview={() => void reviewWebPayment()} />}</DialogScrollBody>
+        onOpen={openWebPayment} onReview={() => void reviewWebPayment()} />}</DialogScrollBody>
       <CloseDialogActions onClose={() => setWebQuote(null)} disabled={saving} />
     </KeyboardDialog>
     {confirmation}

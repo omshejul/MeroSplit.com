@@ -8,7 +8,8 @@ import RowGroup from './RowGroup';
 import PaginationFooter from './PaginationFooter';
 import { request } from './api';
 import type { Session } from './types';
-import { SectionHeading, Button, Icon, useUI } from './ui';
+import { SectionHeading, Button, IconBadge, useUI } from './ui';
+import { cardLayout, cardTileRadius } from './theme';
 
 type Conversation = { group_id: string; expense_id: string; group: string; bill: string; unread: number };
 type Inbox = { conversations: Conversation[]; next_cursor: string | null };
@@ -25,7 +26,7 @@ export default function ChatInbox({
   onOpen: (group: string, bill: string) => void;
   onEmptyChange?: (empty: boolean) => void;
 }) {
-  const { ui, palette } = useUI(),
+  const { ui } = useUI(),
     [before, setBefore] = useState<string | null>(null),
     [pageRequest, setPageRequest] = useState(0),
     [error, setError] = useState(''),
@@ -97,9 +98,10 @@ export default function ChatInbox({
       <RowGroup>
         {page?.conversations.map((row) => (
           <ListRow
+            flat
             key={`${row.group_id}|${row.expense_id}`}
             accessibilityLabel={`${row.bill}, ${row.group}, ${row.unread} unread`}
-            leading={<Icon name="feedback" color={palette.muted} />}
+            leading={<IconBadge name="feedback" size={21} diameter={cardLayout.leadingSize} radius={cardTileRadius} />}
             trailing={<StatusChip label={`${row.unread} unread`} />}
             disabled={disabled}
             onPress={() => onOpen(row.group_id, row.expense_id)}

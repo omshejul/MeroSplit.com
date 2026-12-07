@@ -1,3 +1,4 @@
+import { readAppSource } from './appSource.ts';
 import { componentSource, billFormSources, billSelectionSources } from './sourceHarness.ts';
 import { withSharedUI } from './componentHarness.ts';
 import { currencySymbol } from '../src/currency.ts';
@@ -228,9 +229,13 @@ export function appAction(name: string, env: Record<string, any>) {
   env.navigation ??= { complete: env.navigate };
   if (name === 'saveExpense') env.vpa ??= 'already@bank';
   const path = name === 'withBill' ? '../src/billRoutes.ts' : name === 'withPayment' ? '../src/groupPaymentDetail.ts' : '../App.tsx';
-  const source = ts.createSourceFile(path, readFileSync(new URL(path, import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true);
-  const app = source.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === 'AppContent') as ts.FunctionDeclaration;
-  const fn = (app?.body?.statements ?? source.statements).find(node => ts.isFunctionDeclaration(node) && node.name?.text === name)!;
+  const text = path === '../App.tsx' ? readAppSource() : readFileSync(new URL(path, import.meta.url), 'utf8');
+  const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  function find(node: ts.Node): ts.FunctionDeclaration | undefined {
+    if (ts.isFunctionDeclaration(node) && node.name?.text === name) return node;
+    return ts.forEachChild(node, find);
+  }
+  const fn = find(source)!;
   const code = ts.transpile(fn.getText(source).replace(/^export /, ''), { target: ts.ScriptTarget.ES2022 });
   return new Function('env', `with(env){ const StaggerItem = 'StaggerItem';${code};return ${name};}`)(withSharedUI(env));
 }

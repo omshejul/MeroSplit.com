@@ -8,13 +8,16 @@ const toggle = (setter, ...ids) => [`${setter}] = useState(false)`, `${setter}] 
 // Seed the production components' local UI state in the QA bundle only.
 // Exact anchors make a screen refactor fail the bundle instead of capturing a closed dialog.
 const seeds = {
-  'App.tsx': [
+  'src/app/renderAppRoot.tsx': [
     ['<AppStack scope=', '<AppStack qaReady={ready} scope='],
+  ],
+  'src/app/renderAppSettlement.tsx': [
     ['group={preview} initial={transfer}', 'group={preview} initial={globalThis.__meroQA?.transfer ?? transfer}'],
     ['returnPayment={returnPayment} onArmReturn=', 'returnPayment={globalThis.__meroQA?.paymentReturn ?? returnPayment} onArmReturn='],
   ],
   'src/BillPeople.tsx': [
-    ['[open, setOpen] = useState(false)', '[open, setOpen] = useState(title === "Who paid?" ? globalThis.__meroQA?.id === "payer" : globalThis.__meroQA?.id.startsWith("split-") ?? false)'],
+    ['[open, setOpen] = useState(false)', '[open, setOpen] = useState(title === "Who paid?" ? globalThis.__meroQA?.id === "payer" : ' +
+      'globalThis.__meroQA?.id.startsWith("split-") ?? false)'],
   ],
   'src/useBillChat.ts': [toggle('setSettings', 'chat-settings')],
   'src/AccountNotifications.tsx': [
@@ -34,7 +37,8 @@ const seeds = {
   'src/SettleForm.tsx': [
     [
       'apps: UPIApp[] } | null>(null);',
-      'apps: UPIApp[] } | null>(globalThis.__meroQA?.id === "upi-chooser" && proposal ? { payment: proposal, target: globalThis.__meroQA.target, apps: globalThis.__meroQA.apps } : null);',
+      'apps: UPIApp[] } | null>(globalThis.__meroQA?.id === "upi-chooser" && proposal ? ' +
+        '{ payment: proposal, target: globalThis.__meroQA.target, apps: globalThis.__meroQA.apps } : null);',
     ],
   ],
 };

@@ -51,7 +51,7 @@ function saveHarness(changes: any = {}) {
       setUpiSetup: () => events.push('show'),
       ...changes,
     };
-  return { env, events, save: fn('App.tsx', 'saveExpense', env) };
+  return { env, events, save: fn('src/app/createAppBillMutations.ts', 'saveExpense', env) };
 }
 const bill={paid:{me:'20000'},shares:{me:'10000'},deleted:false};
 test('first net receivable after a new split prompts only after the successful save and leaving editor',async()=>{

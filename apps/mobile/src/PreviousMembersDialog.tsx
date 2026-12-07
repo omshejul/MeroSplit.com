@@ -1,8 +1,7 @@
 import React from 'react';
 import KeyboardDialog, { CloseDialogActions, Dialog, DialogScrollBody } from './KeyboardDialog';
 import PersonRow from './PersonRow';
-import { Card } from './Card';
-import { RaisedListSurface } from './cardRows';
+import RowGroup from './RowGroup';
 import type { Participant } from './types';
 
 export default function PreviousMembersDialog({
@@ -14,19 +13,14 @@ export default function PreviousMembersDialog({
   people: Participant[];
   onClose: () => void;
 }) {
+  const removed = people.filter(person => person.removed);
   return (
     <KeyboardDialog visible={visible} onDismiss={onClose}>
       <Dialog.Title icon="people" aria-level={2}>Previous members</Dialog.Title>
       <DialogScrollBody longList gap={0}>
-        <RaisedListSurface.Provider value>
-          <Card list>
-            {people
-              .filter((person) => person.removed)
-              .map((person) => (
-                <PersonRow key={person.id} name={person.name} />
-              ))}
-          </Card>
-        </RaisedListSurface.Provider>
+        <RowGroup>
+          {removed.map(person => <PersonRow flat key={person.id} name={person.name} />)}
+        </RowGroup>
       </DialogScrollBody>
       <CloseDialogActions onClose={onClose} />
     </KeyboardDialog>

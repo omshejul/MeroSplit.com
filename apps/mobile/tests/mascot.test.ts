@@ -1,3 +1,4 @@
+import { readAppSource } from './appSource.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -92,7 +93,7 @@ test('Groups and Activity decorate only verified true empty states while retaini
 });
 
 test('App keeps the Activity empty region during refresh but claims emptiness only when verified', () => {
-  const app = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
+  const app = readAppSource();
   assert.match(app, /emptyVerified=\{activityEmptyVerified\} showEmpty=\{activityEmptyVerified\}/);
   assert.match(app, /decorated=\{!showArchived && !showHidden && !archivedGroups\.length && !hiddenGroups\.length\}/);
 });

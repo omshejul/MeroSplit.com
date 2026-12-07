@@ -1,3 +1,4 @@
+import { readAppSource } from './appSource.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -26,7 +27,7 @@ test('web canonical and alias links use navigator URL codec and retain cold pare
 });
 
 test('App renders each retained route using its own group and record; account adoption clears the only stack', () => {
-  const appText = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
+  const appText = readAppSource();
   const app = ts.createSourceFile('App.tsx', appText, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   let render: ts.FunctionDeclaration | undefined;
   function visit(node: ts.Node) { if (ts.isFunctionDeclaration(node) && node.name?.text === 'renderScreen') render = node; ts.forEachChild(node, visit); }
@@ -117,7 +118,7 @@ test('both form commit callbacks transfer file ownership and navigation ownershi
 });
 
 test('an uncached browser route attempts resolution once and cannot auto-loop after a failed load', () => {
-  const source = ts.createSourceFile('App.tsx', readFileSync(new URL('../App.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const source = ts.createSourceFile('App.tsx', readAppSource(), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   let callback: ts.Node | undefined;
   function visit(node: ts.Node) {
     if (

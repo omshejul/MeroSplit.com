@@ -35,6 +35,7 @@ export default function MemberRow({
   const details = [isOwner && 'Organizer', subtitle].filter(Boolean).join(' · ');
   return (
     <PersonRow
+      flat
       name={person.name}
       title={title}
       photo={person.profile_photo}

@@ -13,7 +13,7 @@ import LegacyPayments from './LegacyPayments';
 import { useLoading } from './LoadingOverlay';
 import PaginationFooter from './PaginationFooter';
 import PersonalTransferRow from './PersonalTransferRow';
-import { balanceRow } from './theme';
+import { balanceRow, groupScreenGap } from './theme';
 import StaggerItem, { type ListEntry } from './StaggerItem';
 import { EmptyState, ErrorState, LoadingState, StatusSlot } from './UIStates';
 import { balanceKey } from './balanceExplanation';
@@ -109,6 +109,7 @@ export default function GroupScreen({
   // Your own debts are already listed under Your balances; this only covers what others owe each other.
   const othersTransfers = group.is_direct ? [] : group.transfers.filter(({ sender, recipient }) => sender !== selfId && recipient !== selfId);
   const othersStillOwe = othersTransfers.length > 0 && transfers.length === 0;
+  const settledConfirmed = pending.length === 0 && accepted.balances?.[selfId] === '0';
   const rows = React.useMemo<GroupTransaction[]>(() => {
     if (group.read_mode !== 'summary') return cachedTimeline(group, search, byAdded);
     if (byAdded && needSnapshot) return [];
@@ -222,7 +223,8 @@ export default function GroupScreen({
           previewError, group !== accepted ? 'Balances show a pending preview.' : '',
           group.archived ? 'Archived. Reopen in settings to make changes.' : '',
         ].filter(Boolean).join(' ')} />
-        {!transfers.length && <EmptyState message={othersStillOwe ? 'You’re settled up' : 'All settled'} />}
+        {!transfers.length && <EmptyState prominent={!othersStillOwe}
+          message={othersStillOwe ? 'You’re settled up' : settledConfirmed ? '🎉 All settled' : 'All settled'} />}
         {!!transfers.length && <View style={s.balances}>
           <SectionHeading parentGap={balanceRow.gap}>Your balances</SectionHeading>
           {orderedTransfers.map(transfer => (
@@ -280,7 +282,7 @@ const s = StyleSheet.create({
   highlightedCell: { zIndex: 1 },
   sortAction: { paddingHorizontal: 5 },
   balances: { gap: balanceRow.gap },
-  content: { gap: 10 },
+  content: { gap: groupScreenGap },
   logHeading: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
   empty: { alignItems: 'center', paddingVertical: 20 },
   flex: { flex: 1, minWidth: 0 },

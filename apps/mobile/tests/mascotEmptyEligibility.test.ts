@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import ts from 'typescript';
 import { Mascot, React, execute, productionFunction, read } from './mascotFixtures.ts';
 
-const app = read('App.tsx');
+const app = read('src/app/renderAppPage.tsx');
 
 function expressionFor(name: string) {
   let expression = '';
@@ -78,7 +78,7 @@ test('production canonical refresh marker clears immediately and only verifies a
     activeGroupRef: { current: null },
     ApiError: class extends Error {},
   };
-  const sync = productionFunction('App.tsx', 'runAccountRefresh', {
+  const sync = productionFunction('src/app/useAppAccountRefresh.ts', 'runAccountRefresh', {
     ...env,
     groupVersions: { current: '' },
     readPrefetch: { invalidate() {} },
@@ -106,18 +106,19 @@ test('production canonical refresh marker clears immediately and only verifies a
 });
 
 test('an exhausted older Activity page never becomes a verified empty first page', async () => {
+  const activitySource = read('src/app/renderAppActivity.tsx');
   let condition = '';
   function visit(node: ts.Node) {
-    if (ts.isJsxSelfClosingElement(node) && node.tagName.getText(app) === 'ActivityScreen') {
+    if (ts.isJsxSelfClosingElement(node) && node.tagName.getText(activitySource) === 'ActivityScreen') {
       const prop = node.attributes.properties.find(
-        (value) => ts.isJsxAttribute(value) && value.name.getText(app) === 'emptyVerified',
+        (value) => ts.isJsxAttribute(value) && value.name.getText(activitySource) === 'emptyVerified',
       ) as ts.JsxAttribute;
       assert.ok(prop?.initializer && ts.isJsxExpression(prop.initializer));
-      condition = prop.initializer.expression!.getText(app);
+      condition = prop.initializer.expression!.getText(activitySource);
     }
     ts.forEachChild(node, visit);
   }
-  visit(app);
+  visit(activitySource);
   assert.ok(condition);
   const session = { token: 'current' },
     activityOwner = { current: '' };
@@ -142,7 +143,7 @@ test('an exhausted older Activity page never becomes a verified empty first page
     requestAnimationFrame() {},
     ApiError: class extends Error {},
   };
-  const refresh = productionFunction('App.tsx', 'refreshActivity', env);
+  const refresh = productionFunction('src/app/useAppActivity.ts', 'refreshActivity', env);
   const eligible = () => {
     const scope = {
       mascotEligible: true,

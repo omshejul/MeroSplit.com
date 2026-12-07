@@ -2,6 +2,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { expenseBalanceChange, formatMoney } from '../src/accounting.ts';
 import { elements, group, production, text } from './groupRowsFixtures.ts';
+import { groupParticipantDisplayName } from '../src/groupParticipants.ts';
+
+test('group ledger uses unique first names and preserves names when a first name is shared', () => {
+  const people = [
+    { id: '1', name: 'Om Shejul' },
+    { id: '2', name: 'om D' },
+    { id: '3', name: 'Aniket Devkate' },
+  ];
+  assert.equal(groupParticipantDisplayName(people, '1'), 'Om Shejul');
+  assert.equal(groupParticipantDisplayName(people, '2'), 'om D');
+  assert.equal(groupParticipantDisplayName(people, '3'), 'Aniket');
+  assert.equal(groupParticipantDisplayName(people, 'missing'), 'Former member');
+});
 
 test('one balance heading keeps canonical transfers grouped and preserves each settlement target', () => {
   const transfers = [
@@ -77,10 +90,14 @@ test('group balances start collapsed and list only debts between other members',
   const balanceProps = { group: value, transfers: [others] };
   const closed = render(balanceProps);
   const toggle = elements(closed).find((node) => node.props.accessibilityLabel === 'Group balances')!;
+  assert.equal(toggle.props.layout, 'bare');
   assert.deepEqual(toggle.props.accessibilityState, { expanded: false });
+  assert.ok(!elements(closed).some((node) => node.type === 'RowGroup'));
   assert.doesNotMatch(text(closed), /Noor owes Dev/);
   toggle.props.onPress();
   const open = render(balanceProps);
+  assert.equal(elements(open).filter((node) => node.type === 'RowGroup').length, 1);
+  assert.ok(!elements(open).some((node) => node.type === 'Card'));
   assert.match(text(open), /Noor owes Dev/);
   assert.equal(elements(open).find((node) => node.type === 'AmountText')?.props.amount, '125000');
 

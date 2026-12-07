@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import ts from 'typescript';
-import { app, source } from './appCompositionFixtures.ts';
+import { appModule, source } from './appCompositionFixtures.ts';
 
 test('Profile mounts the shared update control and App owns the live restart gate and durable-write checkpoint', async () => {
-  const declaration = app.body!.statements.find((node) => ts.isFunctionDeclaration(node) && node.name?.text === 'restartUpdate')!;
+  const declaration = appModule('useAppInteractions').body!.statements.find((node) => ts.isFunctionDeclaration(node) && node.name?.text === 'restartUpdate')!;
   const { restartForUpdate } = await import('../src/appUpdate.ts');
   const calls: string[] = [],
     active = { token: 'current', baseUrl: 'https://example.invalid', userId: '1' };

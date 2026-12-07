@@ -1,6 +1,6 @@
+import { readAppSource } from './appSource.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { load, a, b, response, tick, harness, appConnect } from './providerConnectionsTestHelpers.ts';
 
 test('real linked-provider reader/hook distinguishes loading, own memberships, errors and offline', async () => {
@@ -119,7 +119,7 @@ test('actual browser Google control submits a same-origin CSRF form on its first
 });
 
 test('actual App callback adoption opens methods but only the authenticated hook can declare connected', async () => {
-  const source = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
+  const source = readAppSource();
   const values: Record<string, unknown> = {}, googleReturn = { current: 'connect' };
   const scope: Record<string, unknown> = {
     scopeGeneration: { current: 0 },

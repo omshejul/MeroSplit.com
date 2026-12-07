@@ -6,7 +6,8 @@ export async function openChrome(profile) {
   const chrome = process.env.QA_CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
   const child = spawn(chrome, [
     '--headless=new', '--disable-background-networking', '--disable-component-update', '--no-first-run',
-    '--no-default-browser-check', '--renderer-process-limit=2', '--disable-sync', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank',
+    '--no-default-browser-check', '--renderer-process-limit=2', '--disable-sync', '--disable-gpu', '--disable-lcd-text',
+    '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank',
   ], { stdio: ['ignore', 'ignore', 'pipe'] });
   let socket;
   async function close() {

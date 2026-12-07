@@ -31,9 +31,9 @@ export function PaymentAddress({ name, vpa }: { name: string; vpa: string }) {
   </View>;
 }
 
-export function WebPaymentQuote({ quote, url, disabled, onCopy, onOpen, onReview }: {
+export function WebPaymentQuote({ quote, url, disabled, onOpen, onReview }: {
   quote: UPILaunchQuote; url: string; disabled: boolean;
-  onCopy: (text: string) => void; onOpen: () => void; onReview: () => void;
+  onOpen: () => void; onReview: () => void;
 }) {
   const { ui, palette } = useUI();
   return <View style={{ gap: 12 }}>
@@ -44,7 +44,6 @@ export function WebPaymentQuote({ quote, url, disabled, onCopy, onOpen, onReview
     </Card>
     <PaymentAddress name={quote.recipient} vpa={quote.vpa} />
     <Button title="Review payment" kind="primary" disabled={disabled} onPress={onReview} />
-    <Button title="Copy payment link" kind="tonal" disabled={disabled} onPress={() => onCopy(url)} />
     <Button title="Open UPI app on this device" kind="tonal" disabled={disabled} onPress={onOpen} />
   </View>;
 }

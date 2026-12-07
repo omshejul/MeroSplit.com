@@ -1,5 +1,5 @@
 import { emptyGroup } from '../src/ledger.ts';
-import { putLocalExpense } from '../tests/fixtures.ts';
+import { putLocalExpense, recalculateLocal } from '../tests/fixtures.ts';
 import type { ActivityItem, Command, Group, Participant } from '../src/types.ts';
 import type { ExpenseHistoryPage } from '../src/expenseHistory.ts';
 
@@ -25,6 +25,17 @@ const demo = (index: number, name: string, people: Participant[]) => putLocalExp
 
 export const groups = [demo(0, 'Sunshine Villa', participants), demo(1, 'Ravi Kumar', participants.slice(0, 2))];
 
+export function fixtureGroup(group: Group, state: string): Group {
+  if (state !== 'timeline') return group;
+  const [payer, cash] = group.participants;
+  const people = group.participants.map(person => person.id === cash.id ? { ...person, name: 'Cash', recorded_name: 'Cash' } : person);
+  const bill = { ...group.expenses[0], total: '89000', paid: { [cash.id]: '89000' } };
+  return recalculateLocal(putLocalExpense({
+    ...group, participants: people, name: group.is_direct ? 'Cash' : group.name,
+    settlements: [{ id: fixtureId(1042), sender: payer.id, recipient: cash.id, amount: '10000', date: '2026-12-04' }],
+  }, bill));
+}
+
 export function needsReviewCommand(): Command {
   const group = groups[0];
   const bill = group.expenses[0];
@@ -36,11 +47,15 @@ export function needsReviewCommand(): Command {
 
 
 export function summary(group: Group): Group {
-  const transactions = group.expenses.map(bill => ({ kind: 'bill' as const, date: bill.date, bill }));
+  const transactions = [
+    ...group.expenses.map(bill => ({ kind: 'bill' as const, date: bill.date, bill })),
+    ...group.settlements.map(payment => ({ kind: 'payment' as const, date: payment.date ?? null, payment })),
+  ];
   const paid = Object.fromEntries(group.participants.map(p => [p.id, group.expenses[0].paid[p.id] ?? '0']));
   const shares = Object.fromEntries(group.participants.map(p => [p.id, group.expenses[0].shares[p.id] ?? '0']));
   const history = Object.fromEntries(['transactions', 'bills', 'settlements', 'activity', 'attempts'].map(key => [key, { next_cursor: null }]));
-  return { ...group, read_mode: 'summary', expenses: [], settlements: [], transactions, history, totals: { spending: '360000', paid, shares } };
+  return { ...group, read_mode: 'summary', expenses: [], settlements: [], transactions, history,
+    totals: { spending: group.expenses[0].total, paid, shares } };
 }
 
 const activity: ActivityItem[] = groups.flatMap(group => group.expenses.map(bill => ({
@@ -66,12 +81,25 @@ const channelPreferences = {
 };
 
 export function createFixtureApi(state: string) {
+  const settled = state === 'group-settled' ? putLocalExpense(groups[0], {
+    ...groups[0].expenses[0],
+    paid: Object.fromEntries(groups[0].participants.map(person => [person.id, '120000'])),
+  }) : undefined;
   const attempts = new Map<string, { id: string; sender: string; recipient: string; amount: string; state: string }>();
   return (url: URL, method: string, body: Record<string, unknown> = {}): [unknown, number?] => {
     const path = url.pathname.replace(/^\/api\/v1/, '');
     const [, , groupId, resource, itemId, action] = path.split('/');
-    const group = groups.find(value => value.id === groupId);
-    const heads = groups.map(value => ({ id: value.id, version: value.version, hidden: false }));
+    const data = settled?.id === groupId ? settled : groups.find(value => value.id === groupId);
+    const stored = data && fixtureGroup(data, state);
+    const group = stored && state === 'previous-members'
+      ? { ...stored, participants: [...stored.participants, ...['Meera Joshi', 'Maya Shah'].map((name, index) => ({
+          id: fixtureId(41 + index), name, recorded_name: name, removed: true,
+        }))] }
+      : stored;
+    const heads = groups.map(value => {
+      const data = settled?.id === value.id ? settled : fixtureGroup(value, state);
+      return { id: data.id, version: data.version, hidden: false };
+    });
     if (path === '/me') return state === 'login' ? [{ detail: 'Signed out fixture' }, 401]
       : [{ ...account, payment_profile: participants[0].payment_profile, avatar: null, profile_photo: null }];
     if (path === '/groups' || path === '/me/ledger-heads') return [{ groups: heads, profile_photos: {} }];
@@ -83,10 +111,17 @@ export function createFixtureApi(state: string) {
     if (path === '/me/balance-statements/preferences') return [{ enabled: true, frequency: 'monthly', next_at: null }];
     if (path === '/me/sign-in-methods') return [{ auto_link: true, accounts: [] }];
     if (path === '/me/mcp') return [{ connections: [] }];
-    if (path === '/me/chat-conversations') return [{ conversations: [], next_cursor: null }];
+    if (path === '/me/chat-conversations') return [{
+      conversations: state === 'chat-inbox' ? groups.map(({ id, name, expenses: [bill] }) => ({
+        group_id: id, expense_id: bill.id, group: name, bill: bill.description, unread: 2,
+      })) : [],
+      next_cursor: null,
+    }];
     if (path === '/me/notifications' || path === '/me/chat-notifications') return [{ notices: [], has_more: false }];
     if (path === '/expense-icons') return [{ items: [] }];
-    if (path === '/group-invite-links/preview') return [{ id: groups[0].id, name: groups[0].name, version: groups[0].version, people: [], already_member: false }];
+    if (path === '/group-invite-links/preview') return [{
+      id: groups[0].id, name: groups[0].name, version: groups[0].version, people: [], already_member: false,
+    }];
     if (group) {
       const page = { read_mode: 'page', group_id: group.id, version: group.version, next_cursor: null };
       if (!resource) return state === 'balance-error' ? [{ detail: 'Synthetic full balance unavailable' }, 503] : [group];
@@ -116,6 +151,14 @@ export function createFixtureApi(state: string) {
           return [{ id, version: group.version }];
         }
         const attempt = attempts.get(itemId);
+        if (attempt && state === 'upi-decision') {
+          if (action === 'launch') attempt.state = 'prepared';
+          if (method === 'GET' && !action) return [{ ...attempt, current_group_version: group.version }];
+          if (method === 'POST' && action === 'cancel') {
+            attempt.state = 'cancelled';
+            return [{ id: group.id, version: group.version }];
+          }
+        }
         if (attempt && action === 'launch') return [{
           ...attempt, attempt_id: attempt.id, vpa: participants[1].payment_profile?.vpa,
           recipient: names[1], currency: 'INR', group_version: group.version, payee_version: 1,

@@ -1,3 +1,4 @@
+import { readAppSource } from './appSource.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import ts from 'typescript';
@@ -181,7 +182,7 @@ test('a failed advisory network probe keeps recovery enabled and retries without
 test('the App watches accepted groups even when their creation receipt is held, and ignores only unsent local creations', () => {
   const app = ts.createSourceFile(
     'App.tsx',
-    readFileSync(new URL('../App.tsx', import.meta.url), 'utf8'),
+    readAppSource(),
     ts.ScriptTarget.Latest,
     true,
   );
