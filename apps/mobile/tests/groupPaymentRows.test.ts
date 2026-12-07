@@ -48,7 +48,7 @@ test('long names and exact large payment amounts remain in the same unconstraine
     amount = '1234567890123456789012345678901234567890';
   const payment = { id: 'long-record', sender: 'other', recipient: 'self', amount, date: null };
   const tree = render({
-    group: { ...group, participants: [{ id: 'other', name }] },
+    group: { ...group, participants: [{ id: 'other', name }, { id: 'same-first-name', name: 'Alexandra Jones' }] },
     selfId: 'self',
     busy: false,
     payment,
@@ -56,6 +56,7 @@ test('long names and exact large payment amounts remain in the same unconstraine
   });
   const sentence = elements(tree).find((node) => node.type === 'Text')!;
   assert.ok(text(sentence).includes(`${name} paid you ${formatMoney(amount)}`));
+  assert.ok(tree.props.label.includes(name));
   assert.ok(tree.props.label.includes(formatMoney(amount)));
   const styles = Object.assign({}, ...sentence.props.style.filter(Boolean));
   assert.equal(styles.flex, 1);
