@@ -211,7 +211,7 @@ export default function GroupScreen({
         return <View style={highlighted && s.highlightedCell} ref={anchor.rowRef(key)} collapsable={false}>
           <StaggerItem lifted={highlighted} entry={entered.current.has(key) ? entries.current.get(key) : undefined}>
             {row.kind === 'payment'
-              ? <PaymentRow {...rowProps} payment={row.payment} accepted={accepted} onPayment={onPayment} onPrefetchPayment={onPrefetchPayment} />
+              ? <PaymentRow flat {...rowProps} payment={row.payment} accepted={accepted} onPayment={onPayment} onPrefetchPayment={onPrefetchPayment} />
               : <BillTimelineRow {...rowProps} categoryIcons={categoryIcons} expense={row.bill} onExpense={onExpense}
                 onPrefetchBill={onPrefetchBill} noticeVisibility={group === accepted ? visibility : undefined} />}
           </StaggerItem>

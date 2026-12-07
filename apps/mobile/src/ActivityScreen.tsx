@@ -2,8 +2,7 @@ import StaggerItem, { type ListEntry } from './StaggerItem';
 import { EmptyState, ErrorState } from './UIStates';
 import { StatusChip } from './StatusChip';
 import DateHeader from './DateHeader';
-import { Card } from './Card';
-import { cardTileRadius } from './theme';
+import { cardLayout, cardTileRadius } from './theme';
 import PaginationFooter from './PaginationFooter';
 import ListRow from './ListRow';
 import { categoryIcon, categoryMeaning, expenseCategory } from './categoryIcons';
@@ -119,9 +118,7 @@ export default function ActivityScreen({
           <View ref={anchor.rowRef(item.id)} collapsable={false}>
             {first && <DateHeader>{day}</DateHeader>}
             <StaggerItem entry={arrivals.current.entries.get(item.id)}>
-              <Card segment={{ first, last }}>
-                <ActivityRow categoryIcons={categoryIcons} item={item} busy={busy} onOpen={onOpen} />
-              </Card>
+              <ActivityRow categoryIcons={categoryIcons} item={item} busy={busy} onOpen={onOpen} divider={!last} />
             </StaggerItem>
           </View>
         );
@@ -142,10 +139,12 @@ function ActivityRow({
   item,
   busy,
   onOpen,
+  divider,
 }: {
   categoryIcons?: ExpenseIcons;
   item: ActivityItem;
   busy: boolean;
+  divider: boolean;
   onOpen: Props['onOpen'];
 }) {
   const { ui, palette } = useUI();
@@ -170,10 +169,11 @@ function ActivityRow({
     .join(', ');
   return (
     <ListRow
+      flat
+      divider={divider}
       accessibilityRole="button"
       accessibilityLabel={label}
       disabled={busy}
-      style={s.activityRow}
       onPress={() => onOpen(row.target)}
       leading={
         <IconBadge
@@ -181,6 +181,7 @@ function ActivityRow({
             item.bill && !item.bill.deleted && !['bill_reversed', 'bill_deleted'].includes(item.kind) ? categoryIcon(category) : row.icon
           }
           size={21}
+          diameter={cardLayout.leadingSize}
           radius={cardTileRadius}
         />
       }
@@ -209,7 +210,6 @@ function ActivityRow({
 
 const s = StyleSheet.create({
   listContent: { gap: 0 },
-  activityRow: { paddingHorizontal: 0, minHeight: 60 },
   status: { alignSelf: 'flex-start' },
   trailing: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 },
   empty: { alignItems: 'center', gap: 10, paddingVertical: 24 },

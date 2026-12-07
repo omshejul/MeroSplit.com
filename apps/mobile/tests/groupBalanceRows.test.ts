@@ -79,11 +79,12 @@ test('group balances start collapsed and list only debts between other members',
   const toggle = elements(closed).find((node) => node.props.accessibilityLabel === 'Group balances')!;
   assert.equal(toggle.props.layout, 'bare');
   assert.deepEqual(toggle.props.accessibilityState, { expanded: false });
-  assert.ok(!elements(closed).some((node) => node.type === 'Card'));
+  assert.ok(!elements(closed).some((node) => node.type === 'RowGroup'));
   assert.doesNotMatch(text(closed), /Noor owes Dev/);
   toggle.props.onPress();
   const open = render(balanceProps);
-  assert.equal(elements(open).filter((node) => node.type === 'Card' && node.props.list).length, 1);
+  assert.equal(elements(open).filter((node) => node.type === 'RowGroup').length, 1);
+  assert.ok(!elements(open).some((node) => node.type === 'Card'));
   assert.match(text(open), /Noor owes Dev/);
   assert.equal(elements(open).find((node) => node.type === 'AmountText')?.props.amount, '125000');
 

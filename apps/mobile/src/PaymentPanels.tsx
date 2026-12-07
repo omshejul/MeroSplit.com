@@ -44,7 +44,7 @@ export function WebPaymentQuote({ quote, url, disabled, onOpen, onAnswer }: {
     </Card>
     <PaymentAddress name={quote.recipient} vpa={quote.vpa} />
     {onOpen && <Button title="Open UPI app on this device" kind="tonal" disabled={disabled} onPress={onOpen} />}
-    <Text style={ui.rowTitle}>Did you pay with UPI?</Text>
+    <Text style={ui.rowTitle}>Did you pay?</Text>
     <Button title="Yes, I paid" kind="primary" disabled={disabled} onPress={() => onAnswer(true)} />
     <Button title="No" kind="tonal" disabled={disabled} onPress={() => onAnswer(false)} />
   </View>;

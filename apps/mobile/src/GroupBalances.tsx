@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import ListRow from './ListRow';
-import { Card } from './Card';
+import RowGroup from './RowGroup';
 import { animateLayout } from './layoutTransition';
 import type { Group } from './types';
 import { disclosureLayout, groupScreenGap } from './theme';
@@ -31,13 +31,13 @@ export default function GroupBalances({ group, transfers }: { group: Group; tran
         </View>
       </Button>
       {expanded && (
-        <Card list>
+        <RowGroup>
           {transfers.map(({ sender, recipient, amount }) => (
-            <ListRow key={`${sender}:${recipient}`} trailing={<AmountText amount={amount} style={[ui.body, s.groupBalanceAmount]} />}>
+            <ListRow flat key={`${sender}:${recipient}`} trailing={<AmountText amount={amount} style={[ui.body, s.groupBalanceAmount]} />}>
               <Text numberOfLines={1} ellipsizeMode="tail" style={ui.body}>{name(sender)} owes {name(recipient)}</Text>
             </ListRow>
           ))}
-        </Card>
+        </RowGroup>
       )}
     </View>
   );

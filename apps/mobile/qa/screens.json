@@ -21,6 +21,15 @@
     "ready": "Beachside dinner"
   },
   {
+    "id": "chat-inbox",
+    "route": "/app?tab=Activity",
+    "state": "chat-inbox",
+    "steps": [],
+    "ready": "Unread chats",
+    "platforms": ["web"],
+    "focusedOnly": true
+  },
+  {
     "id": "group",
     "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100",
     "state": "default",
@@ -42,6 +51,15 @@
     "state": "default",
     "steps": [],
     "ready": "Bill defaults"
+  },
+  {
+    "id": "previous-members",
+    "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100/settings",
+    "state": "previous-members",
+    "steps": [{ "press": "Previous members", "prefix": true }],
+    "ready": "Meera Joshi",
+    "platforms": ["web"],
+    "focusedOnly": true
   },
   {
     "id": "join",
@@ -243,7 +261,7 @@
         "press": "Done"
       }
     ],
-    "ready": "Did you pay with UPI?",
+    "ready": "Did you pay?",
     "ios": {
       "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100/payment",
       "state": "returned-payment"

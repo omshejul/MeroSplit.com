@@ -1,9 +1,8 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
-import { Card } from './Card';
 import { StatusChip } from './StatusChip';
-import ListRow, { standardRowHeight } from './ListRow';
+import ListRow from './ListRow';
 import Mascot from './Mascot';
 import PersonRow from './PersonRow';
 import { formatMoney } from './accounting';
@@ -19,12 +18,14 @@ function GroupListRow({
   waiting,
   userId,
   busy,
+  divider,
   onOpen,
 }: {
   row: CachedGroup;
   waiting: Command[];
   userId?: string;
   busy: boolean;
+  divider: boolean;
   onOpen: () => void;
 }) {
   const { palette, ui } = useUI();
@@ -45,7 +46,7 @@ function GroupListRow({
       {status}
     </Text>
   );
-  const props = { accessibilityRole: 'button' as const, disabled: busy, onPress: onOpen, trailing };
+  const props = { accessibilityRole: 'button' as const, flat: true, divider, disabled: busy, onPress: onOpen, trailing };
   const counterpart = group.participants.find((person) => !person.removed && person.id !== me?.id);
   const title = (
     <View style={styles.titleLine}>
@@ -57,13 +58,12 @@ function GroupListRow({
   return (
     <>
       {group.is_direct ? (
-        <PersonRow {...props} name={name} titleContent={title} photo={counterpart?.profile_photo} style={styles.row}>
+        <PersonRow {...props} name={name} titleContent={title} photo={counterpart?.profile_photo}>
           {body}
         </PersonRow>
       ) : (
         <ListRow
           {...props}
-          style={styles.row}
           leading={
             group.group_photo && !group.quick_split ? (
               <Avatar name={name} photo={group.group_photo} size={cardLayout.leadingSize} radius={cardTileRadius} />
@@ -118,18 +118,18 @@ export default function GroupList({
       caption
     );
   }
-  // The home scroll view anchors to its direct children. Joined card cells keep each row independently keyed.
+  // The home scroll view anchors to its direct children. Keep each row independently keyed.
   const list = (rows: CachedGroup[]) =>
     rows.map((row, index) => (
-      <Card key={row.group.id} segment={{ first: index === 0, last: index === rows.length - 1 }}>
-        <GroupListRow
-          row={row}
-          waiting={commands.filter(value => value.group_id === row.group.id)}
-          userId={userId}
-          busy={busy}
-          onOpen={() => onOpen(row)}
-        />
-      </Card>
+      <GroupListRow
+        key={row.group.id}
+        divider={index < rows.length - 1}
+        row={row}
+        waiting={commands.filter(value => value.group_id === row.group.id)}
+        userId={userId}
+        busy={busy}
+        onOpen={() => onOpen(row)}
+      />
     ));
   const quickSplits = direct ? [] : groups.filter((row) => row.group.quick_split);
   if (!quickSplits.length) return list(groups);
@@ -146,5 +146,4 @@ export default function GroupList({
 const styles = StyleSheet.create({
   titleLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   name: { flexShrink: 1 },
-  row: { minHeight: standardRowHeight },
 });

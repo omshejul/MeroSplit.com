@@ -149,7 +149,8 @@ export function production(name: string, overrides: Record<string, any> = {}) {
       useUI: () => ({
         motion: { enabled: false },
         ui: { numeric: { fontSize: 32, fontWeight: '600' }, caption: { fontSize: 14 }, row: { minHeight: 52, paddingVertical: 6 } },
-        palette: { muted: 'muted', line: '#334455', surface: 'surface', text: 'text', accentTint: 'accent tint' },
+        palette: { muted: 'muted', line: '#334455', outline: 'outline', softPressed: 'pressed', surface: 'surface',
+          text: 'text', accentTint: 'accent tint' },
       }),
       ...overrides,
     }),

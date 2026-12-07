@@ -3,6 +3,7 @@ import { useRowDivider } from './rowDividers';
 import { useCardRow } from './cardRows';
 import React from 'react';
 import { cardLayout, cardTextStart, cardTileRadius } from './theme';
+import { pageGutter } from './pageLayout';
 import { View } from 'react-native';
 import { Button, useUI } from './ui';
 
@@ -11,6 +12,7 @@ export const standardRowHeight = cardLayout.rowHeight;
 type Props = React.ComponentProps<typeof Button> & {
   ref?: React.Ref<React.ComponentRef<typeof View>>;
   divider?: boolean;
+  flat?: boolean;
   leading?: React.ReactNode;
   trailing?: React.ReactNode;
   leadingInBody?: boolean;
@@ -18,15 +20,16 @@ type Props = React.ComponentProps<typeof Button> & {
   bodyStyle?: React.ComponentProps<typeof View>['style'];
 };
 export default function ListRow({
-  leading, trailing, bodyStyle, children, style, onPress, divider, leadingInBody, tileLeading, ref, ...props
+  leading, trailing, bodyStyle, children, style, onPress, divider, flat, leadingInBody, tileLeading, ref, ...props
 }: Props) {
   const { ui, palette } = useUI();
   const hasLeading = !!leading || !!leadingInBody;
   const card = useCardRow(hasLeading);
   const inset = card?.style, listed = card?.listed;
-  const listStyle = listed && { minHeight: standardRowHeight, paddingVertical: 0, gap: cardLayout.rowGap };
+  const listStyle = (listed || flat) && { minHeight: standardRowHeight, paddingVertical: 0, gap: cardLayout.rowGap };
   const separated = useRowDivider(divider);
-  const border = { borderBottomWidth: !inset && separated ? StyleSheet.hairlineWidth : 0 };
+  const border = { borderBottomWidth: !flat && !inset && separated ? StyleSheet.hairlineWidth : 0 };
+  const flatStyle = flat && { marginHorizontal: -pageGutter, paddingHorizontal: pageGutter };
   const content = (
     <>
       {listed && tileLeading && leading ? (
@@ -36,7 +39,10 @@ export default function ListRow({
       ) : leading}
       <View style={[ui.rowBody, bodyStyle]}>{children}</View>
       {trailing}
-      {inset && separated && <View pointerEvents="none" style={{
+      {flat && separated ? <View pointerEvents="none" style={{
+        position: 'absolute', bottom: 0, left: pageGutter + (hasLeading ? cardLayout.leadingSize + cardLayout.rowGap : 0),
+        right: pageGutter, height: 1, backgroundColor: palette.outline,
+      }} /> : !flat && inset && separated && <View pointerEvents="none" style={{
         position: 'absolute', bottom: 0, left: listed && hasLeading ? cardTextStart : inset.paddingLeft,
         right: listed ? 0 : inset.paddingRight,
         height: StyleSheet.hairlineWidth, backgroundColor: listed ? palette.outline : ui.row.borderBottomColor,
@@ -49,16 +55,17 @@ export default function ListRow({
       ref={ref}
       layout="bare"
       onPress={onPress}
-      focusRingInset={listed}
+      focusRingInset={listed || flat}
       style={(state) => [
-        ui.row, typeof style === 'function' ? style(state) : style, inset, border, listStyle,
+        ui.row, typeof style === 'function' ? style(state) : style, inset, border, listStyle, flatStyle,
         listed && !props.disabled && { opacity: 1, backgroundColor: state.pressed ? palette.softPressed : undefined },
+        flat && state.pressed && !props.disabled && { opacity: 1, backgroundColor: palette.softPressed },
       ]}
     >
       {content}
     </Button>
   ) : (
-    <View {...props} ref={ref} style={[ui.row, typeof style !== 'function' && style, inset, border, listStyle]}>
+    <View {...props} ref={ref} style={[ui.row, typeof style !== 'function' && style, inset, border, listStyle, flatStyle]}>
       {content}
     </View>
   );

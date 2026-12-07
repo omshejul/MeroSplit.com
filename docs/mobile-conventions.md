@@ -41,9 +41,12 @@ These rules keep `apps/mobile` consistent and easy to change. Follow them for ev
   (outer = inner + inset). Elements farther than 16pt from the container's corners are exempt.
 - In a 20pt card, shared rows use the 12pt `cardLayout.rowInset` on both sides for leading and trailing controls. Use the concentric 8pt
   `cardTileRadius` for 40pt leading tiles and avatars. Text-only content starts at the 16pt `cardLayout.textInset`.
-- Group adjacent person, group and settings rows in one 20pt `ListCard`. Each row is 64pt at standard text size. Draw a one-pixel outline divider
-  from the text’s 64pt start to the trailing card edge, omitting it after the last row. Touch feedback changes only the pressed row to `softPressed`,
-  clipped to the card. Use separate cards for separate sections with 24pt spacing. Standalone balance cards are 8pt apart.
+- Use flat 64pt rows for Groups, People, Activity, bill and payment timelines, Group balances, Members, Previous members, and the chat inbox.
+  The 40pt leading element with radius 8 starts on the 16pt gutter. Text starts 12pt later and trailing controls end on the right 16pt gutter.
+  Use a 1px outline divider from the text start to the right gutter, omitting it after the last row. The full pressed row uses `softPressed`.
+- Keep 20pt cards for settings and switch groups, field pickers, and lists in sheets and dialogs. Use `surfaceRaised` for those lists.
+  Previous members uses the flat list treatment. Settle balance actions and ErrorState keep their specified geometry.
+  Standalone balance action cards are 8pt apart.
 - Leave 12pt between a row’s leading element and its text using `cardLayout.rowGap`.
 - In sheets, place grouped list cards on the 16pt content gutter and fill them with `palette.surfaceRaised`.
 - Keep bill totals right-aligned on the title line. Let the title and subtitle truncate before their amounts.
@@ -100,7 +103,7 @@ These rules keep `apps/mobile` consistent and easy to change. Follow them for ev
 - Split-method and selected-person chips use `ChipRow` with single-line labels. Keep the page gutter at both ends of the row.
 - Split bill rows keep a 44pt by 112pt value field between the one-line name and checkbox. Keep the field visible and empty when unchecked.
   If the measured row leaves less than 88pt for the name at its text scale, move the field below the name with an 8pt gap. Indent dividers to the name.
-- Use the 64pt `AmountField` and the circular 64pt `AttachmentTile`. Pressed controls use 0.65 opacity. Use `softPressed` for selected list rows and
+- Use the 64pt `AmountField` and the circular 64pt `AttachmentTile`. Pressed controls use 0.65 opacity. Use `softPressed` for pressed list rows and
   `accentTint` for tinted cards.
 - Use `palette.onAccent` and the 40% black `palette.scrim`. Colour literals live in the theme, with named, documented exceptions for Google brand colours and QR
   white.
@@ -111,7 +114,7 @@ These rules keep `apps/mobile` consistent and easy to change. Follow them for ev
 
 ## Groups actions
 
-- Put the actions after the list card and **New group**. Leave 24pt after **New group** if at least one action applies.
+- Put the actions after the groups list and **New group**. Leave 24pt after **New group** if at least one action applies.
 - Group applicable actions in one 20pt `Card` with a 16pt gutter. Use 64pt `SettingsRow`s with icon tiles, primary-weight left labels, chevrons, and row
   dividers.
 - Use the archive icon for **Archived groups** and the hidden icon for **Removed from my list**. Keep **Review saved work** in the same card when it applies.

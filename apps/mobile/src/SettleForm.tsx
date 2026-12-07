@@ -195,7 +195,7 @@ export default function SettleForm({
   if (pendingReturn) {
     const answerDisabled = disabled || pendingReturn.launch === 'opening' && Platform.OS !== 'web';
     return <View style={styles.form}>
-      <SectionHeading>Did you pay with UPI?</SectionHeading>
+      <SectionHeading>Did you pay?</SectionHeading>
       <Text style={ui.body}>{formatMoney(pendingReturn.amount, 'INR')} to {pendingReturn.payeeName}</Text>
       <PaymentAddress name={pendingReturn.payeeName} vpa={pendingReturn.vpa} />
       <StatusSlot error message={returnError} />
