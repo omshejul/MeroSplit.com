@@ -2,6 +2,7 @@ import { useLoading } from './LoadingOverlay';
 import ScrollBottomInset from './ScrollBottomInset';
 import { EmptyState, ErrorState } from './UIStates';
 import { Card } from './Card';
+import ListRow from './ListRow';
 import PaginationFooter from './PaginationFooter';
 import React, { useEffect, useRef, useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
@@ -24,7 +25,7 @@ export function VersionHistoryRow({ version, change, now }: Row & { now?: number
   const say = change ? historyActions[change.field] || 'changed the bill' : 'created the bill';
   const value = (field: string, raw: unknown) => historyValue(field, raw, version.names, version.currency);
   const old = change && value(change.field, change.before), next = change && value(change.field, change.after);
-  return <Card style={styles.row}>
+  return <ListRow style={styles.row} bodyStyle={styles.rowBody}>
     <View style={styles.heading}>
       <Text style={[ui.body, styles.sentence]}><Text style={{ fontWeight: '600' }}>{actor}</Text> {say}</Text>
       {version.via_mcp === true && <Text style={ui.micro}>via assistant</Text>}
@@ -40,7 +41,7 @@ export function VersionHistoryRow({ version, change, now }: Row & { now?: number
         <Text selectable style={ui.body}>{value(field.field, field.after)}</Text>
       </View>)}
     </View>}
-  </Card>;
+  </ListRow>;
 }
 
 export default function BillVersionHistory({ session, groupId, billId, groupVersion, activityEditId, title, active, online, onInvalidated }: {
@@ -138,8 +139,11 @@ export default function BillVersionHistory({ session, groupId, billId, groupVers
       onEndReachedThreshold={0.3}
       data={rows}
       keyExtractor={({ version, change }) => `${version.id}:${change?.field || 'created'}`}
-      renderItem={({ item }) => <VersionHistoryRow {...item} now={now} />}
-      ItemSeparatorComponent={VersionSeparator}
+      renderItem={({ item, index }) => (
+        <Card segment={{ first: index === 0, last: index === rows.length - 1 }}>
+          <VersionHistoryRow {...item} now={now} />
+        </Card>
+      )}
       contentContainerStyle={[pageContentStyle, { gap: 0 }]}
       ListHeaderComponent={
         <View style={styles.subtitle}>
@@ -151,7 +155,11 @@ export default function BillVersionHistory({ session, groupId, billId, groupVers
           {selected && (
             <View style={styles.selected}>
               <SectionHeading parentGap={12}>Selected edit</SectionHeading>
-              {selected.changes.map(change => <VersionHistoryRow key={change.field} version={selected} change={change} now={now} />)}
+              {!!selected.changes.length && (
+                <Card>
+                  {selected.changes.map(change => <VersionHistoryRow key={change.field} version={selected} change={change} now={now} />)}
+                </Card>
+              )}
             </View>
           )}
           {editId && shown && !selected && !busy && !error && <Text style={ui.caption}>Details for this edit aren’t available.</Text>}
@@ -174,15 +182,11 @@ export default function BillVersionHistory({ session, groupId, billId, groupVers
   );
 }
 
-function VersionSeparator() {
-  return <View style={styles.separator} />;
-}
-
 const styles = StyleSheet.create({
   subtitle: { paddingBottom: 18, gap: 6 },
   selected: { marginTop: 8, gap: 12 },
-  separator: { height: 12 },
-  row: { paddingHorizontal: 16, paddingVertical: 16, gap: 10 },
+  row: { paddingVertical: 16 },
+  rowBody: { gap: 10 },
   heading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: 8 },
   sentence: { flexGrow: 1, flexShrink: 1 },
   values: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', columnGap: 10, rowGap: 6 },

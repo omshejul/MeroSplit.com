@@ -40,9 +40,9 @@ export function SavedCommandRow({
 }) {
   const { ui } = useUI();
   return (
-    <ListRow style={{ paddingHorizontal: 0 }} bodyStyle={{ gap: 6 }}>
+    <ListRow bodyStyle={{ gap: 6 }}>
       <Text numberOfLines={1} ellipsizeMode="tail" style={ui.rowTitle}>{String(command.body.description ?? group?.group.name ?? 'Saved change')}</Text>
-      <Text numberOfLines={1} ellipsizeMode="tail" style={ui.caption}>{command.error ?? (command.state === 'pending' ? 'Pending sync' : 'Needs review')}</Text>
+      <Text style={ui.caption}>{command.error ?? (command.state === 'pending' ? 'Pending sync' : 'Needs review')}</Text>
       {group ? (
         command.state !== 'pending' ? (
           <Button title="Review" kind="tonal" disabled={busy} onPress={() => onReview(command)} />
@@ -101,7 +101,7 @@ export function SavedChanges({
           />,
         } : undefined}
       >
-        <Card flush>
+        <Card>
           {changes.map(({ command, group }) => (
             <SavedCommandRow
               key={command.command_id}
@@ -188,17 +188,19 @@ export function LegacyRecovery({ groups, email, selected, busy, onSelect, onReco
       <Text style={ui.caption}>
         Choose only records that belong to you. Recovery links them to {email}. No invitations are sent.
       </Text>
-      {groups.map((group) => (
-        <LegacyGroupRecovery
-          key={group.id}
-          group={group}
-          email={email}
-          selected={selected[group.id]}
-          busy={busy}
-          onSelect={(personId) => onSelect(group.id, personId)}
-          onRecover={() => onRecover(group)}
-        />
-      ))}
+      <Card>
+        {groups.map((group) => (
+          <LegacyGroupRecovery
+            key={group.id}
+            group={group}
+            email={email}
+            selected={selected[group.id]}
+            busy={busy}
+            onSelect={(personId) => onSelect(group.id, personId)}
+            onRecover={() => onRecover(group)}
+          />
+        ))}
+      </Card>
     </DetailDialog>
   );
 }

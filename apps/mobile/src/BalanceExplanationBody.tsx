@@ -59,7 +59,7 @@ export default function ExplanationBody({
         {summary}
         <SimplifyNote>Simplify debts is off. Bills and payments are combined between the same two people.</SimplifyNote>
         <SectionHeading parentGap={12}>What makes up this amount</SectionHeading>
-        <Card flush>
+        <Card>
           {value.directItems.map((row) => {
             const bill = row.id.startsWith('bill:') ? group.expenses.find((bill) => `bill:${bill.id}` === row.id) : undefined;
             const debtor = BigInt(row.amount) < 0n ? chosen.recipient : chosen.sender,
@@ -228,16 +228,12 @@ export default function ExplanationBody({
       ) : (
         <View style={{ gap: 12, marginVertical: 12 }}>
           <SectionHeading parentGap={12}>Recent changes to your balance</SectionHeading>
-          {history.recent.slice(-3).map((row) => (
-            <RecordRow
-              key={row.key}
-              row={row}
-              group={group}
-              selfId={selfId}
-              current={row.key === history.entries.at(-1)?.key}
-              onOpenBill={onOpenBill}
-            />
-          ))}
+          {!!history.recent.length && <Card>
+            {history.recent.slice(-3).map((row) => (
+              <RecordRow key={row.key} row={row} group={group} selfId={selfId}
+                current={row.key === history.entries.at(-1)?.key} onOpenBill={onOpenBill} />
+            ))}
+          </Card>}
           {history.recent.length > 3 && (
             <Text style={ui.caption}>
               {history.recent.length === 1 ? 'The change is in the running balance below.' :
