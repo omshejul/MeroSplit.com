@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
+import { cardLayout, cardTileRadius } from '../src/theme.ts';
 
 type Element = { type: any; props: Record<string, any>; children: any[] };
 const nodes = (value: any): Element[] =>
@@ -66,7 +67,9 @@ function inbox(send: any) {
   Object.assign(env, {
     ListRow: 'ListRow',
     RowGroup: 'RowGroup',
-    Icon: 'Icon',
+    IconBadge: 'IconBadge',
+    cardLayout,
+    cardTileRadius,
     StatusChip: 'StatusChip',
     PaginationFooter: 'PaginationFooter',
     useUI: () => ({ ui: {}, palette: {} }),
