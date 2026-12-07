@@ -47,6 +47,7 @@ function harness(os = 'ios') {
   const modules: Record<string, unknown> = {
     './ConfirmDialog': { ConfirmDialog: 'ConfirmDialog' },
     './Card': { Card: 'Card' },
+    './theme': { cardLayout: shared.cardLayout, assistantConnectionPadding: shared.assistantConnectionPadding },
     './LoadingOverlay': { useLoading(value: boolean) { loading.push(value); } },
     './UIStates': { LoadingState: 'LoadingState', EmptyState: 'EmptyState', ErrorState: shared.ErrorState },
     react: { __esModule: true, ...React, default: shared.React },

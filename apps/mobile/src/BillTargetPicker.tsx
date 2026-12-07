@@ -115,7 +115,7 @@ export default function BillTargetPicker({
                 targetAccessibility={targetAccessibility}
                 setCardFrame={setCardFrame}
               />
-              <SectionHeading style={[styles.all, styles.sectionMargin]}>All</SectionHeading>
+              <SectionHeading style={styles.sectionMargin}>All</SectionHeading>
             </>
           }
           ListEmptyComponent={
@@ -165,7 +165,6 @@ const styles = StyleSheet.create({
   top: { gap: 8 },
   search: { paddingHorizontal: pageGutter },
   sectionMargin: { marginHorizontal: pageGutter },
-  all: { marginTop: 4, marginBottom: 4 },
   list: { flex: 1 },
   listContent: { paddingTop: topListPadding },
   listViewport: { flex: 1, overflow: 'hidden' },

@@ -150,7 +150,7 @@ export default function BillVersionHistory({ session, groupId, billId, groupVers
           )}
           {selected && (
             <View style={styles.selected}>
-              <SectionHeading>Selected edit</SectionHeading>
+              <SectionHeading parentGap={12}>Selected edit</SectionHeading>
               {selected.changes.map(change => <VersionHistoryRow key={change.field} version={selected} change={change} now={now} />)}
             </View>
           )}

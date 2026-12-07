@@ -21,7 +21,7 @@ export default function PreviousMembersDialog({
           {people
             .filter((person) => person.removed)
             .map((person) => (
-              <PersonRow key={person.id} name={person.name} style={{ paddingHorizontal: 0 }} />
+              <PersonRow key={person.id} name={person.name} />
             ))}
         </Card>
       </DialogScrollBody>

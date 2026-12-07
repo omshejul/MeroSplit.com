@@ -93,7 +93,7 @@ export default function ChatInbox({
   const disabled = busy || paging || !active;
   return (
     <View role="region" accessibilityLabel="Unread chats" style={{ gap: 8 }}>
-      <SectionHeading>Unread chats</SectionHeading>
+      <SectionHeading parentGap={8}>Unread chats</SectionHeading>
       <RowGroup>
         {page?.conversations.map((row) => (
           <ListRow
@@ -104,8 +104,8 @@ export default function ChatInbox({
             disabled={disabled}
             onPress={() => onOpen(row.group_id, row.expense_id)}
           >
-            <Text style={ui.rowTitle}>{row.bill}</Text>
-            <Text style={ui.rowSub}>{row.group}</Text>
+            <Text numberOfLines={1} ellipsizeMode="tail" style={ui.rowTitle}>{row.bill}</Text>
+            <Text numberOfLines={1} ellipsizeMode="tail" style={ui.rowSub}>{row.group}</Text>
           </ListRow>
         ))}
       </RowGroup>

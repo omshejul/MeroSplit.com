@@ -96,7 +96,7 @@ export default function BalanceStatements({
   }
   return (
     <View role="region" accessibilityLabel="Balance statements" style={styles.section}>
-      <SectionHeading level={3}>Balance statements</SectionHeading>
+      <SectionHeading level={3} parentGap={8}>Balance statements</SectionHeading>
       <SettingsRow
         icon="history"
         label="Frequency"

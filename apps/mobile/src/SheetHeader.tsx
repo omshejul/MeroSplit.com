@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
+import { cardLayout, dialogLayout } from './theme';
 import { Icon, SectionHeading, useUI, type IconName } from './ui';
 
 export const sheetHandle = { width: 36, height: 4 } as const;
@@ -24,9 +25,9 @@ export function SheetHeader({
   return (
     <>
       <View style={styles.heading}>
-        <Icon name={icon} />
+        <Icon name={icon} size={dialogLayout.titleIcon} />
         {webTitle ?? (
-          <SectionHeading numberOfLines={1} style={styles.title}>
+          <SectionHeading spacing="none" numberOfLines={1} style={styles.title}>
             {title}
           </SectionHeading>
         )}
@@ -44,7 +45,7 @@ export function SheetHeader({
 }
 
 const styles = StyleSheet.create({
-  heading: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
+  heading: { flexDirection: 'row', alignItems: 'center', gap: cardLayout.rowGap, minHeight: 44 },
   title: { flex: 1, minWidth: 0 },
   summary: { flexDirection: 'row', alignItems: 'center', gap: 8 },
 });

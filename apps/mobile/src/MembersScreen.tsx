@@ -186,14 +186,13 @@ function MemberSettings(props: MemberSettingsProps) {
 
       {!group.is_direct && (
         <View style={s.section}>
-          <Card style={{ paddingHorizontal: 8 }}>
+          <Card>
             <SwitchRow
               label="Simplify debts"
               description={group.can_change_simplify === false
                 ? 'Finish pending payments and starting balances before changing this.'
                 : "Reduces payments using everyone's net balance."}
               icon="simplify"
-              rowStyle={{ paddingLeft: 0, paddingRight: 12 }}
               value={group.simplify_debts !== false}
               disabled={disabled || !canManage || !!group.archived || group.can_change_simplify !== true}
               onValueChange={(simplify_debts) =>

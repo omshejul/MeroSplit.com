@@ -5,7 +5,9 @@ import { Drawer } from '@base-ui/react/drawer';
 import RowGroup from './RowGroup';
 import { ScrollPrefetch } from './ScrollPrefetch';
 import LoadingOverlay from './LoadingOverlay';
+import { DialogScrollEdge, useDialogScrollEdge } from './dialogScrollEdge';
 import { useDialogRegistration } from './KeyboardDialog';
+import { dialogLayout } from './theme';
 import { appFontFamily } from './typography';
 import { pageGutter } from './pageLayout';
 import { SheetActions } from './SheetActions';
@@ -14,7 +16,11 @@ import { radii, useUI } from './ui';
 import type NativeBottomSheet from './BottomSheet';
 import './bottomSheet.css';
 
-export default function BottomSheet({
+export default function BottomSheet(props: React.ComponentProps<typeof NativeBottomSheet>) {
+  return <DialogScrollEdge><Sheet {...props} /></DialogScrollEdge>;
+}
+
+function Sheet({
   visible,
   onDismiss,
   title,
@@ -28,10 +34,13 @@ export default function BottomSheet({
   children,
 }: React.ComponentProps<typeof NativeBottomSheet>) {
   const { palette, ui, motion } = useUI();
+  const { setClipped } = useDialogScrollEdge();
   const body = useRef<HTMLDivElement>(null);
   const [viewport] = useState(() => ({ bottom: 0, listeners: new Set<() => void>() }));
   const checkPrefetch = () => {
     if (body.current) {
+      const { scrollHeight, clientHeight, scrollTop } = body.current;
+      setClipped(scrollHeight - clientHeight - Math.max(0, scrollTop) > dialogLayout.divider);
       viewport.bottom = body.current.getBoundingClientRect().bottom;
       viewport.listeners.forEach((check) => check());
     }
@@ -40,8 +49,9 @@ export default function BottomSheet({
     if (!visible || !body.current) return;
     const observer = new ResizeObserver(checkPrefetch);
     observer.observe(body.current);
-    return () => observer.disconnect();
-  }, [visible]);
+    if (body.current.firstElementChild) observer.observe(body.current.firstElementChild);
+    return () => { observer.disconnect(); setClipped(false); };
+  }, [visible, setClipped]);
   useDialogRegistration(visible);
   const close = () => {
     if (!disabled) onDismiss();

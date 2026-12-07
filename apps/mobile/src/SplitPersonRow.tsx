@@ -6,11 +6,12 @@ import { currencySymbol } from './currency';
 import { TextField, type FieldInput } from './TextField';
 import { standardRowHeight } from './ListRow';
 import PersonRow from './PersonRow';
-import { concentricRadius, selection } from './theme';
+import { cardLayout, concentricRadius, selection } from './theme';
+import { useRowDivider } from './rowDividers';
 import type { Participant } from './types';
 import { Button, IconButton, useUI } from './ui';
 
-const gap = 12;
+const gap = cardLayout.rowGap;
 const nameInset = 40 + gap;
 const fieldHeight = 44;
 const shareInset = 6;
@@ -46,6 +47,7 @@ export default function SplitPersonRow({
   onChange: (value: string) => void;
 }) {
   const { ui, palette } = useUI();
+  const divided = useRowDivider();
   const { fontScale } = useWindowDimensions();
   const [rowWidth, setRowWidth] = useState(0);
   const [nameHeight, setNameHeight] = useState(0);
@@ -143,7 +145,7 @@ export default function SplitPersonRow({
           style={shares ? styles.shareValue : styles.value}
         />
       )}
-      <View pointerEvents="none" style={[styles.divider, { backgroundColor: palette.line }]} />
+      {divided && <View pointerEvents="none" style={[styles.divider, { backgroundColor: palette.line }]} />}
     </View>
   );
 }

@@ -56,7 +56,7 @@ export default function PushInvitation({ owner, session, eligible, push, onVisib
     <Dialog.Title>Get notified about shared bills?</Dialog.Title>
     <DialogScrollBody paddingVertical={0}><Text style={ui.body}>Get alerts when someone adds a shared bill or sends you a message.</Text>
       </DialogScrollBody>
-    <Dialog.Actions style={{ flexWrap: 'wrap' }}><Button title="Cancel" kind="text" onPress={() => setVisible(false)} /><Button title="Turn on notifications"
-      kind="primary" style={{ flexShrink: 1 }} onPress={() => { void enable(); }} /></Dialog.Actions>
+    <Dialog.Actions><Button title="Cancel" kind="text" onPress={() => setVisible(false)} /><Button title="Turn on notifications"
+      kind="primary" onPress={() => { void enable(); }} /></Dialog.Actions>
   </KeyboardDialog>;
 }

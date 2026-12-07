@@ -58,7 +58,7 @@ export default function ExplanationBody({
       <>
         {summary}
         <SimplifyNote>Simplify debts is off. Bills and payments are combined between the same two people.</SimplifyNote>
-        <SectionHeading>What makes up this amount</SectionHeading>
+        <SectionHeading parentGap={12}>What makes up this amount</SectionHeading>
         <Card flush>
           {value.directItems.map((row) => {
             const bill = row.id.startsWith('bill:') ? group.expenses.find((bill) => `bill:${bill.id}` === row.id) : undefined;
@@ -160,7 +160,7 @@ export default function ExplanationBody({
               {netText(person.name, person.balance)}
             </Text>
           ))}
-          <SectionHeading>Suggested payments</SectionHeading>
+          <SectionHeading parentGap={12}>Suggested payments</SectionHeading>
           {plan.map((row, step) => (
             <Text key={`${row.sender}:${row.recipient}`} style={ui.body}>
               {nameFor(group, selfId, row.sender)} to {nameFor(group, selfId, row.recipient)} · {formatMoney(row.amount)}
@@ -190,7 +190,7 @@ export default function ExplanationBody({
       </Text>
       {bill ? (
         <View style={{ gap: 12, marginVertical: 12 }}>
-          <SectionHeading>What makes up {formatMoney(absolute(own.balance))}</SectionHeading>
+          <SectionHeading parentGap={12}>What makes up {formatMoney(absolute(own.balance))}</SectionHeading>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <IconBadge name={categoryIcon(expenseCategory({ ...bill, groupId: group.id, title: bill.description }, categoryIcons))} />
             <View style={{ flex: 1, gap: 4 }}>
@@ -227,7 +227,7 @@ export default function ExplanationBody({
         </View>
       ) : (
         <View style={{ gap: 12, marginVertical: 12 }}>
-          <SectionHeading>Recent changes to your balance</SectionHeading>
+          <SectionHeading parentGap={12}>Recent changes to your balance</SectionHeading>
           {history.recent.slice(-3).map((row) => (
             <RecordRow
               key={row.key}
@@ -256,7 +256,7 @@ export default function ExplanationBody({
         </Text>
         {group.opening_balance?.accepted && (
           <>
-            <SectionHeading>Agreed starting balance</SectionHeading>
+            <SectionHeading parentGap={12}>Agreed starting balance</SectionHeading>
             <Text style={ui.body}>{balanceText(group, selfId, history.opening, true)}</Text>
             <Text style={ui.caption}>
               {dateText(group.opening_balance.cutoff)} · {group.opening_balance.source}

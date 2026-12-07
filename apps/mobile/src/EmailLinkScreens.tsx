@@ -1,6 +1,6 @@
 import ScrollView from './KeyboardScrollView';
 import ScrollBottomInset from './ScrollBottomInset';
-import { LoadingState } from './UIStates';
+import { ErrorState, LoadingState } from './UIStates';
 import ResendControls from './ResendControls';
 import KeyboardDialog, { Dialog, DialogScrollBody } from './KeyboardDialog';
 import React, { useState } from 'react';
@@ -62,11 +62,11 @@ export function EmailLinkStatus({
         <LoadingState label="Opening…" spinner />
       ) : (
         <>
-          {sent ? <Text style={ui.body}>New link sent.</Text> : <ErrorText live>{error}</ErrorText>}
+          {sent ? <Text style={ui.body}>New link sent.</Text> : error && <ErrorState error={error} disabled={busy} onRetry={onRetry} />}
           {canRenew && (
             <Button title={busy ? 'Sending…' : 'Send new link'} kind="primary" disabled={busy} onPress={onRenew} />
           )}
-          <Button title="Try again" kind="tonal" disabled={busy} onPress={onRetry} />
+          {(sent || !error) && <Button title="Try again" kind="tonal" disabled={busy} onPress={onRetry} />}
           <Button title={canRenew ? 'Open MeroSplit' : 'Sign in'} kind="tonal" disabled={busy} onPress={onSignIn} />
         </>
       )}

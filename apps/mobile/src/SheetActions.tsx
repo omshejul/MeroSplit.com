@@ -18,7 +18,7 @@ export function SheetActions({ count, requireSelection, disabled, onDone }: {
   const opacity = useMotionValue(showError ? 1 : 0, motion.enabled);
   return (
     <View>
-      {requireSelection && (
+      {invalid && (
         <Animated.View style={{ opacity, paddingHorizontal: pageGutter }} aria-hidden={!showError} accessibilityElementsHidden={!showError}
           importantForAccessibility={showError ? 'auto' : 'no-hide-descendants'}>
           <ErrorText live={showError} animate={false}>Choose at least one person.</ErrorText>

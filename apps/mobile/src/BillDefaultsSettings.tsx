@@ -97,7 +97,7 @@ function DefaultsEditor({
         <Text style={ui.caption}>Saved on this device for new bills. Existing bills and drafts stay as they are.</Text>
         {choices ? (
           <>
-            <SectionHeading>Who paid?</SectionHeading>
+            <SectionHeading parentGap={12}>Who paid?</SectionHeading>
             <Card flush>
               {active.map((person) => {
                 const checked = choices.payerIds.includes(person.id);
@@ -110,7 +110,6 @@ function DefaultsEditor({
                     accessibilityLabel={label(person.id)}
                     selection={{ role: 'checkbox', checked }}
                     disabled={saving}
-                    style={{ paddingHorizontal: 0 }}
                     onPress={() => {
                       setError('');
                       setChoices({
@@ -129,7 +128,7 @@ function DefaultsEditor({
                 The amount starts equally divided between payers. You can change it on each bill.
               </Text>
             )}
-            <SectionHeading>Split between</SectionHeading>
+            <SectionHeading parentGap={12}>Split between</SectionHeading>
             <SplitFields
               participants={active}
               draft={{ ...template, ...choices }}

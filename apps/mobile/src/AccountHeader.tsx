@@ -23,7 +23,7 @@ export default function AccountHeader({
     <View style={{ paddingVertical: 8 }}>
       <ProfilePhoto compact session={session} busy={busy} onBusyChange={onBusyChange} onChanged={onPhotoChanged}>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <SectionHeading numberOfLines={1}>{name}</SectionHeading>
+          <SectionHeading spacing="none" numberOfLines={1}>{name}</SectionHeading>
           <Text style={ui.caption} numberOfLines={1}>
             {session.email}
           </Text>

@@ -17,7 +17,7 @@ export default function PersonSelectionList({ people, selected, label = (person)
       {people.map((person) => (
         <PersonRow key={person.id} name={person.name} photo={person.profile_photo} title={label(person)} accessibilityLabel={label(person)}
           selection={{ role: 'radio', checked: selected === person.id }} disabled={disabled}
-          style={{ paddingHorizontal: 0 }} onPress={() => onSelect(person.id)} />
+          onPress={() => onSelect(person.id)} />
       ))}
     </Card>
   );

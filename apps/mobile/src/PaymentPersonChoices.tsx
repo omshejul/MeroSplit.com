@@ -1,5 +1,6 @@
 import React from 'react';
-import FieldLabel from './FieldLabel';
+import { View } from 'react-native';
+import { SectionHeading } from './SectionHeading';
 import PersonSelectionList from './PersonSelectionList';
 import type { Group } from './types';
 
@@ -19,8 +20,8 @@ export default function PaymentPersonChoices({
   onSelect: (id: string) => void;
 }) {
   return (
-    <>
-      <FieldLabel>{direction}</FieldLabel>
+    <View>
+      <SectionHeading muted>{direction}</SectionHeading>
       <PersonSelectionList
         people={people}
         selected={selected}
@@ -28,6 +29,6 @@ export default function PaymentPersonChoices({
         disabled={disabled}
         onSelect={onSelect}
       />
-    </>
+    </View>
   );
 }

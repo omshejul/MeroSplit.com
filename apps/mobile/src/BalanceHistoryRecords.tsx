@@ -121,7 +121,7 @@ export default function HistoryRecords({
   const boundary = useRowBoundary();
   const compact = group.participants.length > 2 && group.simplify_debts !== false;
   return (
-    <Card flush>
+    <Card>
       {rows.slice(0, limit).map((row, index) => (
         <React.Fragment key={row.key}>
           {compact && (index === 0 || row.date !== rows[index - 1].date) && <DateHeader>{dateText(row.date)}</DateHeader>}

@@ -7,11 +7,8 @@ import type { BillTarget } from './billTargets';
 import ListRow, { standardRowHeight } from './ListRow';
 import { pageGutter } from './pageLayout';
 import PersonRow from './PersonRow';
-import { concentricRadius } from './theme';
+import { cardLayout, cardTileRadius } from './theme';
 import { balanceColor, Icon, radii, useUI } from './ui';
-
-const rowInset = 12;
-const avatarRadius = concentricRadius(radii.surface, rowInset);
 
 function balanceLabel(balance: bigint, currency: string) {
   if (balance === 0n) return 'Settled up';
@@ -47,12 +44,12 @@ export function BillTargetRow({ target, checked, divider, disabled, targetAccess
   return (
     <View>
       {target.kind === 'person' ? (
-        <PersonRow {...row} name={target.name} photo={target.photo} avatarRadius={avatarRadius} selection={{ role: 'checkbox', checked }}
+        <PersonRow {...row} name={target.name} photo={target.photo} avatarRadius={cardTileRadius} selection={{ role: 'checkbox', checked }}
           accessibilityValue={{ text: balance }}>
           {position}
         </PersonRow>
       ) : (
-        <ListRow {...row} leading={<BillTargetAvatar target={target} size={40} radius={avatarRadius} />}
+        <ListRow {...row} leading={<BillTargetAvatar target={target} size={40} radius={cardTileRadius} />}
           trailing={
             <>
               {quickSplit && <Text numberOfLines={1} style={ui.caption}>Quick split</Text>}
@@ -69,6 +66,9 @@ export function BillTargetRow({ target, checked, divider, disabled, targetAccess
 }
 
 const styles = StyleSheet.create({
-  row: { minHeight: standardRowHeight, marginHorizontal: pageGutter, paddingHorizontal: rowInset, borderRadius: radii.surface, gap: 12 },
+  row: {
+    minHeight: standardRowHeight, marginHorizontal: pageGutter, paddingHorizontal: cardLayout.rowInset,
+    borderRadius: radii.surface, gap: cardLayout.rowGap,
+  },
   divider: { position: 'absolute', left: pageGutter, right: pageGutter, bottom: 0, height: StyleSheet.hairlineWidth },
 });

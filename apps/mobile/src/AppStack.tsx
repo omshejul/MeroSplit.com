@@ -168,7 +168,7 @@ export default function AppStack({ render, blocked, initialScreen, scope }: { re
   const { palette, motion } = useUI();
   const sheetOptions = {
     presentation: Platform.OS === 'web' ? 'transparentModal' as const : 'formSheet' as const,
-    sheetAllowedDetents: [0.65, 0.9], sheetGrabberVisible: true, sheetCornerRadius: radii.sheet,
+    sheetAllowedDetents: 'fitToContents' as const, sheetGrabberVisible: true, sheetCornerRadius: radii.sheet,
     contentStyle: { backgroundColor: Platform.OS === 'web' ? 'transparent' : palette.surface },
   };
   return (
@@ -183,7 +183,7 @@ export default function AppStack({ render, blocked, initialScreen, scope }: { re
               <Stack.Screen key={name} name={name} initialParams={{ tab: 'Groups' }}
                 component={RouteScene} options={name === 'expenseIcon' ? sheetOptions : undefined} />
             ))}
-            <Stack.Screen name="sheet" component={SheetScene} options={{ ...sheetOptions, sheetAllowedDetents: 'fitToContents' }} />
+            <Stack.Screen name="sheet" component={SheetScene} options={sheetOptions} />
           </Stack.Group>
         </Stack.Navigator>
       </SceneContext.Provider>

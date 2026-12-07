@@ -9,6 +9,10 @@ const ceilings: Partial<Record<string, number>> = {
   'App.tsx': 1768, // Existing application routing and session code.
 };
 
+const preservedLineLengths: Partial<Record<string, number>> = {
+  'src/TabBarSurface.ios.tsx': 183, // Keep the iOS tab surface byte-identical to main.
+};
+
 const directories = ['src', 'tests'];
 const mobileFiles = directories.flatMap(folder =>
   readdirSync(new URL(`./${folder}/`, mobile), { recursive: true, encoding: 'utf8' })
@@ -27,8 +31,8 @@ test('mobile source and tests stay within the line cap and existing oversize fil
 });
 
 test('mobile source and test lines are at most 160 characters', () => {
-  const limit = 160;
   const violations = mobileFiles.flatMap(file => {
+    const limit = preservedLineLengths[file] ?? 160;
     const source = readFileSync(new URL(file, mobile), 'utf8');
     return source.split(/\r?\n/).flatMap((line, index) =>
       line.length > limit ? [`${file}:${index + 1} has ${line.length} characters (limit ${limit})`] : [],

@@ -11,9 +11,8 @@ import { groupDisplayName, selfParticipant } from './personalBalances';
 import type { CachedGroup, Command } from './types';
 import { Avatar, balanceColor, Icon, IconBadge, SectionHeading, useUI } from './ui';
 import { EmptyState } from './UIStates';
-import { concentricRadius, radii } from './theme';
+import { cardTileRadius } from './theme';
 
-const innerRadius = concentricRadius(radii.surface, 12);
 
 function GroupListRow({
   row,
@@ -62,7 +61,7 @@ function GroupListRow({
   return (
     <Card segment={{ first, last }}>
       {group.is_direct ? (
-        <PersonRow {...props} name={name} titleContent={title} photo={counterpart?.profile_photo} avatarRadius={innerRadius} style={styles.row}>
+        <PersonRow {...props} name={name} titleContent={title} photo={counterpart?.profile_photo} style={styles.row}>
           {body}
         </PersonRow>
       ) : (
@@ -71,9 +70,9 @@ function GroupListRow({
           style={styles.row}
           leading={
             group.group_photo && !group.quick_split ? (
-              <Avatar name={name} photo={group.group_photo} size={40} radius={innerRadius} />
+              <Avatar name={name} photo={group.group_photo} size={40} radius={cardTileRadius} />
             ) : (
-              <IconBadge name={group.quick_split ? 'bill' : 'groups'} size={24} diameter={40} radius={innerRadius} />
+              <IconBadge name={group.quick_split ? 'bill' : 'groups'} size={24} diameter={40} radius={cardTileRadius} />
             )
           }
         >
@@ -142,7 +141,7 @@ export default function GroupList({
   const named = groups.filter((row) => !row.group.quick_split);
   return [
     ...list(named),
-    <SectionHeading key="quick-splits-heading" style={[styles.heading, named.length > 0 && styles.separated]}>
+    <SectionHeading key="quick-splits-heading">
       Quick splits
     </SectionHeading>,
     ...list(quickSplits),
@@ -150,9 +149,7 @@ export default function GroupList({
 }
 
 const styles = StyleSheet.create({
-  heading: { marginBottom: 12 },
-  separated: { marginTop: 12 },
   titleLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   name: { flexShrink: 1 },
-  row: { paddingHorizontal: 0, minHeight: standardRowHeight },
+  row: { minHeight: standardRowHeight },
 });

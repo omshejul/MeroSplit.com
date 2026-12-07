@@ -2,6 +2,7 @@ import { useLoading } from './LoadingOverlay';
 import { EmptyState, LoadingState } from './UIStates';
 import KeyboardDialog, { CloseDialogActions, Dialog, DialogScrollBody } from './KeyboardDialog';
 import { ConfirmDialog } from './ConfirmDialog';
+import { assistantConnectionPadding, cardLayout } from './theme';
 import { Card } from './Card';
 import { APP_ORIGIN } from './appLinks';
 import React, { useEffect, useRef, useState } from 'react';
@@ -140,15 +141,15 @@ export default function MCPSettings({
                 flexDirection: 'row',
                 alignItems: 'center',
                 flexWrap: 'wrap',
-                gap: 12,
-                paddingHorizontal: 20,
-                paddingVertical: 20,
+                gap: cardLayout.rowGap,
+                paddingHorizontal: cardLayout.rowInset,
+                paddingVertical: assistantConnectionPadding,
                 backgroundColor: palette.soft,
               }}
             >
               <Icon name="software" />
               <View style={{ flex: 1, minWidth: 100, gap: 2 }}>
-                <Text style={ui.rowTitle}>{value.client_name}</Text>
+                <Text numberOfLines={1} ellipsizeMode="tail" style={ui.rowTitle}>{value.client_name}</Text>
                 <Text style={ui.caption}>Connected</Text>
               </View>
               <Button

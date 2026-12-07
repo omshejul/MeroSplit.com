@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
-import { switchThumb } from '../src/theme.ts';
+import { cardLayout, switchThumb } from '../src/theme.ts';
 function control(initial: boolean, os = 'native') {
   const values: any[] = [], effects: (() => void)[] = [], dependencies: any[][] = [];
   let cursor = 0;
@@ -25,7 +25,7 @@ function control(initial: boolean, os = 'native') {
     View: 'View',
     Text: 'Text',
     Switch: 'Switch',
-    switchThumb,
+    switchThumb, cardLayout, useCardRow: () => undefined,
     ListRow: 'ListRow',
     Icon: 'Icon',
     Button: 'Button',

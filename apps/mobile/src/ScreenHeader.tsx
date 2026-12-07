@@ -42,6 +42,8 @@ export function ScreenHeader({
   const heading = showTitle && (
     <SectionHeading
       level={1}
+      spacing="none"
+      ellipsizeMode="tail"
       numberOfLines={titleLines || undefined}
       accessibilityLabel={title}
       adjustsFontSizeToFit={titleLines === 1}

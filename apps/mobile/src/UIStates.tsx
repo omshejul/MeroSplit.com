@@ -4,6 +4,7 @@ import { Text } from 'react-native-paper';
 import { Card } from './Card';
 import { Button, ErrorText, useUI } from './ui';
 import LoadingSpinner from './LoadingSpinner';
+import { balanceRow, cardLayout, dialogLayout } from './theme';
 import { pageGutter } from './pageLayout';
 
 type ViewStyle = React.ComponentProps<typeof View>['style'];
@@ -60,8 +61,11 @@ export function ErrorState({
 }) {
   const { palette } = useUI();
   const card = (
-    <Card style={[styles.error, { backgroundColor: palette.negativeSoft }]}>
-      <ErrorText live>{error}</ErrorText>
+    <Card insetSurface={{ innerRadius: balanceRow.actionRadius, inset: balanceRow.actionInset }}
+      style={[styles.error, { backgroundColor: palette.negativeSoft }]}>
+      <View style={[styles.errorCopy, !onRetry && styles.errorCopyBottom]}>
+        <ErrorText live>{error}</ErrorText>
+      </View>
       {onRetry && (
         <Button
           title={retryLabel}
@@ -99,7 +103,9 @@ export function LoadingState({ label, spinner = false, style }: { label: string;
 
 const styles = StyleSheet.create({
   status: { flexGrow: 0, flexShrink: 1 },
-  error: { padding: pageGutter, gap: 12 },
+  error: { gap: dialogLayout.actionGap },
+  errorCopy: { marginHorizontal: cardLayout.textInset - balanceRow.actionInset, paddingTop: cardLayout.textInset - balanceRow.actionInset },
+  errorCopyBottom: { paddingBottom: cardLayout.textInset - balanceRow.actionInset },
   empty: { gap: 10, paddingVertical: pageGutter },
   loading: { gap: 8 },
 });

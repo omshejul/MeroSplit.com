@@ -4,7 +4,7 @@ import { Text } from 'react-native-paper';
 import { adjustmentToPaise, formatMoney, rupeesToPaise, validateExpense, type Split } from './accounting';
 import { paise, type BillSelectionProps } from './billFormModel';
 import { Chip } from './Chip';
-import FieldLabel from './FieldLabel';
+import { SectionHeading } from './SectionHeading';
 import { ChipRow } from './ChipRow';
 import { animateLayout } from './layoutTransition';
 import RowGroup from './RowGroup';
@@ -59,7 +59,7 @@ export function SplitFields({
   return (
     <RowGroup style={{ gap: 8 }}>
       <View accessibilityRole="radiogroup" accessibilityLabel="Split method">
-        <FieldLabel>Split method</FieldLabel>
+        <SectionHeading muted>Split method</SectionHeading>
         <ChipRow>
           {methods.map(({ mode, label, icon }) => (
             <Chip
@@ -102,7 +102,7 @@ export function SplitFields({
           onChange={(participantIds) => onChange({ participantIds })}
         />}
       </View>
-      <View>
+      <RowGroup>
         {participants
           .filter((person) => !person.removed || draft.participantIds.includes(person.id))
           .map((person) => (
@@ -132,7 +132,7 @@ export function SplitFields({
               onChange={(value) => onChange({ splitValues: { ...draft.splitValues, [person.id]: value } })}
             />
           ))}
-      </View>
+      </RowGroup>
       {previewError ? (
         <ErrorText live>{previewError}</ErrorText>
       ) : (

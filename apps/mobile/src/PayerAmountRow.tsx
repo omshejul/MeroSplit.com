@@ -3,6 +3,7 @@ import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from 'react-native-paper';
 import { currencySymbol } from './currency';
 import PersonRow from './PersonRow';
+import { useRowDivider } from './rowDividers';
 import { TextField } from './TextField';
 import type { Participant } from './types';
 import { useUI } from './ui';
@@ -24,8 +25,9 @@ export default function PayerAmountRow({
   const { fontScale } = useWindowDimensions();
   const canEdit = selected && editable;
   const currency = currencySymbol();
+  const divided = useRowDivider();
   return (
-    <View style={[styles.row, { borderBottomColor: palette.line }]}>
+    <View style={divided && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: palette.line }}>
       <PersonRow
         name={person.name} photo={person.profile_photo} title={title} accessibilityLabel={title}
         selection={{ role: 'checkbox', checked: selected }} disabled={disabled} onPress={onToggle} divider={false} style={styles.person}
@@ -45,7 +47,6 @@ export default function PayerAmountRow({
 }
 
 const styles = StyleSheet.create({
-  row: { borderBottomWidth: StyleSheet.hairlineWidth },
   person: { paddingHorizontal: 0 },
   editor: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, paddingBottom: 8 },
   value: { textAlign: 'right', fontVariant: ['tabular-nums'] },

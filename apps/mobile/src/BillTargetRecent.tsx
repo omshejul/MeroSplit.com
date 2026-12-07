@@ -92,7 +92,7 @@ export function BillTargetRecent({
 }
 const styles = StyleSheet.create({
   sectionMargin: { marginHorizontal: pageGutter },
-  recent: { gap: 8, marginBottom: 10 },
+  recent: { gap: 0 },
   recentRow: { minHeight: 80 },
   recentContent: { paddingHorizontal: pageGutter - 8 },
   recentItem: { width: 72, minHeight: 80, alignItems: 'center', gap: 4 },

@@ -58,7 +58,7 @@ export function ImportIdentity({
 }) {
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel="Which person are you?" style={styles.form}>
-      <SectionHeading>Which person are you?</SectionHeading>
+      <SectionHeading parentGap={12}>Which person are you?</SectionHeading>
       {members.map((member, index) => (
         <ImportChoice
           key={index}
@@ -98,7 +98,7 @@ export function ImportPayer({
   return (
     <View style={[styles.review, { borderColor: palette.line }]}>
       <View style={styles.reviewSummary}>
-        <SectionHeading>{title}</SectionHeading>
+        <SectionHeading parentGap={10}>{title}</SectionHeading>
         <Text style={ui.body}>{row.description}</Text>
         <Text style={ui.caption}>{date}</Text>
         <Text style={ui.caption}>Choose who paid and used this bill. Balances stay unchanged.</Text>

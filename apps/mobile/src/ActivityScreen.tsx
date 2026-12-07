@@ -3,7 +3,7 @@ import { EmptyState, ErrorState } from './UIStates';
 import { StatusChip } from './StatusChip';
 import DateHeader from './DateHeader';
 import { Card } from './Card';
-import { concentricRadius, radii } from './theme';
+import { cardTileRadius } from './theme';
 import PaginationFooter from './PaginationFooter';
 import ListRow from './ListRow';
 import { categoryIcon, categoryMeaning, expenseCategory } from './categoryIcons';
@@ -20,7 +20,6 @@ import { activityDay, activityPresentation, activityTime } from './activityPrese
 import type { ActivityItem, ActivityTarget } from './types';
 import { AmountText, balanceColor, Icon, IconBadge, useUI } from './ui';
 
-const activityIconRadius = concentricRadius(radii.surface, 12);
 
 type Props = {
   categoryIcons?: ExpenseIcons;
@@ -182,7 +181,7 @@ function ActivityRow({
             item.bill && !item.bill.deleted && !['bill_reversed', 'bill_deleted'].includes(item.kind) ? categoryIcon(category) : row.icon
           }
           size={21}
-          radius={activityIconRadius}
+          radius={cardTileRadius}
         />
       }
       trailing={

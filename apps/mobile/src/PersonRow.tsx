@@ -1,5 +1,7 @@
 import React from 'react';
 import { Text } from 'react-native-paper';
+import { useCardRow } from './cardRows';
+import { cardTileRadius } from './theme';
 import type { ProfilePhoto } from './types';
 import { Avatar, AmountText, useUI } from './ui';
 import ListRow, { standardRowHeight } from './ListRow';
@@ -19,6 +21,7 @@ export default function PersonRow({
   name, photo, title = name, avatar = true, avatarRadius, titleStyle, titleContent, children, selection, style, trailing, ...props
 }: Props) {
   const { ui } = useUI();
+  const card = useCardRow(avatar);
   const rowHeight = avatar && { minHeight: standardRowHeight };
   const rowStyle: Props['style'] = typeof style === 'function' ? (state) => [rowHeight, style(state)] : [rowHeight, style];
   const accessibilityState = selection
@@ -26,7 +29,7 @@ export default function PersonRow({
     : props.accessibilityState;
   return (
     <ListRow
-      leading={avatar ? <Avatar name={name} photo={photo} size={40} radius={avatarRadius} /> : undefined}
+      leading={avatar ? <Avatar name={name} photo={photo} size={40} radius={card ? cardTileRadius : avatarRadius} /> : undefined}
       {...props}
       style={rowStyle}
       accessibilityRole={selection?.role ?? props.accessibilityRole}

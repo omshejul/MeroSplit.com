@@ -138,7 +138,7 @@ test('busy sheets block user dismissal and replay an app action only after the l
   }
 });
 
-test('split Done reserves the feedback row and fades the error without moving the actions', () => {
+test('split Done reserves feedback only for an empty selection and fades the error without shifting the actions', () => {
   const source = readFileSync(new URL('../src/SheetActions.tsx', import.meta.url), 'utf8')
     .replace(/^import .*$/gm, '').replace(/^export /gm, '');
   const code = ts.transpile(source, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React });
@@ -170,7 +170,7 @@ test('split Done reserves the feedback row and fades the error without moving th
   assert.equal(actions(0)[0].props['aria-hidden'], false);
   assert.deepEqual(motion.at(-1), [1, true]);
   motionEnabled = false;
-  assert.equal(actions(1)[0].props['aria-hidden'], true);
+  assert.equal(actions(1)[0], false);
   assert.deepEqual(motion.at(-1), [0, false]);
   assert.equal(actions(1, false)[0], false);
   actions(1)[1].children[0].props.onPress();
@@ -206,6 +206,7 @@ test('iOS uses a 24pt sheet mask within the full-screen modal and compensates fo
     useRef: (current: unknown) => ({ current }), useState: (initial: () => unknown) => [initial()],
     React: { createElement: (type: any, props: any, ...children: any[]) => ({ type, props: props ?? {}, children }) },
     Platform: { OS: 'ios' }, Modal: 'Modal', useDialogRegistration() {}, KeyboardAvoidingView: 'KeyboardAvoidingView',
+    DialogScrollEdge: 'DialogScrollEdge', useDialogScrollMetrics: () => ({}), useDialogScrollEdge: () => ({ clipped: false }),
     ScrollView: 'ScrollView', View: 'View', RowGroup: 'RowGroup', LoadingOverlay: 'LoadingOverlay', radii: { sheet: 24 },
     StyleSheet: { create: (styles: any) => styles, absoluteFill: {} },
     PanResponder: { create: (handlers: unknown) => ({ panHandlers: handlers }) },
@@ -213,7 +214,7 @@ test('iOS uses a 24pt sheet mask within the full-screen modal and compensates fo
     useWindowDimensions: () => ({ height: 844 }),
     useUI: () => ({ palette: { scrim: 'scrim' }, motion: { enabled: false } }),
   };
-  const component = new Function('env', `with(env){${code};return BottomSheet;}`)(env);
+  const component = new Function('env', `with(env){${code};return Sheet;}`)(env);
   let dismissed = 0;
   const render = (disabled = false) => component({ visible: true, disabled, onDismiss: () => dismissed++, children: 'fields' });
   const nodes = (value: any): any[] => Array.isArray(value) ? value.flatMap(nodes)

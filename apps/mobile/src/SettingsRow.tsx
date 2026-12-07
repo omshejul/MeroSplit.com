@@ -1,6 +1,8 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
+import { cardLayout, cardTileRadius } from './theme';
+import { useCardRow } from './cardRows';
 import { useRowDivider } from './rowDividers';
 import { Button, Icon, IconBadge, useUI, type IconName } from './ui';
 
@@ -33,6 +35,7 @@ export function SettingsRow({
 }) {
   const { ui, palette } = useUI(),
     separated = useRowDivider(divider);
+  const inset = useCardRow(true);
   return (
     <Button
       ref={rowRef}
@@ -45,12 +48,13 @@ export function SettingsRow({
         paddingVertical: iconTile ? 7 : 10,
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 12,
-        borderBottomWidth: separated ? StyleSheet.hairlineWidth : 0,
+        gap: cardLayout.rowGap,
+        ...inset,
+        borderBottomWidth: !inset && separated ? StyleSheet.hairlineWidth : 0,
         borderBottomColor: palette.line,
       }}
     >
-      {iconTile ? <IconBadge name={icon} size={20} /> : <Icon name={icon} size={20} color={palette.muted} />}
+      {iconTile ? <IconBadge name={icon} size={20} radius={inset ? cardTileRadius : undefined} /> : <Icon name={icon} size={20} color={palette.muted} />}
       <View
         style={[
           { flex: 1, minWidth: 0, gap: 3 },
@@ -67,6 +71,10 @@ export function SettingsRow({
         </Text>
       )}
       {chevron && <Icon name={external ? 'external' : 'next'} size={16} color={palette.muted} />}
+      {inset && separated && <View pointerEvents="none" style={{
+        position: 'absolute', bottom: 0, left: inset.paddingLeft, right: inset.paddingRight,
+        height: StyleSheet.hairlineWidth, backgroundColor: palette.line,
+      }} />}
     </Button>
   );
 }
