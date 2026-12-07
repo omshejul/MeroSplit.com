@@ -42,6 +42,7 @@ export default function LegacyPayments({
     <ScrollView ref={ref} {...paging.events} nestedScrollEnabled scrollEventThrottle={100} style={{ maxHeight: 320 }}>
       {payments.map((payment, index) => (
         <PaymentRow
+          inDialog
           key={payment.id}
           first={index === 0}
           last={index === payments.length - 1}

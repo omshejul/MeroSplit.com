@@ -47,7 +47,8 @@ These rules keep `apps/mobile` consistent and easy to change. Follow them for ev
 - Keep 20pt cards for settings and switch groups, field pickers, and lists in sheets and dialogs. Use `surfaceRaised` for those lists.
   Previous members uses the flat list treatment. Settle balance actions and ErrorState keep their specified geometry.
   Standalone balance action cards are 8pt apart.
-- Keep the existing Bills and payments list card, date column and category icons. Show first names in the group ledger when unique in that group.
+- The bill/payment timeline is a condensed flat list (date column, small icon, secondary-size subtitle).
+  Show first names in the group ledger when unique in that group.
 - Leave 12pt between a row’s leading element and its text using `cardLayout.rowGap`.
 - In sheets, place grouped list cards on the 16pt content gutter and fill them with `palette.surfaceRaised`.
 - Keep bill totals right-aligned on the title line. Let the title and subtitle truncate before their amounts.

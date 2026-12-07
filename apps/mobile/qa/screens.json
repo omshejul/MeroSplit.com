@@ -37,6 +37,22 @@
     "ready": "Beachside dinner"
   },
   {
+    "id": "timeline-group",
+    "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100",
+    "state": "timeline",
+    "steps": [],
+    "ready": "Cash paid ₹890.00",
+    "focusedOnly": true
+  },
+  {
+    "id": "timeline-person",
+    "route": "/app/groups/ab1d0000-0000-4000-8000-000000000101",
+    "state": "timeline",
+    "steps": [],
+    "ready": "Cash paid ₹890.00",
+    "focusedOnly": true
+  },
+  {
     "id": "group-balances-expanded",
     "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100",
     "state": "default",

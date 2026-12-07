@@ -76,7 +76,7 @@ async function capture(output, ids) {
   const claims = join(home, '.agent-device/device-claims');
   if (existsSync(claims) && readdirSync(claims).length) throw new Error('A device panel already holds a simulator claim');
   const selected = manifest.filter(screen => (!screen.platforms || screen.platforms.includes('ios'))
-    && (!ids.length || ids.includes(screen.id)));
+    && (ids.length ? ids.includes(screen.id) : !screen.focusedOnly));
   if (!selected.length || ids.some(id => !selected.some(screen => screen.id === id))) throw new Error('Unknown iOS screen ID');
   const failures = [];
   const measurements = {};

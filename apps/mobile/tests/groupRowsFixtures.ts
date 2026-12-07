@@ -1,4 +1,4 @@
-import { balanceRow, disclosureLayout, groupScreenGap } from '../src/theme.ts';
+import { balanceRow, disclosureLayout, groupScreenGap, timeline } from '../src/theme.ts';
 import { withSharedUI } from './componentHarness.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -143,6 +143,7 @@ export function production(name: string, overrides: Record<string, any> = {}) {
       balanceRow,
       disclosureLayout,
       groupScreenGap,
+      timeline,
       PersonalTransferRow: 'PersonalTransferRow',
       PendingChangeRow: 'PendingChangeRow',
       StyleSheet: { create: (styles: unknown) => styles },

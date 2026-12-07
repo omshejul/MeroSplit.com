@@ -11,7 +11,7 @@ import { expenseDraftStore } from '../src/expenseDraft';
 import { accountOwner } from '../src/api';
 import { claimFirstSplitUPIPrompt, claimPushInvitation, getDatabase, saveSession } from '../src/native';
 import { enqueue, saveGroup } from '../src/storage';
-import { account, createFixtureApi, fixtureId, groups, needsReviewCommand, summary } from './fixture-api';
+import { account, createFixtureApi, fixtureGroup, fixtureId, groups, needsReviewCommand, summary } from './fixture-api';
 import type { Session } from '../src/types';
 import type { PaymentReturn } from '../src/paymentReturn';
 
@@ -60,7 +60,8 @@ async function prepare() {
   await db.runAsync('DELETE FROM groups_cache WHERE owner=?', owner);
   await db.runAsync('DELETE FROM group_summaries WHERE owner=?', owner);
   if (!login) {
-    for (const group of groups) {
+    for (const source of groups) {
+      const group = fixtureGroup(source, scenario.state);
       const visible = summary(group);
       const bill = group.expenses.find(value => scenario.route.includes(value.id));
       await saveGroup(db, owner, bill ? { ...visible, focused_expense: bill } : visible, 'shared');
