@@ -40,7 +40,7 @@ export function VersionHistoryRow({ version, change, now, divider = false }: Row
         <Text selectable style={ui.body}>{value(field.field, field.after)}</Text>
       </View>)}
     </View>}
-    {divider && <View pointerEvents="none" style={[styles.divider, { backgroundColor: palette.outline }]} />}
+    {divider && <View pointerEvents="none" style={[styles.divider, { backgroundColor: palette.line }]} />}
   </View>;
 }
 

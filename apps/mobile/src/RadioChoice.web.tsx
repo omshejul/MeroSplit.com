@@ -13,7 +13,7 @@ export default function RadioChoice({ label, value, selected, disabled, onPress,
   const divided = useRowDivider();
   return (
     <label className="mero-radio-choice" data-disabled={disabled || undefined} data-list={inset?.listed || undefined} style={{
-      color: palette.text, borderColor: inset?.listed ? palette.outline : palette.line, ...inset?.style,
+      color: palette.text, borderColor: palette.line, ...inset?.style,
       '--radio-height': `${inset?.listed ? cardLayout.rowHeight : radioLayout.minHeight}px`,
       '--radio-gap': `${cardLayout.rowGap}px`,
       '--radio-divider': divided ? `${dialogLayout.divider}px` : '0',

@@ -96,9 +96,12 @@ test('the settled reveal styles only its bill or payment without changing row di
       const styles = (tree: any) => Object.assign({}, ...elements(tree)
         .find(node => node.props.testID === 'transaction-row')!.props.style({ pressed: false }).flat(Infinity).filter(Boolean));
       const { backgroundColor, boxShadow, ...geometry } = styles(shown);
-      assert.deepEqual(geometry, styles(normal));
+      const { backgroundColor: _resting, ...normalGeometry } = styles(normal);
+      assert.deepEqual(geometry, normalGeometry);
       assert.equal(Boolean(boxShadow), highlighted);
-      assert.equal(backgroundColor, highlighted ? 'accent tint' : undefined);
+      const resting = styles(normal).backgroundColor;
+      assert.equal(backgroundColor, highlighted ? 'accent tint' : resting);
+      assert.equal(Boolean(resting), row.type === 'PaymentRow', 'only payments carry a resting tint');
     }
   }
 });

@@ -149,7 +149,7 @@ export default function SplitPersonRow({
           style={shares ? styles.shareValue : styles.value}
         />
       )}
-      {divided && <View pointerEvents="none" style={[styles.divider, { left: nameStart, backgroundColor: listed ? palette.outline : palette.line }]} />}
+      {divided && <View pointerEvents="none" style={[styles.divider, { left: nameStart, backgroundColor: palette.line }]} />}
     </View>
   );
 }

@@ -53,8 +53,10 @@ function LogRow({
   first,
   last,
   inDialog,
+  tinted,
 }: {
   highlighted?: boolean;
+  tinted?: boolean;
   first: boolean;
   last: boolean;
   inDialog?: boolean;
@@ -84,7 +86,7 @@ function LogRow({
       style={({ pressed }) => [
         s.row,
         !inDialog && [
-          s.edge, { borderBottomColor: palette.timelineDivider }, highlight,
+          s.edge, { borderBottomColor: palette.timelineDivider }, tinted && { backgroundColor: palette.soft }, highlight,
           pressed && !busy && { opacity: 1, backgroundColor: palette.softPressed },
         ],
       ]}
@@ -140,6 +142,7 @@ export function PaymentRow({
       first={first}
       last={last}
       inDialog={inDialog}
+      tinted
       highlighted={highlighted}
       leading={<TransactionIcon name={payment.reversed ? 'refresh' : 'payment'} />}
       date={payment.date}
