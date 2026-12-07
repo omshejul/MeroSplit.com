@@ -95,16 +95,19 @@ test('payment page shows the other person’s address in both directions and the
   assert.equal(address.props.vpa, 'frozen@example');
 });
 
-test('QR payment page uses the same address row and retains a separate copy-payment-link action', () => {
-  const links: string[] = [], quote = { recipient: 'Asha', vpa: 'frozen@example', amount: '500' };
+test('QR payment shows the same address row and asks directly whether the user paid', () => {
+  const answers: boolean[] = [], quote = { recipient: 'Asha', vpa: 'frozen@example', amount: '500' };
   const app = harness('src/PaymentPanels.tsx', 'WebPaymentQuote', { PaymentAddress: 'PaymentAddress', QRCode: 'QRCode',
     useUI: () => ({ ui: {}, palette: { qrBackground: '#FFFFFF' } }) });
-  const tree = app.render({ quote, url: 'upi://pay?synthetic', disabled: false, onCopy: (value: string) => links.push(value) });
+  const tree = app.render({ quote, url: 'upi://pay?synthetic', disabled: false, onAnswer: (paid: boolean) => answers.push(paid) });
   assert.equal(nodes(tree).find(node => node.type === 'QRCode')!.props.backgroundColor, '#FFFFFF');
   const address = nodes(tree).find(node => typeof node.type === 'function' && node.type.name === 'PaymentAddress')!;
   assert.equal(address.props.name, quote.recipient); assert.equal(address.props.vpa, quote.vpa);
-  find(tree, 'title', 'Copy payment link').props.onPress(); assert.deepEqual(links, ['upi://pay?synthetic']);
-  assert.ok(!find(tree, 'title', 'Copy UPI address'), 'the ID has only one copy action');
+  assert.ok(!find(tree, 'title', 'Copy payment link'));
+  assert.ok(!find(tree, 'title', 'Review payment'));
+  find(tree, 'title', 'Yes, I paid').props.onPress();
+  find(tree, 'title', 'No').props.onPress();
+  assert.deepEqual(answers, [true, false]);
 });
 
 test('clipboard uses the native write boundary on phones and awaits browser success or failure', async () => {

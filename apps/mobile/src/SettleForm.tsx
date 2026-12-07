@@ -22,7 +22,6 @@ import { pageGutter } from './pageLayout';
 import { useSettleReturn, type Payment } from './useSettleReturn';
 import { AmountField } from './FormFields';
 import { PaymentAddress, PaymentHelpDialog, UPIAppChooser, WebPaymentQuote } from './PaymentPanels';
-import { copyText } from './clipboard';
 import { UPIPaymentReviewError, availableUPIApps, buildUPIUrl, openUPIPayment, validateUPIPayment } from './upi';
 import type { UPIApp, UPILaunchQuote, UPIPaymentAttempt } from './upi';
 import { openAndroidUPIChooser } from './upiHandoff';
@@ -53,7 +52,7 @@ export default function SettleForm({
   useLoading(saving);
   useScreenRemovalLock(saving || !!chooser);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
-  const { returnRecord, returnError, setReturnError, returnReview, answering, returnRef, armReturn, resolveReturn, transitionReturn } = useSettleReturn({
+  const { returnRecord, returnError, returnReview, answering, returnRef, armReturn, resolveReturn, transitionReturn } = useSettleReturn({
     groupId: group.id, returnPayment, onArmReturn, onReturnPaymentChange, onResolveReturn, mounted, lock, busy, setSaving,
   });
   useEffect(() => {
@@ -122,12 +121,10 @@ export default function SettleForm({
       if (mounted.current) { setWebQuote(null); setError(cause instanceof Error ? cause.message : 'Could not open UPI.'); }
     }).finally(() => { lock.current = false; if (mounted.current) setSaving(false); });
   }
-  async function reviewWebPayment() {
-    if (!webQuote || lock.current || busy) return;
-    lock.current = true; setSaving(true); setError('');
-    try { await transitionReturn({ type: 'review' }); }
-    catch { if (mounted.current) setError('Could not save this payment reminder. Try again.'); }
-    finally { lock.current = false; if (mounted.current) setSaving(false); }
+  function answerWebPayment(paid: boolean) {
+    if (!webQuote || lock.current || busy || returnRef.current?.attemptId !== webQuote.quote.id) return;
+    setWebQuote(null);
+    void resolveReturn(paid, true);
   }
   async function pay(app?: UPIApp) {
     if (lock.current || busy || group.archived) return;
@@ -164,10 +161,6 @@ export default function SettleForm({
     }
     finally { lock.current = false; if (mounted.current) { setSaving(false); setSavingAction(null); } }
   }
-  async function copy(text: string) {
-    try { await copyText(text); notify('Copied.'); }
-    catch { setError('Select the payment details below and copy them.'); }
-  }
   function confirm(value?: Payment) {
     if (disabled || group.archived) return;
     try {
@@ -196,31 +189,27 @@ export default function SettleForm({
   let amountLabel = '';
   try { amountLabel = formatMoney(rupeesToPaise(amount)); } catch { /* Validate on confirmation, without interrupting typing. */ }
   const pendingReturn = returnRecord && returnRecord.groupId === group.id && returnRecord.sender === selfId && (
-    returnRecord.launch === 'opened' || returnRecord.launch === 'opening' && (Platform.OS !== 'web' || !webQuote && !saving) ||
-    paymentReturnNeedsConfirmation(returnRecord)
+    paymentReturnNeedsConfirmation(returnRecord) || !webQuote &&
+    (returnRecord.launch === 'opened' || returnRecord.launch === 'opening' && (Platform.OS !== 'web' || !saving))
   ) ? returnRecord : null;
   if (pendingReturn) {
-    const needsAnswer = paymentReturnNeedsConfirmation(pendingReturn);
-    const review = () => void transitionReturn({ type: 'review' }).catch(() => setReturnError('Could not save this payment reminder. Try again.'));
+    const answerDisabled = disabled || pendingReturn.launch === 'opening' && Platform.OS !== 'web';
     return <View style={styles.form}>
-      <SectionHeading>{needsAnswer
-        ? `Did you pay ${pendingReturn.payeeName} ${formatMoney(pendingReturn.amount, 'INR')}?`
-        : `${formatMoney(pendingReturn.amount, 'INR')} to ${pendingReturn.payeeName}`}</SectionHeading>
+      <SectionHeading>Did you pay with UPI?</SectionHeading>
+      <Text style={ui.body}>{formatMoney(pendingReturn.amount, 'INR')} to {pendingReturn.payeeName}</Text>
       <PaymentAddress name={pendingReturn.payeeName} vpa={pendingReturn.vpa} />
       <StatusSlot error message={returnError} />
       {returnReview ? <Button title="Review balance" kind="primary" onPress={onCancel} disabled={disabled} />
         : pendingReturn.decision !== null && !answering ? (
         <Button title={saving ? 'Confirming update…' : 'Try again'} kind="primary"
           onPress={() => void resolveReturn(pendingReturn.decision === 'paid')} disabled={disabled} />
-      ) : needsAnswer ? <>
+      ) : <>
         <Button title={answering === 'paid' ? 'Recording payment…' : 'Yes, I paid'} kind="primary"
-          onPress={() => void resolveReturn(true)} disabled={disabled} />
-        <Button title={answering === 'unpaid' ? 'Confirming…' : 'No'} kind="tonal" onPress={() => void resolveReturn(false)} disabled={disabled} />
+          onPress={() => void resolveReturn(true, true)} disabled={answerDisabled} />
+        <Button title={answering === 'unpaid' ? 'Confirming…' : 'No'} kind="tonal"
+          onPress={() => void resolveReturn(false, true)} disabled={answerDisabled} />
         <StatusChip label="Payment failed" tone="negative" onPress={() => setFailureHelp(true)} disabled={disabled} />
-      </> : (
-        <Button title="Review payment" kind="primary" onPress={review}
-          disabled={disabled || pendingReturn.launch === 'opening' && Platform.OS !== 'web'} />
-      )}
+      </>}
       <PaymentHelpDialog visible={failureHelp} name={pendingReturn.payeeName} vpa={pendingReturn.vpa} onClose={() => setFailureHelp(false)} />
     </View>;
   }
@@ -288,8 +277,9 @@ export default function SettleForm({
     </Text>}
     <KeyboardDialog visible={!!webQuote} label="Pay with UPI" dismissable={!saving} onDismiss={() => { if (!saving) setWebQuote(null); }}>
       <Dialog.Title>Pay with UPI</Dialog.Title>
-      <DialogScrollBody>{!!error && <DialogError message={error} />}{webQuote && <WebPaymentQuote quote={webQuote.quote} url={webQuote.url} disabled={disabled}
-        onCopy={text => void copy(text)} onOpen={openWebPayment} onReview={() => void reviewWebPayment()} />}</DialogScrollBody>
+      <DialogScrollBody>{!!error && <DialogError message={error} />}{webQuote && <WebPaymentQuote quote={webQuote.quote}
+        url={webQuote.url} disabled={disabled} onOpen={returnRecord?.launch === 'opening' ? openWebPayment : undefined}
+        onAnswer={answerWebPayment} />}</DialogScrollBody>
       <CloseDialogActions onClose={() => setWebQuote(null)} disabled={saving} />
     </KeyboardDialog>
     {confirmation}

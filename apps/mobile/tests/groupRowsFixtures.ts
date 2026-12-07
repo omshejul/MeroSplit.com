@@ -1,4 +1,4 @@
-import { balanceRow } from '../src/theme.ts';
+import { balanceRow, disclosureLayout, groupScreenGap } from '../src/theme.ts';
 import { withSharedUI } from './componentHarness.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -119,6 +119,7 @@ export function production(name: string, overrides: Record<string, any> = {}) {
       Avatar: 'Avatar',
       AmountText: 'AmountText',
       Text: 'Text',
+      Card: 'Card',
       SectionHeading: 'SectionHeading',
       View: 'View',
       Pressable: 'Pressable',
@@ -138,6 +139,8 @@ export function production(name: string, overrides: Record<string, any> = {}) {
       BillPeople: 'BillPeople',
       RecordAttribution: 'RecordAttribution',
       balanceRow,
+      disclosureLayout,
+      groupScreenGap,
       PersonalTransferRow: 'PersonalTransferRow',
       PendingChangeRow: 'PendingChangeRow',
       StyleSheet: { create: (styles: unknown) => styles },

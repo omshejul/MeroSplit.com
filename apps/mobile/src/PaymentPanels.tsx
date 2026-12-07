@@ -31,9 +31,9 @@ export function PaymentAddress({ name, vpa }: { name: string; vpa: string }) {
   </View>;
 }
 
-export function WebPaymentQuote({ quote, url, disabled, onCopy, onOpen, onReview }: {
+export function WebPaymentQuote({ quote, url, disabled, onOpen, onAnswer }: {
   quote: UPILaunchQuote; url: string; disabled: boolean;
-  onCopy: (text: string) => void; onOpen: () => void; onReview: () => void;
+  onOpen?: () => void; onAnswer: (paid: boolean) => void;
 }) {
   const { ui, palette } = useUI();
   return <View style={{ gap: 12 }}>
@@ -43,9 +43,10 @@ export function WebPaymentQuote({ quote, url, disabled, onCopy, onOpen, onReview
       <QRCode value={url} size={200} quietZone={12} backgroundColor={palette.qrBackground} />
     </Card>
     <PaymentAddress name={quote.recipient} vpa={quote.vpa} />
-    <Button title="Review payment" kind="primary" disabled={disabled} onPress={onReview} />
-    <Button title="Copy payment link" kind="tonal" disabled={disabled} onPress={() => onCopy(url)} />
-    <Button title="Open UPI app on this device" kind="tonal" disabled={disabled} onPress={onOpen} />
+    {onOpen && <Button title="Open UPI app on this device" kind="tonal" disabled={disabled} onPress={onOpen} />}
+    <Text style={ui.rowTitle}>Did you pay with UPI?</Text>
+    <Button title="Yes, I paid" kind="primary" disabled={disabled} onPress={() => onAnswer(true)} />
+    <Button title="No" kind="tonal" disabled={disabled} onPress={() => onAnswer(false)} />
   </View>;
 }
 

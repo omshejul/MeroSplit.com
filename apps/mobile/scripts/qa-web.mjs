@@ -13,7 +13,8 @@ const started = performance.now();
 const project = fileURLToPath(new URL('../', import.meta.url));
 const screens = JSON.parse(await readFile(new URL('../qa/screens.json', import.meta.url), 'utf8'));
 const selected = process.argv.slice(2);
-const cases = screens.filter(screen => (!selected.length || selected.includes(screen.id)) && (!screen.platforms || screen.platforms.includes('web')));
+const cases = screens.filter(screen =>
+  (selected.length ? selected.includes(screen.id) : !screen.focusedOnly) && (!screen.platforms || screen.platforms.includes('web')));
 if (!cases.length || selected.some(id => !cases.some(screen => screen.id === id))) throw new Error('Unknown screen ID');
 const output = await mkdtemp(join(homedir(), '.codex/tmp/merosplit-web-proof-'));
 const distribution = join(output, 'build');

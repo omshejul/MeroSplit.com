@@ -13,7 +13,7 @@ import LegacyPayments from './LegacyPayments';
 import { useLoading } from './LoadingOverlay';
 import PaginationFooter from './PaginationFooter';
 import PersonalTransferRow from './PersonalTransferRow';
-import { balanceRow } from './theme';
+import { balanceRow, groupScreenGap } from './theme';
 import StaggerItem, { type ListEntry } from './StaggerItem';
 import { EmptyState, ErrorState, LoadingState, StatusSlot } from './UIStates';
 import { balanceKey } from './balanceExplanation';
@@ -280,7 +280,7 @@ const s = StyleSheet.create({
   highlightedCell: { zIndex: 1 },
   sortAction: { paddingHorizontal: 5 },
   balances: { gap: balanceRow.gap },
-  content: { gap: 10 },
+  content: { gap: groupScreenGap },
   logHeading: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
   empty: { alignItems: 'center', paddingVertical: 20 },
   flex: { flex: 1, minWidth: 0 },

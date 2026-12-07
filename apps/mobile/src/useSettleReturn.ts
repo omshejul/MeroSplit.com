@@ -77,14 +77,17 @@ export function useSettleReturn({
     armedHere.current = record.attemptId;
     returnRef.current = record; setReturnRecord(record); setReturnError(''); setReturnReview(false);
   }
-  async function resolveReturn(paid: boolean) {
-    if (lock.current || busy || !returnRef.current || !paymentReturnNeedsConfirmation(returnRef.current)) return;
+  async function resolveReturn(paid: boolean, askDirectly = false) {
+    const current = returnRef.current;
+    if (lock.current || busy || !current) return;
+    const needsConfirmation = paymentReturnNeedsConfirmation(current);
+    if (!needsConfirmation && (!askDirectly || !['opening', 'opened'].includes(current.launch))) return;
+    const ready = needsConfirmation ? current : paymentReturnEvent(current, { type: 'review' });
+    const frozen = paymentReturnEvent(ready, { type: 'decision', paid });
     lock.current = true; setSaving(true); setReturnError('');
-    if (returnRef.current.decision === null) setAnswering(paid ? 'paid' : 'unpaid');
+    if (current.decision === null) setAnswering(paid ? 'paid' : 'unpaid');
     try {
-      await transitionReturn({ type: 'decision', paid });
-      const frozen = returnRef.current!;
-      await returnWrites.current;
+      await persistReturn(frozen);
       await onResolveReturn(frozen, frozen.decision === 'paid');
     } catch (cause) {
       if (mounted.current) {
@@ -97,5 +100,5 @@ export function useSettleReturn({
     }
   }
 
-  return { returnRecord, returnError, setReturnError, returnReview, answering, returnRef, armReturn, resolveReturn, transitionReturn };
+  return { returnRecord, returnError, returnReview, answering, returnRef, armReturn, resolveReturn, transitionReturn };
 }

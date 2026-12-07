@@ -122,7 +122,7 @@ test('leaving the production screen during durable arm prevents the OS handoff',
 });
 
 test('production Yes is single-flight; uncertain retry preserves one frozen payload and cannot become No', async () => {
-  let record = paymentReturnEvent(fresh(), { type: 'review' });
+  const record = paymentReturnEvent(fresh(), { type: 'opening' });
   const returnRef = { current: record }, lock = { current: false }, errors: string[] = [], sent: PaymentReturn[] = [];
   let release!: () => void;
   const gate = new Promise<void>(resolve => { release = resolve; });
@@ -131,6 +131,7 @@ test('production Yes is single-flight; uncertain retry preserves one frozen payl
     lock,
     busy: false,
     returnRef,
+    paymentReturnEvent,
     paymentReturnNeedsConfirmation,
     setSaving: () => {},
     setReturnError: (value: string) => errors.push(value),
@@ -138,15 +139,16 @@ test('production Yes is single-flight; uncertain retry preserves one frozen payl
     mounted: { current: true },
     PaymentReturnReviewError,
     setAnswering: () => {},
-    transitionReturn: async (event: PaymentReturnEvent) => { returnRef.current = paymentReturnEvent(returnRef.current, event); },
-    returnWrites: { current: Promise.resolve() },
+    persistReturn: async (next: PaymentReturn) => { returnRef.current = next; },
     onResolveReturn: async (frozen: PaymentReturn, paid: boolean) => {
       assert.equal(paid, true);
       sent.push(structuredClone(frozen));
       if (first) { first = false; await gate; throw Error('response lost'); }
     },
   });
-  const firstPress = resolveReturn(true);
+  await resolveReturn(true);
+  assert.equal(sent.length, 0, 'opening UPI alone cannot record a payment');
+  const firstPress = resolveReturn(true, true);
   await Promise.resolve();
   await resolveReturn(true);
   release();

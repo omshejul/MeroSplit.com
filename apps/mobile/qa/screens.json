@@ -28,6 +28,15 @@
     "ready": "Beachside dinner"
   },
   {
+    "id": "group-balances-expanded",
+    "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100",
+    "state": "default",
+    "steps": [{ "press": "Group balances" }],
+    "ready": "Ana Patel owes Ravi Kumar",
+    "platforms": ["web"],
+    "focusedOnly": true
+  },
+  {
     "id": "members",
     "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100/settings",
     "state": "default",
@@ -231,10 +240,10 @@
         "press": "Pay with UPI"
       },
       {
-        "press": "Review payment"
+        "press": "Done"
       }
     ],
-    "ready": "Yes, I paid",
+    "ready": "Did you pay with UPI?",
     "ios": {
       "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100/payment",
       "state": "returned-payment"
