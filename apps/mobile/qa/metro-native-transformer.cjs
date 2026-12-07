@@ -16,7 +16,8 @@ const seeds = {
     ['returnPayment={returnPayment} onArmReturn=', 'returnPayment={globalThis.__meroQA?.paymentReturn ?? returnPayment} onArmReturn='],
   ],
   'src/BillPeople.tsx': [
-    ['[open, setOpen] = useState(false)', '[open, setOpen] = useState(title === "Who paid?" ? globalThis.__meroQA?.id === "payer" : globalThis.__meroQA?.id.startsWith("split-") ?? false)'],
+    ['[open, setOpen] = useState(false)', '[open, setOpen] = useState(title === "Who paid?" ? globalThis.__meroQA?.id === "payer" : ' +
+      'globalThis.__meroQA?.id.startsWith("split-") ?? false)'],
   ],
   'src/useBillChat.ts': [toggle('setSettings', 'chat-settings')],
   'src/AccountNotifications.tsx': [
@@ -36,7 +37,8 @@ const seeds = {
   'src/SettleForm.tsx': [
     [
       'apps: UPIApp[] } | null>(null);',
-      'apps: UPIApp[] } | null>(globalThis.__meroQA?.id === "upi-chooser" && proposal ? { payment: proposal, target: globalThis.__meroQA.target, apps: globalThis.__meroQA.apps } : null);',
+      'apps: UPIApp[] } | null>(globalThis.__meroQA?.id === "upi-chooser" && proposal ? ' +
+        '{ payment: proposal, target: globalThis.__meroQA.target, apps: globalThis.__meroQA.apps } : null);',
     ],
   ],
 };

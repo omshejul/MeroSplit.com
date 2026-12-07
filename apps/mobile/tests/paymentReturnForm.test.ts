@@ -33,7 +33,7 @@ const returnFile = ts.createSourceFile('useSettleReturn.ts', returnHook, ts.Scri
 function productionFunction(name: string, context: Record<string, unknown>) {
   let found: ts.FunctionDeclaration | undefined;
   function visit(node: ts.Node) { if (ts.isFunctionDeclaration(node) && node.name?.text === name) found = node; ts.forEachChild(node, visit); }
-  const sourceFile = name === 'resolveReturn' ? returnFile : file;
+  const sourceFile = ['persistReturn', 'transitionReturn', 'resolveReturn'].includes(name) ? returnFile : file;
   visit(sourceFile); assert.ok(found, `${name} production callsite exists`);
   const javascript = ts.transpileModule(found.getText(sourceFile), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
   return Function(...Object.keys(context), `${javascript}; return ${name};`)(...Object.values(context));
@@ -121,8 +121,42 @@ test('leaving the production screen during durable arm prevents the OS handoff',
   assert.equal(paymentReturnNeedsConfirmation(flow.record), false);
 });
 
+test('production review persists before a decision is accepted and the decision persists before resolution', async () => {
+  const returnRef = { current: paymentReturnEvent(fresh(), { type: 'opening' }) };
+  const returnWrites = { current: Promise.resolve() };
+  const mounted = { current: true };
+  const lock = { current: false };
+  const persisted: PaymentReturn[] = [];
+  const sent: PaymentReturn[] = [];
+  const persistReturn = productionFunction('persistReturn', {
+    returnRef, returnWrites, mounted, setReturnRecord: () => {},
+    returnChange: { current: async (record: PaymentReturn) => { persisted.push(record); } },
+  });
+  const transitionReturn = productionFunction('transitionReturn', { returnRef, paymentReturnEvent, persistReturn });
+  const resolveReturn = productionFunction('resolveReturn', {
+    lock, busy: false, returnRef, returnWrites, mounted, paymentReturnNeedsConfirmation, transitionReturn,
+    setSaving: () => {}, setAnswering: () => {}, setReturnError: () => {}, setReturnReview: () => {}, PaymentReturnReviewError,
+    onResolveReturn: async (record: PaymentReturn) => {
+      assert.equal(persisted.at(-1), record);
+      sent.push(record);
+    },
+  });
+  await resolveReturn(true);
+  assert.equal(persisted.length, 0);
+  assert.equal(sent.length, 0);
+  const review = productionFunction('reviewWebPayment', {
+    webQuote: { quote }, lock, busy: false, mounted, setSaving: () => {}, setError: () => {}, transitionReturn,
+  });
+  await review();
+  assert.deepEqual(persisted.map(record => [record.reviewRequested, record.decision]), [[true, null]]);
+  assert.equal(sent.length, 0);
+  await resolveReturn(true);
+  assert.deepEqual(persisted.map(record => [record.reviewRequested, record.decision]), [[true, null], [true, 'paid']]);
+  assert.deepEqual(sent, [persisted[1]]);
+});
+
 test('production Yes is single-flight; uncertain retry preserves one frozen payload and cannot become No', async () => {
-  const record = paymentReturnEvent(fresh(), { type: 'opening' });
+  const record = paymentReturnEvent(fresh(), { type: 'review' });
   const returnRef = { current: record }, lock = { current: false }, errors: string[] = [], sent: PaymentReturn[] = [];
   let release!: () => void;
   const gate = new Promise<void>(resolve => { release = resolve; });
@@ -131,7 +165,6 @@ test('production Yes is single-flight; uncertain retry preserves one frozen payl
     lock,
     busy: false,
     returnRef,
-    paymentReturnEvent,
     paymentReturnNeedsConfirmation,
     setSaving: () => {},
     setReturnError: (value: string) => errors.push(value),
@@ -139,16 +172,15 @@ test('production Yes is single-flight; uncertain retry preserves one frozen payl
     mounted: { current: true },
     PaymentReturnReviewError,
     setAnswering: () => {},
-    persistReturn: async (next: PaymentReturn) => { returnRef.current = next; },
+    transitionReturn: async (event: PaymentReturnEvent) => { returnRef.current = paymentReturnEvent(returnRef.current, event); },
+    returnWrites: { current: Promise.resolve() },
     onResolveReturn: async (frozen: PaymentReturn, paid: boolean) => {
       assert.equal(paid, true);
       sent.push(structuredClone(frozen));
       if (first) { first = false; await gate; throw Error('response lost'); }
     },
   });
-  await resolveReturn(true);
-  assert.equal(sent.length, 0, 'opening UPI alone cannot record a payment');
-  const firstPress = resolveReturn(true, true);
+  const firstPress = resolveReturn(true);
   await Promise.resolve();
   await resolveReturn(true);
   release();

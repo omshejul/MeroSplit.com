@@ -271,6 +271,53 @@
     }
   },
   {
+    "id": "payment-reviewed",
+    "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100",
+    "state": "upi",
+    "steps": [
+      {
+        "press": "Settle balance with Ravi Kumar",
+        "prefix": true
+      },
+      {
+        "press": "Pay with UPI"
+      },
+      {
+        "press": "Review payment"
+      }
+    ],
+    "ready": "Did you pay?",
+    "platforms": [
+      "web"
+    ],
+    "focusedOnly": true
+  },
+  {
+    "id": "payment-decision",
+    "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100",
+    "state": "upi-decision",
+    "steps": [
+      {
+        "press": "Settle balance with Ravi Kumar",
+        "prefix": true
+      },
+      {
+        "press": "Pay with UPI"
+      },
+      {
+        "press": "Review payment"
+      },
+      {
+        "press": "No"
+      }
+    ],
+    "ready": "Unpaid attempt cancelled.",
+    "platforms": [
+      "web"
+    ],
+    "focusedOnly": true
+  },
+  {
     "id": "returned-payment",
     "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100",
     "state": "upi",
@@ -284,6 +331,9 @@
       },
       {
         "press": "Done"
+      },
+      {
+        "press": "Review payment"
       }
     ],
     "ready": "Did you pay?",

@@ -119,7 +119,9 @@ export function createFixtureApi(state: string) {
     }];
     if (path === '/me/notifications' || path === '/me/chat-notifications') return [{ notices: [], has_more: false }];
     if (path === '/expense-icons') return [{ items: [] }];
-    if (path === '/group-invite-links/preview') return [{ id: groups[0].id, name: groups[0].name, version: groups[0].version, people: [], already_member: false }];
+    if (path === '/group-invite-links/preview') return [{
+      id: groups[0].id, name: groups[0].name, version: groups[0].version, people: [], already_member: false,
+    }];
     if (group) {
       const page = { read_mode: 'page', group_id: group.id, version: group.version, next_cursor: null };
       if (!resource) return state === 'balance-error' ? [{ detail: 'Synthetic full balance unavailable' }, 503] : [group];
@@ -149,6 +151,14 @@ export function createFixtureApi(state: string) {
           return [{ id, version: group.version }];
         }
         const attempt = attempts.get(itemId);
+        if (attempt && state === 'upi-decision') {
+          if (action === 'launch') attempt.state = 'prepared';
+          if (method === 'GET' && !action) return [{ ...attempt, current_group_version: group.version }];
+          if (method === 'POST' && action === 'cancel') {
+            attempt.state = 'cancelled';
+            return [{ id: group.id, version: group.version }];
+          }
+        }
         if (attempt && action === 'launch') return [{
           ...attempt, attempt_id: attempt.id, vpa: participants[1].payment_profile?.vpa,
           recipient: names[1], currency: 'INR', group_version: group.version, payee_version: 1,

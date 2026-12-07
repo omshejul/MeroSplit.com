@@ -5,8 +5,7 @@ These rules keep `apps/mobile` consistent and easy to change. Follow them for ev
 ## Files
 
 - Aim for at most 250 lines per `.ts`/`.tsx` file, and under 150 for components. 300 lines is the hard cap, enforced by a test. The test has a short allowlist
-  for pure data or generated tables only, and each entry gives a one-line reason. Until the legacy files are split, their main-branch counts are enforced as
-  individual ceilings.
+  for pure data or generated tables only, and each entry gives a one-line reason.
 - Keep lines at 160 characters or fewer. Don't cram code to meet the line count.
 - One component per file, plus its small private helpers.
 - Screens compose components and hooks. API, storage, sync and draft logic live in hooks or modules, not in screen files.
