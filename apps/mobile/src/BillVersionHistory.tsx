@@ -145,7 +145,7 @@ export default function BillVersionHistory({ session, groupId, billId, groupVers
         <View style={styles.subtitle}>
           <Text style={ui.body}>{title}</Text>
           {shown && !online && <Text style={ui.caption}>Downloaded versions. Connect to check for newer changes.</Text>}
-          {shown && !!error && (
+          {rows.length > 0 && !!error && (
             <ErrorState error={error} retryKind="tonal" disabled={busy} onRetry={online && !paging.failed ? tryAgain : undefined} />
           )}
           {selected && (
@@ -158,7 +158,7 @@ export default function BillVersionHistory({ session, groupId, billId, groupVers
         </View>
       }
       ListEmptyComponent={error
-        ? <ErrorState error={error} retryKind="tonal" onRetry={online ? tryAgain : undefined} style={styles.status} />
+        ? <ErrorState error={error} retryKind="tonal" disabled={busy} onRetry={online ? tryAgain : undefined} style={styles.status} />
         : !shown ? (cacheScope === scope ? <LoadingSpinner visible /> : undefined)
           : selected ? undefined : <EmptyState message={emptyMessage} />}
       ListFooterComponent={

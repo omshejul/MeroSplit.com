@@ -240,7 +240,7 @@ export default function GroupScreen({
           }} />
           {(searchable || showSearch) &&
             <Button
-              kind="text"
+              kind="tonal"
               iconOnly={headingWidth / fontScale < 425}
               style={s.sortAction}
               title="Search"

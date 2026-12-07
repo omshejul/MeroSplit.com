@@ -218,7 +218,7 @@ export default function ExplanationBody({
           <Button
             title="Open bill"
             icon="bill"
-            kind="text"
+            kind="tonal"
             accessibilityLabel={`Open bill: ${bill.description}`}
             onPress={() => onOpenBill(bill)}
             style={{ alignSelf: 'flex-start' }}

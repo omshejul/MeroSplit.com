@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
+import { switchThumb } from '../src/theme.ts';
 function control(initial: boolean, os = 'native') {
   const values: any[] = [], effects: (() => void)[] = [], dependencies: any[][] = [];
   let cursor = 0;
@@ -24,10 +25,11 @@ function control(initial: boolean, os = 'native') {
     View: 'View',
     Text: 'Text',
     Switch: 'Switch',
+    switchThumb,
     ListRow: 'ListRow',
     Icon: 'Icon',
     Button: 'Button',
-    useUI: () => ({ ui: {}, palette: { outline: '#888', switchOn: '#08f' } }),
+    useUI: () => ({ ui: {}, palette: { outline: '#888', accent: '#08f' } }),
     useState: (initial: any) => {
       const i = cursor++;
       if (!(i in values)) values[i] = initial;

@@ -43,7 +43,7 @@ export default function PaymentDetail({
         {onShowInGroup && (
           <Button
             title="Show in group"
-            kind="text"
+            kind="tonal"
             size="small"
             style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }}
             onPress={onShowInGroup}

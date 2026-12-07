@@ -12,6 +12,7 @@ test('Payment failed opens frozen-address help without answering or changing the
     isPersonalPayment,
     paymentReturnNeedsConfirmation,
     PaymentAddress: 'PaymentAddress',
+    StatusChip: 'StatusChip',
     PaymentHelpDialog: 'PaymentHelpDialog',
     LoadingSpinner: 'LoadingSpinner',
     UPIAppChooser: 'UPIAppChooser',
@@ -39,7 +40,9 @@ test('Payment failed opens frozen-address help without answering or changing the
   let tree = app.render(props);
   assert.ok(find(tree, 'title', 'Yes, I paid'));
   assert.ok(find(tree, 'title', 'No'));
-  find(tree, 'title', 'Payment failed').props.onPress();
+  const failed = find(tree, 'label', 'Payment failed');
+  assert.equal(failed.props.tone, 'negative');
+  failed.props.onPress();
   tree = app.render(props);
   const help = nodes(tree).find((node) => node.type === 'PaymentHelpDialog')!;
   assert.equal(help.props.visible, true);
@@ -100,7 +103,7 @@ test('Google Pay info pill opens address help without selecting an app or prepar
   const content = harness('src/PaymentPanels.tsx', 'PaymentHelpDialog').render(help.props);
   assert.equal(nodes(content).find((node) => node.type === 'DialogScrollBody')!.props.paddingVertical, 0);
   const address = nodes(content).find((node) => node.type?.name === 'PaymentAddress')!;
-  assert.equal(address.props.tonalCopy, true);
+  assert.equal(address.props.name, 'Asha');
   help.props.onClose();
   tree = app.render(props);
   const launch = find(tree, 'accessibilityLabel', 'Google Pay');

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ApiError } from '../src/api.ts';
-import { button, component, nodes, prepareJoin, production, tick, type Element } from './membersComponentsFixtures.ts';
+import { button, component, joinChoice, nodes, prepareJoin, production, tick, type Element } from './membersComponentsFixtures.ts';
 
 test('existing-person choice waits for explicit identity confirmation, then submit the stable ID', async () => {
   const calls:any[]=[];let done=0;
@@ -12,6 +12,8 @@ test('existing-person choice waits for explicit identity confirmation, then subm
   app.render('GroupJoinDialog',props);await app.commit();
   const picker = app.render('GroupJoinDialog', props);
   assert.ok(button(picker, 'Add myself'));
+  assert.equal(joinChoice(picker)!.props.accessibilityState.checked, false);
+  assert.equal(button(picker, 'Cancel').props.kind, 'tonal');
   assert.equal(button(component(picker, 'ScrollView'), 'Add myself'), undefined, 'the add action stays outside the scrolling list');
   let tree=prepareJoin(app,props,'This is me');
   button(tree, 'Cancel').props.onPress();
@@ -56,7 +58,7 @@ test('a stale selected person requires refreshed choices and never silently join
   tree = app.render('GroupJoinDialog', props);
   await app.commit();
   tree = app.render('GroupJoinDialog', props);
-  assert.equal(button(tree, 'This is me'), undefined);
+  assert.equal(joinChoice(tree), undefined);
   assert.ok(component(tree, 'TextField'));
   assert.equal(button(tree, 'Join group').props.disabled, true, 'refresh requires a new name');
   assert.equal(writes.length, 1);
@@ -86,7 +88,7 @@ test('full-screen join keeps its header inside a modal-local safe area through c
   const states: [string, Element][] = [['loading', app.render('GroupJoinDialog', props)]];
   await app.commit();
   states.push(['loaded', app.render('GroupJoinDialog', props)]);
-  button(states.at(-1)![1], 'This is me').props.onPress();
+  joinChoice(states.at(-1)![1])!.props.onPress();
   states.push(['confirmation', app.render('GroupJoinDialog', props)]);
   button(states.at(-1)![1], 'Yes, I’m John').props.onPress();
   await tick();

@@ -56,7 +56,7 @@ export function PushStatus({
           <Text style={ui.caption}>Notifications are blocked in your phone settings.</Text>
           <Button
             title="Open phone settings"
-            kind="text"
+            kind="tonal"
             disabled={busy}
             onPress={() => void Linking.openSettings().catch(() => {})}
           />

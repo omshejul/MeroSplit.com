@@ -5,6 +5,8 @@ import { Icon, IconButton, radii, useUI } from './ui';
 
 export const attachmentDiameter = 64;
 const attachmentRadius = attachmentDiameter / 2;
+const countDiameter = 20;
+const countInset = 8;
 const webFocusGeometry: ViewStyle = { outlineOffset: -2 };
 
 export default function AttachmentTile({
@@ -46,7 +48,7 @@ export default function AttachmentTile({
           Platform.OS === 'web' && webFocusGeometry,
         ]}
         icon={() => loading ? <ActivityIndicator color={palette.accent} /> : thumbnail ?? (
-          <View style={addBadge && { transform: [{ translateX: -3 }, { translateY: 3 }] }}>{symbol}</View>
+          <View style={(addBadge || count > 0) && { transform: [{ translateX: -3 }, { translateY: 3 }] }}>{symbol}</View>
         )}
       />
       {!loading && addBadge && (
@@ -61,19 +63,18 @@ export default function AttachmentTile({
           aria-hidden
           style={{
             position: 'absolute',
-            bottom: 5,
-            alignSelf: 'center',
-            minWidth: 22,
-            height: 22,
-            paddingHorizontal: 4,
+            top: countInset,
+            right: countInset,
+            width: countDiameter,
+            height: countDiameter,
             borderRadius: radii.pill,
-            backgroundColor: warning ? palette.warning : palette.text,
+            backgroundColor: count > 0 ? palette.accent : palette.warning,
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          <Text maxFontSizeMultiplier={1.2} style={[ui.micro, { fontWeight: '600', color: palette.background }]}>
-            {warning ? '!' : count}
+          <Text maxFontSizeMultiplier={1.2} style={[ui.micro, { fontWeight: '600', color: count > 0 ? palette.onAccent : palette.background }]}>
+            {count > 0 ? count > 99 ? '99+' : count : '!'}
           </Text>
         </View>
       )}

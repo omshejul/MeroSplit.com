@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Icon, useUI, type IconName } from './ui';
+import { Icon, type IconName } from './ui';
 import { SwitchRow } from './SwitchRow';
 
 export default function NotificationSwitch({
@@ -19,7 +19,6 @@ export default function NotificationSwitch({
   immediate?: boolean;
   onChange: (value: boolean) => void;
 }) {
-  const { palette } = useUI();
   const [value, setValue] = useState(checked),
     latest = useRef(checked);
   useEffect(() => {
@@ -43,8 +42,6 @@ export default function NotificationSwitch({
       value={immediate ? value : checked}
       disabled={disabled}
       onValueChange={change}
-      trackColor={{ true: palette.switchOn }}
-      thumbColor={undefined}
       onLabelPress={() => change(!(immediate ? latest.current : checked))}
     />
   );

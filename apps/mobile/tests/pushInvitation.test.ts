@@ -39,10 +39,10 @@ test('education waits for context and only an explicit Turn on tap requests syst
   assert.equal(h.enables, 1); assert.equal(h.render().props.visible, false); h.unmount();
 });
 
-test('Not now, dismissal and remembered choices never request permission', async () => {
+test('Cancel, dismissal and remembered choices never request permission', async () => {
   const h = harness();
   await h.advance();
-  h.buttons().find((b: any) => b.props.title === 'Not now').props.onPress();
+  h.buttons().find((b: any) => b.props.title === 'Cancel').props.onPress();
   assert.equal(h.render().props.visible, false);
   assert.equal(h.enables, 0);
   h.unmount();

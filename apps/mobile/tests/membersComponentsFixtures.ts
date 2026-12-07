@@ -183,8 +183,14 @@ export function production(file: string, extra: Record<string, any> = {}) {
   };
 }
 
+export function joinChoice(tree: Element) {
+  return nodes(tree).find(node => node.props.accessibilityRole === 'radio');
+}
+
 export function prepareJoin(app: ReturnType<typeof production>, props: any, title: string | null = null, name = 'Friend') {
-  if (title) button(app.render('GroupJoinDialog', props), title).props.onPress();
+  const picker = app.render('GroupJoinDialog', props);
+  if (title === 'This is me') joinChoice(picker)!.props.onPress();
+  else if (title) button(picker, title).props.onPress();
   if (title !== 'This is me') component(app.render('GroupJoinDialog', props), 'TextField').props.onChangeText(name);
   return app.render('GroupJoinDialog', props);
 }

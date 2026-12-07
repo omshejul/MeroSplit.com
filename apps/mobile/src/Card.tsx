@@ -1,6 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import RowGroup from './RowGroup';
+import { concentricRadius } from './theme';
 import { RowDividerContext } from './rowDividers';
 import { radii, useUI } from './ui';
 
@@ -13,7 +14,7 @@ export type CardProps = React.ComponentProps<typeof View> & {
 
 export function Card({ style, segment, insetSurface, children, ...view }: CardProps) {
   const { palette } = useUI();
-  const radius = insetSurface ? insetSurface.innerRadius + insetSurface.inset : radii.surface;
+  const radius = insetSurface ? concentricRadius(insetSurface.innerRadius, -insetSurface.inset, 0) : radii.surface;
   const corners = segment ? {
     borderTopLeftRadius: segment.first ? radius : 0,
     borderTopRightRadius: segment.first ? radius : 0,

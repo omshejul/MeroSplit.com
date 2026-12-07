@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import { Card } from './Card';
 import { StatusChip } from './StatusChip';
@@ -44,13 +44,7 @@ function GroupListRow({
     group.transfers.some((transfer) => transfer.sender === me.id || transfer.recipient === me.id);
   const status = !me ? 'Pending sync' : outstanding ? 'Payments outstanding' : balancePosition(balance);
   const queued = waiting.some((command) => command.state !== 'pending') ? 'Needs review' : 'Pending sync';
-  const trailing = (
-    <>
-      {group.archived && <StatusChip label="Archived" />}
-      {me && waiting.length > 0 && <StatusChip label={queued} />}
-      <Icon name="next" size={18} color={palette.muted} />
-    </>
-  );
+  const trailing = <Icon name="next" size={18} color={palette.muted} />;
   const body = (
     <Text numberOfLines={1} style={[ui.rowSub, me && { color: balanceColor(balance, palette) }]}>
       {status}
@@ -59,9 +53,11 @@ function GroupListRow({
   const props = { accessibilityRole: 'button' as const, disabled: busy, onPress: onOpen, trailing };
   const counterpart = group.participants.find((person) => !person.removed && person.id !== me?.id);
   const title = (
-    <Text numberOfLines={1} style={ui.rowTitle}>
-      {name}
-    </Text>
+    <View style={styles.titleLine}>
+      <Text numberOfLines={1} style={[ui.rowTitle, styles.name]}>{name}</Text>
+      {group.archived && <StatusChip label="Archived" />}
+      {me && waiting.length > 0 && <StatusChip label={queued} />}
+    </View>
   );
   return (
     <Card segment={{ first, last }}>
@@ -156,5 +152,7 @@ export default function GroupList({
 const styles = StyleSheet.create({
   heading: { marginBottom: 12 },
   separated: { marginTop: 12 },
+  titleLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  name: { flexShrink: 1 },
   row: { paddingHorizontal: 0, minHeight: standardRowHeight },
 });

@@ -104,6 +104,7 @@ function DefaultsEditor({
                   name={person.name}
                   photo={person.profile_photo}
                   title={label(person.id)}
+                  titleLines={1}
                   accessibilityLabel={label(person.id)}
                   selection={{ role: 'checkbox', checked }}
                   disabled={saving}

@@ -2,6 +2,7 @@ import React from 'react';
 import { Switch, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import ListRow from './ListRow';
+import { switchThumb } from './theme';
 import { Button, IconBadge, type IconName, useUI } from './ui';
 
 type Props = React.ComponentProps<typeof Switch> & {
@@ -35,7 +36,7 @@ export function SwitchRow({ label, description, divider, leading, icon, onLabelP
           accessibilityHint={description}
           value={value}
           trackColor={{ true: palette.accent, false: palette.outline }}
-          thumbColor={value ? palette.onAccent : undefined}
+          thumbColor={switchThumb}
           {...switchProps}
         />
       }

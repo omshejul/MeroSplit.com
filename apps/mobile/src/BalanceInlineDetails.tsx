@@ -130,7 +130,7 @@ export default function InlineDetails({
               <Button
                 title="Open bill"
                 icon="bill"
-                kind="text"
+                kind="tonal"
                 disabled={!open}
                 accessibilityLabel={`Open bill: ${title}`}
                 onPress={onOpenBill}

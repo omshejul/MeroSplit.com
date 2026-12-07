@@ -3,7 +3,7 @@ import type { MediaMetadata } from './media';
 import { ErrorState } from './UIStates';
 
 import Avatar, { PhotoSession } from './Avatar';
-import { avatarCorner, concentricRadius } from './theme';
+import { avatarCorner, radii } from './theme';
 import React from 'react';
 import { Text, View } from 'react-native';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -18,7 +18,9 @@ import { Button, ErrorText, Icon, useUI } from './ui';
 
 const previewDiameter = 64;
 const editBadgeDiameter = 22;
-const editBadgeInset = avatarCorner(previewDiameter) - editBadgeDiameter / 2;
+const avatarRadius = previewDiameter / 2;
+const editBadgeInset = avatarRadius * (1 - Math.SQRT1_2) - editBadgeDiameter / 2;
+const groupBadgeInset = avatarCorner(previewDiameter) - editBadgeDiameter / 2;
 
 export type PhotoEditorProps = {
   session: Session | null;
@@ -110,17 +112,20 @@ export default function PhotoEditor({
               }}
             >
               <Avatar label={phase === 'saved' ? `${subject} updated` : undefined} photo={avatar ?? fallback}
-                source={preview ? { uri: preview.file.uri } : undefined} size={previewDiameter} backgroundColor={palette.soft} >
+                source={preview ? { uri: preview.file.uri } : undefined} size={previewDiameter}
+                radius={!group && compact ? avatarRadius : undefined} backgroundColor={palette.soft}>
                 <Icon name={group ? 'groups' : 'me'} size={30} />
               </Avatar>
               {compact && editable ? (
                 <View
                   style={{
                     position: 'absolute',
-                    right: editBadgeInset,
-                    bottom: editBadgeInset,
-                    backgroundColor: palette.background,
-                    borderRadius: concentricRadius(avatarCorner(previewDiameter), editBadgeInset),
+                    right: group ? groupBadgeInset : editBadgeInset,
+                    bottom: group ? groupBadgeInset : editBadgeInset,
+                    backgroundColor: palette.soft,
+                    borderRadius: radii.pill,
+                    borderColor: palette.background,
+                    borderWidth: 2,
                     width: editBadgeDiameter,
                     height: editBadgeDiameter,
                     alignItems: 'center',
@@ -164,8 +169,11 @@ export default function PhotoEditor({
           {!!photoError &&
             (compact ? (
               <ListRow
+                divider={false}
+                style={{ paddingHorizontal: 0 }}
                 trailing={
-                  <Button title={retryLabel} accessibilityLabel={retryAccessibilityLabel} kind="text" disabled={disabled} onPress={retryPhoto} />
+                  <Button title={retryLabel} accessibilityLabel={retryAccessibilityLabel} kind="tonal"
+                    size="small" disabled={disabled} onPress={retryPhoto} />
                 }
               >
                 <ErrorText live>{photoError}</ErrorText>

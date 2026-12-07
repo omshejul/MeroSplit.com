@@ -20,16 +20,16 @@ test('receipt tile opens the attachment sheet and keeps confirmed counts separat
     app.commit();
     await tick();
     let tree = app.render(props);
-    const action = find(tree, 'accessibilityLabel', pending ? 'Attachments, 1 saved file, needs attention' : 'Attachments, 1 file');
+    const action = find(tree, 'accessibilityLabel', 'Photos, 1 attached');
     assert.ok(action);
     assert.equal(action.props.disabled, false);
-    assert.equal(nodes(tree).find((n) => n.type === 'PrivateMediaImage' && n.props.size === 64)!.props.interactive, false);
+    assert.equal(nodes(tree).some((n) => n.type === 'PrivateMediaImage' && n.props.size === 64), false);
     assert.equal(nodes(tree).find((n) => n.type === 'BottomSheet')!.props.visible, false);
     action.props.onPress();
     tree = app.render(props);
     assert.equal(nodes(tree).find((n) => n.type === 'BottomSheet')!.props.visible, true);
     assert.ok(find(tree, 'accessibilityLabel', 'Open Photo 1 of 1'));
-    if (pending) assert.ok(nodes(tree).some((n) => n.type === 'Text' && n.children.includes('!')));
+
     nodes(tree)
       .find((n) => n.type === 'BottomSheet')!
       .props.onDismiss();
@@ -56,14 +56,14 @@ test('empty receipt tile opens source choices before the file picker; cancellati
   app.commit();
   await tick();
   let tree = app.render(props);
-  find(tree, 'accessibilityLabel', 'Add attachment').props.onPress();
+  find(tree, 'accessibilityLabel', 'Photos, 0 attached').props.onPress();
   assert.equal(picks, 0);
   find(app.render(props), 'accessibilityLabel', 'Choose file').props.onPress();
   await tick();
   tree = app.render(props);
   assert.equal(picks, 1);
   assert.equal(nodes(tree).find((n) => n.type === 'BottomSheet')!.props.visible, false);
-  find(app.render({ ...props, busy: true }), 'accessibilityLabel', 'Add attachment').props.onPress();
+  find(app.render({ ...props, busy: true }), 'accessibilityLabel', 'Photos, 0 attached').props.onPress();
   await tick();
   assert.equal(picks, 1);
   app.unmount();
@@ -83,12 +83,12 @@ test('rejected picker input opens recovery feedback without increasing the confi
   app.render(props);
   app.commit();
   await tick();
-  find(app.render(props), 'accessibilityLabel', 'Add attachment').props.onPress();
+  find(app.render(props), 'accessibilityLabel', 'Photos, 0 attached').props.onPress();
   find(app.render(props), 'accessibilityLabel', 'Choose file').props.onPress();
   await tick();
   const tree = app.render(props);
   assert.equal(nodes(tree).find((n) => n.type === 'BottomSheet')!.props.visible, true);
-  assert.ok(find(tree, 'accessibilityLabel', 'Attachments, 0 saved files, needs attention'));
+  assert.ok(find(tree, 'accessibilityLabel', 'Photos, 0 attached'));
   assert.ok(nodes(tree).some((n) => n.children.includes('Choose a still image.')));
   app.unmount();
 });

@@ -1,5 +1,6 @@
 import KeyboardDialog, { DialogError, CloseDialogActions, Dialog, DialogScrollBody } from './KeyboardDialog';
 import { useLoading } from './LoadingOverlay';
+import { StatusChip } from './StatusChip';
 import { StatusSlot } from './UIStates';
 import PaymentPersonChoices from './PaymentPersonChoices';
 import { currencySymbol } from './currency';
@@ -215,7 +216,7 @@ export default function SettleForm({
         <Button title={answering === 'paid' ? 'Recording payment…' : 'Yes, I paid'} kind="primary"
           onPress={() => void resolveReturn(true)} disabled={disabled} />
         <Button title={answering === 'unpaid' ? 'Confirming…' : 'No'} kind="tonal" onPress={() => void resolveReturn(false)} disabled={disabled} />
-        <Button title="Payment failed" kind="text" onPress={() => setFailureHelp(true)} disabled={disabled} />
+        <StatusChip label="Payment failed" tone="negative" onPress={() => setFailureHelp(true)} disabled={disabled} />
       </> : (
         <Button title="Review payment" kind="primary" onPress={review}
           disabled={disabled || pendingReturn.launch === 'opening' && Platform.OS !== 'web'} />
@@ -238,7 +239,7 @@ export default function SettleForm({
     <Text style={ui.caption}>{previousAttempt.state === 'reported'
       ? 'This payment was reported as paid. Check your UPI app before recording it.'
       : 'Check your UPI app before starting another payment.'}</Text>
-    <StatusSlot error={!!error} message={error || notice} />
+    <StatusSlot lines={1} reserve error={!!error} message={error || notice} />
     <Button title={savingAction === 'record' ? 'Recording…' : 'Yes, I paid'} kind="primary" disabled={disabled || group.archived}
       onPress={() => confirm({
         sender: previousAttempt.sender, recipient: previousAttempt.recipient, amount: previousAttempt.amount, attemptId: previousAttempt.id,
@@ -249,14 +250,14 @@ export default function SettleForm({
         kind="tonal"
         disabled={disabled}
         onPress={() => void cancelAttempt(previousAttempt.id)} />}
-    <Button title="Not sure" kind="text" disabled={disabled} onPress={() => setNotice('Check your UPI app, then come back.')} />
+    <Button title="Not sure" kind="tonal" disabled={disabled} onPress={() => setNotice('Check your UPI app, then come back.')} />
     {confirmation}
   </View>;
   return <View style={styles.form}>
     <SettlePeople group={group} sender={sender} recipient={recipient} label={label} />
     <AmountField label={`Amount (${currencySymbol()})`} value={amount}
       onChangeText={value => { setAmount(value); setError(''); setWebQuote(null); }} editable={!disabled && !webQuote} placeholder="0" />
-    <DetailDialog busy={disabled} title="Change people" icon="people">
+    <DetailDialog busy={disabled} title="Change people" icon="people" alignDone>
       <PaymentPersonChoices direction="From" people={group.participants.filter(person => !person.removed)} selected={sender}
         label={label} disabled={disabled}
         onSelect={id => { setSender(id); if (id !== selfId) setRecipient(selfId); else if (recipient === selfId) setRecipient(''); setError('');
@@ -278,7 +279,7 @@ export default function SettleForm({
     {canPay && <><Text style={ui.caption}>Pay up to {formatMoney(debt!.amount, 'INR')}.</Text>
       <Button title={savingAction === 'pay' ? 'Preparing…' : 'Pay with UPI'} numberOfLines={1} size="large"
         kind="primary" icon="pay" disabled={disabled || !amountLabel} onPress={() => void pay()} /></>}
-    {canRemind && <Button title={savingAction === 'remind' ? 'Sending…' : 'Remind'} numberOfLines={1} kind="text" icon="notifications"
+    {canRemind && <Button title={savingAction === 'remind' ? 'Sending…' : 'Remind'} numberOfLines={1} kind="tonal" icon="notifications"
       accessibilityLabel={`Remind ${label(sender)} about ${formatMoney(debt!.amount)}`} disabled={disabled} onPress={() => void remind()} />}
     {otherPerson?.payment_profile && <PaymentAddress name={label(otherPerson.id)} vpa={otherPerson.payment_profile.vpa} />}
     {sender === selfId && debt && !profile && <Text style={ui.caption}>

@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { chatBubble } from '../src/theme.ts';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import ts from 'typescript';
@@ -26,6 +27,7 @@ function fixture(enabled: boolean, os: string) {
     }
   }
   const env = {
+    chatBubble,
     React: { createElement: (type: any, props: any, ...children: any[]) => ({ type, props, children }) },
     Text: 'Text',
     View: 'View',

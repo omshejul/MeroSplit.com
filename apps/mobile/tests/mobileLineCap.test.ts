@@ -36,3 +36,9 @@ test('mobile source and test lines are at most 160 characters', () => {
   });
   assert.deepEqual(violations, []);
 });
+
+test('the remaining App.tsx lines over 160 characters cannot grow', () => {
+  const source = readFileSync(new URL('App.tsx', mobile), 'utf8');
+  const longLines = source.split(/\r?\n/).filter(line => line.length > 160).length;
+  assert.ok(longLines <= 172, `App.tsx has ${longLines} lines over 160 characters (limit 172)`);
+});

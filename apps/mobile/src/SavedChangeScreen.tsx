@@ -54,7 +54,7 @@ export default function SavedChangeScreen({ command, group, busy, onDiscard, onE
       if (typeof body.id !== 'string' || !body.id || typeof body.description !== 'string'
         || !body.description.trim() || body.description.length > 200 || typeof body.date !== 'string'
         || !/^\d{4}-\d{2}-\d{2}$/.test(body.date) || Number.isNaN(Date.parse(body.date))
-        || new Date(body.date).toISOString().slice(0, 10) !== body.date) throw new Error('Incomplete expense');
+        || new Date(body.date).toISOString().slice(0, 10) !== body.date) throw new Error('Incomplete bill');
       const vectors = validateExpense(body.total as string, body.paid as Amounts, body.split as Split,
         group.participants.map(person => person.id));
       saved = {
@@ -100,7 +100,7 @@ export default function SavedChangeScreen({ command, group, busy, onDiscard, onE
       {setting?.canApply && <Button title="Apply saved setting" icon="check" kind="primary" disabled={busy} onPress={onApplySetting} />}
       {setting && !setting.canApply && <Text
         style={ui.caption}>This setting cannot be applied right now. Keep the current setting to continue syncing your bills.</Text>}
-      <Button title={setting ? 'Keep current setting' : 'Discard saved change'} kind={setting ? 'text' : 'destructive'} disabled={busy} onPress={onDiscard} />
+      <Button title={setting ? 'Keep current setting' : 'Discard saved change'} kind={setting ? 'tonal' : 'destructive'} disabled={busy} onPress={onDiscard} />
     </View>
   </View>;
 }

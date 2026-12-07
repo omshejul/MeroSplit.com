@@ -216,7 +216,7 @@ export default function SplitwiseImportScreen({
                   />
                 </>
               )}
-              <Button title="Choose another CSV" kind="text" disabled={disabled} onPress={() => void run(pickFile)} />
+              <Button title="Choose another CSV" kind="tonal" disabled={disabled} onPress={() => void run(pickFile)} />
             </>
           )}
         </>

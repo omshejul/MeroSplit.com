@@ -1,11 +1,9 @@
-import ChoiceGroup from './ChoiceGroup';
 import React, { useEffect, useRef, useState } from 'react';
 import { AppState, Platform, StyleSheet, View } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import { accountOwner, request } from './api';
 
 import { getDatabase } from './native';
-import KeyboardDialog, { CloseDialogActions, Dialog, DialogScrollBody } from './KeyboardDialog';
 import type { NotificationChannels } from './useNotificationChannels';
 import { sendStatementRequest, type StatementDelivery as Delivery } from './statementRequest';
 import type { Session } from './types';
@@ -30,16 +28,17 @@ export default function BalanceStatements({
   visible,
   channels,
   busy,
+  onOpenFrequency,
 }: {
   session: Session;
   visible: boolean;
   channels: NotificationChannels;
   busy: boolean;
+  onOpenFrequency: () => void;
 }) {
   const toast = useToast();
   const [delivery, setDelivery] = useState<Delivery | null>(null);
-  const [working, setWorking] = useState(false),
-    [frequencyOpen, setFrequencyOpen] = useState(false);
+  const [working, setWorking] = useState(false);
   const mounted = useRef(true),
     lock = useRef(false);
   const announced = useRef('');
@@ -103,7 +102,7 @@ export default function BalanceStatements({
         label="Frequency"
         value={!preferences?.statement_enabled ? 'Not scheduled' : preferences.statement_frequency === 'weekly' ? 'Weekly' : 'Monthly'}
         disabled={busy}
-        onPress={() => setFrequencyOpen(true)}
+        onPress={onOpenFrequency}
       />
       <Button
         title={working ? 'Sending…' : 'Email statement now'}
@@ -113,30 +112,6 @@ export default function BalanceStatements({
         disabled={busy || working || ['pending', 'sending'].includes(delivery?.state ?? '')}
         onPress={() => void send()}
       />
-      <KeyboardDialog
-        label="Statement frequency"
-        placement="bottom"
-        visible={frequencyOpen}
-        dismissable={!busy}
-        onDismiss={() => setFrequencyOpen(false)}
-      >
-        <Dialog.Title icon="history">Statement frequency</Dialog.Title>
-        <DialogScrollBody>
-          <ChoiceGroup
-            group="statement-frequency"
-            options={[
-              { value: 'monthly', label: 'Monthly' },
-              { value: 'weekly', label: 'Weekly' },
-            ]}
-            selected={preferences?.statement_enabled ? preferences.statement_frequency : ''}
-            disabled={busy}
-            onChoose={(statement_frequency) => {
-              void channels.change({ statement_frequency: statement_frequency as 'weekly' | 'monthly' }).catch(() => {});
-            }}
-          />
-        </DialogScrollBody>
-        <CloseDialogActions disabled={busy} onClose={() => setFrequencyOpen(false)} />
-      </KeyboardDialog>
     </View>
   );
 }

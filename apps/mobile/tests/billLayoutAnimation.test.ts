@@ -36,7 +36,7 @@ test('attachment reveal commits the loaded layout in one animated update and res
     assert.deepEqual(animations, [enabled]);
     assert.ok(!nodes(tree).some((node) => node.children.includes('Loading attachments…')));
     assert.ok(find(tree, 'accessibilityLabel', 'Open PDF 1 of 1'));
-    assert.ok(find(tree, 'accessibilityLabel', 'Add attachment'));
+    assert.ok(find(tree, 'accessibilityLabel', 'Photos, 1 attached'));
     app.unmount();
   }
 });

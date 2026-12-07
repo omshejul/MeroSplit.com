@@ -40,7 +40,7 @@ test('a late production detail read cannot navigate after leaving its route or c
 test('the header keeps Back, Feedback and Profile available during background work', () => {
   const actions: string[] = [];
   const env = {
-    React,
+    React: { ...React, useRef: () => ({ current: null }), useCallback: (fn: () => void) => fn, useEffect: () => {} },
     useUI: () => ({ palette: {} }),
     styles: {},
     View: 'View',

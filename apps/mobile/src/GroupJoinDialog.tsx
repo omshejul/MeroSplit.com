@@ -14,7 +14,7 @@ import { ApiError, request } from './api';
 import type { Participant, Session } from './types';
 import { AppFrame, ScreenHeader, pageContentStyle } from './AppNavigation';
 import { TextField } from './FormFields';
-import RowGroup from './RowGroup';
+import { Card } from './Card';
 import { Button, SectionHeading, useUI } from './ui';
 
 type Person = Pick<Participant, 'id' | 'name' | 'profile_photo'>;
@@ -167,24 +167,18 @@ export default function GroupJoinDialog({
                 <>
                   <SectionHeading level={2}>Do you see your name?</SectionHeading>
                   <Text style={ui.body}>Only pick your own name.</Text>
-                  <RowGroup>
+                  <Card>
                     {preview.people.map((person) => (
                       <PersonRow
                         key={person.id}
                         name={person.name}
                         photo={person.profile_photo}
-                        trailing={
-                          <Button
-                            title="This is me"
-                            accessibilityLabel={`This is me: ${person.name}`}
-                            disabled={working}
-                            onPress={() => choose(person)}
-                            size="large"
-                          />
-                        }
+                        selection={{ role: 'radio', checked: choice?.id === person.id }}
+                        disabled={working}
+                        onPress={() => choose(person)}
                       />
                     ))}
-                  </RowGroup>
+                  </Card>
                 </>
               ) : choice ? (
                 <>
@@ -210,7 +204,7 @@ export default function GroupJoinDialog({
             )}
           </ScrollView>
           <View style={{ borderTopWidth: 1, borderColor: palette.line }}>
-            <View style={[pageContentStyle, { paddingVertical: 12, gap: 8 }]}>
+            <View style={[pageContentStyle, { paddingVertical: 12, gap: 12 }]}>
               {choosing ? (
                 <>
                   <Text style={ui.caption}>If your name isn’t here, tap Add myself.</Text>
@@ -237,7 +231,7 @@ export default function GroupJoinDialog({
                   />
                 )
               )}
-              <Button title={'Cancel'} kind="text" disabled={working} onPress={back} size="regular" />
+              <Button title="Cancel" kind="tonal" disabled={working} onPress={back} size="regular" />
             </View>
             <ScrollBottomInset />
           </View>

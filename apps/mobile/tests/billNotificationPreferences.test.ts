@@ -109,29 +109,33 @@ test('Push UI uses the durable local choice through saving and network failure, 
   app.unmount();
 });
 
-test('statements use a frequency sheet without a third toggle, and manual send preserves subscription state', async () => {
-  const panel = statementPanel(),
-    { app, props } = panel;
+test('statement frequency replaces Notifications in the same dialog and preserves manual send', async () => {
+  const { app, props } = statementPanel();
+  const notification = notificationPanel({ expense_updates: true, email_reminders: true });
   app.render(props);
   app.commit();
   await tick();
-  let tree = app.render(props);
+  const tree = app.render(props);
   assert.equal(notificationToggle(tree, 'Balance statements'), undefined);
   assert.equal(nodes(tree).find((n) => n.type === 'SettingsRow' && n.props.label === 'Frequency')!.props.value, 'Not scheduled');
   find(tree, 'title', 'Email statement now').props.onPress();
   await tick();
   assert.equal(props.channels.state.value.statement_enabled, false);
-  nodes(tree)
-    .find((n) => n.type === 'SettingsRow' && n.props.label === 'Frequency')!
-    .props.onPress();
-  tree = app.render(props);
-  assert.equal(
-    nodes(tree).find((n) => n.type === 'KeyboardDialog' && n.props.label === 'Statement frequency')!.props.visible,
-    true,
-  );
-  find(tree, 'label', 'Weekly').props.onPress();
-  tree = app.render(props);
-  assert.equal(props.channels.state.value.statement_frequency, 'weekly');
-  assert.equal(nodes(tree).find((n) => n.type === 'SettingsRow' && n.props.label === 'Frequency')!.props.value, 'Weekly');
+
+  let parent = notification.app.render(notification.props);
+  find(parent, 'label', 'Notifications').props.onPress();
+  parent = notification.app.render(notification.props);
+  nodes(parent).find(node => node.type === 'BalanceStatements')!.props.onOpenFrequency();
+  parent = notification.app.render(notification.props);
+  const dialog = nodes(parent).find(node => node.type === 'KeyboardDialog')!;
+  assert.equal(dialog.props.label, 'Statement frequency');
+  assert.equal(nodes(parent).filter(node => node.type === 'KeyboardDialog').length, 1);
+  const frequency = nodes(parent).find(node => node.type === 'StatementFrequency')!;
+  const chooser = harness('src/StatementFrequency.tsx', 'StatementFrequency').render(frequency.props);
+  find(chooser, 'label', 'Weekly').props.onPress();
+  assert.equal(notification.props.channels.state.value.statement_frequency, 'weekly');
+  frequency.props.onClose();
+  assert.equal(nodes(notification.app.render(notification.props)).find(node => node.type === 'KeyboardDialog')!.props.label, 'Notifications');
   app.unmount();
+  notification.app.unmount();
 });

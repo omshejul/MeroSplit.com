@@ -66,7 +66,7 @@ export default function AddPersonDialog({
           error: error?.field === 'email' ? error.text : undefined,
         }}
       />
-      <Button title={'Copy group link'} icon="copy" kind="text" disabled={disabled || archived} onPress={onLink} />
+      <Button title={'Copy group link'} icon="copy" kind="tonal" disabled={disabled || archived} onPress={onLink} />
     </FieldDialog>
   );
 }

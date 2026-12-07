@@ -2,12 +2,12 @@ import { EmptyState } from './UIStates';
 import KeyboardDialog, { CancelDialogActions, CloseDialogActions, DialogError, DialogScrollBody, Dialog } from './KeyboardDialog';
 import OverflowMenu from './OverflowMenu';
 import React, { useState } from 'react';
-import { Linking } from 'react-native';
+import { Linking, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import type { ChatMessage } from './billChat';
 import { TextField } from './FormFields';
 import PersonRow from './PersonRow';
-import RowGroup from './RowGroup';
+import { Card } from './Card';
 import { Button, SectionHeading, SettingsRow, useUI } from './ui';
 
 export function ChatMenu({
@@ -79,7 +79,7 @@ export default function ChatControls({
   return (
     <KeyboardDialog visible={!!report || blocked !== null} onDismiss={onClose} dismissable={!busy}>
       <Dialog.Title aria-level={2}>{report ? `Report ${report.kind}` : 'Chat settings'}</Dialog.Title>
-      <DialogScrollBody>
+      <DialogScrollBody gap={report ? 12 : 24}>
         {report ? (
           <>
             <Text style={ui.body}>Tell support what happened. Reports are private.</Text>
@@ -95,11 +95,17 @@ export default function ChatControls({
           </>
         ) : (
           <>
-            <SettingsRow icon="privacy" label="Chat policy" external onPress={() => void Linking.openURL(policyUrl)} />
-            <SettingsRow icon="help" label="Support" external onPress={() => void Linking.openURL('mailto:mail@merosplit.com')} />
-            <SectionHeading level={3}>Blocked chat users</SectionHeading>
-            {blocked?.length ? (
-              <RowGroup>
+            <View style={{ gap: 12 }}>
+              <SectionHeading level={3}>Help</SectionHeading>
+              <Card>
+                <SettingsRow icon="privacy" label="Chat policy" external onPress={() => void Linking.openURL(policyUrl)} />
+                <SettingsRow icon="help" label="Support" external onPress={() => void Linking.openURL('mailto:mail@merosplit.com')} />
+              </Card>
+            </View>
+            <View style={{ gap: 12 }}>
+              <SectionHeading level={3}>Blocked chat users</SectionHeading>
+              {blocked?.length ? (
+              <Card>
                 {blocked.map((row) => (
                   <PersonRow
                     key={row.id}
@@ -107,7 +113,8 @@ export default function ChatControls({
                     trailing={
                       <Button
                         title="Unblock"
-                        kind="text"
+                        kind="tonal"
+                        size="small"
                         accessibilityLabel={`Unblock ${row.name}`}
                         disabled={busy}
                         onPress={() => onUnblock(row.id)}
@@ -115,10 +122,11 @@ export default function ChatControls({
                     }
                   />
                 ))}
-              </RowGroup>
-            ) : (
-              <EmptyState message="People you block will appear here." />
-            )}
+              </Card>
+              ) : (
+                <EmptyState message="People you block will appear here." />
+              )}
+            </View>
           </>
         )}
         <DialogError message={error} />

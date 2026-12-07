@@ -36,9 +36,9 @@ export default function SyncStatus(props: { commands: Command[]; pendingFiles: n
     <View accessibilityLabel="Sync details" style={{ gap: 8, maxWidth: 256 }}>
       <Text accessibilityRole="header" aria-level={2} style={ui.rowTitle}>{label}</Text>
       <Text style={ui.body}>{updates ? 'New changes are available.' : status.detail}</Text>
-      {props.updatesAvailable && <Button title="Show updates" kind="text" onPress={() => { setOpen(false); props.onShowUpdates?.(); }} />}
-      {props.commands.length > 0 && <Button title="View saved changes" kind="text" onPress={() => { setOpen(false); props.onPress(); }} />}
-      {!!props.pendingFiles && props.onRetry && <Button title="Retry uploads" kind="text" disabled={props.syncing || props.online === false}
+      {props.updatesAvailable && <Button title="Show updates" kind="tonal" onPress={() => { setOpen(false); props.onShowUpdates?.(); }} />}
+      {props.commands.length > 0 && <Button title="View saved changes" kind="tonal" onPress={() => { setOpen(false); props.onPress(); }} />}
+      {!!props.pendingFiles && props.onRetry && <Button title="Retry uploads" kind="tonal" disabled={props.syncing || props.online === false}
         onPress={() => { setOpen(false); props.onRetry?.(); }} />}
     </View>
   </Menu>;

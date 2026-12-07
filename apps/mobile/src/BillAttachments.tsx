@@ -2,12 +2,11 @@ import React, { useRef } from 'react';
 import { Text, View } from 'react-native';
 import AttachmentPicker from './AttachmentPicker';
 import AttachmentGallery from './AttachmentGallery';
-import AttachmentTile, { attachmentDiameter } from './AttachmentTile';
+import AttachmentTile from './AttachmentTile';
 import BottomSheet from './BottomSheet';
 import { ConfirmDialog } from './ConfirmDialog';
 import LocalAttachment from './LocalAttachment';
 import { openPrivateMedia } from './media';
-import PrivateMediaImage from './PrivateMediaImage';
 import type { Session } from './types';
 import { Button, IconButton, useUI } from './ui';
 import { ErrorState, LoadingState, NoticeBanner } from './UIStates';
@@ -62,19 +61,6 @@ export default function BillAttachments(props: BillAttachmentsProps) {
   const selectedLabel = selected
     ? `${selected.content_type === 'application/pdf' ? 'PDF' : 'Photo'} ${items.indexOf(selected) + 1} of ${items.length}`
     : '';
-  const preview =
-    session && items[0] ? (
-      <PrivateMediaImage session={session} media={items[0]} label="Attachment preview" size={attachmentDiameter} interactive={false} />
-    ) : pending ? (
-      <LocalAttachment
-        file={pending.file}
-        disabled={disabled}
-        onError={setError}
-        title="Pending attachment"
-        thumbnailOnly
-        size={attachmentDiameter}
-      />
-    ) : undefined;
   const needsAttention = !!(pending || error),
     hasFiles = !!(items.length || pending);
   return (
@@ -87,25 +73,11 @@ export default function BillAttachments(props: BillAttachmentsProps) {
         anchor={
           <AttachmentTile
             triggerRef={trigger}
-            thumbnail={preview}
             count={items.length}
             loading={loading || working}
             warning={needsAttention}
-            canAdd={editable && !hasFiles}
             disabled={disabled}
-            label={
-              loading
-                ? 'Loading attachments…'
-                : working
-                  ? 'Processing file…'
-                  : needsAttention
-                    ? `Attachments, ${items.length} saved ${items.length === 1 ? 'file' : 'files'}, needs attention`
-                    : hasFiles
-                      ? `Attachments, ${items.length} ${items.length === 1 ? 'file' : 'files'}`
-                      : editable
-                        ? 'Add attachment'
-                        : 'View attachments'
-            }
+            label={`Photos, ${items.length} attached`}
             onPress={() => {
               if (disabled) return;
               if (!hasFiles && editable && !error) setSourceOpen(true);

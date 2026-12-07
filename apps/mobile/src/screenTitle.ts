@@ -11,7 +11,7 @@ const titles: Partial<Record<Screen, string>> = {
   members: 'Group settings',
   review: 'Review saved change',
   paymentDetail: 'Payment record',
-  import: 'Import from Splitwise',
+  import: 'Splitwise import',
 };
 
 export function screenTitle({

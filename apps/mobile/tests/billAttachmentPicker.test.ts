@@ -44,7 +44,7 @@ test('accepted attachment action reuses one load/picker path and preserves permi
     nodes(tree).find((node) => node.type === 'BottomSheet' && node.props.title === 'Photos & documents')!.props.visible,
     false,
   );
-  find(tree, 'accessibilityLabel', 'Add attachment').props.onPress();
+  find(tree, 'accessibilityLabel', 'Photos, 0 attached').props.onPress();
   assert.equal(picks, 0);
   find(app.render(props), 'accessibilityLabel', 'Choose file').props.onPress();
   await tick();
@@ -52,17 +52,21 @@ test('accepted attachment action reuses one load/picker path and preserves permi
   assert.equal(uploads, 0);
   assert.equal(reads, 1);
   tree = app.render({ ...props, busy: true });
-  find(tree, 'accessibilityLabel', 'Add attachment').props.onPress();
+  find(tree, 'accessibilityLabel', 'Photos, 0 attached').props.onPress();
   await tick();
   assert.equal(picks, 1);
-  assert.ok(!find(app.render({ ...props, readOnly: true }), 'accessibilityLabel', 'Add attachment'));
+  find(app.render({ ...props, readOnly: true }), 'accessibilityLabel', 'Photos, 0 attached').props.onPress();
+  assert.notEqual(nodes(app.render({ ...props, readOnly: true })).find((node) => node.type === 'Menu')?.props.visible, true);
   for (const [items, canModify, pending] of [
     [[], false, null],
     [[], true, { file: { name: 'Retained pending file' } }],
     [Array.from({ length: 10 }, (_, i) => ({ id: String(i), name: 'Synthetic.pdf', content_type: 'application/pdf' })), true, null],
   ] as any[]) {
     const guarded = await make(items, canModify, pending);
-    assert.ok(!find(guarded.render(props), 'accessibilityLabel', 'Add attachment'));
+    const tile = find(guarded.render(props), 'accessibilityLabel', `Photos, ${items.length} attached`);
+    tile.props.onPress();
+    assert.notEqual(nodes(guarded.render(props)).find((node) => node.type === 'Menu')?.props.visible, true);
+    guarded.unmount();
   }
   assert.equal(picks, 1);
   assert.equal(uploads, 0);

@@ -25,6 +25,9 @@ export function concentricRadius(outer: number, inset: number, minimum = 8): num
   return Math.max(minimum, outer - inset);
 }
 
+export const switchThumb = '#FFFFFF';
+export const chatBubble = { radius: radii.surface, tailRadius: concentricRadius(radii.surface, 8) } as const;
+
 export const avatarCorner = (size: number) => size / 3;
 export const balanceRow = { height: 64, actionRadius: 22, actionInset: 10, leadingInset: 16, amountGap: 12, gap: 8 } as const;
 export const selection = { dot: 11, badge: 20, size: 23 } as const;

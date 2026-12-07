@@ -66,6 +66,7 @@ test('methods screen identifies accounts, confirms exact disconnect and keeps Ap
     './ui': { Button: 'Button', Icon: 'Icon', useUI: () => ({ ui: {}, palette: { accent: '#C7A6F2' }, dark: false }) },
     './ConfirmDialog': { ConfirmDialog: 'ConfirmDialog' },
     './ListRow': { __esModule: true, default: (props: any) => React.createElement('Row', props, props.children, props.trailing) },
+    './ProviderEmail': { __esModule: true, default: ({ value }: { value: string }) => React.createElement('Text', {}, value) },
     './RowGroup': { __esModule: true, default: 'RowGroup' },
     './NotificationSwitch': { __esModule: true, default: 'Switch' },
     './UIStates': { ErrorState: 'ErrorState', NoticeBanner: 'NoticeBanner' },
@@ -85,7 +86,9 @@ test('methods screen identifies accounts, confirms exact disconnect and keeps Ap
   const rows = render();
   assert.ok(rows.findIndex(node => node.type === 'Switch') < rows.findIndex(node => node.type === 'RowGroup'), 'Auto-link is above the connected accounts');
   assert.ok(rows.some(node => node.type === 'Text' && node.props.children.includes('google@example.invalid')));
-  rows.find(node => node.props.accessibilityLabel === 'Disconnect Google: google@example.invalid').props.onPress();
+  const disconnect = rows.find(node => node.props.accessibilityLabel === 'Disconnect Google: google@example.invalid');
+  assert.deepEqual([disconnect.props.kind, disconnect.props.size], ['destructive', 'small']);
+  disconnect.props.onPress();
   assert.equal(changes.length, 0);
   const confirm = render().find(node => node.type === 'ConfirmDialog');
   assert.equal(confirm.props.title, 'Disconnect Google?');

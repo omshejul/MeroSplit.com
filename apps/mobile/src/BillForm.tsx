@@ -177,7 +177,7 @@ export default function BillForm(props: BillFormProps & { existingAttachments?: 
                 <NotesField value={draft.notes} disabled={disabled} onChange={(notes) => void change({ notes })} autoFocus={addingNote} />
               ) : (
                 <Button
-                  kind="text"
+                  kind="tonal"
                   title="Add note"
                   icon="add"
                   disabled={disabled}

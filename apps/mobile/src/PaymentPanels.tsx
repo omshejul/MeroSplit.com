@@ -14,7 +14,7 @@ import { Chip } from './Chip';
 import { ChipRow } from './ChipRow';
 import { Card } from './Card';
 
-export function PaymentAddress({ name, vpa, tonalCopy = false }: { name: string; vpa: string; tonalCopy?: boolean }) {
+export function PaymentAddress({ name, vpa }: { name: string; vpa: string }) {
   const { ui } = useUI();
   const notify = useToast();
   async function copy() {
@@ -26,7 +26,7 @@ export function PaymentAddress({ name, vpa, tonalCopy = false }: { name: string;
       <Text style={ui.caption}>{name}'s UPI ID</Text>
       <Text selectable style={ui.body}>{vpa}</Text>
     </View>
-    <Button title="Copy" kind={tonalCopy ? 'tonal' : 'text'} accessibilityLabel={`Copy ${name}'s UPI ID`} onPress={() => void copy()} />
+    <Button title="Copy" kind="tonal" size="small" accessibilityLabel={`Copy ${name}'s UPI ID`} onPress={() => void copy()} />
   </View>;
 }
 
@@ -42,9 +42,9 @@ export function WebPaymentQuote({ quote, url, disabled, onCopy, onOpen, onReview
       <QRCode value={url} size={200} quietZone={12} backgroundColor={palette.qrBackground} />
     </Card>
     <PaymentAddress name={quote.recipient} vpa={quote.vpa} />
-    <Button title="Copy payment link" kind="text" disabled={disabled} onPress={() => onCopy(url)} />
-    <Button title="Open UPI app on this device" kind="tonal" disabled={disabled} onPress={onOpen} />
     <Button title="Review payment" kind="primary" disabled={disabled} onPress={onReview} />
+    <Button title="Copy payment link" kind="tonal" disabled={disabled} onPress={() => onCopy(url)} />
+    <Button title="Open UPI app on this device" kind="tonal" disabled={disabled} onPress={onOpen} />
   </View>;
 }
 
@@ -91,7 +91,7 @@ export function PaymentHelpDialog({ kind = 'failed', visible, name, vpa, onClose
         If the payment failed and no money was debited, copy this UPI ID and try paying inside your UPI app.
         If it is pending or money was debited, check that payment before trying again.
       </Text>}
-      <PaymentAddress name={name} vpa={vpa} tonalCopy={googlePay} />
+      <PaymentAddress name={name} vpa={vpa} />
     </DialogScrollBody>
     <CloseDialogActions onClose={onClose} />
   </KeyboardDialog>;

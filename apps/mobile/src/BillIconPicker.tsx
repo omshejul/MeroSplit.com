@@ -5,6 +5,7 @@ import { Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDialogRegistration } from './KeyboardDialog';
 import { SearchField } from './SearchField';
+import { fitWebLabel } from './fitWebLabel';
 import { pageGutter } from './pageLayout';
 import { categoryIcon, manualCategory, expenseIconGroups } from './categoryIcons';
 import { sheetHandle } from './SheetHeader';
@@ -19,26 +20,13 @@ function tileWidth(sheetWidth: number, columns: number) {
   return (sheetWidth - 2 * pageGutter - (columns - 1) * tileGap) / columns;
 }
 
-// React Native Web supports ellipsis but leaves text fitting to the browser caller.
-function fitWebLabel(node: unknown, fontSize: number) {
-  const text = node as HTMLElement | null;
-  if (!text || text.clientWidth === 0) return;
-  text.style.fontSize = `${fontSize}px`;
-  const range = text.ownerDocument.createRange();
-  range.selectNodeContents(text);
-  const labelWidth = range.getBoundingClientRect().width;
-  if (labelWidth > text.clientWidth) {
-    text.style.fontSize = `${fontSize * Math.max(minimumLabelScale, text.clientWidth / labelWidth)}px`;
-  }
-}
-
 export function BillIconButton({ category, reversed = false, disabled = false, onPress }: {
   category?: string | null; reversed?: boolean; disabled?: boolean; onPress?: () => void;
 }) {
   const { palette } = useUI();
   const icon = <Icon name={reversed ? 'refresh' : categoryIcon(category)} size={28} color={palette.muted} />;
   return onPress && !reversed ? (
-    <IconButton kind="text" icon={() => icon} accessibilityLabel="Change bill icon" disabled={disabled} onPress={onPress} />
+    <IconButton kind="tonal" icon={() => icon} accessibilityLabel="Change bill icon" disabled={disabled} onPress={onPress} />
   ) : <View accessible={false} style={{ width: 44, height: 44, justifyContent: 'center', alignItems: 'center' }}>{icon}</View>;
 }
 

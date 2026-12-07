@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { Text } from 'react-native-paper';
 import { EmailField, PersonDetailsFields, TextField } from './FormFields';
 import Form from './Form';
+import { Card } from './Card';
 import { SwitchRow } from './SwitchRow';
 import { animateLayout } from './layoutTransition';
 import { Button, useUI } from './ui';
@@ -69,7 +70,7 @@ export default function CreateGroupForm({
                   name={{ label: `Person ${index + 1}`, value: person, onChangeText: changeName, editable: !busy }}
                   email={{ label: 'Email (optional)', value: emails[index] ?? '', onChangeText: changeEmail, editable: !busy }}
                 />
-                <Button title={`Remove person ${index + 1}`} kind="text" disabled={busy} onPress={() => remove(index)} />
+                <Button title={`Remove person ${index + 1}`} kind="tonal" disabled={busy} onPress={() => remove(index)} />
               </>
             )}
           </View>
@@ -77,18 +78,19 @@ export default function CreateGroupForm({
       })}
       {!direct && (
         <>
-          <Button title={people.length ? 'Add another person' : 'Add person (optional)'} kind="text" icon="add" disabled={busy} onPress={add} />
           {!!people.length && (
             <Text style={ui.caption}>Existing accounts are added to the group. For other emails, send an invite from group settings.</Text>
           )}
-          <SwitchRow
-            label="Simplify debts"
-            icon="simplify"
-            value={simplify}
-            disabled={busy}
-            onValueChange={setSimplify}
-            description="Reduces payments using everyone’s net balance."
-          />
+          <Card>
+            <SwitchRow
+              label="Simplify debts"
+              icon="simplify"
+              value={simplify}
+              disabled={busy}
+              onValueChange={setSimplify}
+              description="Reduces payments using everyone’s net balance."
+            />
+          </Card>
         </>
       )}
       {direct && <EmailField label="Email (optional)" value={email} onChangeText={setEmail} editable={!busy} />}
@@ -99,7 +101,12 @@ export default function CreateGroupForm({
         disabled={busy || !valid}
         onPress={submit}
       />
-      {!direct && <Text style={ui.caption}>You will be the organizer.</Text>}
+      {!direct && (
+        <>
+          <Button title={people.length ? 'Add another person' : 'Add person (optional)'} kind="tonal" icon="add" disabled={busy} onPress={add} />
+          <Text style={ui.caption}>You will be the organizer.</Text>
+        </>
+      )}
     </Form>
   );
 }

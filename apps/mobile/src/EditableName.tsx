@@ -19,6 +19,7 @@ export default function EditableName({
   textStyle,
   allowEmpty = false,
   buttonTitle,
+  inline = false,
 }: {
   name: string;
   displayName?: string;
@@ -32,6 +33,7 @@ export default function EditableName({
   textStyle?: React.ComponentProps<typeof Text>['style'];
   allowEmpty?: boolean;
   buttonTitle?: string;
+  inline?: boolean;
 }) {
   const { ui } = useUI(),
     [open, setOpen] = useState(false),
@@ -71,6 +73,7 @@ export default function EditableName({
         <Button
           layout="bare"
           accessibilityLabel={label}
+          hitSlop={inline ? { top: 6, bottom: 6 } : undefined}
           disabled={disabled}
           onPress={() => {
             initial.current = name;
@@ -83,7 +86,7 @@ export default function EditableName({
             flexDirection: 'row',
             alignItems: 'center',
             alignSelf: 'flex-start',
-            minHeight: buttonHeights.regular,
+            minHeight: inline ? undefined : buttonHeights.regular,
             gap: 8,
             maxWidth: '100%',
           }}

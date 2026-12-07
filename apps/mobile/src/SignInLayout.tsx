@@ -74,7 +74,7 @@ export default function SignInLayout({
               </Text>
             </View>
           </View>
-          {children}
+          <View style={{ gap: 12 }}>{children}</View>
         </View>
         <ScrollBottomInset />
       </ScrollView>

@@ -127,11 +127,16 @@ function DialogOverlays({ blocksRestart }: { blocksRestart: boolean }) {
     </>
   );
 }
-function Title({ children, icon = 'info', ...props }: React.PropsWithChildren<{ icon?: IconName; 'aria-level'?: number }>) {
+function Title({ children, icon = 'info', padding, ...props }: React.PropsWithChildren<{
+  icon?: IconName; padding?: number; 'aria-level'?: number;
+}>) {
   const { palette } = useUI(),
     { titleId } = useContext(DialogContext);
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 64, paddingHorizontal: pageGutter, paddingTop: 12, paddingBottom: 8 }}>
+    <View style={{
+      flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 64,
+      paddingHorizontal: padding ?? pageGutter, paddingTop: padding ?? 12, paddingBottom: padding ? 0 : 8,
+    }}>
       <Icon name={icon} size={20} color={palette.muted} />
       <SectionHeading {...props} nativeID={titleId} style={{ flex: 1 }}>
         {children}

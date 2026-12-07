@@ -13,7 +13,7 @@ export default function PaginationFooter({
   error = 'Could not load earlier records.',
   disabled = false,
   loadingLabel = 'Load older',
-  actionKind = 'text',
+  actionKind = 'tonal',
   children,
   style,
 }: {

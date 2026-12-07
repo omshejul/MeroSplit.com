@@ -67,7 +67,6 @@ import SplitwiseImportScreen from './src/SplitwiseImportScreen';
 import AccountHeader from './src/AccountHeader';
 import GroupList from './src/GroupList';
 import { groupListRows } from './src/groupListRows';
-
 import { AddBillButton, AppFrame, pageContentStyle, ScreenHeader } from './src/AppNavigation';
 import HomeTabs, { usesNativeHomeTabs } from './src/HomeTabs';
 import HomeCreateButton from './src/HomeCreateButton';
@@ -1543,7 +1542,6 @@ function AppContent() {
   const groupView = screen === 'group' && selected && preview ? <GroupScreen revealRecord={route.params?.revealRecord} revealRequest={route.params?.revealRequest} session={session} iconsActive={foreground && !expired && !authHeld} bottomClearance={expenseClearance} categoryIcons={categoryIcons} header={<>{preview.quick_split && !preview.archived && !!selfId && <EditableName
     name={preview.name} title="Name group" label="Name group" buttonTitle="Name group" path="/name"
     version={selected.group.version} busy={busy} editable onAction={groupAction} />}</>} previewError={previewError} noticeVisibility={noticeVisibility} key={`${owner}|${groupId}`} group={preview} accepted={selected.group} revision={ledgerRevision} liveRevision={liveRevision} onUpdatesAvailable={setLedgerUpdates} pending={pending} busy={busy} selfId={selfId} onLoadBalanceGroup={loadBalanceGroup} pagingScope={browseScope} active={focused && foreground && !expired && !authHeld} online={online} onRefresh={pullToRefresh} refreshing={false} onPrefetchPayment={payment => { if (session && selected && !pending.length && !selected.group.settlements.some(value => value.id === payment.id)) void prefetchRead(session, `/groups/${selected.group.id}/settlements/${encodeURIComponent(payment.id)}?version=${selected.group.version}`); }} onPrefetchBill={bill => { if (session && selected && !pending.length && !selected.group.expenses.some(value => value.id === bill.id)) void prefetchRead(session, `/groups/${selected.group.id}/expenses/${encodeURIComponent(bill.id)}?version=${selected.group.version}`); }} onVisibleBills={ids => { if (ownerRef.current === owner && activeGroupRef.current === groupId) setVisibleBills({ scope: `${owner}|${groupId}`, ids }); }} onHistoryPage={(resource, direction, query, signal, target) => historyPage(resource, direction, query, target, signal)} onExpense={value => { void openBill(value).catch(() => {}); }} onPayment={value => { void openPayment(value.id).catch(() => {}); }} onSettle={value => { setReturnAttemptId(null); setTransfer(value ? personalTransfers(preview, selfId).find(row => row.sender === value.sender && row.recipient === value.recipient) : undefined); navigate('settle'); }} onReverse={value => confirm('Reverse payment record?', 'This removes the payment from the group’s balances.', () => reversePayment(value), 'Reverse payment')} /> : null;
-
   const activityView = screen === 'home' && tab === 'Activity' && session ? <ActivityScreen
     liveRevision={liveRevision} categoryIcons={categoryIcons} bottomClearance={homeBottomPadding} onVisibleExpenses={refs => {
       if (ownerRef.current === owner && activeSessionRef.current?.token === session.token) {
@@ -1564,14 +1562,17 @@ function AppContent() {
           : !challenge ? <EmailSignIn email={email} busy={busy} onEmail={setEmail}
             sendLabel={Platform.OS === 'web' ? 'Email me a sign-in link' : undefined}
             onSend={() => launch(Platform.OS === 'web' ? sendSignInLink : sendSignInCode)}
-          secondary={Platform.OS === 'web' && <Button title="Use a code instead" kind="text" disabled={busy || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())}
+          secondary={Platform.OS === 'web' && <Button title="Use a code instead" kind="tonal"
+              disabled={busy || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())}
               onPress={() => { if (!busy && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) launch(sendSignInCode); }} />}>
             <AppleSignInButton baseUrl={API_URL} process="login" busy={busy} onAuthenticate={authenticate => launch(() => finishGoogleSignIn('login', authenticate, 'Apple'))} />
             <GoogleSignInButton baseUrl={API_URL} process="login" busy={busy} onAuthenticate={authenticate => launch(() => finishGoogleSignIn('login', authenticate))} />
           </EmailSignIn>
           : <CodeSignIn email={email} code={code} busy={busy} resendSeconds={Math.max(0, Math.ceil((retryAt - clock) / 1000))} onCode={setCode} onConfirm={() => launch(finishSignIn)} onResend={() => launch(sendSignInCode)} onChangeEmail={() => { setChallenge(null); setCode(''); }} />}
-        {appLink && 'groupInviteToken' in appLink && <Button title="Cancel invitation" kind="text" style={{ minHeight: 48 }} disabled={busy} onPress={() => { forgetGroupInvite(); void saveGroupInvite(null).catch(() => {}); setAppLink(null); navigate(session ? 'home' : 'login'); }} />}
-        <Button title="Need help signing in?" kind="text" style={{ minHeight: 48 }} onPress={() => launch(() => Linking.openURL(`${APP_ORIGIN}/support`))} />
+        {appLink && 'groupInviteToken' in appLink && <Button title="Cancel invitation" kind="tonal" disabled={busy} onPress={() => {
+          forgetGroupInvite(); void saveGroupInvite(null).catch(() => {}); setAppLink(null); navigate(session ? 'home' : 'login');
+        }} />}
+        <Button title="Need help signing in?" kind="tonal" onPress={() => launch(() => Linking.openURL(`${APP_ORIGIN}/support`))} />
   </SignInLayout>;
     return <>
     {screen !== 'login' && screen !== 'addBill' && <ScreenHeader title={title}

@@ -1,6 +1,7 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import AppLogo from './AppLogo';
+import { fitWebLabel } from './fitWebLabel';
 import { Chip } from './Chip';
 import { pageGutter, pageWidthStyle } from './pageLayout';
 import { mobileText } from './theme';
@@ -33,8 +34,20 @@ export function ScreenHeader({
   status,
 }: Props) {
   const back = onBack && <IconAction name="back" label="Back" onPress={onBack} />;
+  const fitTitle = (element: unknown) => {
+    if (Platform.OS === 'web' && titleLines === 1) {
+      fitWebLabel((element as HTMLElement | null)?.firstElementChild, mobileText.screenTitle.fontSize);
+    }
+  };
   const heading = showTitle && (
-    <SectionHeading level={1} numberOfLines={titleLines || undefined} accessibilityLabel={title} style={styles.title}>
+    <SectionHeading
+      level={1}
+      numberOfLines={titleLines || undefined}
+      accessibilityLabel={title}
+      adjustsFontSizeToFit={titleLines === 1}
+      minimumFontScale={0.85}
+      style={styles.title}
+    >
       {title}
     </SectionHeading>
   );
@@ -46,7 +59,13 @@ export function ScreenHeader({
     >
       {brand && <AppLogo />}
       {back}
-      <View style={styles.titleArea}>{heading}</View>
+      <View
+        ref={fitTitle}
+        onLayout={({ nativeEvent }) => fitTitle('target' in nativeEvent ? nativeEvent.target : null)}
+        style={[styles.titleArea, onBack && styles.backTitle]}
+      >
+        {heading}
+      </View>
       {status}
       {children}
       {onFeedback && <IconAction name="feedback" label="Feedback" onPress={onFeedback} />}
@@ -74,7 +93,8 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   titleArea: { flex: 1, minWidth: 0, overflow: 'hidden', justifyContent: 'center' },
+  backTitle: { marginLeft: 4 },
   title: { ...mobileText.screenTitle, textAlign: 'left' },
   context: { alignSelf: 'flex-start', marginLeft: pageGutter, marginRight: pageGutter, marginBottom: 8 },
-  backContext: { marginLeft: pageGutter + 52 },
+  backContext: { marginLeft: pageGutter + 56 },
 });

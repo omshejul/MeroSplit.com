@@ -2,18 +2,20 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
+import { concentricRadius } from '../src/theme.ts';
 import { currencySymbol } from '../src/currency.ts';
 import { withSharedUI } from './componentHarness.ts';
 
 type Element = { type: string; props: any; children: any[] };
 const React = { createElement: (type: string, props: any, ...children: any[]): Element => ({ type, props: props ?? {}, children }) };
 const env = withSharedUI({
-  React, currencySymbol, PersonRow: 'PersonRow', View: 'View', Text: 'Text', Button: 'Button', TextField: 'TextField',
+  React, currencySymbol, PersonRow: 'PersonRow', View: 'View', Text: 'Text', Button: 'Button', IconButton: 'IconButton',
+  concentricRadius, TextField: 'TextField',
   useUI: () => ({ ui: {}, palette: {} }),
 });
 
-function component(name: string) {
-  const source = ts.createSourceFile(name, readFileSync(new URL(`../src/${name}.tsx`, import.meta.url), 'utf8'),
+function component(name: string, file = name) {
+  const source = ts.createSourceFile(name, readFileSync(new URL(`../src/${file}.tsx`, import.meta.url), 'utf8'),
     ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const body = source.statements.filter(node => !ts.isImportDeclaration(node) && !ts.isExportDeclaration(node))
     .map(node => node.getText(source).replace(/^export (?:default )?/, '')).join('\n');
@@ -21,6 +23,7 @@ function component(name: string) {
 }
 
 const SplitPersonRow = component('SplitPersonRow');
+const stepShare = component('stepShare', 'SplitPersonRow');
 const PayerAmountRow = component('PayerAmountRow');
 const nodes = (value: any): Element[] =>
   Array.isArray(value) ? value.flatMap(nodes) : value && typeof value === 'object' && 'children' in value ? [value, ...value.children.flatMap(nodes)] : [];
@@ -38,7 +41,7 @@ function render(extra: Record<string, unknown> = {}, width = 328, fontScale = 1,
 }
 
 test('editable modes use one compact 112pt input on the first line at 360pt', () => {
-  for (const mode of ['exact', 'percent', 'shares', 'adjustment']) {
+  for (const mode of ['exact', 'percent', 'adjustment']) {
     const tree = render({ mode });
     const row = nodes(tree).find(node => node.type === 'PersonRow')!;
     assert.deepEqual(row.props.selection, { role: 'checkbox', checked: true });
@@ -46,7 +49,7 @@ test('editable modes use one compact 112pt input on the first line at 360pt', ()
     const [name, self] = nodes(row.props.titleContent).filter(node => node.type === 'Text');
     assert.equal(name.props.numberOfLines, 1);
     assert.equal(name.props.ellipsizeMode, 'tail');
-    assert.equal(self.children[0], ' (you)');
+    assert.equal(self.children[0], '\u00a0(you)');
     const input = field(tree).props;
     const frame = env.StyleSheet.flatten(input.containerStyle);
     assert.deepEqual([frame.position, frame.top, frame.right, frame.width], ['absolute', 10, 35, 112]);
@@ -86,11 +89,9 @@ test('selection preserves the field slot and disables and clears the unselected 
   assert.equal(field(render({ editable: false })).props.editable, false);
 });
 
-test('currency and percent use opposite affixes while shares have neither', () => {
+test('amount and percent use opposite affixes', () => {
   assert.equal(field(render({ mode: 'exact' })).props.left.children[0], currencySymbol());
   assert.equal(field(render({ mode: 'percent' })).props.right.children[0], '%');
-  assert.equal(field(render()).props.left, undefined);
-  assert.equal(field(render()).props.right, undefined);
 });
 
 test('adjustment signs can be changed without toggling the row, even with the decimal keyboard', () => {
@@ -111,4 +112,34 @@ test('paid amounts still keep their own input label and optional remainder actio
   const tree = PayerAmountRow({ ...props, right });
   assert.equal(field(tree).props.label, `Paid by Anishk (you) (${currencySymbol()})`);
   assert.ok(nodes(tree).includes(right));
+});
+
+test('shares stay inline at 360pt and use accessible 32pt steppers without toggling the person', () => {
+  let value = '1.25';
+  const input = () => field(render({ value, onChange: (next: string) => value = next, onToggle: () => assert.fail('unexpected toggle') })).props;
+  const first = input();
+  assert.equal(first.left.props.accessibilityLabel, 'Decrease shares for Anishk (you)');
+  assert.equal(first.right.props.accessibilityLabel, 'Increase shares for Anishk (you)');
+  assert.equal(first.left.props.diameter, 32);
+  assert.equal(first.left.props.style.borderRadius, 16);
+  assert.deepEqual(first.frameStyle, { paddingHorizontal: 4, gap: 4 });
+  const frame = env.StyleSheet.flatten(first.containerStyle);
+  assert.deepEqual([frame.position, frame.width, frame.right], ['absolute', 132, 35]);
+  first.right.props.onPress();
+  assert.equal(value, '2.25');
+  input().left.props.onPress();
+  assert.equal(value, '1.25');
+  assert.equal(field(render({ value: '0' })).props.left.props.disabled, true);
+  assert.equal(field(render({ selected: false })).props.right.props.disabled, true);
+  assert.equal(env.StyleSheet.flatten(field(render({}, 305)).props.containerStyle).marginLeft, 52);
+});
+
+test('share steppers preserve up to four decimals and reject invalid data', () => {
+  assert.equal(stepShare('1.2345', 1), '2.2345');
+  assert.equal(stepShare('2.2345', -1), '1.2345');
+  assert.equal(stepShare('0.2', -1), '0');
+  assert.equal(stepShare('', 1), '1');
+  assert.equal(stepShare('0.00001', 1), null);
+  assert.equal(stepShare('-1', 1), null);
+  assert.equal(stepShare('9'.repeat(40), 1), null);
 });

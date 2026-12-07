@@ -1,5 +1,5 @@
 import { countLabel } from './countLabel';
-import RowGroup from './RowGroup';
+import { Card } from './Card';
 import ListRow from './ListRow';
 import PersonSelectionList from './PersonSelectionList';
 import DetailDialog from './DetailDialog';
@@ -29,7 +29,6 @@ export function SavedCommandRow({
   busy,
   onOpen,
   onReview,
-  onDiscard,
   openInFooter = false,
 }: {
   command: Command;
@@ -38,7 +37,6 @@ export function SavedCommandRow({
   busy: boolean;
   onOpen: (group: CachedGroup) => void;
   onReview: (command: Command) => void;
-  onDiscard: (command: Command) => void;
 }) {
   const { ui } = useUI();
   return (
@@ -47,13 +45,11 @@ export function SavedCommandRow({
       <Text style={ui.caption}>{command.error ?? (command.state === 'pending' ? 'Pending sync' : 'Needs review')}</Text>
       {group ? (
         command.state !== 'pending' ? (
-          <Button title="Review" kind="text" disabled={busy} onPress={() => onReview(command)} />
+          <Button title="Review" kind="tonal" disabled={busy} onPress={() => onReview(command)} />
         ) : !openInFooter && (
-          <Button title="Open" kind="text" disabled={busy} onPress={() => onOpen(group)} />
+          <Button title="Open" kind="tonal" disabled={busy} onPress={() => onOpen(group)} />
         )
-      ) : (
-        <Button title="Discard saved change" kind="destructive" disabled={busy} onPress={() => onDiscard(command)} />
-      )}
+      ) : null}
     </ListRow>
   );
 }
@@ -72,17 +68,20 @@ export function SavedChanges({
   const [discarding, setDiscarding] = useState<Command | null>(null);
   const needsReview = commands.some((command) => command.state !== 'pending');
   if (!commands.length) return null;
-  const pendingGroupIds = new Set(commands.map(command => command.group_id));
-  const footerGroup = !needsReview && pendingGroupIds.size === 1 ? groups.find(group => pendingGroupIds.has(group.group.id)) : undefined;
+  const changes = commands.map(command => ({ command, group: groups.find(row => row.group.id === command.group_id) }));
+  const availableGroups = [...new Set(changes.flatMap(({ group }) => group ? [group] : []))];
+  const footerGroup = availableGroups.length === 1 ? availableGroups[0] : undefined;
+  const discardable = changes.filter(({ group }) => !group);
+  const padding = 24;
   return (
-    <>
+    <Card>
       <DetailDialog
-        busy={busy} title={needsReview ? 'Needs review' : 'Pending sync'} initialOpen={expanded || needsReview}
+        busy={busy} title={needsReview ? 'Needs review' : 'Pending sync'} initialOpen={expanded || needsReview} padding={padding}
         actions={close => (
-          <Dialog.Actions>
+          <Dialog.Actions style={{ paddingHorizontal: padding, paddingBottom: padding }}>
             <Button title="Done" kind="text" disabled={busy} onPress={close} />
-            {!expired && <Button title="Try again" kind="tonal" disabled={busy} onPress={onRetry} />}
-            {footerGroup && <Button title="Open" kind="primary" disabled={busy} onPress={() => onOpen(footerGroup)} />}
+            <Button title="Try again" kind="tonal" disabled={busy || expired} onPress={onRetry} />
+            <Button title="Open" kind="primary" disabled={busy || !footerGroup} onPress={() => { if (footerGroup) onOpen(footerGroup); }} />
           </Dialog.Actions>
         )}
         replacement={discarding ? {
@@ -103,22 +102,32 @@ export function SavedChanges({
           />,
         } : undefined}
       >
-        <RowGroup>
-          {commands.map((command) => (
+        <Card>
+          {changes.map(({ command, group }) => (
             <SavedCommandRow
               key={command.command_id}
               command={command}
-              group={groups.find((group) => group.group.id === command.group_id)}
+              group={group}
               busy={busy}
               openInFooter={!!footerGroup}
               onOpen={onOpen}
               onReview={onReview}
-              onDiscard={setDiscarding}
             />
           ))}
-        </RowGroup>
+        </Card>
+        {discardable.map(({ command }, index) => (
+          <Button
+            key={command.command_id}
+            title="Discard saved change"
+            accessibilityLabel={discardable.length > 1
+              ? `Discard saved change ${String(command.body.description ?? index + 1)}` : undefined}
+            kind="destructive"
+            disabled={busy}
+            onPress={() => setDiscarding(command)}
+          />
+        ))}
       </DetailDialog>
-    </>
+    </Card>
   );
 }
 

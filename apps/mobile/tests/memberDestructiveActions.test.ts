@@ -46,7 +46,7 @@ test('Discard saved change opens inside its saved-changes detail dialog', () => 
   const discarded: string[] = [];
   const props = { commands: [command], groups: [], onDiscard: (value: typeof command) => discarded.push(value.command_id) };
   const detail = () => component(app.render('SavedChanges', props), 'DetailDialog');
-  component(detail(), 'SavedCommandRow').props.onDiscard(command);
+  button(detail(), 'Discard saved change').props.onPress();
   const overridden = detail();
   assert.equal(component(overridden, 'ConfirmDialog'), undefined);
   const { children: confirmation, onDismiss } = overridden.props.replacement;
@@ -54,7 +54,7 @@ test('Discard saved change opens inside its saved-changes detail dialog', () => 
   assert.equal(confirmation.props.embedded, true);
   onDismiss();
   assert.equal(detail().props.replacement, undefined);
-  component(detail(), 'SavedCommandRow').props.onDiscard(command);
+  button(detail(), 'Discard saved change').props.onPress();
   assert.deepEqual(discarded, []);
   detail().props.replacement.children.props.onConfirm();
   assert.deepEqual(discarded, ['saved']);

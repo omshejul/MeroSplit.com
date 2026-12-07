@@ -115,6 +115,7 @@ function screen(overrides: Record<string, any> = {}) {
     UPIAppChooser: 'UPIAppChooser',
     WebPaymentQuote: 'WebPaymentQuote',
     StatusSlot: 'StatusSlot',
+    StatusChip: 'StatusChip',
     KeyboardDialog: 'KeyboardDialog',
     Dialog: { Title: 'Title' },
     DialogScrollBody: 'DialogScrollBody',

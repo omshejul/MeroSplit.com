@@ -1,3 +1,4 @@
+import { chatBubble } from './theme';
 import React, { useRef } from 'react';
 import { ScrollView, View } from 'react-native';
 import { Text } from 'react-native-paper';
@@ -5,7 +6,7 @@ import type { ChatDisplayMessage } from './billChat';
 import { ChatMenu } from './ChatControls';
 import MotionReveal from './MotionReveal';
 import { buttonHeights } from './Button';
-import { Avatar, Button, Icon, radii, useUI } from './ui';
+import { Avatar, Button, Icon, useUI } from './ui';
 
 function ChatMessageArrival({
   pending,
@@ -81,9 +82,9 @@ export function ChatMessageRow({
               maxWidth: '100%',
               paddingHorizontal: 14,
               paddingVertical: 10,
-              borderRadius: radii.surface,
-              borderBottomRightRadius: own ? radii.badge : radii.surface,
-              borderBottomLeftRadius: own ? radii.surface : radii.badge,
+              borderRadius: chatBubble.radius,
+              borderBottomRightRadius: own ? chatBubble.tailRadius : chatBubble.radius,
+              borderBottomLeftRadius: own ? chatBubble.radius : chatBubble.tailRadius,
               backgroundColor: own ? palette.accent : palette.soft,
             }}
           >
@@ -132,7 +133,7 @@ export function ChatMessageRow({
             {pending && !sending && failed && (
               <Button
                 title={pending.rejected ? 'Edit message' : 'Retry'}
-                kind="text"
+                kind="tonal"
                 disabled={!active || (!pending.rejected && !online)}
                 onPress={onRetry}
                 hitSlop={6}

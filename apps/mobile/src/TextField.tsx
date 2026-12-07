@@ -12,6 +12,7 @@ export type TextFieldProps = React.ComponentPropsWithRef<typeof KeyboardInput> &
   label: string;
   error?: string;
   helper?: string;
+  frameStyle?: StyleProp<ViewStyle>;
   containerStyle?: StyleProp<ViewStyle>;
   left?: React.ReactNode;
   right?: React.ReactNode;
@@ -29,6 +30,7 @@ export function TextField({
   helper,
   style,
   containerStyle,
+  frameStyle,
   left,
   right,
   hideLabel,
@@ -96,7 +98,7 @@ export function TextField({
         </FieldLabel>
       )}
       {hasAccessories ? (
-        <View style={[frame, styles.row]}>
+        <View style={[frame, styles.row, frameStyle]}>
           {left}
           {field}
           {right}

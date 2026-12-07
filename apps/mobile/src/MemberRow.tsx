@@ -33,10 +33,12 @@ export default function MemberRow({
   const title = `${person.name}${self && person.name.toLowerCase() !== 'you' ? ' (you)' : ''}`;
   const editable = !group.is_direct && canEditNickname && !person.removed;
   const subtitle = joined && !person.removed ? person.account_email : !joined && !isOwner ? 'Not joined' : undefined;
+  const details = [isOwner && 'Organizer', subtitle].filter(Boolean).join(' · ');
   return (
     <PersonRow
       name={person.name}
       title={title}
+      titleLines={1}
       photo={person.profile_photo}
       avatarRadius={concentricRadius(radii.surface, 12)}
       style={{ paddingLeft: 0, paddingRight: 8 }}
@@ -53,6 +55,7 @@ export default function MemberRow({
             editable
             onAction={onAction}
             allowEmpty
+            inline
           />
         ) : undefined
       }
@@ -73,8 +76,7 @@ export default function MemberRow({
         ))
       }
     >
-      {isOwner && <Text style={ui.rowSub}>Organizer</Text>}
-      {!!subtitle && <Text accessibilityLabel={subtitle} style={ui.rowSub}>{subtitle}</Text>}
+      {!!details && <Text numberOfLines={1} ellipsizeMode="tail" accessibilityLabel={details} style={ui.rowSub}>{details}</Text>}
     </PersonRow>
   );
 }

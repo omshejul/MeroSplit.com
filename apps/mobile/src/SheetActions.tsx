@@ -26,7 +26,7 @@ export function SheetActions({ count, requireSelection, disabled, onDone }: {
         title="Done"
         kind="text"
         disabled={disabled && !requireSelection}
-        style={{ alignSelf: 'flex-end' }}
+        style={{ alignSelf: 'flex-end', minWidth: 0, paddingHorizontal: 0 }}
         onPress={() => {
           if (invalid) setAttempted(true);
           else onDone();

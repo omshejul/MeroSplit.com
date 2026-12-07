@@ -33,7 +33,9 @@ These rules keep `apps/mobile` consistent and easy to change. Follow them for ev
 - Button kinds are `primary`, `tonal`, `text` and `destructive`. Sizes are 52, 44 and 32. Every button is a pill. Chat uses a 52pt primary circular send button
   beside its 52pt filled field.
 - The 52pt outlined Google sign-in pill is a brand exception.
-- A standalone page action is a full-width regular (44pt) tonal pill.
+- Every action is a pill. The only exception is a dialog dismiss button (Cancel or Done), which stays text in the right-aligned action row.
+  Standalone page actions are full-width 44pt tonal pills inside the 16pt gutter, 12pt apart, under the primary action.
+  Inline actions next to a value are 32pt tonal pills. Disconnect uses the destructive kind and opens ConfirmDialog.
 - When a rounded element sits within 16pt of a container corner, the inset is equal on every side that touches, and the radii are concentric
   (outer = inner + inset). Elements farther than 16pt from the container's corners are exempt.
 - Use a 16pt page gutter. Use the shared muted `FieldLabel` for fields in screens and dialogs, including its spacing.

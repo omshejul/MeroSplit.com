@@ -20,7 +20,7 @@ export default function GroupTimelineSort({
       onDismiss={() => setOpen(false)}
       anchor={
         <Button
-          kind="text"
+          kind="tonal"
           icon="sort"
           size="regular"
           title={sortTitle}

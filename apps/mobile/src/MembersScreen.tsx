@@ -112,7 +112,9 @@ function MemberSettings(props: MemberSettingsProps) {
           ))}
       </Card>
       {previousMembers.length > 0 && (
-        <SettingsRow icon="people" label="Previous members" value={String(previousMembers.length)} onPress={() => setShowPrevious(true)} />
+        <Card>
+          <SettingsRow icon="people" label="Previous members" value={String(previousMembers.length)} onPress={() => setShowPrevious(true)} />
+        </Card>
       )}
       <PreviousMembersDialog visible={showPrevious && previousMembers.length > 0} people={previousMembers} onClose={() => setShowPrevious(false)} />
       <PersonInviteDialog

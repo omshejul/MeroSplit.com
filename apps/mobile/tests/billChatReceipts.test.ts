@@ -99,7 +99,9 @@ test('Quiet receipt labels offline and rejected messages without claiming they w
 
 for (const motion of [true, false]) test(`Chat follows new messages smoothly only when appropriate, motion=${motion}`, async () => {
   const raw = new DatabaseSync(':memory:'), db = sqliteAdapter(raw), scrolls: any[] = [];
-  const app = component(db, async <T>() => ({ seen: 1 }) as T, { useUI: () => ({ ui: {}, palette: {}, motion: { enabled: motion } }) });
+  const app = component(db, async <T>() => ({ seen: 1 }) as T, {
+    useUI: () => ({ ui: { error: { lineHeight: 22 } }, palette: {}, motion: { enabled: motion } }),
+  });
   try {
     await migrate(db); let tree = app.render(); await app.commit();
     let flat = find(tree, 'FlatList'); flat.props.ref.current = { scrollToOffset: (v: any) => scrolls.push(v) };

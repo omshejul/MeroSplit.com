@@ -2,6 +2,7 @@ import { useLoading } from './LoadingOverlay';
 import React, { useState } from 'react';
 import { Image, Platform, View } from 'react-native';
 import { Text } from 'react-native-paper';
+import ProviderEmail from './ProviderEmail';
 import AppleSignInButton from './AppleSignInButton';
 import GoogleSignInButton from './GoogleSignInButton';
 import { ProviderSignInError, type GoogleAuthenticate } from './googleSignIn';
@@ -14,21 +15,6 @@ import RowGroup from './RowGroup';
 import NotificationSwitch from './NotificationSwitch';
 import { ErrorState, NoticeBanner } from './UIStates';
 import { Button, Icon, useUI } from './ui';
-
-function emailDisplay(value: string) {
-  if (Platform.OS !== 'web') return value;
-  // React Native Web only truncates at the end. Keep the suffix visible beside a shrinking prefix.
-  const characters = Array.from(value);
-  const middle = Math.ceil(characters.length / 2);
-  return (
-    <span style={{ display: 'inline-flex', maxWidth: '100%', verticalAlign: 'top', whiteSpace: 'nowrap' }}>
-      <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{characters.slice(0, middle).join('')}</span>
-      <span style={{ display: 'flex', flexShrink: 0, justifyContent: 'flex-end', maxWidth: '50%', overflow: 'hidden' }}>
-        {characters.slice(middle).join('')}
-      </span>
-    </span>
-  );
-}
 
 function ConnectedProviderRow({
   account,
@@ -46,22 +32,19 @@ function ConnectedProviderRow({
   return (
     <ListRow
       leading={leading}
-      style={{ flexWrap: 'wrap' }}
-      bodyStyle={{ flexBasis: 160 }}
       trailing={
         <Button
           title="Disconnect"
           accessibilityLabel={`Disconnect ${name}: ${account.email || account.uid}`}
-          kind="text"
+          kind="destructive"
+          size="small"
           disabled={disabled || !account.can_disconnect}
           onPress={onDisconnect}
         />
       }
     >
       <Text style={ui.body}>{name}</Text>
-      <Text selectable numberOfLines={1} ellipsizeMode="middle" style={ui.caption}>
-        {emailDisplay(account.email || `${name} ID: ${account.uid}`)}
-      </Text>
+      <ProviderEmail value={account.email || `${name} ID: ${account.uid}`} />
       {account.email.endsWith('@privaterelay.appleid.com') && <Text style={ui.caption}>Apple private email</Text>}
       {!account.can_disconnect && <Text style={ui.caption}>Verify your email before disconnecting.</Text>}
     </ListRow>
@@ -105,9 +88,7 @@ export default function SignInMethods({
       <RowGroup>
         <ListRow leading={<Icon name="mail" />}>
           <Text style={ui.body}>Email</Text>
-          <Text selectable numberOfLines={1} ellipsizeMode="middle" style={ui.caption}>
-            {emailDisplay(session.email)}
-          </Text>
+          <ProviderEmail value={session.email} />
         </ListRow>
         {linked?.accounts.map((account) => (
           <ConnectedProviderRow

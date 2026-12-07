@@ -80,6 +80,7 @@ export default function BillChatScreen(props: BillChatProps) {
       style={[pageWidthStyle, { flex: 1 }]}
     >
       <View style={{
+        width: '100%',
         flexDirection: 'row',
         paddingHorizontal: pageGutter,
         alignItems: 'center',
@@ -87,6 +88,7 @@ export default function BillChatScreen(props: BillChatProps) {
         borderBottomWidth: StyleSheet.hairlineWidth,
       }}>
         <ListRow
+          divider={false}
           accessibilityLabel={`View bill, ${billTitle ?? 'Bill'}${billAmount ? `, ${billAmount}` : ''}`}
           disabled={!onOpenBill}
           onPress={onOpenBill}
@@ -193,7 +195,7 @@ export default function BillChatScreen(props: BillChatProps) {
         )}
       </View>
       <BottomSafeArea style={{ paddingHorizontal: pageGutter, paddingTop: 8, paddingBottom: 8 }}>
-        <StatusSlot
+        <StatusSlot reserve
           lines={1}
           error={!!error && !work.pending.some((row) => row.error === error)}
           message={
@@ -227,7 +229,7 @@ export default function BillChatScreen(props: BillChatProps) {
             Group members can read this chat. Only people included in this bill get notifications. Keep chat respectful. No harassment, threats,
             illegal or sexual content. You can report messages and block chat users. Agree to send this message.
           </Text>
-          <Button title="Read chat policy" kind="text" onPress={() => void Linking.openURL(APP_ORIGIN + '/chat-policy')} />
+          <Button title="Read chat policy" kind="tonal" onPress={() => void Linking.openURL(APP_ORIGIN + '/chat-policy')} />
         </DialogScrollBody>
         <CancelDialogActions disabled={working} onCancel={() => setPolicy(false)}>
           <Button

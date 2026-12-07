@@ -6,7 +6,7 @@ import ts from 'typescript';
 import type { Group } from '../src/types.ts';
 import { component, nodes, production, tick, type Element } from './membersComponentsFixtures.ts';
 
-test('member rows show a wrapped account email to ordinary members separately from invite contact', () => {
+test('member rows show a one-line account email to ordinary members separately from invite contact', () => {
   const app = production('MembersScreen.tsx');
   const group: Group = {
     id: 'g',
@@ -39,7 +39,8 @@ test('member rows show a wrapped account email to ordinary members separately fr
   const tree = app.render('MemberRow', props),
     text = nodes(tree).find((n) => n.children.includes(email));
   assert.ok(text);
-  assert.equal(text.props.numberOfLines, undefined);
+  assert.equal(text.props.numberOfLines, 1);
+  assert.equal(text.props.ellipsizeMode, 'tail');
   assert.equal(text.props.accessibilityLabel, email);
   assert.equal(
     nodes(tree).some((n) => n.children.includes(props.person.email)),

@@ -4,7 +4,7 @@ import ts from 'typescript';
 import { usableFoldRegion } from '../src/foldGeometry.ts';
 import * as newBillGlyph from '../src/newBillGlyph.ts';
 import { pageGutter } from '../src/pageLayout.ts';
-import { accentForeground, avatarCorner, concentricRadius, homeTab, mobileText, selection } from '../src/theme.ts';
+import { accentForeground, avatarCorner, chatBubble, concentricRadius, homeTab, mobileText, selection } from '../src/theme.ts';
 
 const files = [
   'AttachmentGallery', 'AttachmentTile', 'ListRow', 'PersonRow', 'PersonSelectionList', 'SplitPersonRow', 'PayerAmountRow',
@@ -55,6 +55,7 @@ export function withSharedUI<T extends Record<string, any>>(input: T): T & Recor
   env.accentForeground ??= accentForeground;
   env.countLabel ??= countLabel;
   env.avatarCorner ??= avatarCorner;
+  env.chatBubble ??= chatBubble;
   env.homeTab ??= homeTab;
   env.concentricRadius ??= concentricRadius;
   env.mobileText ??= mobileText;
@@ -108,6 +109,8 @@ export function withSharedUI<T extends Record<string, any>>(input: T): T & Recor
     'ScrollBottomInset',
     'ActivityIndicator',
     'Menu',
+    'ProviderEmail',
+    'StatementFrequency',
   ])
     env[name] ??= name;
   if (env.TextField === 'TextField' && input.TextInput) env.TextField = input.TextInput;

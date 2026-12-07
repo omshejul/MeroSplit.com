@@ -46,7 +46,7 @@ export function ErrorState({
   error,
   onRetry,
   retryLabel = 'Try again',
-  retryKind = 'text',
+  retryKind = 'tonal',
   disabled = false,
   retryAccessibilityLabel,
   style,
