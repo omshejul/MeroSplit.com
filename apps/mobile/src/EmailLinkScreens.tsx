@@ -10,6 +10,7 @@ import { Text } from 'react-native-paper';
 import { TextField } from './FormFields';
 import { Button, ErrorText, useUI } from './ui';
 import { AppFrame, pageContentStyle, ScreenHeader } from './AppNavigation';
+import { dialogLayout } from './theme';
 
 export function EmailLinkScreen({ title, busy, children }: { title: string; busy: boolean; children: React.ReactNode }) {
   return (
@@ -31,7 +32,9 @@ export function EmailLinkDialog({ title, children }: { title: string; children: 
   return (
     <KeyboardDialog visible dismissable={false} onDismiss={() => {}}>
       <Dialog.Title aria-level={2}>{title}</Dialog.Title>
-      <DialogScrollBody>{children}</DialogScrollBody>
+      <DialogScrollBody>
+        <View style={{ paddingBottom: dialogLayout.actionGap }}>{children}</View>
+      </DialogScrollBody>
     </KeyboardDialog>
   );
 }
@@ -62,7 +65,7 @@ export function EmailLinkStatus({
         <LoadingState label="Opening…" spinner />
       ) : (
         <>
-          {sent ? <Text style={ui.body}>New link sent.</Text> : error && <ErrorState error={error} disabled={busy} onRetry={onRetry} />}
+          {sent ? <Text style={ui.body}>New link sent.</Text> : !!error && <ErrorState error={error} disabled={busy} onRetry={onRetry} />}
           {canRenew && (
             <Button title={busy ? 'Sending…' : 'Send new link'} kind="primary" disabled={busy} onPress={onRenew} />
           )}
