@@ -16,14 +16,29 @@ function productionFunction(name: string, env: Record<string, unknown>) {
 function productionAuthDialog(authHeld: boolean, emailEntry: { phase: string } | null) {
   let expression: ts.Expression | undefined;
   const visit = (node: ts.Node) => {
-    if (ts.isJsxExpression(node) && node.expression?.getText(file).startsWith('authHeld &&') && node.getText(file).includes('<EmailLinkDialog')) expression = node.expression;
+    if (
+      ts.isJsxExpression(node) &&
+      node.expression && /^authHeld\s*&&/.test(node.expression.getText(file)) &&
+      node.getText(file).includes('<EmailLinkDialog')
+    )
+      expression = node.expression;
     ts.forEachChild(node, visit);
   };
-  visit(file); assert.ok(expression);
-  const code = ts.transpileModule(`const result = (${expression.getText(file)});`, {compilerOptions:{target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.React}}).outputText;
-  return Function('authHeld', 'emailEntry', 'emailContent', 'EmailLinkDialog', 'React', `${code}; return result;`)(
-    authHeld, emailEntry, 'email-link-content', 'EmailLinkDialog', {createElement:(type: string, props: Record<string, unknown>)=>({type,props})},
-  );
+  visit(file);
+  assert.ok(expression);
+  const code = ts.transpileModule(`const result = (${expression.getText(file)});`, {
+    compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React },
+  }).outputText;
+  return Function(
+    'authHeld',
+    'emailEntry',
+    'emailContent',
+    'EmailLinkDialog',
+    'React',
+    `${code}; return result;`,
+  )(authHeld, emailEntry, 'email-link-content', 'EmailLinkDialog', {
+    createElement: (type: string, props: Record<string, unknown>) => ({ type, props }),
+  });
 }
 const session = {baseUrl:'https://merosplit.test',userId:'1',email:'one@example.invalid',token:'a'.repeat(32)};
 const inspection = {email:'two@example.invalid',userId:2,purpose:'invite',currentUserId:1,currentEmail:session.email};
@@ -76,27 +91,96 @@ test('actual App same-account preview continues without popup; explicit switch b
   await assert.rejects(rebound.run({...rebound.entry,switchFromUserId:1},1),/account changed/);assert.equal(rebound.checked.length,0);
 });
 
-test('actual App ignores stale preview and never exchanges a failed or consumed preview proof',async()=>{
-  let release!:(value:unknown)=>void;const wait=new Promise(resolve=>{release=resolve;});
-  const stale=preview({inspectEmailLink:()=>wait});const pending=stale.run(stale.entry,1);await Promise.resolve();await Promise.resolve();stale.epoch.current=2;release(inspection);await pending;
-  assert.equal(stale.checked.length,0);assert.equal(stale.emailEntryRef.current.phase,'opening');
-  const consumed=preview({inspectEmailLink:async()=>{throw new EmailLinkError(400);}});await consumed.run(consumed.entry,1);
-  assert.equal((consumed.checked[0] as any[])[1].proof,null,'only a same-recipient resume is permitted after failed proof inspection');
+test('actual App ignores stale preview and never exchanges a failed or consumed preview proof', async () => {
+  let release!: (value: unknown) => void;
+  const wait = new Promise((resolve) => {
+    release = resolve;
+  });
+  const stale = preview({ inspectEmailLink: () => wait });
+  const pending = stale.run(stale.entry, 1);
+  await Promise.resolve();
+  await Promise.resolve();
+  stale.epoch.current = 2;
+  release(inspection);
+  await pending;
+  assert.equal(stale.checked.length, 0);
+  assert.equal(stale.emailEntryRef.current.phase, 'opening');
+  const consumed = preview({
+    inspectEmailLink: async () => {
+      throw new EmailLinkError(400);
+    },
+  });
+  await consumed.run(consumed.entry, 1);
+  assert.equal(
+    (consumed.checked[0] as any[])[1].proof,
+    null,
+    'only a same-recipient resume is permitted after failed proof inspection',
+  );
 });
 
-test('actual native App recovers a rejected saved token through anonymous inspection before resolving the fresh proof',async()=>{
-  const original=globalThis.fetch,calls:{url:string;token:string|null}[]=[];
-  globalThis.fetch=async(url,init)=>{calls.push({url:String(url),token:new Headers(init?.headers).get('X-Session-Token')});return calls.length===1?Response.json({}, {status:410}):Response.json({data:{email:inspection.email,user_id:2,purpose:'invite',current_user_id:null,current_email:null}});};
+test('actual native App recovers a rejected saved token through anonymous inspection before resolving the fresh proof', async () => {
+  const original = globalThis.fetch,
+    calls: { url: string; token: string | null }[] = [];
+  globalThis.fetch = async (url, init) => {
+    calls.push({ url: String(url), token: new Headers(init?.headers).get('X-Session-Token') });
+    return calls.length === 1
+      ? Response.json({}, { status: 410 })
+      : Response.json({
+          data: { email: inspection.email, user_id: 2, purpose: 'invite', current_user_id: null, current_email: null },
+        });
+  };
   try {
-    const app=preview({Platform:{OS:'ios'},inspectNativeEmailLink});await app.run(app.entry,1);
-    assert.equal(app.checked.length,1);assert.deepEqual(calls.map(call=>call.token),[session.token,null]);assert.ok(calls.every(call=>call.url.endsWith('/inspect')));
-    assert.equal(app.emailEntryRef.current.phase,'opening');
-  } finally {globalThis.fetch=original;}
+    const app = preview({ Platform: { OS: 'ios' }, inspectNativeEmailLink });
+    await app.run(app.entry, 1);
+    assert.equal(app.checked.length, 1);
+    assert.deepEqual(
+      calls.map((call) => call.token),
+      [session.token, null],
+    );
+    assert.ok(calls.every((call) => call.url.endsWith('/inspect')));
+    assert.equal(app.emailEntryRef.current.phase, 'opening');
+  } finally {
+    globalThis.fetch = original;
+  }
 });
 
-test('actual Cancel discards only ephemeral link state and restores the same session without logging out or changing drafts',()=>{
-  const drafts={text:'Unsaved dinner',commands:['same-command']},before=structuredClone(drafts),authEpoch={current:1},authHeldRef={current:true},activeSessionRef={current:null as typeof session|null};
-  const emailProof={current:{id:grant,proof} as unknown},emailEntryRef={current:{phase:'switch'} as unknown},initialEmailLink={current:{id:grant,proof} as unknown};let clears=0,resumes=0,checks=0;
-  const cancel=productionFunction('cancelAccountSwitch',{busy:false,authEpoch,authHeldRef,activeSessionRef,session,emailProof,emailEntryRef,initialEmailLink,forgetEmailProof:()=>clears++,setEmailEntry:(value:unknown)=>{emailEntryRef.current=value;},resumeAccountRequests:()=>resumes++,queueCookieCheck:()=>checks++});
-  cancel();assert.equal(activeSessionRef.current,session);assert.equal(authHeldRef.current,false);assert.equal(authEpoch.current,2);assert.equal(emailProof.current,null);assert.equal(emailEntryRef.current,null);assert.equal(initialEmailLink.current,null);assert.deepEqual(drafts,before);assert.equal(clears,1);assert.equal(resumes,1);assert.equal(checks,1);
+test('actual Cancel discards only ephemeral link state and restores the same session without logging out or changing drafts', () => {
+  const drafts = { text: 'Unsaved dinner', commands: ['same-command'] },
+    before = structuredClone(drafts),
+    authEpoch = { current: 1 },
+    authHeldRef = { current: true },
+    activeSessionRef = { current: null as typeof session | null };
+  const emailProof = { current: { id: grant, proof } as unknown },
+    emailEntryRef = { current: { phase: 'switch' } as unknown },
+    initialEmailLink = { current: { id: grant, proof } as unknown };
+  let clears = 0,
+    resumes = 0,
+    checks = 0;
+  const cancel = productionFunction('cancelAccountSwitch', {
+    busy: false,
+    authEpoch,
+    authHeldRef,
+    activeSessionRef,
+    session,
+    emailProof,
+    emailEntryRef,
+    initialEmailLink,
+    forgetEmailProof: () => clears++,
+    setEmailEntry: (value: unknown) => {
+      emailEntryRef.current = value;
+    },
+    resumeAccountRequests: () => resumes++,
+    queueCookieCheck: () => checks++,
+  });
+  cancel();
+  assert.equal(activeSessionRef.current, session);
+  assert.equal(authHeldRef.current, false);
+  assert.equal(authEpoch.current, 2);
+  assert.equal(emailProof.current, null);
+  assert.equal(emailEntryRef.current, null);
+  assert.equal(initialEmailLink.current, null);
+  assert.deepEqual(drafts, before);
+  assert.equal(clears, 1);
+  assert.equal(resumes, 1);
+  assert.equal(checks, 1);
 });

@@ -6,7 +6,21 @@ import { billTargets, namedMatch, quickSplitDraft, reusableQuickSplit, suggestio
 const self = { id: 'self', name: 'Asha', user_id: 1 };
 const other = { id: 'other', name: 'Priya Shah', user_id: 2 };
 function row(id: string, overrides: Partial<Group> = {}, kind: CachedGroup['kind'] = 'shared'): CachedGroup {
-  return { kind, group: { id, name: id, version: 1, participants: [self, other], expenses: [], settlements: [], balances: {}, transfers: [], activity: [], ...overrides } };
+  return {
+    kind,
+    group: {
+      id,
+      name: id,
+      version: 1,
+      participants: [self, other],
+      expenses: [],
+      settlements: [],
+      balances: {},
+      transfers: [],
+      activity: [],
+      ...overrides,
+    },
+  };
 }
 
 test('Add bill searches eligible groups and direct ledgers by their display names', () => {
@@ -24,19 +38,38 @@ test('Add bill searches eligible groups and direct ledgers by their display name
 
 test('cached activity orders a mixed list and people from shared groups can seed a draft', () => {
   const guest = { id: 'guest', name: 'Dev Singh' };
-  const targets = billTargets([
-    row('Flat 402', { participants: [self, other, guest], activity: [{ created_at: '2026-12-04T10:00:00Z' }], transfers: [{ sender: 'guest', recipient: 'self', amount: '500' }] }),
-    row('Goa', { activity: [{ created_at: '2026-12-01T10:00:00Z' }] }),
-  ], '1');
-  const people = targets.filter(value => value.kind === 'person');
-  assert.deepEqual(people.map(value => [value.name, value.balance]), [['Dev Singh', 500n], ['Priya Shah', 0n]]);
+  const targets = billTargets(
+    [
+      row('Flat 402', {
+        participants: [self, other, guest],
+        activity: [{ created_at: '2026-12-04T10:00:00Z' }],
+        transfers: [{ sender: 'guest', recipient: 'self', amount: '500' }],
+      }),
+      row('Goa', { activity: [{ created_at: '2026-12-01T10:00:00Z' }] }),
+    ],
+    '1',
+  );
+  const people = targets.filter((value) => value.kind === 'person');
+  assert.deepEqual(
+    people.map((value) => [value.name, value.balance]),
+    [
+      ['Dev Singh', 500n],
+      ['Priya Shah', 0n],
+    ],
+  );
   assert.equal(namedMatch(targets, people, '1')?.target.row.group.id, 'Flat 402');
   assert.equal(namedMatch(targets, people.slice(0, 1), '1'), undefined);
   let id = 0;
   const draft = quickSplitDraft(people, '1', 'Asha', () => String(++id));
   assert.equal(draft.group.name, 'Dev & Priya');
-  assert.deepEqual(draft.people.map(person => 'participant_id' in person && person.participant_id), ['guest', 'other']);
-  assert.deepEqual(draft.group.participants.map(person => person.id), ['1', '2', '3']);
+  assert.deepEqual(
+    draft.people.map((person) => 'participant_id' in person && person.participant_id),
+    ['guest', 'other'],
+  );
+  assert.deepEqual(
+    draft.group.participants.map((person) => person.id),
+    ['1', '2', '3'],
+  );
 });
 
 test('only a visible quick split owned by the current user can be reused', () => {

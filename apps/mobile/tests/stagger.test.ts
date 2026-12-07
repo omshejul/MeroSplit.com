@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 
 function harness(os: string) {
-  const slots: any[] = [], animations: any[] = [], sequences: any[] = []; let cursor = 0, enabled = true;
+  const slots: any[] = [], animations: any[] = [], sequences: any[] = [];
+  let cursor = 0, enabled = true;
   const React = { createElement: (type: unknown, props: any, ...children: unknown[]) => ({ type, props, children }),
     useRef: (initial: unknown) => slots[cursor++] ??= { current: initial },
     useLayoutEffect(run: () => any, deps: unknown[]) {
@@ -12,12 +13,50 @@ function harness(os: string) {
       if (!before || deps.some((value, n) => value !== before.deps[n])) { before?.cleanup?.(); slots[i] = { deps, cleanup: run() }; }
     },
   };
-  class Value { value: number; constructor(value: number) { this.value = value; } setValue(value: number) { this.value = value; } interpolate(config: any) { return { value: this.value, ...config }; } }
-  const modules: any = { react: React, './motionShared': { transactionLiftTiming: { rise: 170, hold: 280, return: 300 } }, './ui': { useUI: () => ({ motion: { enabled } }) }, 'react-native': { Platform: { OS: os }, Easing: { out: (v: any) => v, cubic: 'cubic', bezier: (...points: number[]) => points }, Animated: { Value, delay: (duration: number) => ({ duration }), sequence: (steps: any[]) => { const sequence = { steps, start() {}, stop() {} }; sequences.push(sequence); return sequence; }, View: 'Animated.View', timing: (value: Value, options: any) => { const animation = { value, options, stopped: false, start() {}, stop() { this.stopped = true; } }; animations.push(animation); return animation; } } } };
+  class Value {
+    value: number;
+    constructor(value: number) { this.value = value; }
+    setValue(value: number) { this.value = value; }
+    interpolate(config: any) { return { value: this.value, ...config }; }
+  }
+  const modules: any = {
+    react: React,
+    './motionShared': { transactionLiftTiming: { rise: 170, hold: 280, return: 300 } },
+    './ui': { useUI: () => ({ motion: { enabled } }) },
+    'react-native': {
+      Platform: { OS: os },
+      Easing: { out: (v: any) => v, cubic: 'cubic', bezier: (...points: number[]) => points },
+      Animated: {
+        Value,
+        delay: (duration: number) => ({ duration }),
+        sequence: (steps: any[]) => { const sequence = { steps, start() {}, stop() {} }; sequences.push(sequence); return sequence; },
+        View: 'Animated.View',
+        timing: (value: Value, options: any) => {
+          const animation = { value, options, stopped: false, start() {}, stop() { this.stopped = true; } };
+          animations.push(animation);
+          return animation;
+        },
+      },
+    },
+  };
   const exports: any = {};
-  const code = ts.transpile(readFileSync(new URL('../src/StaggerItem.tsx', import.meta.url), 'utf8'), { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.React });
+  const code = ts.transpile(readFileSync(new URL('../src/StaggerItem.tsx', import.meta.url), 'utf8'), {
+    target: ts.ScriptTarget.ES2022,
+    module: ts.ModuleKind.CommonJS,
+    jsx: ts.JsxEmit.React,
+  });
   new Function('require', 'exports', code)((name: string) => modules[name], exports);
-  return { animations, sequences, render(entry?: { delay: number; played: boolean }, motion = enabled, lifted = false) { cursor = 0; enabled = motion; return exports.default({ entry, lifted, children: 'pressable row' }); }, cleanup() { slots.forEach(s => s?.cleanup?.()); }, exports };
+  return {
+    animations,
+    sequences,
+    render(entry?: { delay: number; played: boolean }, motion = enabled, lifted = false) {
+      cursor = 0;
+      enabled = motion;
+      return exports.default({ entry, lifted, children: 'pressable row' });
+    },
+    cleanup() { slots.forEach(s => s?.cleanup?.()); },
+    exports,
+  };
 }
 for (const os of ['ios', 'android', 'web']) {
   test(`${os}: a transaction waits until visible, staggers once and survives recycling`, () => {

@@ -8,9 +8,12 @@ export async function portableExport(db: Database, session: Session, online: boo
   const owner = accountOwner(session);
   async function snapshot(tx: Database, scope: string) {
     return {
-      groups: await tx.getAllAsync<{ id: string; kind: string; snapshot: string }>('SELECT id,kind,snapshot FROM groups_cache WHERE owner=? ORDER BY id', scope),
-      summaries: await tx.getAllAsync<{ id: string; kind: string; snapshot: string }>('SELECT id,kind,snapshot FROM group_summaries WHERE owner=? ORDER BY id', scope),
-      pending_commands: await tx.getAllAsync<Record<string, unknown>>('SELECT command_id,group_id,base_version,method,path,body,state,error FROM outbox WHERE owner=? ORDER BY ordinal', scope),
+      groups: await tx.getAllAsync<{ id: string; kind: string; snapshot: string }>('SELECT id,kind,snapshot FROM groups_cache WHERE owner=? ORDER BY id',
+        scope),
+      summaries: await tx.getAllAsync<{ id: string; kind: string; snapshot: string }>('SELECT id,kind,snapshot FROM group_summaries WHERE owner=? ORDER BY id',
+        scope),
+      pending_commands: await tx.getAllAsync<Record<string,
+        unknown>>('SELECT command_id,group_id,base_version,method,path,body,state,error FROM outbox WHERE owner=? ORDER BY ordinal', scope),
       drafts: await tx.getAllAsync<{ group_id: string; body: string }>('SELECT group_id,body FROM drafts WHERE owner=? ORDER BY group_id', scope),
     };
   }
@@ -21,12 +24,14 @@ export async function portableExport(db: Database, session: Session, online: boo
   function collect(value: unknown) {
     if (!value || typeof value !== 'object') return;
     const candidate = value as PickedMedia;
-    if (typeof candidate.uri === 'string' && typeof candidate.name === 'string' && typeof candidate.type === 'string' && Number.isSafeInteger(candidate.size) && candidate.size > 0) { files.set(candidate.uri, candidate); return; }
+    if (typeof candidate.uri === 'string' && typeof candidate.name === 'string' && typeof candidate.type === 'string' && Number.isSafeInteger(candidate.size) &&
+      candidate.size > 0) { files.set(candidate.uri, candidate); return; }
     for (const child of Object.values(value)) collect(child);
   }
   drafts.forEach(row => collect(row.data));
   unclaimed.drafts.forEach(row => collect(JSON.parse(row.body)));
-  if ([...files.values()].reduce((size, file) => size + file.size, 0) > 40 * 1_048_576) throw new Error('Pending files exceed the 40 MB export limit. Sync some files, then export again. Your saved work is kept.');
+  if ([...files.values()].reduce((size, file) => size + file.size,
+    0) > 40 * 1_048_576) throw new Error('Pending files exceed the 40 MB export limit. Sync some files, then export again. Your saved work is kept.');
   const pendingFiles = [];
   for (const file of files.values()) {
     let data: string;
@@ -41,7 +46,12 @@ export async function portableExport(db: Database, session: Session, online: boo
     catch (error) { if (error instanceof ApiError && error.status < 500) throw error; }
   }
   return { format: 'merosplit-portable-export', version: 1, exported_at: new Date().toISOString(), account_data_status: status, account_data: account,
-    limitations: ['Synced file entries contain metadata. Pending local files include their bytes.', ...(status === 'included' ? [] : ['Server account history could not be fetched. This file includes only work saved on this device.'])],
-    unclaimed_device_work: { ...unclaimed, groups: unclaimed.groups.map(row => ({ ...row, snapshot: JSON.parse(row.snapshot) })), summaries: unclaimed.summaries.map(row => ({ ...row, snapshot: JSON.parse(row.snapshot) })), drafts: unclaimed.drafts.map(row => ({ id: row.group_id, data: JSON.parse(row.body) })), pending_commands: unclaimed.pending_commands.map(row => ({ ...row, body: JSON.parse(String(row.body)) })) },
-    saved_work: { groups: local.groups.map(row => ({ id: row.id, kind: row.kind, data: JSON.parse(row.snapshot) })), summaries: local.summaries.map(row => ({ id: row.id, kind: row.kind, data: JSON.parse(row.snapshot) })), pending_commands: local.pending_commands.map(row => ({ ...row, body: JSON.parse(String(row.body)) })), drafts, pending_files: pendingFiles } };
+    limitations: ['Synced file entries contain metadata. Pending local files include their bytes.',
+      ...(status === 'included' ? [] : ['Server account history could not be fetched. This file includes only work saved on this device.'])],
+    unclaimed_device_work: { ...unclaimed, groups: unclaimed.groups.map(row => ({ ...row, snapshot: JSON.parse(row.snapshot) })),
+      summaries: unclaimed.summaries.map(row => ({ ...row, snapshot: JSON.parse(row.snapshot) })), drafts: unclaimed.drafts.map(row => ({ id: row.group_id,
+      data: JSON.parse(row.body) })), pending_commands: unclaimed.pending_commands.map(row => ({ ...row, body: JSON.parse(String(row.body)) })) },
+    saved_work: { groups: local.groups.map(row => ({ id: row.id, kind: row.kind, data: JSON.parse(row.snapshot) })), summaries: local.summaries.map(row =>
+      ({ id: row.id, kind: row.kind, data: JSON.parse(row.snapshot) })), pending_commands: local.pending_commands.map(row => ({ ...row,
+      body: JSON.parse(String(row.body)) })), drafts, pending_files: pendingFiles } };
 }

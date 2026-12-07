@@ -13,10 +13,20 @@ import type { Database } from '../src/storage.ts';
 // Execute the shipped native initializer with real SQLite connections. Expo's
 // exclusive transaction API uses its own connection, unlike the browser adapter.
 function initializer(openDatabaseAsync: () => Promise<Database>, migrateWork = migrate) {
-  const source = ts.createSourceFile('native.ts', readFileSync(new URL('../src/native.ts', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  const source = ts.createSourceFile(
+    'native.ts',
+    readFileSync(new URL('../src/native.ts', import.meta.url), 'utf8'),
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TS,
+  );
   const fn = source.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === 'getDatabase')!;
   const code = ts.transpile(fn.getText(source).replace(/^export /, ''), { target: ts.ScriptTarget.ES2022 });
-  return new Function('env', `with(env){ let database; ${code}; return getDatabase; }`)({ SQLite: { openDatabaseAsync }, migrate: migrateWork, serializedDatabase }) as () => Promise<Database>;
+  return new Function('env', `with(env){ let database; ${code}; return getDatabase; }`)({
+    SQLite: { openDatabaseAsync },
+    migrate: migrateWork,
+    serializedDatabase,
+  }) as () => Promise<Database>;
 }
 function connections() {
   const folder = mkdtempSync(join(tmpdir(), 'merosplit-native-lock-')), file = join(folder, 'cache.db'), opened: DatabaseSync[] = [];
@@ -38,11 +48,18 @@ test('native writes wait for an active transaction and survive its rollback', as
     const db = await getDatabase();
     let started!: () => void, release!: () => void;
     const entered = new Promise<void>(done => { started = done; }), held = new Promise<void>(done => { release = done; });
-    const first = db.withExclusiveTransactionAsync(async tx => { await saveDraft(tx, 'one', 'inside', { changed: true }); started(); await held; throw Error('Cancel transaction'); });
+    const first = db.withExclusiveTransactionAsync(async (tx) => {
+      await saveDraft(tx, 'one', 'inside', { changed: true });
+      started();
+      await held;
+      throw Error('Cancel transaction');
+    });
     const rejected = assert.rejects(first, /Cancel transaction/);
     await entered;
     const outside = saveDraft(db, 'two', 'outside', { preserved: true }).then(() => null, error => error);
-    await tick(); release(); await rejected;
+    await tick();
+    release();
+    await rejected;
     const error = await outside;
     assert.equal(error?.message ?? null, null, 'Concurrent native draft save must wait instead of database is locked');
     assert.equal(await readDraft(db, 'one', 'inside'), null);
@@ -51,8 +68,12 @@ test('native writes wait for an active transaction and survive its rollback', as
 });
 
 test('native initialization can recover after a temporary migration failure', async () => {
-  const pool = connections(); let attempts = 0, opens = 0;
-  const getDatabase = initializer(async () => { opens++; return pool.open(); }, async db => { if (++attempts === 1) throw Error('Temporary startup failure'); await migrate(db); });
+  const pool = connections();
+  let attempts = 0, opens = 0;
+  const getDatabase = initializer(
+    async () => { opens++; return pool.open(); },
+    async db => { if (++attempts === 1) throw Error('Temporary startup failure'); await migrate(db); },
+  );
   try {
     await assert.rejects(getDatabase(), /Temporary startup failure/);
     const db = await getDatabase();
@@ -107,28 +128,45 @@ test('persistent locks fail with useful feedback, roll back, and leave the next 
   const pool = connections(), getDatabase = initializer(async () => pool.open());
   let external: DatabaseSync | undefined;
   try {
-    const db = await getDatabase(); external = new DatabaseSync(pool.file); external.exec('BEGIN IMMEDIATE');
+    const db = await getDatabase();
+    external = new DatabaseSync(pool.file);
+    external.exec('BEGIN IMMEDIATE');
     const error = await saveDraft(db, 'one', 'blocked', { value: 1 }).then(() => null, error => error);
-    assert.match(error.message, /Please try again in a moment/); assert.equal(error.cause.errcode, 5);
+    assert.match(error.message, /Please try again in a moment/);
+    assert.equal(error.cause.errcode, 5);
     external.exec('COMMIT');
     assert.equal(await readDraft(db, 'one', 'blocked'), null);
     await saveDraft(db, 'one', 'next', { value: 2 });
     assert.deepEqual(await readDraft(db, 'one', 'next'), { value: 2 });
     let calls = 0;
-    await assert.rejects(db.withExclusiveTransactionAsync(async tx => { calls++; await saveDraft(tx, 'one', 'rolled-back', {}); throw Error('Unrelated failure'); }), /Unrelated failure/);
-    assert.equal(calls, 1); assert.equal(await readDraft(db, 'one', 'rolled-back'), null);
+    await assert.rejects(
+      db.withExclusiveTransactionAsync(async tx => { calls++; await saveDraft(tx, 'one', 'rolled-back', {}); throw Error('Unrelated failure'); }),
+      /Unrelated failure/,
+    );
+    assert.equal(calls, 1);
+    assert.equal(await readDraft(db, 'one', 'rolled-back'), null);
   } finally { if (external?.isTransaction) external.exec('ROLLBACK'); external?.close(); pool.cleanup(); }
 });
 
 test('multi-statement batches and non-lock errors are never replayed', async () => {
-  const pool = connections(), raw = new DatabaseSync(pool.file); let calls = 0;
+  const pool = connections(), raw = new DatabaseSync(pool.file);
+  let calls = 0;
   try {
     const base = sqliteAdapter(raw), cause = Object.assign(new Error('database is locked'), { errcode: 5 });
-    const db = serializedDatabase({ ...base, async execAsync(sql) { calls++; if (sql === 'partial-batch') { raw.exec('INSERT INTO counter VALUES(1)'); throw cause; } return base.execAsync(sql); } }, true);
-    await db.execAsync('CREATE TABLE counter(n INTEGER)'); calls = 0;
+    const db = serializedDatabase(
+      {
+        ...base,
+        async execAsync(sql) { calls++; if (sql === 'partial-batch') { raw.exec('INSERT INTO counter VALUES(1)'); throw cause; } return base.execAsync(sql); },
+      },
+      true,
+    );
+    await db.execAsync('CREATE TABLE counter(n INTEGER)');
+    calls = 0;
     await assert.rejects(db.execAsync('partial-batch'), error => (error as Error & { cause: unknown }).cause === cause);
-    assert.equal(calls, 1); assert.equal(raw.prepare('SELECT count(*) AS n FROM counter').get()!.n, 1);
+    assert.equal(calls, 1);
+    assert.equal(raw.prepare('SELECT count(*) AS n FROM counter').get()!.n, 1);
     await assert.rejects(db.runAsync('INSERT INTO absent_table VALUES(1)'), /no such table/);
-    await db.runAsync('INSERT INTO counter VALUES(2)'); assert.equal(raw.prepare('SELECT count(*) AS n FROM counter').get()!.n, 2);
+    await db.runAsync('INSERT INTO counter VALUES(2)');
+    assert.equal(raw.prepare('SELECT count(*) AS n FROM counter').get()!.n, 2);
   } finally { raw.close(); pool.cleanup(); }
 });

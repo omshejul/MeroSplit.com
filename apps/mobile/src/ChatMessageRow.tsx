@@ -1,9 +1,12 @@
+import { chatBubble } from './theme';
 import React, { useRef } from 'react';
-import { Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
+import { Text } from 'react-native-paper';
 import type { ChatDisplayMessage } from './billChat';
 import { ChatMenu } from './ChatControls';
 import MotionReveal from './MotionReveal';
-import { Avatar, Button, Icon, radii, useUI } from './ui';
+import { buttonHeights } from './Button';
+import { Avatar, Button, Icon, useUI } from './ui';
 
 function ChatMessageArrival({
   pending,
@@ -79,9 +82,9 @@ export function ChatMessageRow({
               maxWidth: '100%',
               paddingHorizontal: 14,
               paddingVertical: 10,
-              borderRadius: radii.surface,
-              borderBottomRightRadius: own ? radii.badge : radii.surface,
-              borderBottomLeftRadius: own ? radii.surface : radii.badge,
+              borderRadius: chatBubble.radius,
+              borderBottomRightRadius: own ? chatBubble.tailRadius : chatBubble.radius,
+              borderBottomLeftRadius: own ? chatBubble.radius : chatBubble.tailRadius,
               backgroundColor: own ? palette.accent : palette.soft,
             }}
           >
@@ -94,13 +97,13 @@ export function ChatMessageRow({
               flexDirection: 'row',
               justifyContent: own ? 'flex-end' : 'flex-start',
               alignItems: 'center',
-              flexWrap: 'wrap',
+              flexWrap: 'nowrap',
               gap: 5,
-              minHeight: own ? 32 : 20,
+              minHeight: own ? buttonHeights.small : ui.micro?.lineHeight,
             }}
           >
             {Number.isFinite(date.getTime()) && (
-              <Text style={[ui.caption, { fontSize: 12 }]}>
+              <Text style={ui.micro}>
                 {date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}
               </Text>
             )}
@@ -118,30 +121,27 @@ export function ChatMessageRow({
                 />
               </View>
             )}
-            {pending && (failed || waiting) && (
-              <Text
-                style={[ui.caption, { fontSize: 12, color: failed ? palette.error : palette.muted }]}
-                numberOfLines={1}
-              >
+            {failed && pending?.rejected && pending.error ? (
+              <ScrollView horizontal nestedScrollEnabled style={{ flexShrink: 1, flexGrow: 0 }} showsHorizontalScrollIndicator={false}>
+                <Text accessibilityRole="alert" numberOfLines={1} style={[ui.micro, { color: palette.error }]}>{pending.error}</Text>
+              </ScrollView>
+            ) : pending && (failed || waiting) && (
+              <Text style={[ui.micro, { flexShrink: 1, color: failed ? palette.error : palette.muted }]} numberOfLines={1}>
                 {status}
               </Text>
             )}
             {pending && !sending && failed && (
               <Button
                 title={pending.rejected ? 'Edit message' : 'Retry'}
-                kind="text"
+                kind="tonal"
                 disabled={!active || (!pending.rejected && !online)}
                 onPress={onRetry}
                 hitSlop={6}
-                style={{ minHeight: 32, paddingHorizontal: 4 }}
+                size="small"
+                numberOfLines={1}
               />
             )}
           </View>
-          {failed && pending?.rejected && pending.error && (
-            <Text accessibilityRole="alert" style={[ui.caption, { color: palette.error }]}>
-              {pending.error}
-            </Text>
-          )}
         </View>
         {!own && <ChatMenu own={own} disabled={!active} onReport={onReport} onBlock={onBlock} />}
       </View>

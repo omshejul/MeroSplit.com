@@ -1,8 +1,11 @@
-export type Screen = 'savedChanges' | 'signInMethods' | 'home' | 'profile' | 'addBill' | 'create' | 'group' | 'expense' | 'expenseDetail' | 'expenseIcon' | 'expenseVersions' | 'billChat' | 'settle' | 'members' | 'login' | 'review' | 'paymentDetail' | 'import' | 'sheet';
-export type RouteParams = { tab?: string; groupId?: string | null; expenseId?: string | null; settlementId?: string | null; revealRecord?: string; revealRequest?: string; sheetId?: string; ownerKey?: string; activityEditId?: string; fromAddBill?: boolean; initialParticipantIds?: string[] };
+export type Screen = 'savedChanges' | 'signInMethods' | 'home' | 'profile' | 'addBill' | 'create' | 'group' | 'expense' | 'expenseDetail' | 'expenseIcon' |
+  'expenseVersions' | 'billChat' | 'settle' | 'members' | 'login' | 'review' | 'paymentDetail' | 'import' | 'sheet';
+export type RouteParams = { tab?: string; groupId?: string | null; expenseId?: string | null; settlementId?: string | null; revealRecord?: string;
+  revealRequest?: string; sheetId?: string; ownerKey?: string; activityEditId?: string; fromAddBill?: boolean; initialParticipantIds?: string[] };
 export type AppRoute = { key?: string; name: Screen; params?: RouteParams };
 export type Routes = { [Name in Screen]: RouteParams | undefined };
-export const screenNames: Screen[] = ['home', 'login', 'profile', 'addBill', 'group', 'create', 'expense', 'expenseDetail', 'expenseIcon', 'expenseVersions', 'billChat', 'settle', 'members', 'review', 'paymentDetail', 'savedChanges', 'signInMethods', 'import', 'sheet'];
+export const screenNames: Screen[] = ['home', 'login', 'profile', 'addBill', 'group', 'create', 'expense', 'expenseDetail', 'expenseIcon', 'expenseVersions',
+  'billChat', 'settle', 'members', 'review', 'paymentDetail', 'savedChanges', 'signInMethods', 'import', 'sheet'];
 const grouped: Screen[] = ['group', 'expense', 'expenseDetail', 'expenseIcon', 'expenseVersions', 'billChat', 'settle', 'members', 'review', 'paymentDetail'];
 
 export function contentRoute(state: { index: number; routes: readonly { key?: string; name: string; params?: object }[] }): AppRoute {
@@ -18,7 +21,8 @@ export function destination(current: AppRoute, name: Screen, params: RouteParams
     ...(name === 'expense' && params.fromAddBill ? { fromAddBill: true } : {}),
     ...(name === 'expense' && params.initialParticipantIds ? { initialParticipantIds: params.initialParticipantIds } : {}),
     ...(name === 'group' && params.revealRecord ? { revealRecord: params.revealRecord } : {}),
-    ...(['expense', 'expenseDetail', 'expenseIcon', 'expenseVersions', 'billChat'].includes(name) ? { expenseId: params.expenseId === undefined ? previous.expenseId : params.expenseId } : {}),
+    ...(['expense', 'expenseDetail', 'expenseIcon', 'expenseVersions', 'billChat'].includes(name) ? { expenseId: params.expenseId === undefined ?
+      previous.expenseId : params.expenseId } : {}),
     ...(['expenseDetail', 'expenseVersions'].includes(name) && params.activityEditId ? { activityEditId: params.activityEditId } : {}),
     ...(name === 'paymentDetail' ? { settlementId: params.settlementId ?? previous.settlementId } : {}),
   } : {}) } };
@@ -48,9 +52,11 @@ export function routeParents(route: AppRoute): AppRoute[] {
 
 export const routePaths = {
   home: 'app', profile: 'app/profile', addBill: 'app/add-bill', login: 'app/sign-in', group: 'app/groups/:groupId', create: 'app/new-group',
-  expense: { path: 'app/groups/:groupId/draft/:expenseId?', parse: { fromAddBill: (value: string) => value === 'true' } }, expenseDetail: 'app/groups/:groupId/bills/:expenseId',
+  expense: { path: 'app/groups/:groupId/draft/:expenseId?', parse: { fromAddBill: (value: string) => value === 'true' } },
+    expenseDetail: 'app/groups/:groupId/bills/:expenseId',
   expenseIcon: 'app/groups/:groupId/bills/:expenseId/icon',
-  expenseVersions: 'app/groups/:groupId/bills/:expenseId/versions', billChat: { path: 'app/chat/:groupId/:expenseId', alias: ['app/groups/:groupId/bills/:expenseId/chat'] },
+  expenseVersions: 'app/groups/:groupId/bills/:expenseId/versions', billChat: { path: 'app/chat/:groupId/:expenseId',
+    alias: ['app/groups/:groupId/bills/:expenseId/chat'] },
   settle: 'app/groups/:groupId/payment', members: 'app/groups/:groupId/settings', review: 'app/groups/:groupId/review',
   paymentDetail: 'app/groups/:groupId/payments/:settlementId', savedChanges: 'app/saved-changes', signInMethods: 'app/sign-in-methods', import: 'app/import',
 };

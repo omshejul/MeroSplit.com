@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Text } from 'react-native-paper';
 import { Button, Icon, radii, useUI, type IconName } from './ui';
+import type { ButtonIcon } from './Button';
 
 type Props = {
   label: string;
@@ -11,7 +12,7 @@ type Props = {
   tone?: 'accent' | 'positive' | 'negative';
   disabled?: boolean;
   singleLine?: boolean;
-  leadingIcon?: IconName;
+  leadingIcon?: ButtonIcon;
   trailingIcon?: IconName;
   onPress?: () => void;
   style?: StyleProp<ViewStyle>;
@@ -36,7 +37,8 @@ export function Chip({
   const appearance = [styles.chip, { backgroundColor }, style];
   const content = (
     <>
-      {leadingIcon && <Icon name={leadingIcon} size={18} color={color} />}
+      {typeof leadingIcon === 'function' ? leadingIcon({ color, size: 18 })
+        : leadingIcon && <Icon name={leadingIcon} size={18} color={color} />}
       <Text numberOfLines={singleLine ? 1 : 2} style={[ui.label, { color, flexShrink: 1, textAlign: 'center' }]}>
         {label}
       </Text>

@@ -13,7 +13,20 @@ import { sqliteAdapter } from './sqlite.ts';
 
 const session: Session = { baseUrl: 'https://example.test', userId: '1', email: 'qa@example.test', token: 'synthetic' };
 const body: SplitwiseImportRequest = { command_id: 'command-1', id: 'group-1', csv: 'synthetic CSV content', name: 'Trip', self_index: 0, payers: { '7': 1 } };
-const group: Group = { read_mode: 'summary', totals: { spending: '5000', paid: { A: '5000', B: '0' }, shares: { A: '2500', B: '2500' } }, history: { bills: { next_cursor: null }, activity: { next_cursor: null }, settlements: { next_cursor: null }, attempts: { next_cursor: null } }, id: body.id, name: body.name, version: 1, participants: [{ id: 'A', name: 'Asha', user_id: 1 }, { id: 'B', name: 'Kabir' }], expenses: [], settlements: [], balances: { A: '2500', B: '-2500' }, transfers: [], activity: [] };
+const group: Group = {
+  read_mode: 'summary',
+  totals: { spending: '5000', paid: { A: '5000', B: '0' }, shares: { A: '2500', B: '2500' } },
+  history: { bills: { next_cursor: null }, activity: { next_cursor: null }, settlements: { next_cursor: null }, attempts: { next_cursor: null } },
+  id: body.id,
+  name: body.name,
+  version: 1,
+  participants: [{ id: 'A', name: 'Asha', user_id: 1 }, { id: 'B', name: 'Kabir' }],
+  expenses: [],
+  settlements: [],
+  balances: { A: '2500', B: '-2500' },
+  transfers: [],
+  activity: [],
+};
 const receipt: SplitwiseImportReceipt = { id: group.id, version: group.version, already_imported: false };
 const accepted: typeof request = async <T>(_session: Session, path: string): Promise<T> => (path === '/imports/splitwise' ? receipt : group) as T;
 
@@ -139,7 +152,8 @@ test('A failed persistence step sends nothing and a mismatched readback cannot c
     assert.equal(await readPendingSplitwiseImport(db, session), null);
     raw.exec('DROP TRIGGER fail_import_save;');
     await startSplitwiseImport(db, session, body);
-    const mismatch: typeof request = async <T>(_session: Session, path: string): Promise<T> => (path === '/imports/splitwise' ? receipt : { ...group, id: 'wrong-group' }) as T;
+    const mismatch: typeof request = async <T>(_session: Session, path: string): Promise<T> =>
+      (path === '/imports/splitwise' ? receipt : { ...group, id: 'wrong-group' }) as T;
     await assert.rejects(retrySplitwiseImport(db, session, mismatch), /could not be read/);
     assert.deepEqual(await readPendingSplitwiseImport(db, session), body);
     assert.equal(await readVisibleGroup(db, accountOwner(session), 'wrong-group'), null);

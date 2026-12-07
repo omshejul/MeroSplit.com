@@ -6,7 +6,7 @@ import { ToastProvider } from './Toast';
 import { savedAppearance, saveAppearance, savedColorFamily, saveColorFamily, savedCurrency, saveCurrency } from './native';
 import type { AppearancePreference } from './native';
 export type { AppearancePreference } from './native';
-import { black, isDarkOnly, lookColors, radii, surfaceColors, type ColorFamily, type Palette, type ThemeColors } from './theme';
+import { black, cardLayout, isDarkOnly, lookColors, mobileText, radii, surfaceColors, type ColorFamily, type Palette, type ThemeColors } from './theme';
 export type { ColorFamily, Palette } from './theme';
 import { useSavedChoice } from './savedChoice';
 import { initialBrowserAppearance, initialBrowserColorFamily, syncBrowserTheme } from './browserTheme';
@@ -36,10 +36,10 @@ const makeInputColors = (palette: Palette) => ({
   cursorColor: palette.accent,
   selectionHandleColor: palette.accent,
 });
-export function IconBadge({ name, size = 22 }: { name: IconName; size?: number }) {
+export function IconBadge({ name, size = 22, diameter = 36, radius = radii.badge }: { name: IconName; size?: number; diameter?: number; radius?: number }) {
   const { ui } = useUI();
   return (
-    <View style={ui.iconBadge}>
+    <View style={[ui.iconBadge, { width: diameter, height: diameter, borderRadius: radius }]}>
       <Icon name={name} size={size} />
     </View>
   );
@@ -153,7 +153,8 @@ export function UIProvider({ children }: { children: React.ReactNode }) {
       animation: { scale: motion.enabled ? motionDuration.paperScale : 0 },
     };
   }, [dark, appearance, changeAppearance, colorFamily, changeColorFamily, currency, changeCurrency, motion, fontsLoaded]);
-  useLayoutEffect(() => syncBrowserTheme(value.palette.background, dark), [value.palette.background, dark]);
+  const { background, accent } = value.palette;
+  useLayoutEffect(() => syncBrowserTheme(background, dark, accent), [background, dark, accent]);
   // PaperProvider overwrites animation.scale. Its public ThemeProvider also
   // supplies the corrected theme to Portals, without replacing their owner.
   return (
@@ -164,10 +165,10 @@ export function UIProvider({ children }: { children: React.ReactNode }) {
     </PaperProvider>
   );
 }
-export function Avatar({ name, photo, size = 36 }: { name: string; photo?: ProfilePhoto | null; size?: number }) {
+export function Avatar({ name, photo, size = 36, radius }: { name: string; photo?: ProfilePhoto | null; size?: number; radius?: number }) {
   const { ui, palette } = useUI();
   return (
-    <PersonAvatar size={size} photo={photo} backgroundColor={palette.soft}>
+    <PersonAvatar size={size} radius={radius} photo={photo} backgroundColor={palette.soft}>
       <Text style={ui.initials}>
         {name
           .trim()
@@ -185,6 +186,7 @@ const makeUI = (colors: Palette, fontFamily?: string) =>
     section: { fontFamily, fontSize: 18, lineHeight: 24, fontWeight: '600', color: colors.text },
     body: { fontFamily, fontSize: 16, lineHeight: 23, color: colors.text },
     caption: { fontFamily, fontSize: 14, lineHeight: 20, color: colors.muted },
+    micro: { fontFamily, ...mobileText.micro, color: colors.muted },
     label: { fontFamily, fontSize: 14, lineHeight: 20, fontWeight: '500', color: colors.muted },
     numeric: { fontFamily, fontSize: 32, lineHeight: 40, fontWeight: '600', color: colors.text, fontVariant: ['tabular-nums'] },
     amount: {
@@ -215,7 +217,7 @@ const makeUI = (colors: Palette, fontFamily?: string) =>
       paddingHorizontal: 4,
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 16,
+      gap: cardLayout.rowGap,
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: colors.line,
     },

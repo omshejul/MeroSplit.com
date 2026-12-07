@@ -1,0 +1,16 @@
+.mero-radio-choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: var(--radio-height);
+  gap: var(--radio-gap);
+  box-sizing: border-box;
+  cursor: pointer;
+}
+
+.mero-radio-choice::after { content: ""; position: absolute; bottom: 0; left: var(--radio-divider-start); right: 0; border-bottom: var(--radio-divider) solid; border-color: inherit; pointer-events: none; }
+.mero-radio-choice[data-list]:not([data-disabled]):active { background: var(--radio-pressed); }
+.mero-radio-choice[data-disabled] { opacity: var(--radio-disabled); cursor: default; }
+.mero-radio-label { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.mero-radio-choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; }
+.mero-radio-choice input:focus-visible + .mero-radio-indicator { border-radius: var(--radio-radius); outline: var(--radio-focus) solid currentColor; outline-offset: var(--radio-focus); }

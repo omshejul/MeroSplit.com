@@ -5,26 +5,88 @@ import ts from 'typescript';
 
 function harness(os = 'ios') {
   const listeners = new Map<string, (event: any) => void>();
-  const slots: any[] = [], effects = new Map<string, { deps: any[]; cleanup?: () => void }>();
-  let index = 0, consumer = '';
+  const slots: any[] = [],
+    effects = new Map<string, { deps: any[]; cleanup?: () => void }>();
+  let index = 0,
+    consumer = '';
   const React = {
-    createElement: (type: any, props: any, ...children: any[]) => { if (type?.context) type.context.value = props.value; return { type, props: props ?? {}, children }; },
-    createContext(value: any) { const context: any = { value }; context.Provider = { context }; return context; },
+    createElement: (type: any, props: any, ...children: any[]) => {
+      if (type?.context) type.context.value = props.value;
+      return { type, props: props ?? {}, children };
+    },
+    createContext(value: any) {
+      const context: any = { value };
+      context.Provider = { context };
+      return context;
+    },
     useContext: (context: any) => context.value,
-    useState(value: any) { const i = index++; slots[i] ??= value; return [slots[i], (next: any) => slots[i] = typeof next === 'function' ? next(slots[i]) : next]; },
-    useMemo(fn: any) { return fn(); },
-    useCallback(fn: any) { const i = index++; return slots[i] ??= fn; },
-    useEffect(fn: () => any, deps: any[]) { if (!consumer) return; const old = effects.get(consumer); if (!old || deps.some((v, i) => v !== old.deps[i])) { old?.cleanup?.(); effects.set(consumer, { deps, cleanup: fn() }); } },
+    useState(value: any) {
+      const i = index++;
+      slots[i] ??= value;
+      return [slots[i], (next: any) => (slots[i] = typeof next === 'function' ? next(slots[i]) : next)];
+    },
+    useMemo(fn: any) {
+      return fn();
+    },
+    useCallback(fn: any) {
+      const i = index++;
+      return (slots[i] ??= fn);
+    },
+    useEffect(fn: () => any, deps: any[]) {
+      if (!consumer) return;
+      const old = effects.get(consumer);
+      if (!old || deps.some((v, i) => v !== old.deps[i])) {
+        old?.cleanup?.();
+        effects.set(consumer, { deps, cleanup: fn() });
+      }
+    },
   };
   const modules: any = {
     react: { __esModule: true, default: React, ...React },
-    'react-native': { Platform: { OS: os }, ActivityIndicator: 'Spinner', View: 'View', StyleSheet: { absoluteFill: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }, create: (v: any) => v } },
+    'react-native': {
+      Platform: { OS: os },
+      ActivityIndicator: 'Spinner',
+      View: 'View',
+      StyleSheet: { absoluteFill: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }, create: (v: any) => v },
+    },
     'react-native-paper': { Portal: 'Portal', useTheme: () => ({ colors: { surface: '#222', primary: '#ccc' } }) },
   };
-  const code = ts.transpile(readFileSync(new URL('../src/LoadingOverlay.tsx', import.meta.url), 'utf8'), { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.React, target: ts.ScriptTarget.ES2022 });
-  const exports: any = {}; new Function('require', 'exports', 'document', code)((name: string) => { assert.ok(modules[name], name); return modules[name]; }, exports, { addEventListener: (key: string, fn: any) => listeners.set(key, fn), removeEventListener: (key: string) => listeners.delete(key) });
-  const render = (inline = false) => { index = 0; consumer = ''; exports.LoadingProvider({ children: 'app' }); consumer = 'overlay'; return exports.default({ inline }); };
-  return { render, listeners, use(id: string, active: boolean) { consumer = id; exports.useLoading(active); }, unmount(id: string) { effects.get(id)?.cleanup?.(); effects.delete(id); } };
+  const code = ts.transpile(readFileSync(new URL('../src/LoadingOverlay.tsx', import.meta.url), 'utf8'), {
+    module: ts.ModuleKind.CommonJS,
+    jsx: ts.JsxEmit.React,
+    target: ts.ScriptTarget.ES2022,
+  });
+  const exports: any = {};
+  new Function('require', 'exports', 'document', code)(
+    (name: string) => {
+      assert.ok(modules[name], name);
+      return modules[name];
+    },
+    exports,
+    {
+      addEventListener: (key: string, fn: any) => listeners.set(key, fn),
+      removeEventListener: (key: string) => listeners.delete(key),
+    },
+  );
+  const render = (inline = false) => {
+    index = 0;
+    consumer = '';
+    exports.LoadingProvider({ children: 'app' });
+    consumer = 'overlay';
+    return exports.default({ inline });
+  };
+  return {
+    render,
+    listeners,
+    use(id: string, active: boolean) {
+      consumer = id;
+      exports.useLoading(active);
+    },
+    unmount(id: string) {
+      effects.get(id)?.cleanup?.();
+      effects.delete(id);
+    },
+  };
 }
 
 test('overlapping reads/actions keep one overlay until every operation settles', () => {

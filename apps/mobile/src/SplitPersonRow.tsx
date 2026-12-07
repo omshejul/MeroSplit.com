@@ -1,12 +1,26 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from 'react-native-paper';
-import type { Participant } from './types';
 import type { Split } from './accounting';
+import { useCardRow } from './cardRows';
 import { currencySymbol } from './currency';
-import { IconButton, useUI } from './ui';
+import { TextField, type FieldInput } from './TextField';
+import { standardRowHeight } from './ListRow';
 import PersonRow from './PersonRow';
-import { TextField } from './FormFields';
+import { cardLayout, cardTextStart, concentricRadius, selection } from './theme';
+import { useRowDivider } from './rowDividers';
+import type { Participant } from './types';
+import { Button, IconButton, useUI } from './ui';
+
+const gap = cardLayout.rowGap;
+const nameInset = 40 + gap;
+const fieldHeight = 44;
+const shareInset = 6;
+const stepperDiameter = 32;
+const stepperCorner = concentricRadius(fieldHeight / 2, shareInset);
+const minimumNameWidth = 88;
+const wrappedGap = 8;
+const trailingInset = selection.size + gap;
 
 // Shares support four decimal places. Step in integers without rounding the fraction.
 export function stepShare(value: string, direction: -1 | 1): string | null {
@@ -20,26 +34,13 @@ export function stepShare(value: string, direction: -1 | 1): string | null {
 }
 
 export default function SplitPersonRow({
-  person,
-  title,
-  selected,
-  disabled,
-  editable,
-  amount,
-  mode,
-  value,
-  onToggle,
-  onChange,
-  inputLabel,
-  right,
+  person, title, selected, disabled, editable, amount, mode, value, onToggle, onChange,
 }: {
   person: Participant;
   title: string;
   selected: boolean;
   disabled: boolean;
   editable: boolean;
-  inputLabel?: string;
-  right?: React.ReactNode;
   amount?: string;
   mode: Split['mode'];
   value: string;
@@ -47,101 +48,121 @@ export default function SplitPersonRow({
   onChange: (value: string) => void;
 }) {
   const { ui, palette } = useUI();
-  const { fontScale = 1 } = useWindowDimensions();
-  const shares = mode === 'shares',
-    adjustment = mode === 'adjustment',
-    negative = value.startsWith('-');
-  const hasEditor = mode !== 'equal';
-  const canEdit = selected && editable;
-  const minus = shares ? stepShare(value, -1) : null,
-    plus = shares ? stepShare(value, 1) : null;
-  const atZero = /^0(?:\.0*)?$/.test(value || '0');
-  const controlWidth = (shares ? 172 : adjustment ? 140 : 108) * Math.min(fontScale, 1.5);
-  const preview = mode === 'exact' ? undefined : amount;
-  const unit = mode === 'exact' || adjustment ? currencySymbol() : mode === 'percent' ? '%' : 'shares';
+  const divided = useRowDivider();
+  const listed = useCardRow(true)?.listed;
+  const outerInset = listed ? cardLayout.rowInset : 0;
+  const nameStart = listed ? cardTextStart : nameInset;
+  const { fontScale } = useWindowDimensions();
+  const [rowWidth, setRowWidth] = useState(0);
+  const [nameHeight, setNameHeight] = useState(0);
+  const input = useRef<FieldInput>(null);
+  const shares = mode === 'shares';
+  const fieldWidth = shares ? 132 : 112;
+  const hasField = mode !== 'equal';
+  const inlineNameWidth = rowWidth - nameStart - gap - fieldWidth - trailingInset - outerInset;
+  // Measure this row's actual width and express its name capacity at the current text scale.
+  const wrapped = hasField && rowWidth > 0 && inlineNameWidth < minimumNameWidth * Math.max(1, fontScale);
+  const canEdit = selected && editable && !disabled;
+  const adjustment = mode === 'adjustment', negative = adjustment && value.startsWith('-');
+  const currency = currencySymbol();
+  const unit = mode === 'percent' ? '%' : mode === 'shares' ? 'shares' : currency;
   const name = `${adjustment ? 'Adjustment for ' : ''}${title} (${unit})`;
-  const leading = shares ? (
-    <IconButton
-      icon="subtract"
-      accessibilityLabel={`Decrease shares for ${title}`}
-      disabled={!canEdit || minus === null || atZero}
-      onPress={() => {
-        if (canEdit && !atZero && minus !== null) onChange(minus);
-      }}
-    />
-  ) : adjustment ? (
-    <IconButton
-      icon={negative ? 'subtract' : 'add'}
-      disabled={!canEdit}
+  const self = title.endsWith(' (you)');
+  const change = (text: string) => {
+    if (canEdit) onChange(negative && text && !text.startsWith('-') ? `-${text}` : text);
+  };
+  const shareButton = (direction: -1 | 1) => {
+    const next = stepShare(value, direction);
+    return (
+      <IconButton
+        icon={direction < 0 ? 'subtract' : 'add'}
+        diameter={stepperDiameter}
+        style={{ borderRadius: stepperCorner, backgroundColor: palette.surface }}
+        accessibilityLabel={`${direction < 0 ? 'Decrease' : 'Increase'} shares for ${title}`}
+        disabled={!canEdit || next === null || (direction < 0 && !(Number(value) > 0))}
+        onPress={() => { if (canEdit && next !== null) onChange(next); }}
+      />
+    );
+  };
+  const prefix = shares ? shareButton(-1) : adjustment ? (
+    <Button
+      layout="bare"
+      style={styles.sign}
       accessibilityLabel={`${negative ? 'Switch to add' : 'Switch to subtract'} for ${title}`}
+      disabled={!canEdit}
       onPress={() => {
-        if (canEdit) onChange(negative ? value.slice(1) : `-${value || '0'}`);
+        onChange(negative ? value.slice(1) : `-${value || '0'}`);
+        input.current?.focus();
       }}
-    />
-  ) : mode === 'exact' ? (
-    <Text accessible={false} style={ui.caption}>
-      {unit}
-    </Text>
-  ) : undefined;
-  const trailing = shares ? (
-    <IconButton
-      icon="add"
-      accessibilityLabel={`Increase shares for ${title}`}
-      disabled={!canEdit || plus === null}
-      onPress={() => {
-        if (canEdit && plus !== null) onChange(plus);
-      }}
-    />
-  ) : mode === 'percent' ? (
-    <Text accessible={false} style={ui.caption}>
-      {unit}
-    </Text>
-  ) : undefined;
+    >
+      <Text accessible={false} style={ui.caption} maxFontSizeMultiplier={1.4}>{negative ? '−' : '+'}{currency}</Text>
+    </Button>
+  ) : mode === 'exact' ? <Text accessible={false} style={ui.caption} maxFontSizeMultiplier={1.4}>{currency}</Text> : undefined;
+  const suffix = shares ? shareButton(1) : mode === 'percent' ? <Text accessible={false} style={ui.caption} maxFontSizeMultiplier={1.4}>%</Text> : undefined;
 
   return (
-    <View style={hasEditor ? [styles.row, { borderBottomColor: palette.line }] : undefined}>
+    <View onLayout={({ nativeEvent }) => setRowWidth(nativeEvent.layout.width)}>
       <PersonRow
         name={person.name}
         photo={person.profile_photo}
         title={title}
-        accessibilityLabel={`${title}${amount ? `, ${amount}` : ''}`}
+        titleContent={
+          <View style={styles.name} onLayout={({ nativeEvent }) => setNameHeight(nativeEvent.layout.height)}>
+            <Text numberOfLines={1} ellipsizeMode="tail" style={[ui.rowTitle, styles.truncatedName]}>
+              {self ? title.slice(0, -6) : title}
+            </Text>
+            {self && <Text numberOfLines={1} style={ui.rowTitle}>{'\u00a0(you)'}</Text>}
+          </View>
+        }
+        accessibilityLabel={amount ? `${title}, ${amount}` : title}
         selection={{ role: 'checkbox', checked: selected }}
         disabled={disabled}
         onPress={onToggle}
-        divider={!hasEditor}
+        divider={false}
         style={styles.person}
+        bodyStyle={hasField && !wrapped ? { marginRight: fieldWidth + gap } : undefined}
       >
-        {!!preview && (
-          <Text numberOfLines={1} style={ui.caption}>
-            {preview}
-          </Text>
-        )}
+        {!hasField && !!amount && <Text numberOfLines={1} style={ui.caption}>{amount}</Text>}
       </PersonRow>
-      {hasEditor && (
-        <View style={styles.editor}>
-          <TextField
-            hideLabel
-            label={inputLabel ?? name}
-            autoCorrect={false}
-            keyboardType="decimal-pad"
-            value={adjustment && negative ? value.slice(1) : value}
-            editable={canEdit}
-            onChangeText={(text) => onChange(adjustment && negative && text && !text.startsWith('-') ? `-${text}` : text)}
-            left={leading}
-            right={trailing}
-            containerStyle={[styles.control, { width: controlWidth, opacity: canEdit ? 1 : 0.5 }]}
-            style={{ textAlign: shares ? 'center' : 'right', fontVariant: ['tabular-nums'] }}
-          />
-          {right}
-        </View>
+      {hasField && (
+        <TextField
+          ref={input}
+          size="compact"
+          hideLabel
+          label={name}
+          autoCorrect={false}
+          keyboardType="decimal-pad"
+          maxFontSizeMultiplier={1.4}
+          value={selected ? negative ? value.slice(1) : value : ''}
+          editable={canEdit}
+          onChangeText={change}
+          left={prefix}
+          right={suffix}
+          containerStyle={[
+            { width: fieldWidth },
+            wrapped
+              ? { marginLeft: nameStart, marginTop: wrappedGap - Math.max(0, (standardRowHeight - nameHeight) / 2), marginBottom: 10 }
+              : [styles.inlineField, listed && { right: trailingInset + outerInset }],
+            !canEdit && styles.disabledField,
+          ]}
+          frameStyle={shares ? styles.stepper : undefined}
+          style={shares ? styles.shareValue : styles.value}
+        />
       )}
+      {divided && <View pointerEvents="none" style={[styles.divider, { left: nameStart, backgroundColor: listed ? palette.outline : palette.line }]} />}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { borderBottomWidth: StyleSheet.hairlineWidth },
-  person: { paddingHorizontal: 0 },
-  editor: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, paddingBottom: 8 },
-  control: { maxWidth: '100%' },
+  person: { paddingHorizontal: 0, paddingVertical: 0, gap },
+  name: { flexDirection: 'row' },
+  truncatedName: { flexShrink: 1 },
+  stepper: { paddingHorizontal: shareInset - 2, gap: 4 },
+  shareValue: { textAlign: 'center', fontVariant: ['tabular-nums'] },
+  inlineField: { position: 'absolute', top: (standardRowHeight - fieldHeight) / 2, right: trailingInset },
+  value: { textAlign: 'right', fontVariant: ['tabular-nums'] },
+  sign: { minHeight: 40, justifyContent: 'center' },
+  disabledField: { opacity: 0.4 },
+  divider: { position: 'absolute', bottom: 0, left: nameInset, right: 0, height: StyleSheet.hairlineWidth },
 });

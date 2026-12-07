@@ -1,12 +1,14 @@
 import type { Session } from './types';
 
 type Load = (signal: AbortSignal) => Promise<unknown>;
-type Entry = { controller: AbortController; load: Load; promise: Promise<unknown>; resolve: (value: unknown) => void; reject: (error: unknown) => void; started: boolean; finished: boolean; speculative: boolean; scope: string; value?: unknown; expires: number };
+type Entry = { controller: AbortController; load: Load; promise: Promise<unknown>; resolve: (value: unknown) => void; reject: (error: unknown) => void;
+  started: boolean; finished: boolean; speculative: boolean; scope: string; value?: unknown; expires: number };
 const clone = <T,>(value: T): T => value === undefined ? value : JSON.parse(JSON.stringify(value));
 export const readScope = (session: Session) => JSON.stringify([session.baseUrl, session.userId, session.token]);
 export function prefetchTTL(path: string): number {
   if (path === '/activity?limit=50' || path === '/me/chat-conversations?limit=20') return 30_000;
-  if (path === '/me' || path === '/me/notifications/preferences' || path === '/me/sign-in-methods' || path === '/me/balance-statements/preferences') return 60_000;
+  if (path === '/me' || path === '/me/notifications/preferences' || path === '/me/sign-in-methods' ||
+    path === '/me/balance-statements/preferences') return 60_000;
   if (/^\/groups\/[^/]+\/(expenses|settlements)\/[^/?]+\?version=\d+$/.test(path)) return 60_000;
   return 0;
 }
@@ -39,7 +41,8 @@ export class ReadPrefetch {
     if (scope !== this.scope) return undefined;
     return clone(this.entries.get(path)?.value as T | undefined);
   }
-  fresh(scope: string, path: string) { const entry = scope === this.scope ? this.entries.get(path) : undefined; return !!entry && entry.value !== undefined && entry.expires > this.now(); }
+  fresh(scope: string, path: string) { const entry = scope === this.scope ? this.entries.get(path) : undefined; return !!entry && entry.value !== undefined &&
+    entry.expires > this.now(); }
   read<T>(scope: string, path: string, load: Load, signal?: AbortSignal): Promise<T> {
     if (!prefetchTTL(path) || scope !== this.scope) return load(signal ?? new AbortController().signal) as Promise<T>;
     if (signal?.aborted) return Promise.reject(new Error('Read cancelled'));
@@ -71,7 +74,8 @@ export class ReadPrefetch {
     if (this.entries.size >= 64) for (const [key, entry] of this.entries) if (entry.value !== undefined) { this.entries.delete(key); break; }
     let resolve!: Entry['resolve'], reject!: Entry['reject'];
     const promise = new Promise((yes, no) => { resolve = yes; reject = no; });
-    const entry = { controller: new AbortController(), load, promise, resolve, reject, started: false, finished: false, speculative, scope: this.scope, value, expires: 0 };
+    const entry = { controller: new AbortController(), load, promise, resolve, reject, started: false, finished: false, speculative, scope: this.scope, value,
+      expires: 0 };
     this.entries.set(path, entry); return entry;
   }
   private start(path: string, entry: Entry) {
@@ -84,7 +88,8 @@ export class ReadPrefetch {
       if (this.entries.get(path) === entry) { entry.value = clone(value); entry.expires = this.now() + prefetchTTL(path); }
       entry.finished = true;
       entry.resolve(value);
-    }).catch(error => { entry.finished = true; if (this.entries.get(path) === entry) { if (entry.value === undefined) this.entries.delete(path); else entry.expires = 0; } entry.reject(error); })
+    }).catch(error => { entry.finished = true; if (this.entries.get(path) === entry) { if (entry.value === undefined) this.entries.delete(path);
+      else entry.expires = 0; } entry.reject(error); })
       .finally(() => { this.running--; this.pump(); });
   }
   private pump() {
@@ -100,6 +105,7 @@ export class ReadPrefetch {
     // Retain confirmed details for painting, never the validity or pending read.
     if (entry.value !== undefined) this.entries.set(path, { ...entry, finished: true, speculative: false, expires: 0 });
   }
-  private clear(cancelDemand = true) { for (const [key, entry] of this.entries) { if (cancelDemand || entry.speculative) this.cancel(key, entry); else this.entries.delete(key); } }
+  private clear(cancelDemand = true) { for (const [key, entry] of this.entries) { if (cancelDemand || entry.speculative) this.cancel(key, entry);
+    else this.entries.delete(key); } }
 }
 export const readPrefetch = new ReadPrefetch();

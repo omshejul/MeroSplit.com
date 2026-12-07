@@ -8,7 +8,8 @@ export function isGroupSetting(command: Command): boolean {
   return command.method === 'POST' && Number.isSafeInteger(command.body.version) && Number(command.body.version) > 0
     && (command.path === `${path}simplify` && typeof command.body.simplify_debts === 'boolean'
       || command.path === `${path}name` && typeof command.body.name === 'string'
-      || command.path.startsWith(`${path}participants/`) && /^participants\/[^/]+\/nickname$/.test(command.path.slice(path.length)) && typeof command.body.name === 'string');
+      || command.path.startsWith(`${path}participants/`) && /^participants\/[^/]+\/nickname$/.test(command.path.slice(path.length)) &&
+        typeof command.body.name === 'string');
 }
 
 export function groupSettingReview(command: Command, group: Group) {
@@ -36,11 +37,13 @@ export async function resolveGroupSetting(db: Database, owner: string, original:
   if (!review || newId && !review.canApply) throw new Error('Review the latest setting before continuing.');
   await db.withExclusiveTransactionAsync(async tx => {
     const stored = (await pendingCommands(tx, owner)).find(value => value.command_id === original.command_id);
-    if (!stored || stored.state !== original.state || stored.state === 'pending' || stored.path !== original.path || stored.method !== original.method || stored.group_id !== group.id || JSON.stringify(stored.body) !== JSON.stringify(original.body)) {
+    if (!stored || stored.state !== original.state || stored.state === 'pending' || stored.path !== original.path || stored.method !== original.method ||
+      stored.group_id !== group.id || JSON.stringify(stored.body) !== JSON.stringify(original.body)) {
       throw new Error('This saved change was already updated. Reopen Saved changes.');
     }
     if (!newId) { await discardCommand(tx, owner, original.command_id); return; }
     if (newId === original.command_id) throw new Error('Use a new ID for a reviewed change.');
-    await tx.runAsync("UPDATE outbox SET command_id=?,body=?,state='pending',error=NULL,attempted=0,base_version=? WHERE owner=? AND command_id=?", newId, JSON.stringify({ ...stored.body, command_id: newId, version: group.version }), group.version, owner, original.command_id);
+    await tx.runAsync("UPDATE outbox SET command_id=?,body=?,state='pending',error=NULL,attempted=0,base_version=? WHERE owner=? AND command_id=?", newId,
+      JSON.stringify({ ...stored.body, command_id: newId, version: group.version }), group.version, owner, original.command_id);
   });
 }

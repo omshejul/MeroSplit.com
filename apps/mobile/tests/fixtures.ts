@@ -2,9 +2,10 @@ import { addExpense, addSettlement, proposeTransfers, validateExpense } from '..
 import type { Expense, Group } from '../src/types.ts';
 
 export function recalculateLocal(group: Group): Group {
-  let balances = Object.fromEntries(group.participants.map(p => [p.id, '0']));
+  let balances = Object.fromEntries(group.participants.map((p) => [p.id, '0']));
   for (const expense of group.expenses) if (!expense.deleted) balances = addExpense(balances, expense.paid, expense.shares);
-  for (const settlement of group.settlements) if (!settlement.reversed) balances = addSettlement(balances, settlement.sender, settlement.recipient, settlement.amount);
+  for (const settlement of group.settlements)
+    if (!settlement.reversed) balances = addSettlement(balances, settlement.sender, settlement.recipient, settlement.amount);
   return { ...group, balances, transfers: proposeTransfers(balances) };
 }
 

@@ -22,7 +22,7 @@ export function SelectAllButton({
     <Button
       title={title}
       accessibilityLabel={`${title} ${label}`}
-      kind="text"
+      kind="tonal"
       size="small"
       disabled={disabled || !selectable.length}
       numberOfLines={1}

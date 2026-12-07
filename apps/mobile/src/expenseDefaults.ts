@@ -4,14 +4,16 @@ import { readDraft, saveDraft } from './storage.ts';
 import type { Database } from './storage';
 import type { Group } from './types';
 
-export type ExpenseDefaults = { payerIds: string[]; participantIds: string[]; allParticipants: boolean; mode: Split['mode']; splitValues: Record<string, string> };
+export type ExpenseDefaults = { payerIds: string[]; participantIds: string[]; allParticipants: boolean; mode: Split['mode']; splitValues: Record<string,
+  string> };
 const key = (groupId: string) => `expense-defaults:${groupId}`;
 export function defaultExpenseChoices(group: Group, selfId: string, saved?: ExpenseDefaults | null, initialParticipantIds?: string[]): ExpenseDefaults {
   const active = group.participants.filter(person => !person.removed).map(person => person.id);
   const included = (ids: string[]) => [...new Set(ids.filter(id => active.includes(id)))];
   const fallback = active.includes(selfId) ? selfId : active[0];
   const payers = initialParticipantIds ? included([selfId]) : saved ? included(saved.payerIds) : [];
-  const participants = initialParticipantIds ? included([selfId, ...initialParticipantIds]) : saved && !saved.allParticipants ? included(saved.participantIds) : active;
+  const participants = initialParticipantIds ? included([selfId, ...initialParticipantIds]) : saved && !saved.allParticipants ? included(saved.participantIds) :
+    active;
   const participantIds = participants.length ? participants : active;
   let mode = saved?.mode ?? 'equal';
   const splitValues = Object.fromEntries(participantIds.map(id => [id, saved?.splitValues[id] ?? (mode === 'shares' ? '1' : '')]));
@@ -36,7 +38,8 @@ export function validateExpenseDefaults(value: ExpenseDefaults): void {
     }
     return;
   }
-  const values = Object.fromEntries(value.participantIds.map(id => [id, value.mode === 'equal' ? '1' : value.mode === 'exact' ? integer(adjustmentToPaise(value.splitValues[id] || '0')).toString() : value.splitValues[id] ?? '']));
+  const values = Object.fromEntries(value.participantIds.map(id => [id, value.mode === 'equal' ? '1' : value.mode === 'exact' ? integer(adjustmentToPaise(
+    value.splitValues[id] || '0')).toString() : value.splitValues[id] ?? '']));
   const total = value.mode === 'exact' ? Object.values(values).reduce((sum, amount) => sum + integer(amount), 0n).toString() : '10000';
   validateExpense(total, { [value.participantIds[0]]: total }, { mode: value.mode, values }, value.participantIds);
 }
@@ -45,7 +48,8 @@ export async function readExpenseDefaults(db: Database, owner: string, groupId: 
   if (value === null) return null;
   if (!value || typeof value.allParticipants !== 'boolean' || !['equal', 'exact', 'percent', 'shares', 'adjustment'].includes(value.mode) ||
       ![value.payerIds, value.participantIds].every(ids => Array.isArray(ids) && ids.every(id => typeof id === 'string')) ||
-      !value.splitValues || typeof value.splitValues !== 'object' || Array.isArray(value.splitValues) || Object.values(value.splitValues).some(item => typeof item !== 'string')) throw new Error('Could not read default settings.');
+      !value.splitValues || typeof value.splitValues !== 'object' || Array.isArray(value.splitValues) || Object.values(value.splitValues).some(item =>
+        typeof item !== 'string')) throw new Error('Could not read default settings.');
   return value;
 }
 export async function saveExpenseDefaults(db: Database, owner: string, groupId: string, value: ExpenseDefaults | null): Promise<void> {
@@ -58,6 +62,7 @@ export function defaultPayerAmounts(amount: string, payerIds: string[]): Record<
     const total = rupeesToPaise(amount);
     const values = Object.fromEntries(payerIds.map(id => [id, '1']));
     const { shares } = validateExpense(total, { [payerIds[0]]: total }, { mode: 'equal', values }, payerIds);
-    return Object.fromEntries(Object.entries(shares).map(([id, value]) => [id, `${BigInt(value) / 100n}.${(BigInt(value) % 100n).toString().padStart(2, '0')}`]));
+    return Object.fromEntries(Object.entries(shares).map(([id, value]) => [id, `${BigInt(value) / 100n}.${(BigInt(value) % 100n).toString().padStart(2,
+      '0')}`]));
   } catch { return {}; }
 }

@@ -9,8 +9,9 @@ export default function AttachmentRow({ title, subtitle, label, thumbnail, disab
 }) {
   const { ui } = useUI();
   return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-    <ListRow accessibilityLabel={label} disabled={disabled} onPress={onOpen} leading={thumbnail} trailing={<Icon name="next" size={18} />} style={{ flex: 1, minHeight: 56, gap: 12 }}>
-      <Text numberOfLines={1} ellipsizeMode="tail" style={ui.body}>{title}</Text><Text style={ui.caption}>{subtitle}</Text>
+    <ListRow accessibilityLabel={label} disabled={disabled} onPress={onOpen} leading={thumbnail}
+      trailing={<Icon name="next" size={18} />} style={{ flex: 1, minHeight: 56, gap: 12 }}>
+      <Text numberOfLines={1} ellipsizeMode="tail" style={ui.body}>{title}</Text><Text style={ui.micro}>{subtitle}</Text>
     </ListRow>{options}
   </View>;
 }

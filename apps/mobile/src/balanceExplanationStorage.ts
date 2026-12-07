@@ -6,7 +6,8 @@ import type { Group, Session } from './types.ts';
 export type BalanceSource = { group: Group; saved: boolean };
 
 /** Only GET a complete authorized group. Cache is account-scoped; never replay outbox commands here. */
-export async function loadBalanceSource(db: Database, session: Session, expected: Group, isCurrent: () => boolean, fetch: typeof fetchGroup = fetchGroup): Promise<BalanceSource> {
+export async function loadBalanceSource(db: Database, session: Session, expected: Group, isCurrent: () => boolean,
+  fetch: typeof fetchGroup = fetchGroup): Promise<BalanceSource> {
   const owner = accountOwner(session), current = () => { if (!isCurrent()) throw new Error('This account changed. Reopen the group.'); };
   current();
   const cached = await readGroup(db, owner, expected.id);

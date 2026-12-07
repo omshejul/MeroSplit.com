@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Platform, Text, View } from 'react-native';
+import { chatBubble } from './theme';
 import { useUI } from './ui';
 
 export default function ChatLoadingState() {
@@ -10,13 +11,17 @@ export default function ChatLoadingState() {
     const pulse = Animated.loop(Animated.sequence([timing(1), timing(0.55)])); pulse.start();
     return () => { pulse.stop(); opacity.setValue(1); };
   }, [motion.enabled, opacity]);
-  return <View accessible accessibilityRole="progressbar" accessibilityLabel="Loading messages" accessibilityLiveRegion="polite" pointerEvents="none" style={{ flex: 1 }}>
+  const bubble = { borderRadius: chatBubble.radius, backgroundColor: palette.soft };
+  const left = { ...bubble, borderBottomLeftRadius: chatBubble.tailRadius };
+  const right = { ...bubble, alignSelf: 'flex-end' as const, borderBottomRightRadius: chatBubble.tailRadius };
+  return <View accessible accessibilityRole="progressbar" accessibilityLabel="Loading messages" accessibilityLiveRegion="polite" pointerEvents="none"
+    style={{ flex: 1 }}>
     <Text accessible={false} style={[ui.caption, { textAlign: 'center', paddingTop: 12, paddingBottom: 18 }]}>Loading messages…</Text>
     <Animated.View aria-hidden importantForAccessibility="no-hide-descendants" style={{ gap: 16, opacity }}>
-      <View style={{ width: '74%', height: 58, borderRadius: 18, borderBottomLeftRadius: 4, backgroundColor: palette.soft }} />
-      <View style={{ width: '56%', height: 43, alignSelf: 'flex-end', borderRadius: 18, borderBottomRightRadius: 4, backgroundColor: palette.soft }} />
-      <View style={{ width: '65%', height: 76, borderRadius: 18, borderBottomLeftRadius: 4, backgroundColor: palette.soft }} />
-      <View style={{ width: '44%', height: 43, alignSelf: 'flex-end', borderRadius: 18, borderBottomRightRadius: 4, backgroundColor: palette.soft }} />
+      <View style={[left, { width: '74%', height: 58 }]} />
+      <View style={[right, { width: '56%', height: 43 }]} />
+      <View style={[left, { width: '65%', height: 76 }]} />
+      <View style={[right, { width: '44%', height: 43 }]} />
     </Animated.View>
   </View>;
 }

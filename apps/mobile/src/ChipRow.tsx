@@ -1,7 +1,7 @@
 import React from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 
-export function ChipRow({ children }: React.PropsWithChildren) {
+export function ChipRow({ children, inset = 0 }: React.PropsWithChildren<{ inset?: number }>) {
   return (
     <ScrollView
       horizontal
@@ -9,7 +9,7 @@ export function ChipRow({ children }: React.PropsWithChildren) {
       keyboardShouldPersistTaps="handled"
       showsHorizontalScrollIndicator={false}
       style={styles.scroll}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, { paddingHorizontal: inset }]}
     >
       {children}
     </ScrollView>

@@ -8,5 +8,6 @@ export default function MotionReveal({ children, style }: { children: React.Reac
   const { motion } = useUI(), [shown, setShown] = useState(false);
   const progress = useMotionValue(shown ? 1 : 0, motion.enabled);
   useLayoutEffect(() => { setShown(true); }, []);
-  return <Animated.View style={[style, motion.enabled && { opacity: progress.interpolate({ inputRange: [0, 1], outputRange: [0.88, 1] }), transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }]}>{children}</Animated.View>;
+  return <Animated.View style={[style, motion.enabled && { opacity: progress.interpolate({ inputRange: [0, 1], outputRange: [0.88, 1] }),
+    transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }]}>{children}</Animated.View>;
 }

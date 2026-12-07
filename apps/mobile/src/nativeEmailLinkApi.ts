@@ -5,12 +5,14 @@ import type { Session } from './types.ts';
 export class NativeEmailLinkError extends Error {
   status: number;
   constructor(status: number, uncertain = false) {
-    super(uncertain ? 'Could not confirm sign-in. Send a new link to continue.' : status === 429 ? 'Too many requests. Wait a little before trying again.' : status >= 500 ? 'Could not connect. Try again.' : 'This link has expired or was already used.');
+    super(uncertain ? 'Could not confirm sign-in. Send a new link to continue.' : status === 429 ? 'Too many requests. Wait a little before trying again.' :
+      status >= 500 ? 'Could not connect. Try again.' : 'This link has expired or was already used.');
     this.status = status;
   }
 }
 type Result = {
-  data?: { user?: { id: string | number; email: string; display_name?: string }; target?: unknown; needs_name?: boolean; accepted?: boolean; challenge_id?: string; expires_in?: number; retry_after?: number };
+  data?: { user?: { id: string | number; email: string; display_name?: string }; target?: unknown; needs_name?: boolean; accepted?: boolean;
+    challenge_id?: string; expires_in?: number; retry_after?: number };
   meta?: { is_authenticated?: boolean; session_token?: string };
 };
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
@@ -30,7 +32,8 @@ function currentFor(base: string, current?: Session): Session | undefined {
     return { ...current };
   } catch { return undefined; }
 }
-async function post(base: string, action: 'request' | 'inspect' | 'exchange' | 'resume' | 'renew', body: unknown, current: Session | undefined, fetcher: typeof fetch): Promise<Result> {
+async function post(base: string, action: 'request' | 'inspect' | 'exchange' | 'resume' | 'renew', body: unknown, current: Session | undefined,
+  fetcher: typeof fetch): Promise<Result> {
   const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 15_000);
   try {
     let response: Response;
@@ -67,7 +70,8 @@ export async function requestNativeEmailLink(baseUrl: string, email: string, fet
   if (!uuid.test(result.data.challenge_id ?? '')) throw new NativeEmailLinkError(503);
   return challengeFromResponse(result);
 }
-export async function inspectNativeEmailLink(baseUrl: string, grantId: string, proof: string, currentSession?: Session, fetcher: typeof fetch = fetch): Promise<EmailLinkInspection> {
+export async function inspectNativeEmailLink(baseUrl: string, grantId: string, proof: string, currentSession?: Session,
+  fetcher: typeof fetch = fetch): Promise<EmailLinkInspection> {
   const base = server(baseUrl);
   const current = currentFor(base, currentSession), body = { grant_id: grantId, proof };
   try { return emailLinkInspection((await post(base, 'inspect', body, current, fetcher)).data); }
@@ -76,11 +80,14 @@ export async function inspectNativeEmailLink(baseUrl: string, grantId: string, p
     return emailLinkInspection((await post(base, 'inspect', body, undefined, fetcher)).data);
   }
 }
-export async function exchangeNativeEmailLink(baseUrl: string, grantId: string, proof: string, currentSession?: Session, fetcher: typeof fetch = fetch, switchFromUserId?: number): Promise<EmailLinkResult> {
+export async function exchangeNativeEmailLink(baseUrl: string, grantId: string, proof: string, currentSession?: Session, fetcher: typeof fetch = fetch,
+  switchFromUserId?: number): Promise<EmailLinkResult> {
   const base = server(baseUrl), current = currentFor(base, currentSession);
-  return authenticated(base, await post(base, 'exchange', { grant_id: grantId, proof, ...(switchFromUserId === undefined ? {} : { switch_from_user_id: switchFromUserId }) }, current, fetcher), current);
+  return authenticated(base, await post(base, 'exchange', { grant_id: grantId, proof, ...(switchFromUserId === undefined ? {} : { switch_from_user_id:
+    switchFromUserId }) }, current, fetcher), current);
 }
-export async function resumeNativeEmailLink(baseUrl: string, grantId: string, currentSession: Session, fetcher: typeof fetch = fetch): Promise<EmailLinkResult> {
+export async function resumeNativeEmailLink(baseUrl: string, grantId: string, currentSession: Session,
+  fetcher: typeof fetch = fetch): Promise<EmailLinkResult> {
   const base = server(baseUrl), current = currentFor(base, currentSession);
   if (!current) throw new NativeEmailLinkError(401);
   return authenticated(base, await post(base, 'resume', { grant_id: grantId }, current, fetcher), current, true);
@@ -91,7 +98,8 @@ export async function renewNativeEmailLink(baseUrl: string, grantId: string, fet
   return result.data.retry_after ?? 60;
 }
 
-export async function resolveNativeEmailLink(baseUrl: string, link: Readonly<{ id: string; proof: string | null }>, isCurrent: () => boolean, currentSession?: Session, fetcher: typeof fetch = fetch, switchFromUserId?: number): Promise<EmailLinkResult | null> {
+export async function resolveNativeEmailLink(baseUrl: string, link: Readonly<{ id: string; proof: string | null }>, isCurrent: () => boolean,
+  currentSession?: Session, fetcher: typeof fetch = fetch, switchFromUserId?: number): Promise<EmailLinkResult | null> {
   const base = server(baseUrl), { id, proof } = link;
   let current = currentFor(base, currentSession);
   if (!isCurrent()) return null;

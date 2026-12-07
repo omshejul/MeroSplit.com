@@ -5,7 +5,7 @@ import { Text } from 'react-native-paper';
 import { BillTargetAvatar } from './BillTargetAvatar';
 import { Card } from './Card';
 import ListRow from './ListRow';
-import { surfaceColors } from './theme';
+import { concentricRadius, surfaceColors } from './theme';
 import type { CachedGroup } from './types';
 import { Icon, radii, useUI } from './ui';
 import { pinnedGap, type useBillSuggestions } from './useBillSuggestions';
@@ -19,6 +19,8 @@ type Props = Pick<Suggestion, 'card' | 'cardTop' | 'cardHeight' | 'fadeIn' | 'ha
 export function BillTargetSuggestion({ card, cardTop, cardHeight, fadeIn, hasSuggestion, pinOffset, scrollY, slide, disabled, onOpen }: Props) {
   const { palette, ui, dark } = useUI();
   if (!card || cardTop <= 0) return null;
+  const inset = 12;
+  const avatarSize = 56;
   // The card follows the list until it reaches the pinned gap.
   return (
     <Animated.View
@@ -64,9 +66,9 @@ export function BillTargetSuggestion({ card, cardTop, cardHeight, fadeIn, hasSug
           accessibilityLabel={`Add to ${card.match.target.name}, ${card.subtitle}`}
           disabled={disabled || !hasSuggestion}
           divider={false}
-          leading={<BillTargetAvatar target={card.match.target} size={44} />}
+          leading={<BillTargetAvatar target={card.match.target} size={avatarSize} radius={concentricRadius(radii.surface, inset)} />}
           trailing={<Icon name="next" size={18} color={palette.accent} />}
-          style={styles.suggestion}
+          style={[styles.suggestion, { paddingHorizontal: inset }]}
           onPress={() => onOpen(card.match.target.row, card.match.participantIds)}
         >
           <Text numberOfLines={1} style={ui.rowTitle}>{`Add to ${card.match.target.name}`}</Text>
@@ -82,5 +84,5 @@ const styles = StyleSheet.create({
   suggestionOverlay: { position: 'absolute', top: pinnedGap, left: 0, right: 0 },
   suggestionShape: { marginHorizontal: pageGutter, borderRadius: radii.surface },
   suggestionCard: { flex: 1, paddingHorizontal: 0 },
-  suggestion: { flex: 1, paddingHorizontal: 10, gap: 10 },
+  suggestion: { flex: 1, gap: 10 },
 });

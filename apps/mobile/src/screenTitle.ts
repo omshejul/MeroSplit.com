@@ -5,13 +5,13 @@ const titles: Partial<Record<Screen, string>> = {
   savedChanges: 'Saved changes',
   signInMethods: 'Sign-in methods',
   login: 'Sign in',
-  expenseVersions: 'Version history',
+  expenseVersions: 'Versions',
   billChat: 'Chat',
   settle: 'Payment',
   members: 'Group settings',
   review: 'Review saved change',
   paymentDetail: 'Payment record',
-  import: 'Import from Splitwise',
+  import: 'Splitwise import',
 };
 
 export function screenTitle({

@@ -1,13 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { validateExpense, proposeTransfers, addExpense, addSettlement, rupeesToPaise, formatMoney, expenseBalanceChange, settlementCashflow } from '../src/accounting.ts';
+import {
+  validateExpense,
+  proposeTransfers,
+  addExpense,
+  addSettlement,
+  rupeesToPaise,
+  formatMoney,
+  expenseBalanceChange,
+  settlementCashflow,
+} from '../src/accounting.ts';
 import type { Split } from '../src/accounting.ts';
 
 const fixtures = JSON.parse(readFileSync(new URL('../../../fixtures/accounting.json', import.meta.url), 'utf8'));
 for (const fixture of fixtures.valid_expenses) {
   test(`Python/TypeScript expense: ${fixture.id}`, () => {
-    assert.deepEqual(validateExpense(fixture.total, fixture.paid, fixture.split as Split, fixture.participant_ids), { paid: fixture.expected_paid, shares: fixture.expected_shares });
+    assert.deepEqual(validateExpense(fixture.total, fixture.paid, fixture.split as Split, fixture.participant_ids), {
+      paid: fixture.expected_paid,
+      shares: fixture.expected_shares,
+    });
   });
 }
 for (const fixture of fixtures.invalid_expenses) {

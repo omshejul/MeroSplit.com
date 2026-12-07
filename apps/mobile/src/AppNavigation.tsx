@@ -9,9 +9,9 @@ import { StatusBar } from 'expo-status-bar';
 import { Text } from 'react-native-paper';
 import { HugeiconsIcon } from '@hugeicons/react-native';
 import NoteEditIcon from '@hugeicons/core-free-icons/NoteEditIcon';
-import { Button, Icon, radii, useUI } from './ui';
+import { Button, Icon, useUI } from './ui';
 import { newBillGlyphSize, newBillGlyphStroke } from './newBillGlyph';
-import { homeTab } from './theme';
+import { concentricRadius, homeTab } from './theme';
 import TabBarSurface from './TabBarSurface';
 import { useMotionValue } from './motion';
 
@@ -68,8 +68,10 @@ function TabButton({
   selected,
   busy,
   onSelect,
+  radius,
 }: {
   item: (typeof tabs)[number];
+  radius: number;
   selected: boolean;
   busy: boolean;
   onSelect: (value: string) => void;
@@ -84,13 +86,13 @@ function TabButton({
       accessibilityState={Platform.OS === 'web' ? undefined : { selected }}
       disabled={busy}
       onPress={() => onSelect(item.value)}
-      style={styles.tab}
+      style={[styles.tab, { borderRadius: radius }]}
     >
       {selected && (
         <View
           pointerEvents="none"
           accessible={false}
-          style={[StyleSheet.absoluteFill, { borderRadius: radii.pill, backgroundColor: palette.soft }]}
+          style={[StyleSheet.absoluteFill, { borderRadius: radius, backgroundColor: palette.soft }]}
         />
       )}
       <View style={styles.tabContent}>
@@ -105,15 +107,19 @@ export function AppTabs({
   busy,
   onSelect,
   onAddBill,
+  onHeight,
 }: {
   selected: string;
   busy: boolean;
   onSelect: (value: string) => void;
   onAddBill: () => void;
+  onHeight?: (height: number) => void;
 }) {
   const { palette, motion } = useUI();
   const showAddBill = selected !== 'Activity';
   const [barHeight, setBarHeight] = useState(initialTabBarHeight);
+  const barRadius = barHeight / 2;
+  const tabRadius = concentricRadius(barRadius, homeTab.padding);
   const opacity = useMotionValue(showAddBill ? 1 : 0, motion.enabled, 150);
   return (
     <BottomSafeArea
@@ -124,11 +130,21 @@ export function AppTabs({
       style={pageWidthStyle}
     >
       <View pointerEvents="box-none" style={styles.navigation}
-        onLayout={event => setBarHeight(event.nativeEvent.layout.height)}
+        onLayout={({ nativeEvent: { layout } }) => {
+          setBarHeight(layout.height);
+          onHeight?.(layout.height + styles.navigation.marginBottom);
+        }}
       >
-        <TabBarSurface style={styles.tabs}>
+        <TabBarSurface style={[styles.tabs, { borderRadius: barRadius }]}>
           {tabs.map((item) => (
-            <TabButton key={item.value} item={item} selected={selected === item.value} busy={busy} onSelect={onSelect} />
+            <TabButton
+              key={item.value}
+              item={item}
+              selected={selected === item.value}
+              busy={busy}
+              onSelect={onSelect}
+              radius={tabRadius}
+            />
           ))}
         </TabBarSurface>
         <Animated.View
@@ -149,7 +165,7 @@ export function AppTabs({
             iconOnly
             icon={() => <HugeiconsIcon icon={NoteEditIcon} size={newBillGlyphSize}
               color={palette.onAccent} strokeWidth={newBillGlyphStroke} absoluteStrokeWidth />}
-            style={[styles.actionCircle, { backgroundColor: palette.accent }]}
+            style={[styles.actionCircle, { backgroundColor: palette.accent, borderRadius: barRadius }]}
           />
         </Animated.View>
       </View>
@@ -173,12 +189,11 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     flexDirection: 'row',
-    borderRadius: radii.pill,
     padding: homeTab.padding,
     gap: homeTab.gap,
   },
-  actionCircle: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill },
-  tab: { flex: 1, minWidth: 0, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill,
+  actionCircle: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
+  tab: { flex: 1, minWidth: 0, minHeight: 48, alignItems: 'center', justifyContent: 'center',
     paddingVertical: homeTab.itemPaddingVertical },
   tabContent: { zIndex: 1, alignItems: 'center', gap: tabLabelGap, width: '100%' },
   tabText: { fontSize: homeTab.labelSize, lineHeight: homeTab.labelLineHeight, fontWeight: '500', textAlign: 'center' },

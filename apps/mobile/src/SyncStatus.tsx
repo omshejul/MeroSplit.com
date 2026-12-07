@@ -6,12 +6,16 @@ import { syncStatus } from './syncState';
 import { useDialogRegistration } from './KeyboardDialog';
 import { Button, Icon, radii, useUI } from './ui';
 
-export default function SyncStatus(props: { commands: Command[]; pendingFiles: number; confirmedAt: string | null; durable: boolean; syncing: boolean; problem: boolean; online?: boolean; reviewRequired?: boolean; updatesAvailable?: boolean; onShowUpdates?: () => void; onRetry?: () => void; onPress: () => void }) {
+export default function SyncStatus(props: { commands: Command[]; pendingFiles: number; confirmedAt: string | null; durable: boolean; syncing: boolean;
+  problem: boolean; online?: boolean; reviewRequired?: boolean; updatesAvailable?: boolean; onShowUpdates?: () => void; onRetry?: () => void;
+  onPress: () => void }) {
   const { ui, palette } = useUI(), status = syncStatus(props), [open, setOpen] = useState(false);
   const updates = props.updatesAvailable && ['Synced', 'Online'].includes(status.label);
   const label = updates ? 'Updates available' : status.label;
-  const color = updates ? palette.accent : ['Synced', 'Online'].includes(status.label) ? palette.positive : status.label === 'Needs attention' ? palette.warning : palette.muted;
-  const icon = updates ? 'info' : ['Synced', 'Online'].includes(status.label) ? 'check' : status.label === 'Needs attention' ? 'info' : status.label === 'Offline' ? 'offline' : 'history';
+  const color = updates ? palette.accent : ['Synced', 'Online'].includes(status.label) ? palette.positive : status.label === 'Needs attention' ?
+    palette.warning : palette.muted;
+  const icon = updates ? 'info' : ['Synced', 'Online'].includes(status.label) ? 'check' : status.label === 'Needs attention' ? 'info' :
+    status.label === 'Offline' ? 'offline' : 'history';
   const buttonSize = { width: 44, height: 44 } as const;
   const show = props.updatesAvailable || !['Synced', 'Online', 'Syncing'].includes(status.label);
   useDialogRegistration(open && show);
@@ -32,9 +36,10 @@ export default function SyncStatus(props: { commands: Command[]; pendingFiles: n
     <View accessibilityLabel="Sync details" style={{ gap: 8, maxWidth: 256 }}>
       <Text accessibilityRole="header" aria-level={2} style={ui.rowTitle}>{label}</Text>
       <Text style={ui.body}>{updates ? 'New changes are available.' : status.detail}</Text>
-      {props.updatesAvailable && <Button title="Show updates" kind="text" onPress={() => { setOpen(false); props.onShowUpdates?.(); }} />}
-      {props.commands.length > 0 && <Button title="View saved changes" kind="text" onPress={() => { setOpen(false); props.onPress(); }} />}
-      {!!props.pendingFiles && props.onRetry && <Button title="Retry uploads" kind="text" disabled={props.syncing || props.online === false} onPress={() => { setOpen(false); props.onRetry?.(); }} />}
+      {props.updatesAvailable && <Button title="Show updates" kind="tonal" onPress={() => { setOpen(false); props.onShowUpdates?.(); }} />}
+      {props.commands.length > 0 && <Button title="View saved changes" kind="tonal" onPress={() => { setOpen(false); props.onPress(); }} />}
+      {!!props.pendingFiles && props.onRetry && <Button title="Retry uploads" kind="tonal" disabled={props.syncing || props.online === false}
+        onPress={() => { setOpen(false); props.onRetry?.(); }} />}
     </View>
   </Menu>;
 }

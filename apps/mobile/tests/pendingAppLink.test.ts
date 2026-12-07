@@ -19,7 +19,11 @@ function appFunction(name: string, env: Record<string, unknown>) {
   return actual(productionNode(node => ts.isFunctionDeclaration(node) && node.name?.text === name), env);
 }
 function effect(marker: string) {
-  return (productionNode(node => ts.isCallExpression(node) && node.expression.getText(file) === 'useEffect' && !!node.arguments[0]?.getText(file).includes(marker)) as ts.CallExpression).arguments[0];
+  return (
+    productionNode(
+      node => ts.isCallExpression(node) && node.expression.getText(file) === 'useEffect' && !!node.arguments[0]?.getText(file).includes(marker),
+    ) as ts.CallExpression
+  ).arguments[0];
 }
 const openLink = effect('const active = session, target = appLink;');
 const queueCheck = productionNode(node => ts.isFunctionDeclaration(node) && node.name?.text === 'queueCookieCheck');
@@ -37,25 +41,76 @@ async function browserScenario(run: (app: ReturnType<typeof appHarness>, browser
 function appHarness() {
   const session={token:'synthetic-session',userId:'1',baseUrl:'https://merosplit.test',email:'one@example.invalid'};
   const activeSessionRef={current:session as typeof session|null},authHeldRef={current:false},cookieCheck={current:false};
-  const state={appLink:readAppLink(),screen:'home',groupId:null as string|null,expenseId:null as string|null,checkingCookie:false,saves:0,claims:0,fetches:0,notice:''};
+  const state = {
+    appLink:readAppLink(),
+    screen:'home',
+    groupId:null as string|null,
+    expenseId:null as string|null,
+    checkingCookie:false,
+    saves:0,
+    claims:0,
+    fetches:0,
+    notice:'',
+  };
   let pending=Promise.resolve<unknown>(undefined),fetch=async()=>({id:groupId,version:1,is_direct:false,expenses:[]});
-  let claimStarted!: () => void; const claiming = new Promise<void>(resolve => { claimStarted = resolve; });
-  const route={key:'link-entry',name:'home',params:{} as Record<string,string>}, db={withExclusiveTransactionAsync:async(work:(transaction:unknown)=>Promise<void>)=>work(db)};
-  const env: Record<string,any>={startLoading:()=>()=>{},setPushOpportunity() {},scopeGeneration:{current:0},browseCurrent:{current:'entry'},opening:{current:null},openRequests:{current:new Map()},submissions:{current:new Set()},lock:{current:false},
-    navigation:{ref:{getRootState:()=>route,getCurrentRoute:()=>route}},setBusyRoutes(){},setReading(){},setExpired(){},publishIfChanged:async()=>{},ready:true,session,expired:false,busy:false,activeSessionRef,authHeldRef,cookieCheck,Platform:{OS:'web'},ApiError,
-    draftWrites:{current:Promise.resolve()},open:(fn:()=>Promise<unknown>)=>{pending=fn();void pending.catch(()=>{});},fetchGroup:()=>{state.fetches++;return fetch();},
-    withBill:async(_s: unknown,group: unknown)=>group,withPayment:async(_s: unknown,group: unknown)=>group,getDatabase:async()=>db,accountOwner:()=>session.userId,saveGroup:async()=>{state.saves++;},readVisibleGroup:async()=>null,
-    request:async()=>{state.claims++;claimStarted();return {id:groupId};},uuid:()=>'synthetic-command',
+  let claimStarted!: () => void;
+  const claiming = new Promise<void>(resolve => { claimStarted = resolve; });
+  const route={key:'link-entry',name:'home',params:{} as Record<string,string>},
+    db={withExclusiveTransactionAsync:async(work:(transaction:unknown)=>Promise<void>)=>work(db)};
+  const env: Record<string,any> = {
+    startLoading:()=>()=>{},
+    setPushOpportunity() {},
+    scopeGeneration:{current:0},
+    browseCurrent:{current:'entry'},
+    opening:{current:null},
+    openRequests:{current:new Map()},
+    submissions:{current:new Set()},
+    lock:{current:false},
+    navigation:{ref:{getRootState:()=>route,getCurrentRoute:()=>route}},
+    setBusyRoutes(){},
+    setReading(){},
+    setExpired(){},
+    publishIfChanged:async()=>{},
+    ready:true,
+    session,
+    expired:false,
+    busy:false,
+    activeSessionRef,
+    authHeldRef,
+    cookieCheck,
+    Platform:{OS:'web'},
+    ApiError,
+    draftWrites:{current:Promise.resolve()},
+    open:(fn:()=>Promise<unknown>)=>{pending=fn();void pending.catch(()=>{});},
+    fetchGroup:()=>{state.fetches++;return fetch();},
+    withBill:async(_s: unknown,group: unknown)=>group,
+    withPayment:async(_s: unknown,group: unknown)=>group,
+    getDatabase:async()=>db,
+    accountOwner:()=>session.userId,
+    saveGroup:async()=>{state.saves++;},
+    readVisibleGroup:async()=>null,
+    request:async()=>{state.claims++;claimStarted();return {id:groupId};},
+    uuid:()=>'synthetic-command',
     navigate:(screen:string,params:any={})=>{state.screen=screen;state.groupId=params.groupId??null;state.expenseId=params.expenseId??null;},
     setAppLink:(next:AppLink|null|((current:AppLink|null)=>AppLink|null))=>{state.appLink=typeof next==='function'?next(state.appLink):next;},
-    setNotice:(notice:string)=>{state.notice=notice;},setCheckingCookie:(value:boolean)=>{state.checkingCookie=value;},pauseAccountRequests:()=>Promise.resolve()};
+    setNotice:(notice:string)=>{state.notice=notice;},
+    setCheckingCookie:(value:boolean)=>{state.checkingCookie=value;},
+    pauseAccountRequests:()=>Promise.resolve(),
+  };
   // Exercise the actual read/submission/persistence fences, keeping only native storage IO stubbed.
   env.showReadGroup = appFunction('showReadGroup', {setGroups: () => {}, setLedgerRevision: () => {}});
   for(const name of ['setSubmission','perform','background','browse','saveReadGroup']) env[name]=appFunction(name,env);
   const view=()=>({...env,...state,authHeld:state.checkingCookie});
-  return {state,route,activeSessionRef,claiming,open:()=>{actual(openLink,view())();return pending;},
-    check:()=>actual(queueCheck,env)(),resume:()=>{activeSessionRef.current=session;authHeldRef.current=false;cookieCheck.current=false;state.checkingCookie=false;},
-    fail:(error:Error)=>{fetch=async()=>{throw error;};}};
+  return {
+    state,
+    route,
+    activeSessionRef,
+    claiming,
+    open:()=>{actual(openLink,view())();return pending;},
+    check:()=>actual(queueCheck,env)(),
+    resume:()=>{activeSessionRef.current=session;authHeldRef.current=false;cookieCheck.current=false;state.checkingCookie=false;},
+    fail:(error:Error)=>{fetch=async()=>{throw error;};},
+  };
 }
 
 test('a normal group deep link opens the group and keeps its URL',async()=>browserScenario(async(app,browser)=>{
@@ -105,7 +160,6 @@ test('an interrupted legacy invitation claim is not automatically replayed',asyn
   app.state.appLink={inviteToken:'synthetic-invite'};const pending=app.open();await app.claiming;app.check();await pending;
   assert.equal(app.state.claims,1);assert.equal(app.state.appLink,null);
 }));
-
 
 test('a session hold before any invitation POST preserves the unused destination',async()=>browserScenario(async(app)=>{
   const target={inviteToken:'synthetic-invite'};app.state.appLink=target;

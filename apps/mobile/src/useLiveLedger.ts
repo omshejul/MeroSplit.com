@@ -7,7 +7,8 @@ type Options = { enabled: boolean; heads: LedgerHead[]; safe: () => boolean; onR
 
 // Versions are advisory. Only the ordinary authorized sync publishes ledger data.
 export function changedLedgerGroups(remote: unknown, local: LedgerHead[]): string[] {
-  if (!Array.isArray(remote) || remote.some(row => !row || typeof row.id !== 'string' || !row.id || !Number.isSafeInteger(row.version) || row.version < 0 || typeof row.hidden !== 'boolean') || new Set(remote.map(row => row.id)).size !== remote.length) throw new Error('Incomplete group versions.');
+  if (!Array.isArray(remote) || remote.some(row => !row || typeof row.id !== 'string' || !row.id || !Number.isSafeInteger(row.version) || row.version < 0 ||
+    typeof row.hidden !== 'boolean') || new Set(remote.map(row => row.id)).size !== remote.length) throw new Error('Incomplete group versions.');
   const saved = new Map(local.map(row => [row.id, row])), ids = new Set<string>();
   for (const row of remote as LedgerHead[]) {
     const previous = saved.get(row.id);

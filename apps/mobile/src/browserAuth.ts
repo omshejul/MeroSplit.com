@@ -1,6 +1,7 @@
 import type { Session } from './types';
 
-export { AuthTransitionError as BrowserAuthTransitionError, accountRequestsPaused as browserRequestsPaused, pauseAccountRequests as pauseBrowserRequests, resumeAccountRequests as resumeBrowserRequests, accountRequest as browserAccountRequest } from './accountRequests.ts';
+export { AuthTransitionError as BrowserAuthTransitionError, accountRequestsPaused as browserRequestsPaused, pauseAccountRequests as pauseBrowserRequests,
+  resumeAccountRequests as resumeBrowserRequests, accountRequest as browserAccountRequest } from './accountRequests.ts';
 
 export type BrowserUser = { id: string | number; email: string; display_name?: string };
 export function makeBrowserSession(baseUrl: string, user: BrowserUser): Session {
@@ -22,7 +23,8 @@ export function cachedBrowserSession(baseUrl: string, raw: string | null): Sessi
 export async function readBrowserSession(baseUrl: string, cached: Session | null, fetcher: typeof fetch = fetch): Promise<Session | null> {
   if (cached?.baseUrl !== baseUrl) cached = null;
   let response: Response;
-  try { response = await fetcher(`${baseUrl}/api/v1/me`, { credentials: 'same-origin', mode: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(5000) }); }
+  try { response = await fetcher(`${baseUrl}/api/v1/me`, { credentials: 'same-origin', mode: 'same-origin', cache: 'no-store',
+    signal: AbortSignal.timeout(5000) }); }
   catch { return cached; }
   if (response.status === 401 || response.status === 403) return null;
   if (response.status >= 500) return cached;

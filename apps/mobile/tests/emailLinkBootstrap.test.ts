@@ -6,8 +6,13 @@ import vm from 'node:vm';
 const source = readFileSync(new URL('../scripts/email-link-bootstrap.js', import.meta.url), 'utf8');
 const id = '01234567-89ab-cdef-0123-456789abcdef', proof = 'p'.repeat(64);
 function run(pathname: string, hash: string) {
-  const window: Record<string, unknown> = {}, writes: string[] = [];
-  vm.runInNewContext(source, { window, location: { pathname, hash }, history: { replaceState: (_state: unknown, _title: string, path: string) => writes.push(path) } });
+  const window: Record<string, unknown> = {},
+    writes: string[] = [];
+  vm.runInNewContext(source, {
+    window,
+    location: { pathname, hash },
+    history: { replaceState: (_state: unknown, _title: string, path: string) => writes.push(path) },
+  });
   return { value: JSON.parse(JSON.stringify(window.__meroSplitEmailLink ?? null)), writes };
 }
 test('real bootstrap captures a fragment in memory and synchronously removes it from history', () => {

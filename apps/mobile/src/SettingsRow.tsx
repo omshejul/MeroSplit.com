@@ -1,8 +1,11 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import type { View } from 'react-native';
+import ListRow from './ListRow';
+
 import { Text } from 'react-native-paper';
-import { useRowDivider } from './rowDividers';
-import { Button, Icon, useUI, type IconName } from './ui';
+import { cardLayout, cardTileRadius } from './theme';
+import { useCardRow } from './cardRows';
+import { Icon, IconBadge, useUI, type IconName } from './ui';
 
 export function SettingsRow({
   icon,
@@ -13,12 +16,13 @@ export function SettingsRow({
   disabled = false,
   onPress,
   rowRef,
-  danger = false,
   chevron = true,
   external = false,
   divider,
+  iconTile = false,
 }: {
   divider?: boolean;
+  iconTile?: boolean;
   icon: IconName;
   label: string;
   value?: string;
@@ -27,46 +31,36 @@ export function SettingsRow({
   disabled?: boolean;
   onPress: () => void;
   rowRef?: React.Ref<React.ComponentRef<typeof View>>;
-  danger?: boolean;
   chevron?: boolean;
   external?: boolean;
 }) {
-  const { ui, palette } = useUI(),
-    separated = useRowDivider(divider);
+  const { ui, palette } = useUI();
+  const listed = useCardRow(true)?.listed;
+  const tile = iconTile || listed;
   return (
-    <Button
+    <ListRow
       ref={rowRef}
-      layout="bare"
       accessibilityLabel={[label, description, value].filter(Boolean).join(', ')}
       disabled={disabled}
       onPress={onPress}
-      style={{
-        minHeight: 48,
-        paddingVertical: 10,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
-        borderBottomWidth: separated ? StyleSheet.hairlineWidth : 0,
-        borderBottomColor: palette.line,
-      }}
+      divider={divider}
+      style={{ minHeight: tile ? 52 : 48, paddingHorizontal: 0, paddingVertical: tile ? 7 : 10, gap: cardLayout.rowGap }}
+      bodyStyle={[
+        { gap: 3 },
+        wrapValue && { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', columnGap: cardLayout.rowGap },
+      ]}
+      leading={tile ? <IconBadge name={icon} size={20} diameter={listed ? cardLayout.leadingSize : undefined}
+        radius={listed ? cardTileRadius : undefined} /> : <Icon name={icon} size={20} color={palette.muted} />}
+      trailing={
+        <>
+          {!wrapValue && !!value && <Text numberOfLines={1} style={[ui.caption, { maxWidth: '45%' }]}>{value}</Text>}
+          {chevron && <Icon name={external ? 'external' : 'next'} size={16} color={palette.muted} />}
+        </>
+      }
     >
-      <Icon name={icon} size={20} color={danger ? palette.error : palette.muted} />
-      <View
-        style={[
-          { flex: 1, minWidth: 0, gap: 3 },
-          wrapValue && { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', columnGap: 12 },
-        ]}
-      >
-        <Text style={[ui.body, danger && { color: palette.error }]}>{label}</Text>
-        {!!description && <Text style={ui.caption}>{description}</Text>}
-        {wrapValue && value !== undefined && <Text style={[ui.caption, { maxWidth: '100%' }]}>{value}</Text>}
-      </View>
-      {!wrapValue && !!value && (
-        <Text numberOfLines={1} style={[ui.caption, { maxWidth: '45%' }]}>
-          {value}
-        </Text>
-      )}
-      {chevron && <Icon name={external ? 'external' : 'next'} size={16} color={palette.muted} />}
-    </Button>
+      <Text numberOfLines={1} ellipsizeMode="tail" style={tile ? ui.rowTitle : ui.body}>{label}</Text>
+      {!!description && <Text numberOfLines={1} ellipsizeMode="tail" style={ui.caption}>{description}</Text>}
+      {wrapValue && value !== undefined && <Text numberOfLines={1} ellipsizeMode="tail" style={[ui.caption, { maxWidth: '100%' }]}>{value}</Text>}
+    </ListRow>
   );
 }

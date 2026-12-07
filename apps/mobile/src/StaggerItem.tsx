@@ -27,9 +27,11 @@ export default function StaggerItem({ entry, children, lifted = false }: { entry
     entry.played = true;
     if (!animate) { progress.setValue(1); return; }
     progress.setValue(0);
-    const animation = Animated.timing(progress, { toValue: 1, delay: entry.delay, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: Platform.OS !== 'web', isInteraction: false });
+    const animation = Animated.timing(progress, { toValue: 1, delay: entry.delay, duration: 260, easing: Easing.out(Easing.cubic),
+      useNativeDriver: Platform.OS !== 'web', isInteraction: false });
     animation.start();
     return () => { animation.stop(); progress.setValue(1); };
   }, [entry, motion.enabled, progress]);
-  return <Animated.View testID="stagger-item" style={{ opacity: progress.interpolate({ inputRange: [0, 1], outputRange: [0.35, 1] }), transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }, { translateY: lift }] }}>{children}</Animated.View>;
+  return <Animated.View testID="stagger-item" style={{ opacity: progress.interpolate({ inputRange: [0, 1], outputRange: [0.35, 1] }),
+    transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }, { translateY: lift }] }}>{children}</Animated.View>;
 }

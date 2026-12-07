@@ -20,13 +20,20 @@ type Props = {
 function SavedBillSummary({ expense, participants }: { expense: Expense; participants: Group['participants'] }) {
   const { palette, ui } = useUI();
   const s = useMemo(() => makeStyles(palette), [palette]);
-  return <BillSummary title={expense.description} heading={<Text style={ui.rowTitle}>{expense.description}</Text>} amount={expense.total} style={s.bill}>
+  const heading = <Text numberOfLines={2} ellipsizeMode="tail" style={ui.rowTitle}>{expense.description}</Text>;
+  return <BillSummary title={expense.description} heading={heading} amount={expense.total} style={s.bill}>
     <Text style={ui.caption}>{new Date(`${expense.date}T12:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</Text>
     {expense.deleted && <NoticeBanner tone="warning">Deleted. This bill is not included in balances.</NoticeBanner>}
     <Text style={ui.label}>Who paid?</Text>
-    {participants.filter(person => (expense.paid[person.id] ?? '0') !== '0').map(person => <PersonAmountRow divider={false} avatar={false} style={s.person} titleStyle={s.name} amountStyle={s.amount} key={person.id} name={person.name} amount={expense.paid[person.id]} />)}
+    {participants.filter(person => (expense.paid[person.id] ?? '0') !== '0').map(person => (
+      <PersonAmountRow key={person.id} name={person.name} amount={expense.paid[person.id]} divider={false} avatar={false}
+        style={s.person} titleStyle={[ui.body, s.name]} amountStyle={[ui.body, s.amount]} />
+    ))}
     <Text style={ui.label}>Split between</Text>
-    {participants.filter(person => Object.hasOwn(expense.split.values, person.id)).map(person => <PersonAmountRow divider={false} avatar={false} style={s.person} titleStyle={s.name} amountStyle={s.amount} key={person.id} name={person.name} amount={expense.shares[person.id] ?? '0'} />)}
+    {participants.filter(person => Object.hasOwn(expense.split.values, person.id)).map(person => (
+      <PersonAmountRow key={person.id} name={person.name} amount={expense.shares[person.id] ?? '0'} divider={false} avatar={false}
+        style={s.person} titleStyle={[ui.body, s.name]} amountStyle={[ui.body, s.amount]} />
+    ))}
     {!!expense.notes && <MarkdownNotes source={expense.notes} />}
   </BillSummary>;
 }
@@ -48,7 +55,7 @@ export default function SavedChangeScreen({ command, group, busy, onDiscard, onE
       if (typeof body.id !== 'string' || !body.id || typeof body.description !== 'string'
         || !body.description.trim() || body.description.length > 200 || typeof body.date !== 'string'
         || !/^\d{4}-\d{2}-\d{2}$/.test(body.date) || Number.isNaN(Date.parse(body.date))
-        || new Date(body.date).toISOString().slice(0, 10) !== body.date) throw new Error('Incomplete expense');
+        || new Date(body.date).toISOString().slice(0, 10) !== body.date) throw new Error('Incomplete bill');
       const vectors = validateExpense(body.total as string, body.paid as Amounts, body.split as Split,
         group.participants.map(person => person.id));
       saved = {
@@ -71,15 +78,19 @@ export default function SavedChangeScreen({ command, group, busy, onDiscard, onE
 
   return <View style={s.content}>
     <Text style={ui.caption}>{group.name}</Text>
-    {!expenseCommand && <NoticeBanner tone="warning">{setting ? 'This setting change has not synced. Later bills are waiting for it.' : 'This change has not synced.'}</NoticeBanner>}
+    {!expenseCommand && <NoticeBanner tone="warning">{setting ? 'This setting change has not synced. Later bills are waiting for it.' :
+      'This change has not synced.'}</NoticeBanner>}
     <View style={s.section}>
       <SectionHeading>Your change</SectionHeading>
-      {setting ? <><Text style={ui.rowTitle}>{setting.label}</Text><Text style={ui.body}>Your saved setting: {setting.saved}</Text><Text style={ui.body}>Current setting: {setting.current}</Text></> : saved ? <SavedBillSummary expense={saved} participants={group.participants} /> : <Text accessibilityRole="alert" style={ui.body}>{issue}</Text>}
+      {setting ? <><Text style={ui.rowTitle}>{setting.label}</Text><Text style={ui.body}>Your saved setting: {setting.saved}</Text><Text
+        style={ui.body}>Current setting: {setting.current}</Text></> : saved ? <SavedBillSummary expense={saved} participants={group.participants} /> : <Text
+        accessibilityRole="alert" style={ui.body}>{issue}</Text>}
     </View>
     {expenseCommand && <>
       <View style={s.section}>
         <SectionHeading>Latest</SectionHeading>
-        {current ? <SavedBillSummary expense={current} participants={group.participants} /> : <Text style={ui.body}>This bill is not in the group's latest records.</Text>}
+        {current ? <SavedBillSummary expense={current} participants={group.participants} /> : <Text
+          style={ui.body}>This bill is not in the group's latest records.</Text>}
       </View>
       {creating && current && <NoticeBanner tone="warning">This bill already exists. Your saved change will not overwrite it.</NoticeBanner>}
       {updating && current?.deleted && <NoticeBanner tone="warning">Restore the latest bill before editing it.</NoticeBanner>}
@@ -88,8 +99,9 @@ export default function SavedChangeScreen({ command, group, busy, onDiscard, onE
     <View style={s.section}>
       {canEdit && <Button title="Edit your change" kind="primary" disabled={busy} onPress={editSaved} />}
       {setting?.canApply && <Button title="Apply saved setting" icon="check" kind="primary" disabled={busy} onPress={onApplySetting} />}
-      {setting && !setting.canApply && <Text style={ui.caption}>This setting cannot be applied right now. Keep the current setting to continue syncing your bills.</Text>}
-      <Button title={setting ? 'Keep current setting' : 'Discard saved change'} kind="text" disabled={busy} onPress={onDiscard} />
+      {setting && !setting.canApply && <Text
+        style={ui.caption}>This setting cannot be applied right now. Keep the current setting to continue syncing your bills.</Text>}
+      <Button title={setting ? 'Keep current setting' : 'Discard saved change'} kind={setting ? 'tonal' : 'destructive'} disabled={busy} onPress={onDiscard} />
     </View>
   </View>;
 }
@@ -99,6 +111,6 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   section: { gap: 12 },
   bill: { backgroundColor: colors.surface, borderRadius: radii.surface, padding: 12, gap: 10 },
   person: { minHeight: 0, paddingVertical: 0, borderBottomWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  name: { fontSize: 16, lineHeight: 23, color: colors.text, flex: 1, minWidth: 0 },
-  amount: { fontSize: 16, lineHeight: 23, color: colors.text, fontWeight: '500', textAlign: 'right', flexShrink: 0, fontVariant: ['tabular-nums'] },
+  name: { flex: 1, minWidth: 0 },
+  amount: { fontWeight: '500', textAlign: 'right', flexShrink: 0, fontVariant: ['tabular-nums'] },
 });

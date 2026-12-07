@@ -24,7 +24,8 @@ export async function changeGroupMembership(
   await syncOutbox(db, session, 'summary');
   if (!options.isOnline()) throw new Error('Connect to the internet before changing group membership.');
   const command_id = options.uuid();
-  await enqueue(db, owner, { command_id, group_id: groupId, method: 'POST', path, body: { command_id, ...(action === 'leave' ? { remove_membership: true } : {}) }, state: 'pending', error: null });
+  await enqueue(db, owner, { command_id, group_id: groupId, method: 'POST', path, body: { command_id, ...(action === 'leave' ? { remove_membership: true } : {
+    }) }, state: 'pending', error: null });
   const receipts = await syncOutbox(db, session, 'summary', command_id);
   return receipts[0] as MembershipReceipt;
 }

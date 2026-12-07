@@ -7,10 +7,12 @@ export type PaymentReturn = {
   handoffConfirmed: boolean; leftApp: boolean; returned: boolean; reviewRequested: boolean;
   decision: 'paid' | 'unpaid' | null;
 };
-type Identity = Pick<PaymentReturn, 'groupId' | 'groupVersion' | 'attemptId' | 'sender' | 'recipient' | 'amount' | 'payeeName' | 'vpa' | 'yesCommandId' | 'noCommandId' | 'settlementId' | 'date'>;
+type Identity = Pick<PaymentReturn, 'groupId' | 'groupVersion' | 'attemptId' | 'sender' | 'recipient' | 'amount' | 'payeeName' | 'vpa' | 'yesCommandId' |
+  'noCommandId' | 'settlementId' | 'date'>;
 export class PaymentReturnReviewError extends Error {}
 export function createPaymentReturn(identity: Identity): PaymentReturn {
-  return { ...identity, schemaVersion: 1, launch: 'prepared', handoffConfirmed: false, leftApp: false, returned: false, reviewRequested: false, decision: null };
+  return { ...identity, schemaVersion: 1, launch: 'prepared', handoffConfirmed: false, leftApp: false, returned: false, reviewRequested: false,
+    decision: null };
 }
 export type PaymentReturnEvent =
   | { type: 'opening' | 'failed' | 'background' | 'active' | 'review' }

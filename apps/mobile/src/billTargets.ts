@@ -57,7 +57,8 @@ export function billTargets(rows: CachedGroup[], userId: string): BillTarget[] {
 
 type GroupMatch = { target: GroupBillTarget; exact: boolean; participantIds: string[]; memberCount: number };
 
-function matchingGroup(targets: BillTarget[], selected: PersonBillTarget[], userId: string, matches: (group: Group) => boolean, allowSubset = false): GroupMatch | undefined {
+function matchingGroup(targets: BillTarget[], selected: PersonBillTarget[], userId: string, matches: (group: Group) => boolean,
+  allowSubset = false): GroupMatch | undefined {
   if (!selected.length) return;
   const keys = new Set(selected.map(person => person.key));
   let best: GroupMatch | undefined;

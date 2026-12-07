@@ -12,7 +12,11 @@ import type { Group, Session } from '../src/types.ts';
 
 const old: Session = { baseUrl: 'https://merosplit.test', userId: '1', email: 'one@example.invalid', token: 'synthetic-one' };
 const next: Session = { ...old, userId: '2', email: 'two@example.invalid', token: 'synthetic-two' };
-function deferred<T>() { let resolve!: (value: T) => void, reject!: (error: unknown) => void; const promise = new Promise<T>((yes, no) => { resolve = yes; reject = no; }); return { promise, resolve, reject }; }
+function deferred<T>() {
+  let resolve!: (value: T) => void, reject!: (error: unknown) => void;
+  const promise = new Promise<T>((yes, no) => { resolve = yes; reject = no; });
+  return { promise, resolve, reject };
+}
 
 test('native account transition blocks both identities and drains old headers without buffering response bodies', async () => {
   const reply = deferred<Response>();
@@ -51,26 +55,74 @@ test('failed native fetch also drains so an offline previous account cannot dead
 test('account switching preserves exact SQLite draft, pending command and frozen payment decision under their old owner', async () => {
   const raw = new DatabaseSync(':memory:'), db = sqliteAdapter(raw), originalFetch = globalThis.fetch;
   const owner = accountOwner(old), other = accountOwner(next);
-  const group: Group = { id: 'retained-group', name: 'Retained', version: 7, participants: [], expenses: [], settlements: [], activity: [], balances: {}, transfers: [] };
+  const group: Group = {
+    id: 'retained-group',
+    name: 'Retained',
+    version: 7,
+    participants: [],
+    expenses: [],
+    settlements: [],
+    activity: [],
+    balances: {},
+    transfers: [],
+  };
   const draft = { description: 'Unsent only', total: '1200', paid: { one: '600', two: '600' }, split: { mode: 'exact', values: { one: '500', two: '700' } } };
-  const reminder = { ...createPaymentReturn({ groupId: group.id, groupVersion: 7, attemptId: 'frozen-attempt', sender: 'one', recipient: 'two', amount: '100', payeeName: 'Frozen', vpa: 'frozen@invalid', yesCommandId: 'same-yes', noCommandId: 'same-no', settlementId: 'same-payment', date: '2026-10-18' }), decision: 'paid' as const };
+  const reminder = {
+    ...createPaymentReturn({
+      groupId: group.id,
+      groupVersion: 7,
+      attemptId: 'frozen-attempt',
+      sender: 'one',
+      recipient: 'two',
+      amount: '100',
+      payeeName: 'Frozen',
+      vpa: 'frozen@invalid',
+      yesCommandId: 'same-yes',
+      noCommandId: 'same-no',
+      settlementId: 'same-payment',
+      date: '2026-10-18',
+    }),
+    decision: 'paid' as const,
+  };
   const calls: string[] = [];
   globalThis.fetch = async (_url, init) => { calls.push(new Headers(init?.headers).get('X-Session-Token')!); return Response.json({}); };
   try {
-    await migrate(db); await saveGroup(db, owner, group, 'shared'); await saveDraft(db, owner, group.id, draft);
+    await migrate(db);
+    await saveGroup(db, owner, group, 'shared');
+    await saveDraft(db, owner, group.id, draft);
     await savePaymentReturn(db, owner, reminder);
-    await enqueue(db, owner, { command_id: 'same-command', group_id: group.id, method: 'POST', path: `/groups/${group.id}/expenses`, body: { command_id: 'same-command', total: '1200' }, state: 'pending', error: null });
-    const snapshot = async () => JSON.stringify({ draft: await readDraft(db, owner, group.id), reminder: await listPaymentReturns(db, owner), commands: await pendingCommands(db, owner), group: await readVisibleGroup(db, owner, group.id) });
+    await enqueue(db, owner, {
+      command_id: 'same-command',
+      group_id: group.id,
+      method: 'POST',
+      path: `/groups/${group.id}/expenses`,
+      body: { command_id: 'same-command', total: '1200' },
+      state: 'pending',
+      error: null,
+    });
+    const snapshot = async () =>
+      JSON.stringify({
+        draft: await readDraft(db, owner, group.id),
+        reminder: await listPaymentReturns(db, owner),
+        commands: await pendingCommands(db, owner),
+        group: await readVisibleGroup(db, owner, group.id),
+      });
     const before = await snapshot();
     await pauseAccountRequests();
     await assert.rejects(syncOutbox(db, old), /Could not connect/);
     assert.equal(calls.length, 0);
     const paused = await snapshot();
-    assert.deepEqual(JSON.parse(paused).commands, JSON.parse(before).commands.map((command:any) => ({ ...command, attempted:true })), 'a started attempt retains its conservative retry fence even when account requests pause');
+    assert.deepEqual(
+      JSON.parse(paused).commands,
+      JSON.parse(before).commands.map((command:any) => ({ ...command, attempted:true })),
+      'a started attempt retains its conservative retry fence even when account requests pause',
+    );
     resumeAccountRequests();
     await syncOutbox(db, next);
-    assert.equal(await readDraft(db, other, group.id), null); assert.equal(await readVisibleGroup(db, other, group.id), null);
-    assert.deepEqual(await listPaymentReturns(db, other), []); assert.deepEqual(await pendingCommands(db, other), []);
+    assert.equal(await readDraft(db, other, group.id), null);
+    assert.equal(await readVisibleGroup(db, other, group.id), null);
+    assert.deepEqual(await listPaymentReturns(db, other), []);
+    assert.deepEqual(await pendingCommands(db, other), []);
     assert.equal(calls.length, 0, 'the new identity never replays any previous-owner command');
     assert.equal(await snapshot(), paused, 'switching identities preserves byte-identical decisions, IDs and the attempt fence');
   } finally { resumeAccountRequests(); globalThis.fetch = originalFetch; raw.close(); }

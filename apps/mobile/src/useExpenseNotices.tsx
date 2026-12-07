@@ -11,7 +11,8 @@ export type NoticeVisibility = {
   onVisible: (groupId: string, expenseId: string, version: number, stillVisible: () => boolean) => void;
 };
 
-export function useExpenseNotices(session: Session | null, options: { enabled: boolean; scope?: string; visibleExpenseIds?: string[]; onRefresh: (groupIds: string[]) => Promise<void> }) {
+export function useExpenseNotices(session: Session | null, options: { enabled: boolean; scope?: string; visibleExpenseIds?: string[];
+  onRefresh: (groupIds: string[]) => Promise<void> }) {
   const [notices, setNotices] = useState<ExpenseNotice[]>([]);
   const active = useRef({ session, ...options }); active.current = { session, ...options };
   const feed = useRef<ExpenseNotice[]>([]);
@@ -23,18 +24,21 @@ export function useExpenseNotices(session: Session | null, options: { enabled: b
   const sending = useRef(false);
   const generation = useRef(0);
 
-  useEffect(() => { scope.current = session ? `${session.baseUrl}|${session.token}` : ''; acknowledged.current.clear(); observed.current.clear(); engagement.current = 0; }, [session?.token, session?.baseUrl]);
+  useEffect(() => { scope.current = session ? `${session.baseUrl}|${session.token}` : ''; acknowledged.current.clear(); observed.current.clear();
+    engagement.current = 0; }, [session?.token, session?.baseUrl]);
   useEffect(() => {
     const epoch = ++generation.current;
     feed.current = []; pending.current.clear(); setNotices([]);
     if (!session || !options.enabled) return;
     let stopped = false, polling = false;
-    const current = () => !stopped && isForeground() && generation.current === epoch && active.current.enabled && active.current.session?.token === session.token && active.current.session?.baseUrl === session.baseUrl;
+    const current = () => !stopped && isForeground() && generation.current === epoch && active.current.enabled &&
+      active.current.session?.token === session.token && active.current.session?.baseUrl === session.baseUrl;
     const poll = async () => {
       if (polling || !current()) return;
       polling = true;
       try {
-        const result = await pollExpenseNotices(() => readExpenseNotices(path => request<NoticeFeed>(session, path), active.current.visibleExpenseIds), current, ids => active.current.onRefresh(ids));
+        const result = await pollExpenseNotices(() => readExpenseNotices(path => request<NoticeFeed>(session, path), active.current.visibleExpenseIds), current,
+          ids => active.current.onRefresh(ids));
         if (result && current()) { feed.current = result.notices.filter(notice => !acknowledged.current.has(notice.id)); setNotices(feed.current); }
       } catch { /* A quiet feed failure must not interrupt a bill or claim anything seen. */ }
       finally { polling = false; }
@@ -54,7 +58,8 @@ export function useExpenseNotices(session: Session | null, options: { enabled: b
     while (observed.current.size > 100) observed.current.delete(observed.current.keys().next().value!);
     if (!pending.current.size || flushTimer.current) return;
     const epoch = generation.current;
-    const current = () => isForeground() && generation.current === epoch && active.current.enabled && active.current.session?.token === currentSession.token && active.current.session?.baseUrl === currentSession.baseUrl;
+    const current = () => isForeground() && generation.current === epoch && active.current.enabled && active.current.session?.token === currentSession.token &&
+      active.current.session?.baseUrl === currentSession.baseUrl;
     const flush = async () => {
       flushTimer.current = null;
       if (!current()) { pending.current.clear(); return; }
@@ -96,7 +101,8 @@ export function useExpenseNotices(session: Session | null, options: { enabled: b
 }
 
 /** Measurement is cancelled whenever the frame, bill revision or foreground state changes. */
-export function VisibleExpense({ groupId, expense, visibility, children }: { groupId: string; expense: Pick<Expense, 'id' | 'version' | 'deleted'>; visibility?: NoticeVisibility; children: React.ReactNode }) {
+export function VisibleExpense({ groupId, expense, visibility, children }: { groupId: string; expense: Pick<Expense, 'id' | 'version' | 'deleted'>;
+  visibility?: NoticeVisibility; children: React.ReactNode }) {
   const ref = useRef<React.ComponentRef<typeof View>>(null), [layout, setLayout] = useState(0);
   const latest = useRef(visibility); latest.current = visibility;
   useEffect(() => {
@@ -104,7 +110,9 @@ export function VisibleExpense({ groupId, expense, visibility, children }: { gro
     let cancelled = false;
     const frame = requestAnimationFrame(() => {
       ref.current?.measureInWindow((x, y, width, height) => {
-        if (!cancelled && latest.current === visibility && visibility.enabled && visiblyIntersects({ x, y, width, height }, visibility.viewport)) visibility.onVisible(groupId, expense.id, expense.version, () => !cancelled && latest.current === visibility && visibility.enabled);
+        if (!cancelled && latest.current === visibility && visibility.enabled && visiblyIntersects({ x, y, width, height },
+          visibility.viewport)) visibility.onVisible(groupId, expense.id, expense.version, () => !cancelled && latest.current === visibility &&
+          visibility.enabled);
       });
     });
     return () => { cancelled = true; cancelAnimationFrame(frame); };

@@ -1,3 +1,4 @@
+import './webFocus.css';
 import type { AppearancePreference } from './native';
 import { defaultColorFamily, isColorFamily, type ColorFamily } from './theme';
 
@@ -10,7 +11,8 @@ export function initialBrowserColorFamily(): ColorFamily {
   const value = preference('merosplit.web.colorFamily');
   return isColorFamily(value) ? value : defaultColorFamily;
 }
-export function syncBrowserTheme(background: string, dark: boolean): void {
+export function syncBrowserTheme(background: string, dark: boolean, accent: string): void {
+  document.documentElement.style.setProperty('--mero-focus-accent', accent);
   document.documentElement.style.backgroundColor = background;
   document.body.style.backgroundColor = background;
   document.documentElement.style.colorScheme = dark ? 'dark' : 'light';

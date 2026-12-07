@@ -1,8 +1,11 @@
 import React from 'react';
-import { ScrollView, View, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from 'react-native-paper';
+import { Card } from './Card';
 import { Button, ErrorText, useUI } from './ui';
 import LoadingSpinner from './LoadingSpinner';
+import { balanceRow, cardLayout, dialogLayout } from './theme';
+import { pageGutter } from './pageLayout';
 
 type ViewStyle = React.ComponentProps<typeof View>['style'];
 export function NoticeBanner({ tone, style, ...props }: React.ComponentProps<typeof Text> & { tone?: 'success' | 'warning' | 'error' }) {
@@ -17,13 +20,17 @@ export function NoticeBanner({ tone, style, ...props }: React.ComponentProps<typ
   );
 }
 // Long feedback can scroll without taking over the form.
-export function StatusSlot({ message, error = false, lines = 2 }: { message?: string; error?: boolean; lines?: number }) {
+export function StatusSlot({ message, error = false, lines = 2, reserve = false }: {
+  message?: string; error?: boolean; lines?: number; reserve?: boolean;
+}) {
   const { ui } = useUI(),
     { fontScale } = useWindowDimensions();
-  if (!message) return null;
+  if (!message && !reserve) return null;
+  const height = Math.ceil(ui.error.lineHeight * fontScale * lines);
+  if (!message) return <View style={{ height }} />;
   return (
     <ScrollView
-      style={{ flexGrow: 0, flexShrink: 0, maxHeight: Math.ceil(22 * (fontScale ?? 1) * lines) }}
+      style={[styles.status, reserve ? { height, flexShrink: 0 } : { maxHeight: height }]}
       nestedScrollEnabled
       keyboardShouldPersistTaps="handled"
     >
@@ -52,30 +59,40 @@ export function ErrorState({
   disabled?: boolean;
   style?: ViewStyle;
 }) {
-  return (
-    <View style={[{ gap: 12 }, style]}>
-      <ErrorText live>{error}</ErrorText>
+  const { palette } = useUI();
+  const card = (
+    <Card insetSurface={{ innerRadius: balanceRow.actionRadius, inset: balanceRow.actionInset }}
+      style={[styles.error, { backgroundColor: palette.negativeSoft }]}>
+      <View style={[styles.errorCopy, !onRetry && styles.errorCopyBottom]}>
+        <ErrorText live>{error}</ErrorText>
+      </View>
       {onRetry && (
-        <Button title={retryLabel} accessibilityLabel={retryAccessibilityLabel ?? retryLabel} kind="text" disabled={disabled} onPress={onRetry} />
+        <Button
+          title={retryLabel}
+          accessibilityLabel={retryAccessibilityLabel ?? retryLabel}
+          kind="tonal"
+          size="regular"
+          disabled={disabled}
+          onPress={onRetry}
+        />
       )}
-    </View>
+    </Card>
   );
+  return style ? <View style={style}>{card}</View> : card;
 }
 export function EmptyState({ message, illustration, style }: { message: string; illustration?: React.ReactNode; style?: ViewStyle }) {
   const { ui } = useUI();
   return (
-    <View style={[{ gap: 10 }, style]}>
+    <View style={[styles.empty, style]}>
       {illustration}
-      <Text accessibilityLiveRegion="polite" style={ui.caption}>
-        {message}
-      </Text>
+      <Text style={ui.caption}>{message}</Text>
     </View>
   );
 }
 export function LoadingState({ label, spinner = false, style }: { label: string; spinner?: boolean; style?: ViewStyle }) {
   const { ui } = useUI();
   return (
-    <View style={[{ gap: 8 }, style]}>
+    <View style={[styles.loading, style]}>
       {spinner && <LoadingSpinner visible label={label} />}
       <Text accessibilityLiveRegion="polite" style={ui.caption}>
         {label}
@@ -83,3 +100,12 @@ export function LoadingState({ label, spinner = false, style }: { label: string;
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  status: { flexGrow: 0, flexShrink: 1 },
+  error: { gap: dialogLayout.actionGap },
+  errorCopy: { marginHorizontal: cardLayout.textInset - balanceRow.actionInset, paddingTop: cardLayout.textInset - balanceRow.actionInset },
+  errorCopyBottom: { paddingBottom: cardLayout.textInset - balanceRow.actionInset },
+  empty: { gap: 10, paddingVertical: pageGutter },
+  loading: { gap: 8 },
+});

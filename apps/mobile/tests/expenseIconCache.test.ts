@@ -31,18 +31,30 @@ test('resolved icons survive a real SQLite restart and load before cached bills 
 });
 
 test('corrupt entries are ignored, current hints win hydration, and deletion cannot resurrect queued hints', async () => {
-  const raw = new DatabaseSync(':memory:'), db = sqliteAdapter(raw), owner = 'corrupt';
+  const raw = new DatabaseSync(':memory:'),
+    db = sqliteAdapter(raw),
+    owner = 'corrupt';
   try {
-    await migrate(db); await cache.hydrateExpenseIcons(db, 'initialize');
-    await db.runAsync('INSERT INTO expense_icon_cache(owner,body) VALUES(?,?)', owner, JSON.stringify({ [key]: 'food', wrong: 'taxi', [categoryKey('g', 'id', 'Bad')]: 'unrecognized' }));
+    await migrate(db);
+    await cache.hydrateExpenseIcons(db, 'initialize');
+    await db.runAsync(
+      'INSERT INTO expense_icon_cache(owner,body) VALUES(?,?)',
+      owner,
+      JSON.stringify({ [key]: 'food', wrong: 'taxi', [categoryKey('g', 'id', 'Bad')]: 'unrecognized' }),
+    );
     const write = cache.saveExpenseIcons(db, owner, { [key]: 'coffee' });
-    await cache.hydrateExpenseIcons(db, owner); await write;
+    await cache.hydrateExpenseIcons(db, owner);
+    await write;
     assert.deepEqual(cache.cachedExpenseIcons(owner), { [key]: 'coffee' });
     const queued = cache.saveExpenseIcons(db, owner, { [key]: 'taxi' });
-    const wiped = wipeAccount(db, owner); await Promise.all([queued, wiped]);
+    const wiped = wipeAccount(db, owner);
+    await Promise.all([queued, wiped]);
     assert.deepEqual(cache.cachedExpenseIcons(owner), {});
     assert.equal(await db.getFirstAsync('SELECT body FROM expense_icon_cache WHERE owner=?', owner), null);
     await db.runAsync('INSERT INTO expense_icon_cache(owner,body) VALUES(?,?)', 'broken', '{bad');
-    await cache.hydrateExpenseIcons(db, 'broken'); assert.deepEqual(cache.cachedExpenseIcons('broken'), {});
-  } finally { raw.close(); }
+    await cache.hydrateExpenseIcons(db, 'broken');
+    assert.deepEqual(cache.cachedExpenseIcons('broken'), {});
+  } finally {
+    raw.close();
+  }
 });
