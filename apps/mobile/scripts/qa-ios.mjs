@@ -1,7 +1,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 
@@ -9,6 +9,7 @@ const started = performance.now();
 const home = homedir();
 const project = fileURLToPath(new URL('../', import.meta.url));
 const bundleId = 'com.omshejul.merosplit.reviewqa';
+const scheme = 'merosplit-qa';
 const session = join(home, '.codex/skills/mini-simulators/scripts/session.py');
 const [mode, ...args] = process.argv.slice(2);
 const manifest = JSON.parse(readFileSync(new URL('../qa/screens.json', import.meta.url), 'utf8'));
@@ -29,7 +30,9 @@ if (mode === '--inside-lock') {
     const claims = join(home, '.agent-device/device-claims');
     if (existsSync(claims) && readdirSync(claims).length) throw new Error('A device panel already holds a simulator claim');
     run('/bin/cp', ['-cR', baseApp, app]);
-    run('/usr/libexec/PlistBuddy', ['-c', `Set CFBundleIdentifier ${bundleId}`, join(app, 'Info.plist')]);
+    const info = join(app, 'Info.plist');
+    run('/usr/libexec/PlistBuddy', ['-c', `Set CFBundleIdentifier ${bundleId}`, info]);
+    run('/usr/bin/plutil', ['-replace', 'CFBundleURLTypes', '-json', JSON.stringify([{ CFBundleURLSchemes: [scheme] }]), info]);
     const expoPlist = join(app, 'Expo.plist');
     if (existsSync(expoPlist)) {
       run('/usr/libexec/PlistBuddy', ['-c', 'Set EXUpdatesEnabled false', expoPlist]);
@@ -73,6 +76,7 @@ async function capture(output, ids) {
   const failures = [];
   let captures = 0;
   let installed = false;
+  let originalAppearance;
   const writeRun = () => writeFileSync(join(output, 'run.json'), JSON.stringify({ captures, failures }, null, 2));
   try {
     const existing = spawnSync('xcrun', ['simctl', 'get_app_container', device, bundleId, 'app'], { timeout: 10000 });
@@ -84,63 +88,38 @@ async function capture(output, ids) {
     const data = target('get_app_container', bundleId, 'data').trim();
     const documents = join(data, 'Documents');
     mkdirSync(documents, { recursive: true });
-    const commandFile = resolve(process.env.QA_IOS_AGENT_FILE ?? join(output, 'device-command.json'));
-    console.log(`Installed ${bundleId}. Waiting for the Device panel command in ${commandFile}`);
-    for (let i = 0; !existsSync(commandFile) && i < 240; i++) await delay(250);
-    if (!existsSync(commandFile)) throw new Error('Device panel command missing');
-    const [executable, ...prefix] = JSON.parse(readFileSync(commandFile, 'utf8'));
-    const agent = (...args) => run(executable, [...prefix, ...args], { timeout: args[0] === 'open' ? 60000 : 15000 });
-    function snapshot(interactive = false) { return agent('snapshot', ...(interactive ? ['-i'] : [])); }
+    const ready = join(documents, 'qa-ready.json');
+    const errorFile = join(documents, 'qa-error.txt');
+    originalAppearance = target('ui', 'appearance').trim();
+    if (!['light', 'dark', 'unknown'].includes(originalAppearance)) throw new Error(`Unexpected appearance: ${originalAppearance}`);
 
-    async function waitFor(label, match, interactive = false) {
-      const deadline = Date.now() + 2600;
-      do {
-        const tree = snapshot(interactive);
-        const line = tree.split('\n').find(match);
-        if (line) return line;
-        await delay(125);
-      } while (Date.now() < deadline);
-      throw new Error(`Missing native label: ${label}`);
-    }
-
-    let opened = false;
-    for (const entry of selected) {
-      for (const theme of ['light', 'dark']) {
-        const screen = { ...entry, ...entry.ios };
+    for (const theme of ['light', 'dark']) {
+      target('ui', 'appearance', theme);
+      for (const entry of selected) {
         try {
-          const ready = join(documents, 'qa-width.txt');
-          const errorFile = join(documents, 'qa-error.txt');
           rmSync(ready, { force: true });
           rmSync(errorFile, { force: true });
-          const next = join(documents, 'qa-request.next');
-          writeFileSync(next, JSON.stringify({ ...screen, theme }));
-          renameSync(next, join(documents, 'qa-request.json'));
-          if (!opened) {
-            agent('open', bundleId, '--relaunch', '--no-post-gesture-stabilization');
-            opened = true;
+          target('openurl', `${scheme}://screen/${entry.id}`);
+          const deadline = Date.now() + 8000;
+          let width;
+          while (Date.now() < deadline) {
+            if (existsSync(errorFile)) throw new Error(readFileSync(errorFile, 'utf8'));
+            if (existsSync(ready)) {
+              const signal = JSON.parse(readFileSync(ready, 'utf8'));
+              if (signal.id === entry.id && Number.isInteger(signal.width) && signal.width > 0) {
+                width = signal.width;
+                break;
+              }
+            }
+            await delay(75);
           }
-          for (let attempt = 0; attempt < 40 && !existsSync(ready) && !existsSync(errorFile); attempt++) await delay(150);
-          if (existsSync(errorFile)) throw new Error(readFileSync(errorFile, 'utf8'));
-          if (!existsSync(ready)) throw new Error('The QA route did not load');
-          for (const step of screen.steps) {
-            const text = step.press.toLowerCase();
-            const line = await waitFor(step.press, line => {
-              const label = line.match(/"([^"]+)"/)?.[1]?.toLowerCase();
-              return /^\s*@e\d+\b/.test(line) && label && (step.prefix ? label.startsWith(text) : label === text);
-            }, true);
-            const ref = line.trim().split(' ')[0];
-            if (Object.hasOwn(step, 'fill')) agent('fill', ref, step.fill);
-            else agent('press', ref);
-          }
-          await waitFor(screen.ready, line => line.toLowerCase().includes(screen.ready.toLowerCase()));
-          await delay(125);
-          const width = Number(readFileSync(ready, 'utf8'));
-          if (!width) throw new Error('Missing logical screen width');
-          agent('screenshot', join(output, `${screen.id}-${width}-${theme}.png`));
+          if (!width) throw new Error('The QA screen did not become ready');
+          await delay(1200);
+          target('io', 'screenshot', join(output, `${entry.id}-${width}-${theme}.png`));
           captures++;
         } catch (error) {
-          failures.push({ id: screen.id, theme, error: error.message, tree: (() => { try { return snapshot(); } catch { return ''; } })() });
-          console.error(screen.id, theme, error.message);
+          failures.push({ id: entry.id, theme, error: error.message });
+          console.error(entry.id, theme, error.message);
         }
         writeRun();
       }
@@ -149,6 +128,10 @@ async function capture(output, ids) {
     failures.push({ error: error.message });
     throw error;
   } finally {
+    if (originalAppearance) {
+      try { target('ui', 'appearance', originalAppearance); }
+      catch (error) { failures.push({ error: error.message }); }
+    }
     try {
       if (installed && spawnSync('xcrun', ['simctl', 'get_app_container', device, bundleId, 'app'], { timeout: 10000 }).status === 0) {
         target('uninstall', bundleId);

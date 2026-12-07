@@ -1,5 +1,6 @@
 const path = require('node:path');
 const config = require('../metro.config.cjs');
+const qaConfig = { ...config, transformer: { ...config.transformer, babelTransformerPath: require.resolve("./metro-native-transformer.cjs") } };
 
 const original = config.resolver.resolveRequest;
 config.resolver.resolveRequest = (context, name, platform) => {
@@ -13,4 +14,4 @@ config.resolver.resolveRequest = (context, name, platform) => {
   return original(context, name, platform);
 };
 
-module.exports = config;
+module.exports = qaConfig;

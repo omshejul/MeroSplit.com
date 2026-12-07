@@ -32,7 +32,7 @@
     "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100/settings",
     "state": "default",
     "steps": [],
-    "ready": "Default settings"
+    "ready": "Bill defaults"
   },
   {
     "id": "join",
@@ -70,13 +70,7 @@
     ],
     "ready": "Split equally between",
     "ios": {
-      "state": "split-equal",
-      "steps": [
-        {
-          "press": "Split between",
-          "prefix": true
-        }
-      ]
+      "state": "split-equal"
     }
   },
   {
@@ -94,13 +88,7 @@
     ],
     "ready": "Enter what each person owes.",
     "ios": {
-      "state": "split-exact",
-      "steps": [
-        {
-          "press": "Split between",
-          "prefix": true
-        }
-      ]
+      "state": "split-exact"
     }
   },
   {
@@ -118,13 +106,7 @@
     ],
     "ready": "Enter each person’s percentage.",
     "ios": {
-      "state": "split-percent",
-      "steps": [
-        {
-          "press": "Split between",
-          "prefix": true
-        }
-      ]
+      "state": "split-percent"
     }
   },
   {
@@ -142,13 +124,7 @@
     ],
     "ready": "Enter each person’s number of shares.",
     "ios": {
-      "state": "split-shares",
-      "steps": [
-        {
-          "press": "Split between",
-          "prefix": true
-        }
-      ]
+      "state": "split-shares"
     }
   },
   {
@@ -166,13 +142,7 @@
     ],
     "ready": "Add or subtract an amount per person.",
     "ios": {
-      "state": "split-adjustment",
-      "steps": [
-        {
-          "press": "Split between",
-          "prefix": true
-        }
-      ]
+      "state": "split-adjustment"
     }
   },
   {
@@ -200,11 +170,14 @@
     "state": "default",
     "steps": [
       {
-        "press": "Pay with UPI to Ravi Kumar",
+        "press": "Settle balance with Ravi Kumar",
         "prefix": true
       }
     ],
-    "ready": "To Ravi Kumar"
+    "ready": "To Ravi Kumar",
+    "ios": {
+      "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100/payment"
+    }
   },
   {
     "id": "qr",
@@ -212,7 +185,7 @@
     "state": "upi",
     "steps": [
       {
-        "press": "Pay with UPI to Ravi Kumar",
+        "press": "Settle balance with Ravi Kumar",
         "prefix": true
       },
       {
@@ -230,7 +203,7 @@
     "state": "upi",
     "steps": [
       {
-        "press": "Pay with UPI to Ravi Kumar",
+        "press": "Settle balance with Ravi Kumar",
         "prefix": true
       },
       {
@@ -240,7 +213,10 @@
     "ready": "PhonePe",
     "platforms": [
       "ios"
-    ]
+    ],
+    "ios": {
+      "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100/payment"
+    }
   },
   {
     "id": "returned-payment",
@@ -248,7 +224,7 @@
     "state": "upi",
     "steps": [
       {
-        "press": "Pay with UPI to Ravi Kumar",
+        "press": "Settle balance with Ravi Kumar",
         "prefix": true
       },
       {
@@ -260,13 +236,8 @@
     ],
     "ready": "Yes, I paid",
     "ios": {
-      "route": "/app",
-      "state": "returned-payment",
-      "steps": [
-        {
-          "press": "Review payment"
-        }
-      ]
+      "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100/payment",
+      "state": "returned-payment"
     }
   },
   {
@@ -274,21 +245,21 @@
     "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100/bills/ab1d0000-0000-4000-8000-000000001000/versions",
     "state": "versions-populated",
     "steps": [],
-    "ready": "renamed the expense"
+    "ready": "renamed the bill"
   },
   {
     "id": "versions-empty",
     "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100/bills/ab1d0000-0000-4000-8000-000000001000/versions",
     "state": "versions-empty",
     "steps": [],
-    "ready": "No version history was recorded."
+    "ready": "No versions were recorded."
   },
   {
     "id": "versions-error",
     "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100/bills/ab1d0000-0000-4000-8000-000000001000/versions",
     "state": "versions-error",
     "steps": [],
-    "ready": "Could not refresh version history"
+    "ready": "Could not refresh versions"
   },
   {
     "id": "chat",
@@ -356,7 +327,7 @@
     "state": "default",
     "steps": [
       {
-        "press": "Default settings"
+        "press": "Bill defaults"
       }
     ],
     "ready": "Bill defaults"
@@ -387,10 +358,7 @@
     "route": "/app/sign-in",
     "state": "login",
     "steps": [],
-    "ready": "Email me a sign-in link",
-    "ios": {
-      "ready": "Send sign-in code"
-    }
+    "ready": "Email me a sign-in link"
   },
   {
     "id": "balance-explanation",

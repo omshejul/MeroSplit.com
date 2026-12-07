@@ -9,22 +9,30 @@ import { savePaymentReturn } from '../src/paymentReturnStorage';
 import { startingDraft } from '../src/billFormModel';
 import { expenseDraftStore } from '../src/expenseDraft';
 import { accountOwner } from '../src/api';
-import { claimFirstSplitUPIPrompt, claimPushInvitation, getDatabase, saveAppearance, saveSession } from '../src/native';
+import { claimFirstSplitUPIPrompt, claimPushInvitation, getDatabase, saveSession } from '../src/native';
 import { enqueue, saveGroup } from '../src/storage';
 import { account, createFixtureApi, fixtureId, groups, needsReviewCommand, summary } from './fixture-api';
 import type { Session } from '../src/types';
+import type { PaymentReturn } from '../src/paymentReturn';
 
 const baseUrl = 'https://merosplit-review.invalid';
 const session: Session = {
   baseUrl, userId: String(account.id), token: 'synthetic-qa-only',
   email: account.email, displayName: account.display_name,
 };
-type Scenario = { route: string; state: string; theme?: 'light' | 'dark' };
-const request = new File(Paths.document, 'qa-request.json');
-const width = new File(Paths.document, 'qa-width.txt');
+type Scenario = { id: string; route: string; state: string };
+type Entry = Scenario & { platforms?: string[]; ios?: Partial<Omit<Scenario, 'id'>> };
+
+const screens = (require('./screens.json') as Entry[]).filter(entry => !entry.platforms || entry.platforms.includes('ios'));
+const ready = new File(Paths.document, 'qa-ready.json');
 const failure = new File(Paths.document, 'qa-error.txt');
-export let scenario: Scenario = { route: '/app', state: 'default' };
+const getInitialURL = Linking.getInitialURL.bind(Linking);
+export let scenario: Scenario = { id: 'groups', route: '/app', state: 'default' };
 let api = createFixtureApi(scenario.state);
+
+export function markScenarioReady() {
+  ready.write(JSON.stringify({ id: scenario.id, width: Dimensions.get('window').width }));
+}
 
 globalThis.fetch = async (input, init) => {
   const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
@@ -43,7 +51,6 @@ async function prepare() {
   const db = await getDatabase();
   const owner = accountOwner(session);
   await saveSession(login ? null : session);
-  await saveAppearance(scenario.theme ?? 'system');
   await db.runAsync('DELETE FROM expense_history WHERE owner=?', owner);
   await db.runAsync('DELETE FROM drafts WHERE owner=?', owner);
   await db.runAsync('DELETE FROM outbox WHERE owner=?', owner);
@@ -66,58 +73,74 @@ async function prepare() {
       });
     }
 
-    if (scenario.state === 'returned-payment') {
-      const group = groups[0];
-      const transfer = group.transfers.find(value => value.sender === group.participants[0].id)!;
-      const payee = group.participants.find(person => person.id === transfer.recipient)!;
-      await savePaymentReturn(db, owner, {
-        ...transfer, schemaVersion: 1, groupId: group.id, groupVersion: group.version,
-        attemptId: fixtureId(901), yesCommandId: fixtureId(902), noCommandId: fixtureId(903), settlementId: fixtureId(904),
-        payeeName: payee.name, vpa: payee.payment_profile!.vpa, date: '2026-12-05',
-        launch: 'opened', handoffConfirmed: true, leftApp: true, returned: true, reviewRequested: true, decision: null,
-      });
-    }
     await claimFirstSplitUPIPrompt(owner);
     await claimPushInvitation(owner);
   }
   await loadAsync(appFontFaces);
-  width.write(String(Dimensions.get('window').width));
+}
+
+function screenFixture() {
+  const group = groups[0];
+  const transfer = group.transfers.find(value => value.sender === group.participants[0].id);
+  if (!transfer) throw new Error('The QA fixture needs an outgoing balance');
+  const payee = group.participants.find(person => person.id === transfer.recipient);
+  if (!payee?.payment_profile) throw new Error('The QA fixture needs a payment profile');
+  const target = { name: payee.name, vpa: payee.payment_profile.vpa };
+  const paymentReturn: PaymentReturn | null = scenario.state === 'returned-payment' ? {
+    ...transfer, schemaVersion: 1, groupId: group.id, groupVersion: group.version,
+    attemptId: fixtureId(901), yesCommandId: fixtureId(902), noCommandId: fixtureId(903), settlementId: fixtureId(904),
+    payeeName: target.name, vpa: target.vpa, date: '2026-12-05',
+    launch: 'opened', handoffConfirmed: true, leftApp: true, returned: true, reviewRequested: true, decision: null,
+  } : null;
+  return {
+    id: scenario.id, transfer, paymentReturn, target,
+    apps: [{ id: 'phonepe', name: 'PhonePe' }, { id: 'google-pay', name: 'Google Pay' }],
+  };
 }
 
 function QAApp() {
-  const [scene, setScene] = useState('');
+  const [scene, setScene] = useState<number | null>(null);
   const [error, setError] = useState('');
   useEffect(() => {
-    let previous = '';
-    let preparing = false;
-    async function update() {
-      if (preparing || !request.exists) return;
-      const next = request.textSync();
-      if (next === previous) return;
-      preparing = true;
-      previous = next;
-      setScene('');
+    let generation = 0;
+    let receivedEvent = false;
+    let queue = Promise.resolve();
+    function open(url: string | null | undefined) {
+      const id = url?.match(/^merosplit-qa:\/\/screen\/([a-z0-9-]+)$/)?.[1];
+      const entry = screens.find(item => item.id === id);
+      if (!entry) return;
+      const current = ++generation;
+      setScene(null);
       setError('');
-      try {
-        scenario = JSON.parse(next);
+      queue = queue.then(async () => {
+        if (generation !== current) return;
+        scenario = { ...entry, ...entry.ios };
         api = createFixtureApi(scenario.state);
+        const fixture = screenFixture();
+        Object.assign(globalThis, { __meroQA: fixture });
         await prepare();
-        setScene(next);
-      } catch (cause) {
+        if (fixture.paymentReturn) await savePaymentReturn(await getDatabase(), accountOwner(session), fixture.paymentReturn);
+        if (generation === current) setScene(current);
+      }).catch(cause => {
+        if (generation !== current) return;
         const message = String(cause);
         failure.write(message);
         setError(message);
         void SplashScreen.hideAsync();
-      } finally {
-        preparing = false;
-      }
+      });
     }
-    void update();
-    const timer = setInterval(() => { void update(); }, 150);
-    return () => clearInterval(timer);
+    const listener = Linking.addEventListener('url', ({ url }) => {
+      if (!url.startsWith('merosplit-qa://')) return;
+      receivedEvent = true;
+      open(url);
+    });
+    void getInitialURL().then(url => {
+      if (!receivedEvent) open(url);
+    });
+    return () => { generation++; listener.remove(); };
   }, []);
   if (error) return <Text accessibilityRole="alert">{error}</Text>;
-  if (!scene) return null;
+  if (scene === null) return null;
   const App = require('../App').default as React.ComponentType;
   return <App key={scene} />;
 }
