@@ -19,7 +19,7 @@ test('dialog actions use one trailing row when they fit and stack primary first 
   const render = new Function('env', `with (env) {${code}; return DialogActions;}`)({
     React, View: 'View', pageGutter: 16, dialogLayout,
     useDialogScrollEdge: () => ({ clipped }),
-    useUI: () => ({ palette: { outline: '#808080' } }),
+    useUI: () => ({ palette: { outline: '#808080', line: '#3A3A3A' } }),
     StyleSheet: { create: (style: unknown) => style, flatten: (style: unknown) => style },
     useState(initial: unknown) {
       const index = cursor++;
@@ -40,7 +40,7 @@ test('dialog actions use one trailing row when they fit and stack primary first 
   const event = (width: number) => ({ nativeEvent: { layout: { width } } });
   assert.equal(layout().divider, false);
   clipped = true;
-  assert.deepEqual(layout().divider.props.style[1], { backgroundColor: '#808080' });
+  assert.deepEqual(layout().divider.props.style[1], { backgroundColor: '#3A3A3A' });
   clipped = false;
   const { content, measured } = layout();
   content.props.onLayout(event(296));

@@ -41,7 +41,7 @@ export default function DialogActions({ children, style }: Props) {
 
   return (
     <View style={[{ paddingHorizontal: pageGutter, paddingVertical: rowPaddingVertical }, style]}>
-      {clipped && <View pointerEvents="none" style={[styles.divider, { backgroundColor: palette.outline }]} />}
+      {clipped && <View pointerEvents="none" style={[styles.divider, { backgroundColor: palette.line }]} />}
       <View onLayout={event => setAvailable(event.nativeEvent.layout.width)}>
         {/* Measure at natural width so font scaling and translated labels use the actual button footprint. */}
         <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants"

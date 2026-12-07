@@ -41,11 +41,11 @@ export default function ListRow({
       {trailing}
       {flat && separated ? <View pointerEvents="none" style={{
         position: 'absolute', bottom: 0, left: pageGutter + (hasLeading ? cardLayout.leadingSize + cardLayout.rowGap : 0),
-        right: pageGutter, height: 1, backgroundColor: palette.outline,
+        right: pageGutter, height: StyleSheet.hairlineWidth, backgroundColor: palette.line,
       }} /> : !flat && inset && separated && <View pointerEvents="none" style={{
         position: 'absolute', bottom: 0, left: listed && hasLeading ? cardTextStart : inset.paddingLeft,
         right: listed ? 0 : inset.paddingRight,
-        height: StyleSheet.hairlineWidth, backgroundColor: listed ? palette.outline : ui.row.borderBottomColor,
+        height: StyleSheet.hairlineWidth, backgroundColor: listed ? palette.line : ui.row.borderBottomColor,
       }} />}
     </>
   );

@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
-import ListRow from './ListRow';
 import RowGroup from './RowGroup';
 import { animateLayout } from './layoutTransition';
 import { groupParticipantDisplayName } from './groupParticipants';
@@ -34,9 +33,10 @@ export default function GroupBalances({ group, transfers }: { group: Group; tran
       {expanded && (
         <RowGroup>
           {transfers.map(({ sender, recipient, amount }) => (
-            <ListRow flat key={`${sender}:${recipient}`} trailing={<AmountText amount={amount} style={[ui.body, s.groupBalanceAmount]} />}>
-              <Text numberOfLines={1} ellipsizeMode="tail" style={ui.body}>{name(sender)} owes {name(recipient)}</Text>
-            </ListRow>
+            <View key={`${sender}:${recipient}`} style={s.transferRow}>
+              <Text numberOfLines={1} ellipsizeMode="tail" style={[ui.body, s.transferName]}>{name(sender)} owes {name(recipient)}</Text>
+              <AmountText amount={amount} style={[ui.body, s.groupBalanceAmount]} />
+            </View>
           ))}
         </RowGroup>
       )}
@@ -45,12 +45,15 @@ export default function GroupBalances({ group, transfers }: { group: Group; tran
 }
 
 const s = StyleSheet.create({
-  disclosureSection: { gap: disclosureLayout.spacing, marginVertical: disclosureLayout.spacing - groupScreenGap },
+  // The 44pt toggle already supplies breathing room, so compact rows follow it directly.
+  disclosureSection: { marginVertical: disclosureLayout.spacing - groupScreenGap },
   toggle: {
     alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', minHeight: disclosureLayout.minHeight,
     paddingEnd: disclosureLayout.paddingEnd, gap: disclosureLayout.gap,
   },
   toggleLabel: { fontWeight: '500' },
   closedChevron: { transform: [{ rotate: '270deg' }] },
+  transferRow: { flexDirection: 'row', alignItems: 'center', minHeight: disclosureLayout.rowHeight, gap: disclosureLayout.rowGap },
+  transferName: { flex: 1 },
   groupBalanceAmount: { flexShrink: 0, textAlign: 'right', fontWeight: '600' },
 });

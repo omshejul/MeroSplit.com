@@ -47,7 +47,7 @@ export default function PayerAmountRow({
       </View>
       {divided && <View pointerEvents="none" style={{
         marginLeft: listed ? cardTextStart : 0,
-        height: StyleSheet.hairlineWidth, backgroundColor: listed ? palette.outline : palette.line,
+        height: StyleSheet.hairlineWidth, backgroundColor: palette.line,
       }} />}
     </View>
   );

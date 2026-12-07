@@ -2,11 +2,12 @@ import React, { useRef } from 'react';
 import { Text, View } from 'react-native';
 import AttachmentPicker from './AttachmentPicker';
 import AttachmentGallery from './AttachmentGallery';
-import AttachmentTile from './AttachmentTile';
+import AttachmentTile, { attachmentDiameter } from './AttachmentTile';
 import BottomSheet from './BottomSheet';
 import { ConfirmDialog } from './ConfirmDialog';
 import LocalAttachment from './LocalAttachment';
 import { openPrivateMedia } from './media';
+import PrivateMediaImage from './PrivateMediaImage';
 import type { Session } from './types';
 import { Button, IconButton, useUI } from './ui';
 import { ErrorState, LoadingState, NoticeBanner } from './UIStates';
@@ -73,6 +74,9 @@ export default function BillAttachments(props: BillAttachmentsProps) {
         anchor={
           <AttachmentTile
             triggerRef={trigger}
+            thumbnail={session && items[0] && !needsAttention ? (
+              <PrivateMediaImage key={items[0].id} session={session} media={items[0]} size={attachmentDiameter} resizeMode="cover" interactive={false} />
+            ) : undefined}
             count={items.length}
             loading={loading || working}
             warning={needsAttention}

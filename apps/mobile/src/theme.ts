@@ -31,7 +31,7 @@ export const cardLayout = { rowInset: 12, textInset: 16, rowGap: 12, leadingSize
 export const cardTextStart = cardLayout.rowInset + cardLayout.leadingSize + cardLayout.rowGap;
 export const cardTileRadius = concentricRadius(radii.surface, cardLayout.rowInset);
 export const groupScreenGap = 10;
-export const disclosureLayout = { spacing: 12, minHeight: 44, paddingEnd: 8, gap: 6, icon: 16 } as const;
+export const disclosureLayout = { spacing: 12, minHeight: 44, paddingEnd: 8, gap: 6, icon: 16, rowHeight: 36, rowGap: 12 } as const;
 export const timeline = {
   rowHeight: 44, gap: 8, dateWidth: 40, iconWidth: 20, iconSize: 18, stackBreakpoint: 320,
   dateMonth: { fontSize: 11, lineHeight: 14 }, dateDay: { fontSize: 14, lineHeight: 18 },

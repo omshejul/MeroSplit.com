@@ -23,7 +23,7 @@ test('receipt tile opens the attachment sheet and keeps confirmed counts separat
     const action = find(tree, 'accessibilityLabel', 'Photos, 1 attached');
     assert.ok(action);
     assert.equal(action.props.disabled, false);
-    assert.equal(nodes(tree).some((n) => n.type === 'PrivateMediaImage' && n.props.size === 64), false);
+    assert.equal(nodes(tree).some((n) => n.type === 'PrivateMediaImage' && n.props.size === 64), !pending);
     assert.equal(nodes(tree).find((n) => n.type === 'BottomSheet')!.props.visible, false);
     action.props.onPress();
     tree = app.render(props);
