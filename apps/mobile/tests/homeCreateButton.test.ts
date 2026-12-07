@@ -91,12 +91,15 @@ test('Create footer keeps the existing route, appears on Groups/People only, and
     (node) =>
       ts.isJsxAttribute(node) && node.name.getText(app) === 'contentContainerStyle' && node.getText(app).includes('showAddBill'),
   ) as ts.JsxAttribute;
+  const clearance = find(
+    (node) => ts.isVariableDeclaration(node) && node.name.getText(app) === 'addBillScrollClearance',
+  ) as ts.VariableDeclaration;
   const styles = new Function(
     'showAddBill',
     'pageContentStyle',
     'screen',
     'homeBottomPadding',
-    `return ${(padding.initializer as ts.JsxExpression).expression!.getText(app)}`,
+    `const ${clearance.getText(app)}; return ${(padding.initializer as ts.JsxExpression).expression!.getText(app)}`,
   );
   assert.equal(styles(false, {}, 'home', 98)[2].paddingBottom, 98);
   assert.equal(styles(true, {}, 'group')[1].paddingBottom, 120);
