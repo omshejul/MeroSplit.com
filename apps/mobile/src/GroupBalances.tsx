@@ -4,6 +4,7 @@ import { Text } from 'react-native-paper';
 import ListRow from './ListRow';
 import RowGroup from './RowGroup';
 import { animateLayout } from './layoutTransition';
+import { groupParticipantDisplayName } from './groupParticipants';
 import type { Group } from './types';
 import { disclosureLayout, groupScreenGap } from './theme';
 import { AmountText, Button, Icon, useUI } from './ui';
@@ -11,7 +12,7 @@ import { AmountText, Button, Icon, useUI } from './ui';
 export default function GroupBalances({ group, transfers }: { group: Group; transfers: Group['transfers'] }) {
   const { palette, ui, motion } = useUI();
   const [expanded, setExpanded] = useState(false);
-  const name = (id: string) => group.participants.find((person) => person.id === id)?.name ?? 'Former member';
+  const name = (id: string) => groupParticipantDisplayName(group.participants, id);
   return (
     <View style={s.disclosureSection}>
       <Button

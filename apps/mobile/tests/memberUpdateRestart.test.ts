@@ -11,7 +11,7 @@ test('Account mounts exactly one update footer after all settings and account ac
  const entries:ts.JsxSelfClosingElement[]=[];
  function visit(node:ts.Node){if(ts.isJsxSelfClosingElement(node)&&node.tagName.getText(source)==='AppUpdates')entries.push(node);ts.forEachChild(node,visit);}
  visit(source);assert.equal(entries.length,1);
- const footer=entries[0],parent=footer.parent;assert.ok(ts.isJsxFragment(parent));
+ const footer=entries[0],parent=footer.parent;assert.ok(ts.isJsxElement(parent));
  assert.equal(parent.children.filter(node=>!ts.isJsxText(node)).at(-1),footer);
  const content=parent.getText(source);assert.ok(content.indexOf('<DeleteAccount')<content.indexOf('<AppUpdates'));
 });

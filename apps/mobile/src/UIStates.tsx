@@ -80,12 +80,14 @@ export function ErrorState({
   );
   return style ? <View style={style}>{card}</View> : card;
 }
-export function EmptyState({ message, illustration, style }: { message: string; illustration?: React.ReactNode; style?: ViewStyle }) {
+export function EmptyState({ message, illustration, style, prominent }: {
+  message: string; illustration?: React.ReactNode; style?: ViewStyle; prominent?: boolean;
+}) {
   const { ui } = useUI();
   return (
     <View style={[styles.empty, style]}>
       {illustration}
-      <Text style={ui.caption}>{message}</Text>
+      <Text style={prominent ? [ui.numeric, styles.prominent] : ui.caption}>{message}</Text>
     </View>
   );
 }
@@ -107,5 +109,6 @@ const styles = StyleSheet.create({
   errorCopy: { marginHorizontal: cardLayout.textInset - balanceRow.actionInset, paddingTop: cardLayout.textInset - balanceRow.actionInset },
   errorCopyBottom: { paddingBottom: cardLayout.textInset - balanceRow.actionInset },
   empty: { gap: 10, paddingVertical: pageGutter },
+  prominent: { fontWeight: '700' },
   loading: { gap: 8 },
 });

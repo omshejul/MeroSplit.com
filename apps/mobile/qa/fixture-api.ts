@@ -66,17 +66,21 @@ const channelPreferences = {
 };
 
 export function createFixtureApi(state: string) {
+  const settled = state === 'group-settled' ? putLocalExpense(groups[0], {
+    ...groups[0].expenses[0],
+    paid: Object.fromEntries(groups[0].participants.map(person => [person.id, '120000'])),
+  }) : undefined;
   const attempts = new Map<string, { id: string; sender: string; recipient: string; amount: string; state: string }>();
   return (url: URL, method: string, body: Record<string, unknown> = {}): [unknown, number?] => {
     const path = url.pathname.replace(/^\/api\/v1/, '');
     const [, , groupId, resource, itemId, action] = path.split('/');
-    const stored = groups.find(value => value.id === groupId);
+    const stored = settled?.id === groupId ? settled : groups.find(value => value.id === groupId);
     const group = stored && state === 'previous-members'
       ? { ...stored, participants: [...stored.participants, ...['Meera Joshi', 'Maya Shah'].map((name, index) => ({
           id: fixtureId(41 + index), name, recorded_name: name, removed: true,
         }))] }
       : stored;
-    const heads = groups.map(value => ({ id: value.id, version: value.version, hidden: false }));
+    const heads = groups.map(value => ({ id: value.id, version: settled?.id === value.id ? settled.version : value.version, hidden: false }));
     if (path === '/me') return state === 'login' ? [{ detail: 'Signed out fixture' }, 401]
       : [{ ...account, payment_profile: participants[0].payment_profile, avatar: null, profile_photo: null }];
     if (path === '/groups' || path === '/me/ledger-heads') return [{ groups: heads, profile_photos: {} }];

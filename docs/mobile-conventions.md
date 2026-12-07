@@ -41,12 +41,13 @@ These rules keep `apps/mobile` consistent and easy to change. Follow them for ev
   (outer = inner + inset). Elements farther than 16pt from the container's corners are exempt.
 - In a 20pt card, shared rows use the 12pt `cardLayout.rowInset` on both sides for leading and trailing controls. Use the concentric 8pt
   `cardTileRadius` for 40pt leading tiles and avatars. Text-only content starts at the 16pt `cardLayout.textInset`.
-- Use flat 64pt rows for Groups, People, Activity, bill and payment timelines, Group balances, Members, Previous members, and the chat inbox.
+- Use flat 64pt rows for Groups, People, Activity, Group balances, Members, Previous members, and the chat inbox.
   The 40pt leading element with radius 8 starts on the 16pt gutter. Text starts 12pt later and trailing controls end on the right 16pt gutter.
   Use a 1px outline divider from the text start to the right gutter, omitting it after the last row. The full pressed row uses `softPressed`.
 - Keep 20pt cards for settings and switch groups, field pickers, and lists in sheets and dialogs. Use `surfaceRaised` for those lists.
   Previous members uses the flat list treatment. Settle balance actions and ErrorState keep their specified geometry.
   Standalone balance action cards are 8pt apart.
+- Keep the existing Bills and payments list card, date column and category icons. Show first names in the group ledger when unique in that group.
 - Leave 12pt between a row’s leading element and its text using `cardLayout.rowGap`.
 - In sheets, place grouped list cards on the 16pt content gutter and fill them with `palette.surfaceRaised`.
 - Keep bill totals right-aligned on the title line. Let the title and subtitle truncate before their amounts.

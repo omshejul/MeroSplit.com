@@ -38,7 +38,7 @@ export default function AppUpdates({ update }: { update: AppUpdateState }) {
               ? 'Update installed'
               : 'Update status unavailable';
   return (
-    <View style={{ alignItems: 'center', paddingTop: 32, paddingBottom: 8, gap: 8 }}>
+    <View style={{ alignItems: 'center', paddingBottom: 8, gap: 8 }}>
       {Platform.OS !== 'web' && versionLabel && <Text style={[ui.caption, { textAlign: 'center' }]}>{versionLabel}</Text>}
       <Text style={[ui.caption, { textAlign: 'center' }]}>{installed}</Text>
       {update.supported && (

@@ -20,7 +20,7 @@ export default function AccountHeader({
 }) {
   const { ui } = useUI();
   return (
-    <View style={{ paddingVertical: 8 }}>
+    <View>
       <ProfilePhoto compact session={session} busy={busy} onBusyChange={onBusyChange} onChanged={onPhotoChanged}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <SectionHeading spacing="none" numberOfLines={1}>{name}</SectionHeading>

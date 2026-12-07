@@ -221,7 +221,9 @@ function MemberSettings(props: MemberSettingsProps) {
           'Your agreement was saved.',
         )}
       />
-      {!!owner && <BillDefaultsSettings group={group} selfId={selfId} owner={owner} busy={disabled || !self || !!self.removed} />}
+      {!!owner && <Card list>
+        <BillDefaultsSettings group={group} selfId={selfId} owner={owner} busy={disabled || !self || !!self.removed} />
+      </Card>}
       {canManage && (
         <>
           <Button icon="archive" title={group.archived ? 'Reopen group' : 'Archive group'} kind={group.archived ? 'tonal' : 'destructive'}

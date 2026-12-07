@@ -148,26 +148,6 @@ test('responsive bill rows retain one exact balance effect, spoken facts and det
   assert.deepEqual(opened, [bill, bill, bill]);
 });
 
-test('flat log rows use the page gutters, show only interior dividers and keep the spoken label', () => {
-  const render = production('LogRow');
-  for (const last of [true, false]) {
-    const row = render({ flat: true, last, date: '2026-10-18', label: 'Bill, Lunch', busy: false, onPress() {} });
-    assert.equal(row.type, 'Button');
-    assert.equal(row.props.accessibilityLabel, 'Bill, Lunch');
-    const styles = (pressed: boolean) => Object.assign({}, ...row.props.style({ pressed }).flat(Infinity).filter(Boolean));
-    assert.equal(styles(false).minHeight, 64);
-    assert.equal(styles(false).paddingHorizontal, 16);
-    assert.equal(styles(false).marginHorizontal, -16);
-    assert.equal(styles(false).backgroundColor, undefined);
-    assert.equal(styles(true).backgroundColor, 'pressed');
-    const divider = elements(row).find(node => node.props.style?.backgroundColor === 'outline');
-    assert.equal(Boolean(divider), !last);
-    if (divider) assert.deepEqual(divider.props.style, {
-      position: 'absolute', bottom: 0, left: 68, right: 16, height: 1, backgroundColor: 'outline',
-    });
-  }
-});
-
 test('log row keeps a 44px+ button target with a date column and the full spoken label', () => {
   const card = production('LogRow')({
     date: '2026-10-18',

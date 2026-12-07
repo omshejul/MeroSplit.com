@@ -200,17 +200,20 @@ function ActivityRow({
       <Text numberOfLines={1} ellipsizeMode="tail" style={ui.rowTitle}>
         {row.title}
       </Text>
-      <Text numberOfLines={1} ellipsizeMode="tail" style={ui.rowSub}>
-        {item.group.name} · {activityTime(item.created_at)}
-      </Text>
-      {reversed && <StatusChip label="Record later reversed" style={s.status} />}
+      <View style={s.subtitle}>
+        <Text numberOfLines={1} ellipsizeMode="tail" style={[ui.rowSub, s.subtitleText]}>
+          {item.group.name} · {activityTime(item.created_at)}
+        </Text>
+        {reversed && <StatusChip label="Record later reversed" />}
+      </View>
     </ListRow>
   );
 }
 
 const s = StyleSheet.create({
   listContent: { gap: 0 },
-  status: { alignSelf: 'flex-start' },
+  subtitle: { flexDirection: 'row', alignItems: 'center', gap: cardLayout.rowGap },
+  subtitleText: { flex: 1, minWidth: 0 },
   trailing: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 },
   empty: { alignItems: 'center', gap: 10, paddingVertical: 24 },
   message: { gap: 10, paddingVertical: 12 },

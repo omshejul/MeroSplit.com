@@ -41,7 +41,16 @@
     "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100",
     "state": "default",
     "steps": [{ "press": "Group balances" }],
-    "ready": "Ana Patel owes Ravi Kumar",
+    "ready": "Ana owes Ravi",
+    "platforms": ["web"],
+    "focusedOnly": true
+  },
+  {
+    "id": "group-settled",
+    "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100",
+    "state": "group-settled",
+    "steps": [],
+    "ready": "🎉 All settled",
     "platforms": ["web"],
     "focusedOnly": true
   },

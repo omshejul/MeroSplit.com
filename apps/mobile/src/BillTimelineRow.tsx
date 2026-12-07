@@ -8,27 +8,21 @@ import TransactionIcon from './TransactionIcon';
 import { expenseBalanceChange, formatMoney } from './accounting';
 import { paymentPresentation } from './activityPresentation';
 import { categoryIcon, categoryMeaning, expenseCategory } from './categoryIcons';
-import { participantName } from './groupParticipants';
+import { groupParticipantDisplayName, participantName } from './groupParticipants';
 import type { GroupScreenProps as Props } from './groupScreenProps';
 import { billImpact, displayDate } from './recordDisplay';
 import type { BillRow, Settlement } from './types';
 import { AmountText, balanceColor, useUI } from './ui';
 import { VisibleExpense } from './useExpenseNotices';
-import { cardLayout } from './theme';
 
 // Month over day, plus the year only when it is not this year. The row's label carries the full date.
-function LogDate({ date, compact }: { date?: string | null; compact?: boolean }) {
+function LogDate({ date }: { date?: string | null }) {
   const { ui } = useUI();
   const parsed = date ? new Date(`${date}T12:00:00`) : null,
     value = parsed && !Number.isNaN(parsed.getTime()) ? parsed : null;
   return (
     <View aria-hidden accessible={false} importantForAccessibility="no-hide-descendants" style={s.date}>
-      {value && compact ? (
-        <>
-          <Text numberOfLines={1} style={ui.micro}>{value.toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })}</Text>
-          {value.getFullYear() !== new Date().getFullYear() && <Text style={ui.micro}>{value.getFullYear()}</Text>}
-        </>
-      ) : value ? (
+      {value ? (
         <>
           <Text numberOfLines={1} ellipsizeMode="tail" style={ui.rowSub}>{value.toLocaleDateString('en-IN', { month: 'short' })}</Text>
           <Text style={ui.rowTitle}>{value.getDate()}</Text>
@@ -53,12 +47,10 @@ function LogRow({
   highlighted,
   first,
   last,
-  flat,
 }: {
   highlighted?: boolean;
   first: boolean;
   last: boolean;
-  flat?: boolean;
   leading?: React.ReactNode;
   date?: string | null;
   label: string;
@@ -68,41 +60,44 @@ function LogRow({
   children: React.ReactNode;
 }) {
   const { palette } = useUI();
-  const highlight = highlighted && { backgroundColor: palette.accentTint };
-  const row = (
-    <ListRow
-      flat={flat}
-      divider={flat ? !last : undefined}
-      testID="transaction-row"
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      disabled={busy}
-      style={flat ? [s.row, highlight] : s.row}
-      onPress={onPress}
-      onHoverIn={onPrefetch}
-      onFocus={onPrefetch}
-      leading={flat ? (
-        <View style={s.flatDate}>
-          {leading}
-          <LogDate date={date} compact />
-        </View>
-      ) : (
-        <>
-          <LogDate date={date} />
-          {leading}
-        </>
-      )}
+  return (
+    <Card
+      segment={{ first, last }}
+      style={
+        highlighted && {
+          backgroundColor: palette.accentTint,
+          boxShadow: [
+            { inset: true, offsetX: 0, offsetY: 0, spreadDistance: 1, color: palette.accent },
+            { offsetX: 0, offsetY: 3, blurRadius: 8, color: palette.scrim },
+          ],
+        }
+      }
     >
-      {children}
-    </ListRow>
+      <ListRow
+        testID="transaction-row"
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        disabled={busy}
+        style={s.row}
+        onPress={onPress}
+        onHoverIn={onPrefetch}
+        onFocus={onPrefetch}
+        leading={
+          <>
+            <LogDate date={date} />
+            {leading}
+          </>
+        }
+      >
+        {children}
+      </ListRow>
+    </Card>
   );
-  return flat ? row : <Card segment={{ first, last }} style={highlight}>{row}</Card>;
 }
 
 export function PaymentRow({
   first,
   last,
-  flat,
   highlighted,
   addedDate,
   payment,
@@ -116,7 +111,6 @@ export function PaymentRow({
   payment: Settlement;
   first: boolean;
   last: boolean;
-  flat?: boolean;
   addedDate?: string;
   highlighted?: boolean;
 }) {
@@ -126,12 +120,12 @@ export function PaymentRow({
     accepted.transactions?.some((record) => record.kind === 'payment' && record.payment.id === payment.id);
   if (!isAccepted && payment.provenance !== 'pending_manual') return null;
   const presentation = paymentPresentation(payment, selfId, (id) => participantName(group.participants, selfId, id));
+  const { title } = paymentPresentation(payment, selfId, (id) => groupParticipantDisplayName(group.participants, id));
   const status = isAccepted ? presentation.status : 'Pending sync';
   return (
     <LogRow
       first={first}
       last={last}
-      flat={flat}
       highlighted={highlighted}
       leading={<TransactionIcon name={payment.reversed ? 'refresh' : 'payment'} />}
       date={payment.date}
@@ -142,7 +136,7 @@ export function PaymentRow({
     >
       <View style={s.paymentLine}>
         <Text numberOfLines={1} ellipsizeMode="tail" style={[ui.rowSub, s.paymentSentence, { color: colors.text }]}>
-          {presentation.title}{' '}
+          {title}{' '}
           <Text style={{ color: presentation.cashflow === '0' ? colors.text : balanceColor(presentation.cashflow, colors) }}>
             {formatMoney(payment.amount)}
           </Text>
@@ -207,8 +201,8 @@ export default function BillTimelineRow({
   const { ui } = useUI();
   const category = expense.deleted ? null : expenseCategory({ ...expense, groupId: group.id, title: expense.description }, categoryIcons);
   const meaning = categoryMeaning(category);
-  const change = expenseBalanceChange(expense, selfId),
-    name = (id: string) => participantName(group.participants, selfId, id);
+  const change = expenseBalanceChange(expense, selfId);
+  const name = (id: string) => id === selfId ? 'You' : groupParticipantDisplayName(group.participants, id);
   const paidBy = Object.entries(expense.paid).filter(([, amount]) => BigInt(amount) > 0n);
   const involved = BigInt(expense.shares[selfId] ?? '0') > 0n || BigInt(expense.paid[selfId] ?? '0') > 0n;
   const who =
@@ -217,11 +211,10 @@ export default function BillTimelineRow({
       : paidBy.length === 2
         ? `${name(paidBy[0][0])} and ${name(paidBy[1][0])}`
         : `${paidBy.length} people`;
-  const payers = paidBy.map(([id, amount]) => `${name(id)} paid ${formatMoney(amount)}`).join(', ');
+  const payers = paidBy.map(([id, amount]) => `${participantName(group.participants, selfId, id)} paid ${formatMoney(amount)}`).join(', ');
   return (
     <VisibleExpense groupId={group.id} expense={expense} visibility={noticeVisibility}>
       <LogRow
-        flat
         first={first}
         last={last}
         highlighted={highlighted}
@@ -262,7 +255,6 @@ const s = StyleSheet.create({
   amount: { flexShrink: 0, textAlign: 'right' },
   flexText: { flexShrink: 1, minWidth: 0 },
   date: { minWidth: 40, flexShrink: 0, alignItems: 'center' },
-  flatDate: { width: cardLayout.leadingSize, minHeight: cardLayout.leadingSize, alignItems: 'center', justifyContent: 'center' },
   paymentLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   paymentSentence: { flex: 1, minWidth: 0, fontWeight: '400' },
   row: { minHeight: standardRowHeight },

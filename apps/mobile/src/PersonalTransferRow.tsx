@@ -5,7 +5,7 @@ import { balanceRow } from './theme';
 import { Card } from './Card';
 import PersonRow from './PersonRow';
 import { formatMoney, type Transfer } from './accounting';
-import { participantName } from './groupParticipants';
+import { groupParticipantDisplayName, participantName } from './groupParticipants';
 import type { GroupScreenProps as Props } from './groupScreenProps';
 import type { Group } from './types';
 import { AmountText, balanceColor, Button, useUI } from './ui';
@@ -32,6 +32,7 @@ export default function PersonalTransferRow({
   const person = group.participants.find((person) => person.id === counterpart),
     removed = person?.removed;
   const name = participantName(group.participants, selfId, counterpart);
+  const displayName = groupParticipantDisplayName(group.participants, counterpart);
   const direction = outgoing ? 'You owe' : 'Owed to you';
   const explanationLabel = `Why ${outgoing ? 'you owe' : 'you are owed'} ${formatMoney(transfer.amount)} ${outgoing ? 'to' : 'by'} ${name}`;
   return (
@@ -40,7 +41,7 @@ export default function PersonalTransferRow({
         divider={false}
         name={name}
         avatar={false}
-        titleContent={<Text numberOfLines={1} style={ui.rowTitle}>{name}</Text>}
+        titleContent={<Text numberOfLines={1} style={ui.rowTitle}>{displayName}</Text>}
         ref={row}
         accessibilityRole="button"
         accessibilityLabel={removed ? `${explanationLabel}, removed member` : explanationLabel}

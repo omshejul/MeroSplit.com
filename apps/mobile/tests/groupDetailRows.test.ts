@@ -48,7 +48,7 @@ test('settled presentation uses the shared empty state when there are no persona
   const render = production('GroupScreen');
   const value = { ...group, balances: { self: '0', other: '0' }, expenses: [], settlements: [], transfers: [], activity: [] };
   const base = { group: value, accepted: value, selfId: 'self', pending: [], busy: false };
-  assert.ok(elements(render(base)).some(node => node.type === 'Text' && text(node) === 'All settled'));
+  assert.ok(elements(render(base)).some(node => node.type === 'Text' && text(node) === '🎉 All settled'));
   for (const props of [
     { pending: [{ state: 'pending' }] },
     { accepted: { ...value, balances: {} } },

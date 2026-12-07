@@ -17,7 +17,7 @@ type Props = React.ComponentProps<typeof Switch> & {
 };
 
 export function SwitchRow({ label, description, divider, leading, icon, onLabelPress, rowStyle, ...control }: Props) {
-  const { value, ...switchProps } = control;
+  const { value, style: switchStyle, ...switchProps } = control;
   const { palette, ui } = useUI();
   const inset = useCardRow(!!(leading || icon));
   const [pressed, setPressed] = useState(false);
@@ -45,6 +45,7 @@ export function SwitchRow({ label, description, divider, leading, icon, onLabelP
           value={value}
           trackColor={{ true: palette.accent, false: palette.outline }}
           thumbColor={switchThumb}
+          style={[{ alignSelf: 'center' }, switchStyle]}
           {...(Platform.OS === 'web' && { activeThumbColor: switchThumb })}
           {...switchProps}
         />

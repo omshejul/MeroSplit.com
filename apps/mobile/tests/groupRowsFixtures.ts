@@ -9,6 +9,7 @@ import { billImpact, displayDate } from '../src/recordDisplay.ts';
 import { paymentPresentation } from '../src/activityPresentation.ts';
 import { personalSettlements, personalTransfers } from '../src/personalBalances.ts';
 import { cachedTimeline, orderTimeline } from '../src/groupTimeline.ts';
+import { groupParticipantDisplayName } from '../src/groupParticipants.ts';
 
 export type Element = { type: unknown; props: Record<string, any>; children: unknown[] };
 
@@ -76,6 +77,7 @@ export function production(name: string, overrides: Record<string, any> = {}) {
       GroupTimelineSort: 'GroupTimelineSort',
       participantName: (people: any[], self: string, id: string) =>
         id === self ? 'You' : (people.find((person) => person.id === id)?.name ?? 'Former member'),
+      groupParticipantDisplayName,
       useTheme: () => ({ colors: { elevation: { level4: '#F3EEF7' } } }),
       Keyboard: { dismiss() {} },
       TextInput: 'TextInput',

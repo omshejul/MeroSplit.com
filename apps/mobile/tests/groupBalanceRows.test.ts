@@ -2,6 +2,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { expenseBalanceChange, formatMoney } from '../src/accounting.ts';
 import { elements, group, production, text } from './groupRowsFixtures.ts';
+import { groupParticipantDisplayName } from '../src/groupParticipants.ts';
+
+test('group ledger uses unique first names and preserves names when a first name is shared', () => {
+  const people = [
+    { id: '1', name: 'Om Shejul' },
+    { id: '2', name: 'om D' },
+    { id: '3', name: 'Aniket Devkate' },
+  ];
+  assert.equal(groupParticipantDisplayName(people, '1'), 'Om Shejul');
+  assert.equal(groupParticipantDisplayName(people, '2'), 'om D');
+  assert.equal(groupParticipantDisplayName(people, '3'), 'Aniket');
+  assert.equal(groupParticipantDisplayName(people, 'missing'), 'Former member');
+});
 
 test('one balance heading keeps canonical transfers grouped and preserves each settlement target', () => {
   const transfers = [

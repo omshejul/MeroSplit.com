@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import ts from 'typescript';
 import { React, appModule, elements, source } from './appCompositionFixtures.ts';
+import { cardLayout } from '../src/theme.ts';
 
 const scroll = appModule('renderAppScroll');
 assert.match(scroll.getText(source), /<ScrollView[\s\S]*\{renderAppProfile\(/);
@@ -50,6 +51,8 @@ test('Profile mounts Connect MCP on native and web, with current account key, se
     online: true,
     AccountHeader: 'AccountHeader',
     View: 'View',
+    Card: 'Card',
+    cardLayout,
     ProfileSettings: 'ProfileSettings',
     AccountNotifications: 'AccountNotifications',
     DeleteAccount: 'DeleteAccount',
