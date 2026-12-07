@@ -8,8 +8,10 @@ const toggle = (setter, ...ids) => [`${setter}] = useState(false)`, `${setter}] 
 // Seed the production components' local UI state in the QA bundle only.
 // Exact anchors make a screen refactor fail the bundle instead of capturing a closed dialog.
 const seeds = {
-  'App.tsx': [
+  'src/app/renderAppRoot.tsx': [
     ['<AppStack scope=', '<AppStack qaReady={ready} scope='],
+  ],
+  'src/app/renderAppSettlement.tsx': [
     ['group={preview} initial={transfer}', 'group={preview} initial={globalThis.__meroQA?.transfer ?? transfer}'],
     ['returnPayment={returnPayment} onArmReturn=', 'returnPayment={globalThis.__meroQA?.paymentReturn ?? returnPayment} onArmReturn='],
   ],
