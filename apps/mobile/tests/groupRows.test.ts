@@ -18,13 +18,13 @@ test('compact bill row: gross total and balance effect use dedicated amount colu
   assert.equal(row.props.date, '2026-10-18');
   assert.equal(row.props.busy, false);
   const lines = row.children.flat().filter(Boolean) as Element[];
+  const labels = [lines[0].children[0], lines[1].children[1]] as Element[];
   assert.deepEqual(
-    lines.map(line => text(line.children[0])),
+    labels.map(text),
     ['Lunch', 'You and Noor paid'],
     'the two text fields omit numeric amounts',
   );
-  for (const line of lines) {
-    const label = line.children[0] as Element;
+  for (const label of labels) {
     assert.equal(label.props.numberOfLines, 1);
     assert.equal(label.props.ellipsizeMode, 'tail');
   }
@@ -32,6 +32,8 @@ test('compact bill row: gross total and balance effect use dedicated amount colu
   assert.equal(gross.props.amount, '1001');
   assert.equal(gross.props.style.textAlign, 'right');
   assert.equal(gross.props.style.flexShrink, 0);
+  assert.equal(lines[1].props.style.flexWrap, 'wrap');
+  assert.equal(labels[1].props.style[1].flexBasis, '50%');
   assert.deepEqual(effectOf(tree).props, { change: '-266', involved: true, reversed: false });
   for (const fact of [
     `total ${formatMoney('1001')}`,

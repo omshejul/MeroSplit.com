@@ -56,7 +56,7 @@ export function production(name: string, overrides: Record<string, any> = {}) {
     .filter(
       (node) =>
         (ts.isVariableStatement(node) &&
-          node.declarationList.declarations.some((declaration) => declaration.name.getText(source) === 's')) ||
+          node.declarationList.declarations.some((declaration) => ['s', 'rowTextGap'].includes(declaration.name.getText(source)))) ||
         (ts.isFunctionDeclaration(node) && node.name?.text === 'transactionKey'),
     )
     .map((node) => node.getText(source))
