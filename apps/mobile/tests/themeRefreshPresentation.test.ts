@@ -1,13 +1,13 @@
+import { readAppSource } from './appSource.ts';
 import { withSharedUI } from './componentHarness.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { type Element, React, nodes, tick, deferred, source } from './themeChoiceTestHelpers.ts';
 
 function appFunction(name: string, env: Record<string, any>) {
-  const parsed = ts.createSourceFile('App.tsx', readFileSync(new URL('../App.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-  const app = parsed.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === 'AppContent') as ts.FunctionDeclaration;
+  const parsed = ts.createSourceFile('App.tsx', readAppSource(), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const app = parsed.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === 'useAppRequests') as ts.FunctionDeclaration;
   const fn = app.body!.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === name)!;
   return new Function(
     'env',
@@ -16,7 +16,7 @@ function appFunction(name: string, env: Record<string, any>) {
 }
 
 test('background sync never drives the pull spinner; a user pull shows it until its own work settles, including rejected pulls', async () => {
-  const app = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
+  const app = readAppSource();
   assert.match(app, /<RefreshControl refreshing=\{false\}[^>]*onRefresh=\{pullToRefresh\}/);
   assert.doesNotMatch(app, /refreshing=\{busy\}/);
   for (const [screen, tab, kind] of [['home', 'Groups', 'sync'], ['group', 'Groups', 'sync'], ['home', 'Activity', 'activity']] as const) {

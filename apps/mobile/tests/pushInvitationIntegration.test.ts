@@ -1,3 +1,4 @@
+import { readAppSource } from './appSource.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -27,7 +28,7 @@ test('native invitation choice is durable and isolated per account and backend',
 });
 
 test('the production save handler offers push only after a new shared bill and after existing UPI setup', async () => {
-  const file = ts.createSourceFile('App.tsx', readFileSync(new URL('../App.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const file = ts.createSourceFile('App.tsx', readAppSource(), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   let declaration!: ts.FunctionDeclaration;
   function visit(node: ts.Node) { if (ts.isFunctionDeclaration(node) && node.name?.text === 'saveExpense') declaration = node; ts.forEachChild(node, visit); }
   visit(file);
@@ -93,7 +94,7 @@ test('the production save handler offers push only after a new shared bill and a
 });
 
 test('the production invitation stays out of forms, loading, auth and other dialogs', () => {
-  const file = ts.createSourceFile('App.tsx', readFileSync(new URL('../App.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const file = ts.createSourceFile('App.tsx', readAppSource(), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   let expression!: ts.Expression;
   function visit(node: ts.Node) {
     if (ts.isJsxSelfClosingElement(node) && node.tagName.getText(file) === 'PushInvitation') {
@@ -188,7 +189,7 @@ test('declining phone permission explains where to enable notifications without 
 });
 
 test('opening a shared group offers education only after the current route is accepted', async () => {
-  const file=ts.createSourceFile('App.tsx',readFileSync(new URL('../App.tsx',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+  const file=ts.createSourceFile('App.tsx',readAppSource(),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
   let fn!:ts.FunctionDeclaration;
   function visit(n:ts.Node){if(ts.isFunctionDeclaration(n)&&n.name?.text==='openGroup')fn=n;ts.forEachChild(n,visit);}
   visit(file);

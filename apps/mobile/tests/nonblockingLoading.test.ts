@@ -1,12 +1,13 @@
+import { readAppSource } from './appSource.ts';
 import { pageGutter } from '../src/pageLayout.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import ts from 'typescript';
-const app=ts.createSourceFile('App.tsx',readFileSync(new URL('../App.tsx',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
-const content=app.statements.find(n=>ts.isFunctionDeclaration(n)&&n.name?.text==='AppContent') as ts.FunctionDeclaration;
+const app=ts.createSourceFile('App.tsx',readAppSource(),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+const requests = app.statements.find(n => ts.isFunctionDeclaration(n) && n.name?.text === 'useAppRequests') as ts.FunctionDeclaration;
 function production(name:string, env:any) {
-  const n=content.body!.statements.find(n=>ts.isFunctionDeclaration(n)&&n.name?.text===name)!;
+  const n=requests.body!.statements.find(n=>ts.isFunctionDeclaration(n)&&n.name?.text===name)!;
   return new Function('env',`with(env){${ts.transpile(n.getText(app),{target:ts.ScriptTarget.ES2022})};return ${name};}`)(env);
 }
 test('header keeps actionable status without global progress or an empty slot', () => {
@@ -89,7 +90,7 @@ test('Me update safety evaluates without retired refresh state and waits for bac
     if(!expression&&ts.isBinaryExpression(n)&&n.left.getText(app)==='updateSafe.current')expression=n.right.getText(app);
     ts.forEachChild(n,visit);
   }
-  visit(content);
+  visit(app);
   assert.ok(expression);
   const check=new Function('env',`with(env){return ${expression};}`);
   const env = {

@@ -27,7 +27,8 @@ function code(file: string) {
   return ts.createSourceFile(file, readFileSync(new URL(`../${file}`, import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 }
 function action(name: string, env: Record<string, any>) {
-  const source = code('App.tsx'); let body = '';
+  const source = code(name === 'prepareUPI' ? 'src/app/createAppUPIActions.ts' : 'src/app/createAppBillMutations.ts');
+  let body = '';
   function visit(node: ts.Node) { if (ts.isFunctionDeclaration(node) && node.name?.text === name) body = node.getText(source); ts.forEachChild(node, visit); }
   visit(source); assert.ok(body);
   return new Function('env', `with(env){${ts.transpile(body, { target: ts.ScriptTarget.ES2022 })}; return ${name};}`)(env);

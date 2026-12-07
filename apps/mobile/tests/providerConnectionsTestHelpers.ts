@@ -1,3 +1,4 @@
+import { readAppSource } from './appSource.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
@@ -76,7 +77,7 @@ export function harness() {
 }
 
 export function appConnect(scope: Record<string, unknown>, name = 'finishGoogleSignIn') {
-  const source = ts.createSourceFile('App.tsx', readFileSync(new URL('../App.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const source = ts.createSourceFile('App.tsx', readAppSource(), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   let node: ts.FunctionDeclaration | undefined;
   function walk(value: ts.Node) { if (ts.isFunctionDeclaration(value) && value.name?.text === name) node = value; ts.forEachChild(value, walk); }
   walk(source);assert.ok(node, 'actual App auth completion owner');

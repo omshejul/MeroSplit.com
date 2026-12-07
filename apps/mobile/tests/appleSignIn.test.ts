@@ -193,7 +193,7 @@ test('actual official native Apple flow binds raw nonce/state; cancellation and 
 });
 
 test('actual account deletion warns on unconfirmed revocation after normal local cleanup', async () => {
-  const flow = extract('../App.tsx', (node, source) =>
+  const flow = extract('../src/app/createAppAccountActions.ts', (node, source) =>
     ts.isFunctionDeclaration(node) && node.name?.text === 'deleteAccount' ? node.getText(source) : '',
   );
   for (const outcome of ['manual_required', 'unknown', 'revoked', undefined]) {

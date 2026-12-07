@@ -1,11 +1,11 @@
+import { readAppSource } from './appSource.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { readAppLink } from '../src/browserLinks.web.ts';
 import type { AppLink } from '../src/browserLinks.ts';
 
-const file = ts.createSourceFile('App.tsx', readFileSync(new URL('../App.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+const file = ts.createSourceFile('App.tsx', readAppSource(), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 function productionNode(predicate: (node: ts.Node) => boolean) {
   let found: ts.Node | undefined;
   const visit = (node: ts.Node) => { if (predicate(node)) found = node; ts.forEachChild(node, visit); };

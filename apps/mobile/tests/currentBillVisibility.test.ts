@@ -1,3 +1,4 @@
+import { readAppSource } from './appSource.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
@@ -10,7 +11,7 @@ import { enqueue, pendingCommands, migrate, saveGroup, readVisibleGroup } from '
 import { sqliteAdapter } from './sqlite.ts';
 import type { Group, Session } from '../src/types.ts';
 
-const source = ts.createSourceFile('App.tsx', readFileSync(new URL('../App.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true);
+const source = ts.createSourceFile('App.tsx', readAppSource(), ts.ScriptTarget.Latest, true);
 function production(name: string, env: any) {
   if (name === 'runAccountRefresh')
     env = { groupVersions: { current: '' }, setLiveRevision() {}, readPrefetch: { invalidate() {} }, readScope: () => '', ...env };

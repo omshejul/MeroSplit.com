@@ -1,3 +1,4 @@
+import { readAppSource } from './appSource.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -85,7 +86,7 @@ test('network spans bind the request account and use sanitized route names', asy
   assert.deepEqual(h.users.at(-1),{id:'80'});
 });
 test('actual App clears diagnostics identity before auth resolves, during auth holds, and after expiry', () => {
-  const source=ts.createSourceFile('App.tsx',readFileSync(new URL('../App.tsx',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+  const source=ts.createSourceFile('App.tsx',readAppSource(),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
   let expression='';
   function visit(node:ts.Node) {
     if(ts.isCallExpression(node)&&node.expression.getText(source)==='useSentryUser')expression=node.arguments[0].getText(source);

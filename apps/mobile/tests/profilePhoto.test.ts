@@ -1,3 +1,4 @@
+import { readAppSource } from './appSource.ts';
 import { componentSource } from './sourceHarness.ts';
 import { withSharedUI } from './componentHarness.ts';
 import test from 'node:test';
@@ -153,7 +154,7 @@ test('leaving during upload retains its file until the request settles', async (
   assert.deepEqual(a.cleared,['file:///new.jpg']);
 });
 test('photo refresh updates group photos without sending financial commands and ignores an account switch', async () => {
-  const source=ts.createSourceFile('App.tsx',readFileSync(new URL('../App.tsx',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+  const source=ts.createSourceFile('App.tsx',readAppSource(),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
   let fn:any;
   function visit(n:ts.Node){if(ts.isFunctionDeclaration(n)&&n.name?.text==='refreshProfilePhotos')fn=n;ts.forEachChild(n,visit)}
   visit(source);

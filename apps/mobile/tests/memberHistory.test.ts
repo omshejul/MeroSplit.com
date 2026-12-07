@@ -1,7 +1,7 @@
+import { readAppSource } from './appSource.ts';
 import { withSharedUI } from './componentHarness.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import type { Group } from '../src/types.ts';
 import { component, nodes, production, tick, type Element } from './membersComponentsFixtures.ts';
@@ -57,7 +57,7 @@ test('member rows show a one-line account email to ordinary members separately f
 test('actual App join callback adopts only the active account and ignores late account-switch results', async () => {
   const source = ts.createSourceFile(
     'App.tsx',
-    readFileSync(new URL('../App.tsx', import.meta.url), 'utf8'),
+    readAppSource(),
     ts.ScriptTarget.Latest,
     true,
     ts.ScriptKind.TSX,

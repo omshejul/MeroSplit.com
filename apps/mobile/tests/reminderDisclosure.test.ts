@@ -1,12 +1,12 @@
+import { readAppSource } from './appSource.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { requestEmailCode as nativeRequest } from '../src/transport.ts';
 import { requestEmailCode as browserRequest } from '../src/transport.web.ts';
 
 const base = 'https://merosplit.test', email = ' reminder-qa@example.invalid ';
-const source = ts.createSourceFile('App.tsx', readFileSync(new URL('../App.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+const source = ts.createSourceFile('App.tsx', readAppSource(), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 let handler = '';
 function find(node: ts.Node) {
   if (ts.isFunctionDeclaration(node) && node.name?.text === 'sendSignInCode') handler = node.getText(source);
