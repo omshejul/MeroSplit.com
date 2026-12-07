@@ -149,13 +149,13 @@ export default function SplitwiseImportScreen({
         <>
           <SectionHeading>{pending.name}</SectionHeading>
           <NoticeBanner tone="warning">Import not confirmed. Your file and choices are saved.</NoticeBanner>
+          <Button title="Done" kind="primary" size="large" disabled={disabled} onPress={onCancel} />
           <Button
             title={working ? 'Finishing import…' : 'Retry saved import'}
-            kind="primary"
+            kind="tonal"
             disabled={disabled}
             onPress={() => void run(finishImport)}
           />
-          <Button title="Done" kind="primary" size="large" disabled={disabled} onPress={onCancel} />
         </>
       ) : (
         <>

@@ -66,7 +66,7 @@ export default function DialogActions({ children, style }: Props) {
 }
 
 const styles = StyleSheet.create({
-  divider: { position: 'absolute', top: 0, left: 0, right: 0, height: StyleSheet.hairlineWidth },
+  divider: { position: 'absolute', top: 0, left: 0, right: 0, height: dialogLayout.divider },
   hidden: { position: 'absolute', width: 0, height: 0, overflow: 'hidden' },
   measure: { width: 4096, flexDirection: 'row' },
 });

@@ -24,6 +24,7 @@ export function PickerField({
       <FieldLabel>{label}</FieldLabel>
       <Button
         layout="bare"
+        focusRingInset
         accessibilityLabel={`${label}: ${value}`}
         accessibilityState={{ expanded: open }}
         disabled={disabled}
@@ -32,8 +33,7 @@ export function PickerField({
         onBlur={() => setFocused(false)}
         style={[
           ui.field,
-          { justifyContent: 'center', borderColor: focused || open ? palette.accent : ui.field.borderColor },
-          Platform.OS === 'web' && { outlineWidth: 0 },
+          { justifyContent: 'center', borderColor: Platform.OS !== 'web' && (focused || open) ? palette.accent : ui.field.borderColor },
         ]}
       >
         <Text style={{ color: ui.field.color, fontFamily: ui.field.fontFamily, fontSize: ui.field.fontSize }}>

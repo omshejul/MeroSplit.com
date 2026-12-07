@@ -44,6 +44,8 @@ These rules keep `apps/mobile` consistent and easy to change. Follow them for ev
   from the text’s 64pt start to the trailing card edge, omitting it after the last row. Touch feedback changes only the pressed row to `softPressed`,
   clipped to the card. Use separate cards for separate sections with 24pt spacing. Standalone balance cards are 8pt apart.
 - Leave 12pt between a row’s leading element and its text using `cardLayout.rowGap`.
+- In sheets, place grouped list cards on the 16pt content gutter and fill them with `palette.surfaceRaised`.
+- Keep bill totals right-aligned on the title line. Let the title and subtitle truncate before their amounts.
 - Section headings and section labels have 24pt above and 8pt below, from `sectionSpacing`.
 - Use a 16pt page gutter. Use the shared muted `FieldLabel` for fields in screens and dialogs, including its spacing.
 - Screen titles and their context chips align to the left.
@@ -82,7 +84,7 @@ These rules keep `apps/mobile` consistent and easy to change. Follow them for ev
   Use the 20pt `dialogLayout.titleIcon` for dialog and sheet titles. While more vertically scrollable content remains below the viewport,
   show a one-pixel `palette.outline` divider above the actions. Hide it at the bottom and when all content fits.
   If actions cannot fit horizontally at 360pt, stack them at full width with a 12pt gap and the primary action on top. Labels never truncate.
-- On web, keyboard focus uses a shared 2pt accent outline. The attachment tile uses an inset outline.
+- On web, keyboard focus uses one shared 2pt accent outline. Picker fields, the bill sort control and the attachment tile use an inset outline.
 - End busy labels with `…` and keep the button width stable.
 - Use the wrapping `ErrorText` under a field or just above form actions. Animate visible changes with `animateLayout` for 150ms and leave no empty space. Page
   errors use the 32pt `ErrorState` card. Inset the error text 16pt from the top and sides. When a retry is available, leave 12pt to a full-width

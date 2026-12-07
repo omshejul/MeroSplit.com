@@ -5,6 +5,7 @@
 :focus-visible {
   outline: 2px solid var(--mero-focus-accent, currentColor) !important;
   outline-offset: 2px !important;
+  box-shadow: none !important;
 }
 
 :is(input, textarea, select, [data-focus-inset]):focus-visible {

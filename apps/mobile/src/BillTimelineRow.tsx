@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import { Card } from './Card';
 import { StatusChip } from './StatusChip';
@@ -43,7 +43,6 @@ function LogRow({
   busy,
   onPress,
   onPrefetch,
-  trailing,
   children,
   highlighted,
   first,
@@ -58,7 +57,6 @@ function LogRow({
   busy: boolean;
   onPress: () => void;
   onPrefetch?: () => void;
-  trailing?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const { palette } = useUI();
@@ -90,7 +88,6 @@ function LogRow({
             {leading}
           </>
         }
-        trailing={trailing}
       >
         {children}
       </ListRow>
@@ -155,12 +152,10 @@ function BillEffect({
   change,
   involved,
   reversed,
-  stacked = false,
 }: {
   change: string;
   involved: boolean;
   reversed: boolean;
-  stacked?: boolean;
 }) {
   const { palette: colors, ui } = useUI();
   const value = BigInt(change),
@@ -175,9 +170,9 @@ function BillEffect({
           ? 'No balance change'
           : 'Not involved';
   return (
-    <View style={stacked ? s.stackedEffect : s.trailing}>
-      <Text style={[ui.rowSub, { color, textAlign: stacked ? 'left' : 'right' }]}>{label}</Text>
-      {value !== 0n && <AmountText amount={(value < 0n ? -value : value).toString()} style={[{ flexShrink: 1, color }]} />}
+    <View style={s.effect}>
+      <Text numberOfLines={1} style={[ui.rowSub, s.flexText, { color, textAlign: 'right' }]}>{label}</Text>
+      {value !== 0n && <AmountText numberOfLines={1} amount={(value < 0n ? -value : value).toString()} style={[s.amount, { color }]} />}
     </View>
   );
 }
@@ -203,8 +198,6 @@ export default function BillTimelineRow({
   highlighted?: boolean;
 }) {
   const { ui } = useUI();
-  const { width, fontScale } = useWindowDimensions(),
-    stacked = width / fontScale < 352;
   const category = expense.deleted ? null : expenseCategory({ ...expense, groupId: group.id, title: expense.description }, categoryIcons);
   const meaning = categoryMeaning(category);
   const change = expenseBalanceChange(expense, selfId),
@@ -229,29 +222,33 @@ export default function BillTimelineRow({
         busy={busy}
         onPress={() => onExpense(expense)}
         onPrefetch={() => onPrefetchBill?.(expense)}
-        trailing={stacked ? undefined : <BillEffect change={change} involved={involved} reversed={!!expense.deleted} />}
         label={[
           'Bill', expense.description, meaning, `total ${formatMoney(expense.total)}`,
           expense.deleted ? 'reversed, no balance impact' : billImpact(change), payers || 'no payer recorded',
           `Your share ${formatMoney(expense.shares[selfId] ?? '0')}`, displayDate(expense.date),
         ].filter(Boolean).join(', ')}
       >
-        <Text numberOfLines={1} ellipsizeMode="tail" style={ui.rowTitle}>
-          {expense.description}
-        </Text>
-        <Text numberOfLines={1} ellipsizeMode="tail" style={ui.rowSub}>
-          {paidBy.length ? `${who} paid ${formatMoney(expense.total)}` : `Total ${formatMoney(expense.total)}`}
-          {addedDate && ` · Added ${addedDate}`}
-        </Text>
-        {stacked && <BillEffect stacked change={change} involved={involved} reversed={!!expense.deleted} />}
+        <View style={s.billLine}>
+          <Text numberOfLines={1} ellipsizeMode="tail" style={[ui.rowTitle, s.flexText]}>{expense.description}</Text>
+          <AmountText numberOfLines={1} amount={expense.total} style={s.amount} />
+        </View>
+        <View style={s.billLine}>
+          <Text numberOfLines={1} ellipsizeMode="tail" style={[ui.rowSub, s.flexText]}>
+            {paidBy.length ? `${who} paid` : 'Total'}
+            {addedDate && ` · Added ${addedDate}`}
+          </Text>
+          <BillEffect change={change} involved={involved} reversed={!!expense.deleted} />
+        </View>
       </LogRow>
     </VisibleExpense>
   );
 }
 
 const s = StyleSheet.create({
-  trailing: { flexShrink: 1, maxWidth: '45%', alignItems: 'flex-end' },
-  stackedEffect: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: 6, marginTop: 2 },
+  billLine: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 6 },
+  effect: { flexDirection: 'row', alignItems: 'baseline', gap: 4, maxWidth: '65%' },
+  amount: { flexShrink: 0, textAlign: 'right' },
+  flexText: { flexShrink: 1, minWidth: 0 },
   date: { minWidth: 40, flexShrink: 0, alignItems: 'center' },
   paymentLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   paymentSentence: { flex: 1, minWidth: 0, fontWeight: '400' },

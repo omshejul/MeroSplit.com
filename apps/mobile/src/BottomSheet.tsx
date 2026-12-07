@@ -5,6 +5,7 @@ import ScrollView from './KeyboardScrollView';
 import { ScrollPrefetch } from './ScrollPrefetch';
 import LoadingOverlay from './LoadingOverlay';
 import RowGroup from './RowGroup';
+import { RaisedListSurface } from './cardRows';
 import { DialogScrollEdge, useDialogScrollMetrics, useDialogScrollEdge } from './dialogScrollEdge';
 import { useDialogRegistration } from './KeyboardDialog';
 import NativeSheet from './NativeSheet';
@@ -91,7 +92,9 @@ function Sheet({
         contentContainerStyle={styles.bodyContent}
       >
         <ScrollPrefetch.Provider value={viewport}>
-          <RowGroup style={{ gap }}>{children}</RowGroup>
+          <RaisedListSurface.Provider value>
+            <RowGroup style={{ gap }}>{children}</RowGroup>
+          </RaisedListSurface.Provider>
         </ScrollPrefetch.Provider>
       </ScrollView>
       {visible && (

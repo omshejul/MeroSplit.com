@@ -3,7 +3,7 @@ import type { View } from 'react-native';
 import ListRow from './ListRow';
 
 import { Text } from 'react-native-paper';
-import { cardLayout, cardTileRadius } from './theme';
+import { cardLayout, cardTileRadius, selection } from './theme';
 import { useCardRow } from './cardRows';
 import { Icon, IconBadge, useUI, type IconName } from './ui';
 
@@ -37,6 +37,7 @@ export function SettingsRow({
   const { ui, palette } = useUI();
   const listed = useCardRow(true)?.listed;
   const tile = iconTile || listed;
+  const indicatorSize = external && listed ? selection.size : 16;
   return (
     <ListRow
       ref={rowRef}
@@ -54,7 +55,7 @@ export function SettingsRow({
       trailing={
         <>
           {!wrapValue && !!value && <Text numberOfLines={1} style={[ui.caption, { maxWidth: '45%' }]}>{value}</Text>}
-          {chevron && <Icon name={external ? 'external' : 'next'} size={16} color={palette.muted} />}
+          {chevron && <Icon name={external ? 'external' : 'next'} size={indicatorSize} color={palette.muted} />}
         </>
       }
     >

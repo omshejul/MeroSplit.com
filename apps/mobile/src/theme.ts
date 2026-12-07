@@ -1,6 +1,7 @@
 export type Palette = {
   background: string;
   surface: string;
+  surfaceRaised: string;
   text: string;
   muted: string;
   accent: string;
@@ -104,6 +105,7 @@ export const obsidianColors: ThemeColors = {
   palette: withTints({
     background: '#000000',
     surface: '#121212',
+    surfaceRaised: '#1C1C1C',
     text: '#F5F5F5',
     muted: '#B5B5B5',
     accent: '#83B9FF',
@@ -123,6 +125,7 @@ export const themeColors: Record<PairedFamily, { light: ThemeColors; dark: Theme
       palette: withTints({
         background: '#F7F7F7',
         surface: '#FFFFFF',
+        surfaceRaised: '#F2F2F2',
         text: '#161616',
         muted: '#626262',
         accent: '#075DB4',
@@ -139,6 +142,7 @@ export const themeColors: Record<PairedFamily, { light: ThemeColors; dark: Theme
       palette: withTints({
         background: '#111111',
         surface: '#1C1C1C',
+        surfaceRaised: '#282828',
         text: '#F5F5F5',
         muted: '#B5B5B5',
         accent: '#83B9FF',
@@ -157,6 +161,7 @@ export const themeColors: Record<PairedFamily, { light: ThemeColors; dark: Theme
       palette: withTints({
         background: '#F1F6F7',
         surface: '#FFFFFF',
+        surfaceRaised: '#EFF6F7',
         text: '#0F1F22',
         muted: '#4A6166',
         accent: '#00687A',
@@ -173,6 +178,7 @@ export const themeColors: Record<PairedFamily, { light: ThemeColors; dark: Theme
       palette: withTints({
         background: '#0D1719',
         surface: '#142124',
+        surfaceRaised: '#1B2C30',
         text: '#EAF4F5',
         muted: '#A6BCC0',
         accent: '#6CCFE0',
@@ -191,6 +197,7 @@ export const themeColors: Record<PairedFamily, { light: ThemeColors; dark: Theme
       palette: withTints({
         background: '#F7F4FA',
         surface: '#FFFFFF',
+        surfaceRaised: '#F6F2F9',
         text: '#1E1626',
         muted: '#625A6B',
         accent: '#6B3FA0',
@@ -207,6 +214,7 @@ export const themeColors: Record<PairedFamily, { light: ThemeColors; dark: Theme
       palette: withTints({
         background: '#141018',
         surface: '#1D1823',
+        surfaceRaised: '#26202E',
         text: '#F3EEF7',
         muted: '#BDB2C8',
         accent: '#C7A6F2',
@@ -225,6 +233,7 @@ export const themeColors: Record<PairedFamily, { light: ThemeColors; dark: Theme
       palette: withTints({
         background: '#FAF4F7',
         surface: '#FFFFFF',
+        surfaceRaised: '#F9F2F5',
         text: '#26141D',
         muted: '#6A5862',
         accent: '#9C2A78',
@@ -241,6 +250,7 @@ export const themeColors: Record<PairedFamily, { light: ThemeColors; dark: Theme
       palette: withTints({
         background: '#180F14',
         surface: '#22171D',
+        surfaceRaised: '#2D2027',
         text: '#F8EEF3',
         muted: '#C8B2BE',
         accent: '#F0A3D6',

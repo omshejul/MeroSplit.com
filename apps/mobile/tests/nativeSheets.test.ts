@@ -203,6 +203,7 @@ test('iOS uses a 24pt sheet mask within the full-screen modal and compensates fo
   const env = {
     Button: 'Button', pageGutter: 16, SheetHeader: 'SheetHeader', SheetActions: 'SheetActions',
     sheetHandle: { width: 36, height: 4 }, ScrollPrefetch: { Provider: 'Provider' },
+    RaisedListSurface: { Provider: 'RaisedListSurface' },
     useRef: (current: unknown) => ({ current }), useState: (initial: () => unknown) => [initial()],
     React: { createElement: (type: any, props: any, ...children: any[]) => ({ type, props: props ?? {}, children }) },
     Platform: { OS: 'ios' }, Modal: 'Modal', useDialogRegistration() {}, KeyboardAvoidingView: 'KeyboardAvoidingView',

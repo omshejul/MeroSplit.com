@@ -21,6 +21,7 @@ export default function GroupTimelineSort({
       anchor={
         <Button
           kind="tonal"
+          focusRingInset
           icon="sort"
           size="regular"
           title={sortTitle}

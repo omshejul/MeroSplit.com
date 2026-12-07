@@ -118,28 +118,28 @@ export default function GroupList({
       caption
     );
   }
-  const list = (rows: CachedGroup[], key: string) =>
-    <Card key={key} list>
-      {rows.map(row => (
+  // The home scroll view anchors to its direct children. Joined card cells keep each row independently keyed.
+  const list = (rows: CachedGroup[]) =>
+    rows.map((row, index) => (
+      <Card key={row.group.id} segment={{ first: index === 0, last: index === rows.length - 1 }}>
         <GroupListRow
-          key={row.group.id}
           row={row}
           waiting={commands.filter(value => value.group_id === row.group.id)}
           userId={userId}
           busy={busy}
           onOpen={() => onOpen(row)}
         />
-      ))}
-    </Card>;
+      </Card>
+    ));
   const quickSplits = direct ? [] : groups.filter((row) => row.group.quick_split);
-  if (!quickSplits.length) return list(groups, 'groups');
+  if (!quickSplits.length) return list(groups);
   const named = groups.filter((row) => !row.group.quick_split);
   return [
-    named.length > 0 && list(named, 'named'),
+    ...list(named),
     <SectionHeading key="quick-splits-heading">
       Quick splits
     </SectionHeading>,
-    list(quickSplits, 'quick-splits'),
+    ...list(quickSplits),
   ];
 }
 
