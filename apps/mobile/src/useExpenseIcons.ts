@@ -26,7 +26,8 @@ export function useExpenseIcons(session: Session | null, visible: ExpenseIconRef
         const items: Hint[] = [];
         for (let offset = 0; offset < refs.length; offset += 20) {
           const batch = refs.slice(offset, offset + 20);
-          const result = await request<{ items: Hint[] }>(session!, `/expense-icons?ids=${encodeURIComponent(batch.map(ref => ref.id).join(','))}`, 'GET', undefined, 'json', controller.signal);
+          const result = await request<{ items: Hint[] }>(session!, `/expense-icons?ids=${encodeURIComponent(batch.map(ref => ref.id).join(','))}`, 'GET',
+            undefined, 'json', controller.signal);
           if (!valid() || !Array.isArray(result.items)) return;
           items.push(...result.items);
         }
@@ -36,7 +37,8 @@ export function useExpenseIcons(session: Session | null, visible: ExpenseIconRef
           const hint = items.find(row => row.id === ref.id && row.group_id === ref.groupId && row.title === ref.title);
           if (!hint) continue;
           pending ||= hint.state === 'pending';
-          if (['ready', 'manual'].includes(hint.state) && hint.category && (categoryIcon(hint.category) !== 'bill' || hint.category === 'general')) values[categoryKey(ref.groupId, ref.id, ref.title)] = hint.category;
+          if (['ready', 'manual'].includes(hint.state) && hint.category && (categoryIcon(hint.category) !== 'bill' ||
+            hint.category === 'general')) values[categoryKey(ref.groupId, ref.id, ref.title)] = hint.category;
         }
         const db = await getDatabase();
         if (!valid()) return;

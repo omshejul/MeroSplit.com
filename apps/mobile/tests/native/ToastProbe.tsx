@@ -17,7 +17,8 @@ function Probe() {
  return <View style={{flex:1,padding:24,justifyContent:'center',backgroundColor:'#000'}}>
   <Button title="Dark theme" onPress={()=>void changeColorFamily('obsidian')} />
   <Button title="Show confirmation" onPress={()=>notify('Repayment setting saved.')} />
-  <Button title="Long confirmation" onPress={()=>notify('Repayment setting saved. Your existing payments stay credited and your remaining repayments have been updated.')} />
+  <Button title="Long confirmation"
+    onPress={()=>notify('Repayment setting saved. Your existing payments stay credited and your remaining repayments have been updated.')} />
  </View>;
 }
 registerRootComponent(()=> <SafeAreaProvider initialMetrics={initialWindowMetrics}><UIProvider><Probe /></UIProvider></SafeAreaProvider>);

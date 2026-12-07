@@ -6,10 +6,10 @@ export type Palette = {
   accent: string;
   onAccent: string;
   scrim: string;
+  qrBackground: string;
   soft: string;
   softPressed: string;
   accentTint: string;
-  lineTint: string;
   line: string;
   outline: string;
   error: string;
@@ -21,12 +21,33 @@ export type Palette = {
   switchOn: string;
 };
 export const radii = { pill: 999, multiline: 20, surface: 20, sheet: 24, badge: 12, checkbox: 6 } as const;
-export const selection = { dot: 11 } as const;
+export function concentricRadius(outer: number, inset: number, minimum = 8): number {
+  return Math.max(minimum, outer - inset);
+}
+
+export const cardLayout = { rowInset: 12, textInset: 16, rowGap: 12, leadingSize: 40, rowHeight: 64, sectionGap: 24 } as const;
+export const cardTextStart = cardLayout.rowInset + cardLayout.leadingSize + cardLayout.rowGap;
+export const cardTileRadius = concentricRadius(radii.surface, cardLayout.rowInset);
+export const sectionSpacing = { above: 24, below: 8 } as const;
+export const dialogLayout = { actionGap: 12, titleIcon: 20, divider: 1 } as const;
+export const radioLayout = { minHeight: 48, disabledOpacity: 0.4, focusWidth: 2 } as const;
+export const assistantConnectionPadding = 20;
+
+export const switchThumb = '#FFFFFF';
+export const chatBubble = { radius: radii.surface, tailRadius: concentricRadius(radii.surface, 8) } as const;
+
+export const avatarCorner = (size: number) => size / 3;
+export const balanceRow = { height: 64, actionRadius: 22, actionInset: 10, leadingInset: 16, amountGap: 12, gap: 8 } as const;
+export const selection = { dot: 11, badge: 20, size: 23 } as const;
 export const homeTab = {
   labelSize: 13, labelLineHeight: 18, iconSize: 26, padding: 4, gap: 4, itemPaddingVertical: 6,
   iconLabelGap: { ios: 4, default: 1 },
 } as const;
 export const markdownTableColumn = { minWidth: 110, maxWidth: 240, characterWidth: 8, horizontalPadding: 24 } as const;
+export const mobileText = {
+  micro: { fontSize: 12, lineHeight: 17 },
+  screenTitle: { fontSize: 24, lineHeight: 30 },
+} as const;
 export const defaultColorFamily = 'orchid' as const;
 export const accentForeground = (dark: boolean) => (dark ? '#161616' : '#FFFFFF');
 export type ColorFamily = 'basic' | 'cove' | 'orchid' | 'rose' | 'obsidian';
@@ -35,12 +56,13 @@ export type ThemeColors = { palette: Palette; elevation: readonly [string, strin
 
 // Balance, error and warning colors are shared by every family. Family accents
 // avoid their green, red and amber hues so money states never read as decoration.
-function withTints(palette: Omit<Palette, 'softPressed' | 'accentTint' | 'lineTint'>): Palette {
+function withTints(palette: Omit<Palette, 'qrBackground' | 'softPressed' | 'accentTint'>): Palette {
   return {
     ...palette,
+    // QR codes need a white quiet zone in both themes.
+    qrBackground: '#FFFFFF',
     softPressed: `${palette.soft}80`,
     accentTint: `${palette.accent}24`,
-    lineTint: `${palette.line}80`,
   };
 }
 const scrim = 'rgba(0, 0, 0, 0.4)';

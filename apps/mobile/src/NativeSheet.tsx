@@ -3,7 +3,7 @@ import { StackActions, useNavigation, useRoute, usePreventRemove, type Navigatio
 import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
 import { createNativeSheetStore } from './nativeSheetStore';
 import type { Routes } from './routes';
-import { Button } from './ui';
+import { CloseDialogActions } from './KeyboardDialog';
 
 type Entry = { children: React.ReactNode; disabled: boolean; onDismiss: () => void };
 const Sheets = createContext<ReturnType<typeof createNativeSheetStore<Entry>> | null>(null);
@@ -40,12 +40,13 @@ export function NativeSheetScreen({ route, navigation, blocked }: NativeStackScr
   const disabled = blocked || !!entry?.disabled;
   const [deferred, setDeferred] = useState<NavigationAction | null>(null);
   usePreventRemove(disabled, ({ data }) => { if ((data.action as NavigationAction & { appNavigation?: boolean }).appNavigation) setDeferred(data.action); });
-  useEffect(() => { if (!disabled && deferred && navigation.isFocused()) { setDeferred(null); navigation.dispatch(deferred); } }, [disabled, deferred, navigation]);
+  useEffect(() => { if (!disabled && deferred && navigation.isFocused()) { setDeferred(null); navigation.dispatch(deferred); } }, [disabled, deferred,
+    navigation]);
   useEffect(() => () => {
     const current = store?.get(id);
     store?.remove(id);
     current?.onDismiss();
   }, [store, id]);
-  return entry?.children ?? <Button title="Done" onPress={() => navigation.goBack()} />;
+  return entry?.children ?? <CloseDialogActions onClose={() => navigation.goBack()} />;
 }
 

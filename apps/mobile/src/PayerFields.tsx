@@ -1,15 +1,14 @@
 import React from 'react';
-import { View } from 'react-native';
+import { Card } from './Card';
 import { Text } from 'react-native-paper';
 import { formatMoney, integer } from './accounting';
 import { paise, payerDifference, usesPayerAmounts, type BillSelectionProps } from './billFormModel';
 import { Chip } from './Chip';
-import { currencySymbol } from './currency';
 import { animateLayout } from './layoutTransition';
 import PersonRow from './PersonRow';
 import RowGroup from './RowGroup';
 import { SelectAllButton } from './SelectAllButton';
-import SplitPersonRow from './SplitPersonRow';
+import PayerAmountRow from './PayerAmountRow';
 import { standardRowHeight } from './ListRow';
 import { PickerRow } from './PickerRow';
 import { useUI } from './ui';
@@ -67,7 +66,7 @@ export function PayerFields({
     return (
       <RowGroup style={{ gap: 8 }}>
         {modeSwitch}
-        <View accessibilityRole="radiogroup" accessibilityLabel="Choose payer">
+        <Card list accessibilityRole="radiogroup" accessibilityLabel="Choose payer">
           {people.map((person) => (
             <PersonRow
               key={person.id}
@@ -84,7 +83,7 @@ export function PayerFields({
               }}
             />
           ))}
-        </View>
+        </Card>
       </RowGroup>
     );
   return (
@@ -98,17 +97,15 @@ export function PayerFields({
         label="payers"
         onChange={(payerIds) => onChange({ payerIds })}
       />
-      <View>
+      <Card list>
         {people.map((person) => (
-          <SplitPersonRow
+          <PayerAmountRow
             key={`payer-${person.id}`}
             person={person}
             title={label(person.id)}
-            mode="exact"
             selected={draft.payerIds.includes(person.id)}
             disabled={disabled || (preserveRemoved && !!person.removed)}
             editable={!disabled && !person.removed}
-            inputLabel={`Paid by ${label(person.id)} (${currencySymbol()})`}
             value={draft.payerAmounts[person.id] ?? ''}
             onToggle={() => onToggle(person.id)}
             onChange={(value) => onChange({ payerAmounts: { ...draft.payerAmounts, [person.id]: value } })}
@@ -124,7 +121,7 @@ export function PayerFields({
             }
           />
         ))}
-      </View>
+      </Card>
       {status && (
         <Text style={ui.caption} accessibilityLiveRegion="polite">
           {status}

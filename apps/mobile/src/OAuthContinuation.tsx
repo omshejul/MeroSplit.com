@@ -5,20 +5,19 @@ import { useWindowDimensions } from 'react-native';
 import { Text } from 'react-native-paper';
 import { request } from './api';
 import { NameOnlyForm } from './EmailLinkScreens';
-
 import type { Session } from './types';
 import { Button, ErrorText, useUI } from './ui';
-
 export function oauthConsentPath(value: unknown): string | null {
   return typeof value === 'string' && /^\/oauth\/authorize\?request=[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value) ? value : null;
 }
-
 // Browser cookies and the server-held selector own consent. Not now only hides this UI.
-export default function OAuthContinuation({ session, busy, onSaveName, beforeContinue }: { session: Session; busy: boolean; onSaveName: (name: string) => Promise<void>; beforeContinue: () => Promise<void> }) {
+export default function OAuthContinuation({ session, busy, onSaveName, beforeContinue }: { session: Session; busy: boolean;
+  onSaveName: (name: string) => Promise<void>; beforeContinue: () => Promise<void> }) {
   const { ui } = useUI(), { height } = useWindowDimensions();
   const scope = `${session.baseUrl}|${session.userId}|${session.token}`, current = useRef(scope), flight = useRef(false);
   current.current = scope;
-  const [pending, setPending] = useState<{ scope: string; path: string } | null>(null), [working, setWorking] = useState(false), [error, setError] = useState('');
+  const [pending, setPending] = useState<{ scope: string; path: string } | null>(null), [working, setWorking] = useState(false), [error,
+    setError] = useState('');
   useEffect(() => {
     let active = true; current.current = scope;
     setPending(null); setError('');
@@ -37,7 +36,8 @@ export default function OAuthContinuation({ session, busy, onSaveName, beforeCon
       if (current.current !== scope) return;
       const value = await request<{ authorization_url: string | null }>(session, '/me/mcp/pending');
       if (current.current !== scope) return;
-      if (oauthConsentPath(value.authorization_url) !== pending.path) throw new Error('This connection request changed or expired. Start again from your agent.');
+      if (oauthConsentPath(value.authorization_url) !== pending.path) throw new Error(
+        'This connection request changed or expired. Start again from your agent.');
       window.location.assign(pending.path);
     } catch (cause) { if (current.current === scope) setError(cause instanceof Error ? cause.message : 'Could not continue. Try again.'); }
     finally { flight.current = false; if (current.current === scope) setWorking(false); }
@@ -51,7 +51,6 @@ export default function OAuthContinuation({ session, busy, onSaveName, beforeCon
   if (pending?.scope !== scope) return null;
   const disabled = busy || working;
   return <KeyboardDialog label="Review agent access" visible dismissable={false} onDismiss={dismiss}>
-
       <Dialog.Title aria-level={2}>Review agent access</Dialog.Title>
       <DialogScrollBody gap={12}>
         <Text style={ui.body}>An agent is asking to connect to MeroSplit as {session.email}. Review what it can do before allowing it.</Text>
@@ -61,6 +60,5 @@ export default function OAuthContinuation({ session, busy, onSaveName, beforeCon
       <CancelDialogActions cancelTitle="Not now" disabled={disabled} onCancel={dismiss}>
         {!!session.displayName?.trim() && <Button title="Review access" kind="primary" disabled={disabled} onPress={() => void continueConnection()} />}
       </CancelDialogActions>
-
   </KeyboardDialog>;
 }

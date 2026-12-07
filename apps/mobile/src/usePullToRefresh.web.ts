@@ -10,7 +10,8 @@ export function usePullToRefresh(enabled: boolean, refresh: () => void): void {
     const reset = () => { origin = null; distance = 0; };
     const start = (event: TouchEvent) => {
       reset();
-      if (event.touches.length !== 1 || !(event.target instanceof Element) || event.target.closest('input,textarea,button,[role="button"],[role="dialog"],[role="menu"],[contenteditable="true"]')) return;
+      if (event.touches.length !== 1 || !(event.target instanceof Element) ||
+        event.target.closest('input,textarea,button,[role="button"],[role="dialog"],[role="menu"],[contenteditable="true"]')) return;
       for (let node: Element | null = event.target; node; node = node.parentElement) if (node.scrollTop > 0) return;
       origin = { x: event.touches[0].clientX, y: event.touches[0].clientY };
     };

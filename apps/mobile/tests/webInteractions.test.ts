@@ -6,24 +6,53 @@ function harness(enabled = true) {
   const listeners = new Map<string, (event: any) => void>(), animations: any[] = [];
   let cleanup: (() => void) | undefined;
   class Element {
-    disabled = false; homeTab = false; transactionRow = false; style = { transform: '', opacity: '' };
+    disabled = false;
+    homeTab = false;
+    transactionRow = false;
+    style = { transform: '', opacity: '' };
     closest(selector: string) { return !selector.startsWith('[inert]') || this.homeTab && selector.includes('[data-testid="home-tabs"]') ? this : null; }
-    matches(selector: string) { return selector.includes(':disabled') && this.disabled || selector === '[data-testid="transaction-row"]' && this.transactionRow; }
+    matches(selector: string) {
+      return selector.includes(':disabled') && this.disabled || selector === '[data-testid="transaction-row"]' && this.transactionRow;
+    }
     contains(target: unknown) { return target === this; }
   }
-  class PointerEvent { isPrimary = true; button = 0; pointerType = 'mouse'; target: Element; relatedTarget: unknown; constructor(target: Element, relatedTarget: unknown = null) { this.target = target; this.relatedTarget = relatedTarget; } }
+  class PointerEvent {
+    isPrimary = true;
+    button = 0;
+    pointerType = 'mouse';
+    target: Element;
+    relatedTarget: unknown;
+    constructor(target: Element, relatedTarget: unknown = null) { this.target = target; this.relatedTarget = relatedTarget; }
+  }
   class KeyboardEvent { repeat = false; target: Element; key: string; constructor(target: Element, key: string) { this.target = target; this.key = key; } }
   const events = { addEventListener: (name: string, fn: any) => listeners.set(name, fn), removeEventListener: (name: string) => listeners.delete(name) };
   const env = { document: events, window: events, Element, HTMLElement: Element, Node: Element, PointerEvent, KeyboardEvent };
   const exports: any = {};
-  const code = ts.transpile(readFileSync(new URL('../src/useWebInteractions.web.ts', import.meta.url), 'utf8'), { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS });
-  const require = (name: string) => name === 'react' ? { useEffect: (effect: () => any) => { cleanup = effect(); } } : { animate: (element: Element, values: unknown) => {
-    const animation = { element, values, cancelled: false, cancel() { this.cancelled = true; }, stop() { this.cancelled = true; }, then() {} };
-    animations.push(animation); return animation;
-  } };
+  const code = ts.transpile(readFileSync(new URL('../src/useWebInteractions.web.ts', import.meta.url), 'utf8'), {
+    target: ts.ScriptTarget.ES2022,
+    module: ts.ModuleKind.CommonJS,
+  });
+  const require = (name: string) =>
+    name === 'react'
+      ? { useEffect: (effect: () => any) => { cleanup = effect(); } }
+      : {
+          animate: (element: Element, values: unknown) => {
+            const animation = { element, values, cancelled: false, cancel() { this.cancelled = true; }, stop() { this.cancelled = true; }, then() {} };
+            animations.push(animation);
+            return animation;
+          },
+        };
   new Function('require', 'exports', 'env', `with(env) { ${code} }`)(require, exports, env);
   exports.useWebInteractions(enabled);
-  return { listeners, animations, Element, PointerEvent, KeyboardEvent, cleanup: () => cleanup?.(), send: (name: string, event: any = {}) => listeners.get(name)?.(event) };
+  return {
+    listeners,
+    animations,
+    Element,
+    PointerEvent,
+    KeyboardEvent,
+    cleanup: () => cleanup?.(),
+    send: (name: string, event: any = {}) => listeners.get(name)?.(event),
+  };
 }
 test('pointer and keyboard feedback release, disabled controls ignore input, cleanup cancels motion', () => {
   const h = harness(), button = new h.Element();

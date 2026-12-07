@@ -36,7 +36,7 @@ export default function BillHistoryButton({ disabled, onPress, cue }: { disabled
   }, [id, active, disabled, laidOut, scroll]);
 
   return <View ref={button} collapsable={false} onLayout={id ? () => setLaidOut(true) : undefined}>
-    <Button title="Version history" icon="history" kind="tonal" disabled={disabled} onPress={onPress}
+    <Button title="Versions" icon="history" kind="tonal" disabled={disabled} onPress={onPress}
       style={highlight && { backgroundColor: palette.soft, borderColor: palette.accent }} />
   </View>;
 }

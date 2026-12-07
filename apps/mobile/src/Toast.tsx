@@ -4,7 +4,8 @@ import { Portal, Snackbar } from 'react-native-paper';
 
 type Toast = { id: number; message: string; expires: number };
 const ToastContext = createContext<(message: string, extended?: boolean) => void>(() => {});
-const ToastDisplay = createContext<{ toast?: Toast; host?: string; dismiss: (id: number) => void; register: (id: string) => () => void }>({ dismiss() {}, register: () => () => {} });
+const ToastDisplay = createContext<{ toast?: Toast; host?: string; dismiss: (id: number) => void; register: (id: string) => () => void }>({ dismiss() {},
+  register: () => () => {} });
 export const useToast = () => useContext(ToastContext);
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
@@ -30,6 +31,7 @@ export function ToastOverlay({ inline = false }: { inline?: boolean }) {
   if (!toast || host !== (inline ? id : undefined)) return null;
   const snackbar = <Snackbar key={toast.id} visible duration={Math.max(0, toast.expires - Date.now())} onDismiss={() => dismiss(toast.id)}
     wrapperStyle={{ bottom: bottom + 12, left: 12, right: 12, width: 'auto' }}
-    style={{ borderRadius: 8, width: '100%', maxWidth: 520, marginHorizontal: 0, alignSelf: 'center' }} accessibilityLiveRegion="polite">{toast.message}</Snackbar>;
+    style={{ borderRadius: 8, width: '100%', maxWidth: 520, marginHorizontal: 0, alignSelf: 'center' }}
+      accessibilityLiveRegion="polite">{toast.message}</Snackbar>;
   return inline ? snackbar : <Portal>{snackbar}</Portal>;
 }

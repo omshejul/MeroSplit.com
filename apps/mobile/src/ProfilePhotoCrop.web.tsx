@@ -12,8 +12,10 @@ export function cropBounds(width: number, height: number, zoom: number, x: numbe
 export default function ProfilePhotoCrop({ file, onDone }: { file: PickedMedia; onDone: (file: PickedMedia | null) => void }) {
   const zoomId = useId();
   const { height } = useWindowDimensions();
-  const { ui, palette } = useUI(), canvas = useRef<HTMLCanvasElement>(null), image = useRef<HTMLImageElement | null>(null), pointer = useRef<{ x: number; y: number } | null>(null), alive = useRef(true);
-  const [ready, setReady] = useState(false), [error, setError] = useState(''), [working, setWorking] = useState(false), [position, setPosition] = useState({ x: 0, y: 0, zoom: 1 });
+  const { ui, palette } = useUI(), canvas = useRef<HTMLCanvasElement>(null), image = useRef<HTMLImageElement | null>(null), pointer = useRef<{ x: number;
+    y: number } | null>(null), alive = useRef(true);
+  const [ready, setReady] = useState(false), [error, setError] = useState(''), [working, setWorking] = useState(false), [position,
+    setPosition] = useState({ x: 0, y: 0, zoom: 1 });
   useEffect(() => {
     alive.current = true; const selected = new window.Image();
     selected.onload = () => { if (alive.current) { image.current = selected; setReady(true); } };
@@ -37,17 +39,22 @@ export default function ProfilePhotoCrop({ file, onDone }: { file: PickedMedia; 
     <Dialog.Title>Crop photo</Dialog.Title>
     <DialogScrollBody gap={12}>
       <canvas ref={canvas} width={512} height={512} role="img" tabIndex={0} aria-label="Photo crop preview. Drag to reposition, or use the arrow keys."
-        style={{ width: 'min(100%, 300px)', alignSelf: 'center', aspectRatio: '1', objectFit: 'contain', background: palette.soft, touchAction: 'none', borderRadius: '33.333%' }}
-        onPointerDown={event => { if (!ready || working) return; pointer.current = { x: event.clientX, y: event.clientY }; event.currentTarget.setPointerCapture(event.pointerId); event.currentTarget.focus(); }}
+        style={{ width: 'min(100%, 300px)', alignSelf: 'center', aspectRatio: '1', objectFit: 'contain', background: palette.soft, touchAction: 'none',
+          borderRadius: '33.333%' }}
+        onPointerDown={event => { if (!ready || working) return; pointer.current = { x: event.clientX, y: event.clientY };
+          event.currentTarget.setPointerCapture(event.pointerId); event.currentTarget.focus(); }}
         onPointerUp={() => { pointer.current = null; }} onPointerCancel={() => { pointer.current = null; }}
         onPointerMove={event => {
           const previous = pointer.current, photo = image.current; if (!previous || !photo || working) return;
           const rect = event.currentTarget.getBoundingClientRect(), edge = Math.min(photo.naturalWidth, photo.naturalHeight) / position.zoom;
           const dx = (event.clientX - previous.x) / rect.width * edge, dy = (event.clientY - previous.y) / rect.height * edge;
           pointer.current = { x: event.clientX, y: event.clientY };
-          setPosition(value => ({ ...value, x: photo.naturalWidth > edge ? Math.max(-1, Math.min(1, value.x - dx * 2 / (photo.naturalWidth - edge))) : 0, y: photo.naturalHeight > edge ? Math.max(-1, Math.min(1, value.y - dy * 2 / (photo.naturalHeight - edge))) : 0 }));
+          setPosition(value => ({ ...value, x: photo.naturalWidth > edge ? Math.max(-1, Math.min(1, value.x - dx * 2 / (photo.naturalWidth - edge))) : 0,
+            y: photo.naturalHeight > edge ? Math.max(-1, Math.min(1, value.y - dy * 2 / (photo.naturalHeight - edge))) : 0 }));
         }}
-        onKeyDown={event => { if (working || !ready || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return; event.preventDefault(); setPosition(value => ({ ...value, x: Math.max(-1, Math.min(1, value.x + (event.key === 'ArrowLeft' ? -0.1 : event.key === 'ArrowRight' ? 0.1 : 0))), y: Math.max(-1, Math.min(1, value.y + (event.key === 'ArrowUp' ? -0.1 : event.key === 'ArrowDown' ? 0.1 : 0))) })); }} />
+        onKeyDown={event => { if (working || !ready || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return; event.preventDefault();
+          setPosition(value => ({ ...value, x: Math.max(-1, Math.min(1, value.x + (event.key === 'ArrowLeft' ? -0.1 : event.key === 'ArrowRight' ? 0.1 : 0))),
+          y: Math.max(-1, Math.min(1, value.y + (event.key === 'ArrowUp' ? -0.1 : event.key === 'ArrowDown' ? 0.1 : 0))) })); }} />
       <Text style={ui.caption}>{ready ? 'Drag to position your photo.' : 'Opening photo…'}</Text>
       <div>
         <FieldLabel nativeID={zoomId}>Zoom</FieldLabel>
@@ -57,6 +64,7 @@ export default function ProfilePhotoCrop({ file, onDone }: { file: PickedMedia; 
       </div>
       {!!error && <ErrorText>{error}</ErrorText>}
     </DialogScrollBody>
-    <Dialog.Actions><Button title="Cancel" kind="text" disabled={working} onPress={() => onDone(null)} /><Button title={working ? 'Preparing photo…' : 'Use photo'} kind="primary" disabled={!ready || working} onPress={save} /></Dialog.Actions>
+    <Dialog.Actions><Button title="Cancel" kind="text" disabled={working} onPress={() => onDone(null)} /><Button
+      title={working ? 'Preparing photo…' : 'Use photo'} kind="primary" disabled={!ready || working} onPress={save} /></Dialog.Actions>
   </KeyboardDialog>;
 }

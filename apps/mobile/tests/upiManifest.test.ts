@@ -18,7 +18,9 @@ function configure(manifest: Manifest): Manifest {
   return JSON.parse(JSON.stringify(plugin({ modResults: { manifest } }).modResults.manifest)) as Manifest;
 }
 const view = 'android.intent.action.VIEW';
-const query = (scheme: string, host?: string): Query => ({ intent: [{ action: [{ $: { 'android:name': view } }], data: [{ $: { 'android:scheme': scheme, ...(host ? { 'android:host': host } : {}) } }] }] });
+const query = (scheme: string, host?: string): Query => ({
+  intent: [{ action: [{ $: { 'android:name': view } }], data: [{ $: { 'android:scheme': scheme, ...(host ? { 'android:host': host } : {}) } }] }],
+});
 const paymentQuery = query('upi', 'pay');
 
 test('Android UPI query exposes the actual upi://pay handler contract and is idempotent', () => {

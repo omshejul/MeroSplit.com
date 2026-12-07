@@ -90,8 +90,8 @@ export default function BillDetail({
             {expense.time ? ` · ${expense.time}` : ''}
           </Text>
           {onShowInGroup && (
-            <Button title="Show in group" kind="text" size="small" labelStyle={{ color: colors.accent }}
-              style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} onPress={onShowInGroup} />
+            <Button title="Show in group" kind="tonal" size="small"
+              style={{ alignSelf: 'flex-start' }} onPress={onShowInGroup} />
           )}
           {pending ? (
             <Text style={ui.caption}>Saved on device. Pending sync.</Text>
@@ -106,7 +106,7 @@ export default function BillDetail({
       ) : (
         <Button title="Edit bill" icon="bill" kind="primary" disabled={busy || !canEdit} onPress={onEdit} />
       )}
-      <Card>
+      <Card list>
         <BillPeople icon="pay" title="Who paid?" summary={peopleLabel(payers)} inline={false} disabled={busy}>
           {payers.map((person) => (
             <PersonAmountRow

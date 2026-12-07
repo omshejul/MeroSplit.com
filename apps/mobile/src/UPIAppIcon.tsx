@@ -1,6 +1,6 @@
 import React from 'react';
 import { Image } from 'react-native';
-import { Icon } from './ui';
+import { Icon, radii } from './ui';
 
 const icons = {
   'phonepe': require('../assets/upi/phonepe.png'),
@@ -28,6 +28,8 @@ const icons = {
   'yono-sbi': require('../assets/upi/yono-sbi.png'),
 };
 
-export default function UPIAppIcon({ app }: { app: keyof typeof icons | 'upi' }) {
-  return app === 'upi' ? <Icon name="pay" size={24} /> : <Image source={icons[app]} accessible={false} accessibilityIgnoresInvertColors style={{ width: 24, height: 24, borderRadius: 6 }} />;
+export default function UPIAppIcon({ app, size = 24 }: { app: keyof typeof icons | 'upi'; size?: number }) {
+  if (app === 'upi') return <Icon name="pay" size={size} />;
+  return <Image source={icons[app]} accessible={false} accessibilityIgnoresInvertColors
+    style={{ width: size, height: size, borderRadius: radii.badge }} />;
 }

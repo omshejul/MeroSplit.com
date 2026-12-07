@@ -4,8 +4,8 @@ import { radii, selection } from './theme';
 import { Icon, useUI } from './ui';
 
 export function SelectionIndicator({
-  checked, badge = false, role = 'checkbox',
-}: { checked: boolean; badge?: boolean; role?: 'checkbox' | 'radio' }) {
+  checked, badge = false, badgeInset = 0, role = 'checkbox',
+}: { checked: boolean; badge?: boolean; badgeInset?: number; role?: 'checkbox' | 'radio' }) {
   const { palette } = useUI();
   const radio = role === 'radio';
   return (
@@ -14,7 +14,7 @@ export function SelectionIndicator({
       aria-hidden
       style={[
         styles.check,
-        badge ? styles.badge : radio ? styles.radio : styles.checkbox,
+        badge ? [styles.badge, { bottom: badgeInset, right: badgeInset }] : radio ? styles.radio : styles.checkbox,
         {
           borderColor: badge ? palette.background : checked ? palette.accent : palette.outline,
           backgroundColor: checked && !radio ? palette.accent : 'transparent',
@@ -32,8 +32,8 @@ export function SelectionIndicator({
 
 const styles = StyleSheet.create({
   check: {
-    width: 23,
-    height: 23,
+    width: selection.size,
+    height: selection.size,
     borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
@@ -41,5 +41,5 @@ const styles = StyleSheet.create({
   checkbox: { borderRadius: radii.checkbox },
   radio: { borderRadius: radii.pill },
   dot: { borderRadius: radii.pill, width: selection.dot, height: selection.dot },
-  badge: { position: 'absolute', bottom: -1, right: -1, width: 20, height: 20, borderRadius: radii.pill },
+  badge: { position: 'absolute', width: selection.badge, height: selection.badge, borderRadius: selection.badge / 2 },
 });

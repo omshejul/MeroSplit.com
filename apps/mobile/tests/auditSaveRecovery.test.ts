@@ -23,26 +23,70 @@ function bind(file: string, names: string[], env: Record<string, any>) {
 const old = { baseUrl: 'https://synthetic.invalid', token: 'old', userId: '1', email: 'old@example.invalid' };
 const fresh = { ...old, token: 'new', userId: '2', email: 'new@example.invalid' };
 const owner = accountOwner(old);
-const group: any = { id: 'g', version: 4, name: 'Trip', participants: [{ id: 'a', name: 'A', user_id: 1 }, { id: 'b', name: 'B', user_id: 2 }], expenses: [], settlements: [], activity: [], balances: {}, transfers: [] };
+const group: any = {
+  id: 'g',
+  version: 4,
+  name: 'Trip',
+  participants: [
+    { id: 'a', name: 'A', user_id: 1 },
+    { id: 'b', name: 'B', user_id: 2 },
+  ],
+  expenses: [],
+  settlements: [],
+  activity: [],
+  balances: {},
+  transfers: [],
+};
 const tick = () => new Promise<void>(resolve => setImmediate(resolve));
 function deferred<T>() { let resolve!: (value: T) => void; const promise = new Promise<T>(yes => resolve = yes); return { promise, resolve }; }
 
 function app(db: any, overrides: Record<string, any> = {}) {
   let id = 0;
-  const navigations: string[] = [], expired: boolean[] = [];
+  const navigations: string[] = [],
+    expired: boolean[] = [];
   const env: any = {
-    ApiError, accountOwner, expensePayload, session: old, owner, ownerRef: { current: owner }, activeSessionRef: { current: old },
-    selected: { kind: 'shared', group }, groupId: group.id, expenseId: null, reviewCommand: null,
-    vpa: 'synthetic@invalid', selfId: 'a', draftWrites: { current: Promise.resolve() }, pending: [],
-    getDatabase: async () => db, enqueue, enqueueBill, replaceCommand, storageIsDurable: () => true, isOnline: () => false,
-    uuid: () => `id-${++id}`, load: async () => {}, syncOutbox: async () => {},
+    ApiError,
+    accountOwner,
+    expensePayload,
+    session: old,
+    owner,
+    ownerRef: { current: owner },
+    activeSessionRef: { current: old },
+    selected: { kind: 'shared', group },
+    groupId: group.id,
+    expenseId: null,
+    reviewCommand: null,
+    vpa: 'synthetic@invalid',
+    selfId: 'a',
+    draftWrites: { current: Promise.resolve() },
+    pending: [],
+    getDatabase: async () => db,
+    enqueue,
+    enqueueBill,
+    replaceCommand,
+    storageIsDurable: () => true,
+    isOnline: () => false,
+    uuid: () => `id-${++id}`,
+    load: async () => {},
+    syncOutbox: async () => {},
     perform: async (action: () => Promise<any>) => action(),
-    setReviewCommand() {}, setReviewInput() {}, setSyncing() {}, setSyncProblem() {}, setPushOpportunity() {},
-    setExpired: (value: boolean) => expired.push(value), navigation: { complete: (screen: string) => navigations.push(screen) },
-    retryAccountMediaUploads: async () => 0, refreshGroups: async () => [],
+    setReviewCommand() {},
+    setReviewInput() {},
+    setSyncing() {},
+    setSyncProblem() {},
+    setPushOpportunity() {},
+    setExpired: (value: boolean) => expired.push(value),
+    navigation: { complete: (screen: string) => navigations.push(screen) },
+    retryAccountMediaUploads: async () => 0,
+    refreshGroups: async () => [],
     ...overrides,
   };
-  return { env, navigations, expired, api: bind('../App.tsx', ['command', 'requireConnectionForTemporaryStorage', 'queue', 'savePayment', 'saveExpense'], env) };
+  return {
+    env,
+    navigations,
+    expired,
+    api: bind('../App.tsx', ['command', 'requireConnectionForTemporaryStorage', 'queue', 'savePayment', 'saveExpense'], env),
+  };
 }
 
 function paymentForm(onSave: (...args: any[]) => Promise<void>) {
@@ -106,17 +150,31 @@ test('audit: payment enqueue failure remains retryable and rapid duplicate taps 
 });
 
 test('audit control: real navigation completion guard ignores the replaced account route', async () => {
-  const raw = new DatabaseSync(':memory:'), db = sqliteAdapter(raw), sync = deferred<void>();
+  const raw = new DatabaseSync(':memory:'),
+    db = sqliteAdapter(raw),
+    sync = deferred<void>();
   try {
     await migrate(db);
     let route = { key: 'old-expense-route' };
     const navigations: string[] = [];
     const navigation = bind('../src/AppStack.tsx', ['complete'], {
-      ref: { getRootState: () => route }, contentRoute: (state: any) => state,
-      route, go: (screen: string) => navigations.push(screen),
+      ref: { getRootState: () => route },
+      contentRoute: (state: any) => state,
+      route,
+      go: (screen: string) => navigations.push(screen),
     });
     const h = app(db, { navigation, isOnline: () => true, syncOutbox: () => sync.promise });
-    const bill = { id: 'e', version: 0, description: 'Dinner', total: '100', paid: { a: '100', b: '0' }, shares: { a: '50', b: '50' }, split: { mode: 'equal', values: { a: '1', b: '1' } }, date: '2026-11-01', deleted: false };
+    const bill = {
+      id: 'e',
+      version: 0,
+      description: 'Dinner',
+      total: '100',
+      paid: { a: '100', b: '0' },
+      shares: { a: '50', b: '50' },
+      split: { mode: 'equal', values: { a: '1', b: '1' } },
+      date: '2026-11-01',
+      deleted: false,
+    };
     const saving = h.api.saveExpense(bill);
     await tick();
     h.env.activeSessionRef.current = fresh;
@@ -125,25 +183,86 @@ test('audit control: real navigation completion guard ignores the replaced accou
     sync.resolve();
     await saving;
     assert.deepEqual(navigations, [], 'actual AppStack guard must prevent old route completion');
-  } finally { raw.close(); }
+  } finally {
+    raw.close();
+  }
 });
 
 test('audit: description-only edit preserves removed-person amounts for focused historical bill', async () => {
-  const bill: any = { id: 'historical', version: 3, description: 'Dinner', total: '1000', paid: { a: '500', b: '500' }, shares: { a: '500', b: '500' }, split: { mode: 'equal', values: { a: '1', b: '1' } }, date: '2026-11-01', deleted: false, notes: '' };
-  const focused = { ...group, participants: [group.participants[0], { ...group.participants[1], removed: true }], focused_expense: bill };
-  const draft = { id: bill.id, expenseVersion: 3, description: 'Corrected description', amount: '10.00', date: bill.date, notes: '', payerIds: ['a', 'b'], payerAmounts: { a: '5.00', b: '5.00' }, participantIds: ['a', 'b'], splitValues: { a: '1', b: '1' }, multiplePayers: true, mode: 'equal' };
-  const source = ts.createSourceFile('useBillDraft.ts', readFileSync(new URL('../src/useBillDraft.ts', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const bill: any = {
+    id: 'historical',
+    version: 3,
+    description: 'Dinner',
+    total: '1000',
+    paid: { a: '500', b: '500' },
+    shares: { a: '500', b: '500' },
+    split: { mode: 'equal', values: { a: '1', b: '1' } },
+    date: '2026-11-01',
+    deleted: false,
+    notes: '',
+  };
+  const focused = {
+    ...group,
+    participants: [group.participants[0], { ...group.participants[1], removed: true }],
+    focused_expense: bill,
+  };
+  const draft = {
+    id: bill.id,
+    expenseVersion: 3,
+    description: 'Corrected description',
+    amount: '10.00',
+    date: bill.date,
+    notes: '',
+    payerIds: ['a', 'b'],
+    payerAmounts: { a: '5.00', b: '5.00' },
+    participantIds: ['a', 'b'],
+    splitValues: { a: '1', b: '1' },
+    multiplePayers: true,
+    mode: 'equal',
+  };
+  const source = ts.createSourceFile(
+    'useBillDraft.ts',
+    readFileSync(new URL('../src/useBillDraft.ts', import.meta.url), 'utf8'),
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TSX,
+  );
   let accepted = '';
-  function visit(node: ts.Node) { if (ts.isVariableDeclaration(node) && node.name.getText(source) === 'acceptedExpense') accepted = node.getText(source); ts.forEachChild(node, visit); }
-  visit(source); assert.ok(accepted);
-  let saved = 0, error = '';
-  const env: any = { ...accounting, ready: true, busy: false, fileBusy: false, handedOff: { current: false }, lock: { current: false }, group: focused, expense: bill, draft,
-    descriptionInput: { current: null }, descriptionError: 'Description invalid', pendingSave: { current: null }, store: { write: async () => {} },
-    setError: (value: string) => error = value, setSaving() {}, onSave: async () => saved++,
+  function visit(node: ts.Node) {
+    if (ts.isVariableDeclaration(node) && node.name.getText(source) === 'acceptedExpense') accepted = node.getText(source);
+    ts.forEachChild(node, visit);
+  }
+  visit(source);
+  assert.ok(accepted);
+  let saved = 0,
+    error = '';
+  const env: any = {
+    ...accounting,
+    ready: true,
+    busy: false,
+    fileBusy: false,
+    handedOff: { current: false },
+    lock: { current: false },
+    group: focused,
+    expense: bill,
+    draft,
+    descriptionInput: { current: null },
+    descriptionError: 'Description invalid',
+    pendingSave: { current: null },
+    store: { write: async () => {} },
+    setError: (value: string) => (error = value),
+    setSaving() {},
+    onSave: async () => saved++,
     usesPayerAmounts: (value: any) => value.multiplePayers || value.payerIds.length > 1,
     paise: accounting.rupeesToPaise,
   };
-  Object.assign(env, new Function('env', `with(env){${ts.transpile(`const ${accepted}`, { target: ts.ScriptTarget.ES2022 })};return {acceptedExpense}}`)(env));
+  Object.assign(
+    env,
+    new Function(
+      'env',
+      `with(env){${ts.transpile(`const ${accepted}`, { target: ts.ScriptTarget.ES2022 })};return {acceptedExpense}}`,
+    )(env),
+  );
   await bind('../src/useBillDraft.ts', ['save'], env).save();
   assert.equal(saved, 1, `Description-only edit was rejected: ${error}`);
   env.handedOff.current = false;

@@ -7,17 +7,34 @@ import ts from 'typescript';
 const source = readFileSync(new URL('../src/layoutTransition.web.ts', import.meta.url), 'utf8');
 function harness() {
   const frames = new Map<number, () => void>();
-  let sequence = 0, listener: (event: { matches: boolean }) => void = () => {};
-  const preference = { matches: false, addEventListener: (_: string, value: typeof listener) => { listener = value; } };
+  let sequence = 0,
+    listener: (event: { matches: boolean }) => void = () => {};
+  const preference = {
+    matches: false,
+    addEventListener: (_: string, value: typeof listener) => {
+      listener = value;
+    },
+  };
   const nodes: ReturnType<typeof node>[] = [];
   function node(top: number, opacity = '1', transform = 'none') {
     const value = {
-      top, style: { opacity, transform }, isConnected: true, parentElement: { closest: () => null },
+      top,
+      style: { opacity, transform },
+      isConnected: true,
+      parentElement: { closest: () => null },
       effect: null as null | { offset: number; opacity?: string },
       animations: [] as { keyframes: Keyframe[]; cancelled: boolean; onfinish: null | (() => void); cancel: () => void }[],
       getBoundingClientRect: () => ({ left: 0, top: value.top + (value.effect?.offset ?? 0) }),
       animate: (keyframes: Keyframe[]) => {
-        const animation = { keyframes, cancelled: false, onfinish: null as null | (() => void), cancel: () => { animation.cancelled = true; value.effect = null; } };
+        const animation = {
+          keyframes,
+          cancelled: false,
+          onfinish: null as null | (() => void),
+          cancel: () => {
+            animation.cancelled = true;
+            value.effect = null;
+          },
+        };
         value.animations.push(animation);
         return animation;
       },
@@ -27,15 +44,34 @@ function harness() {
   const scope = { querySelectorAll: () => nodes };
   const exports: { animateLayout?: (enabled: boolean) => void } = {};
   runInNewContext(ts.transpile(source, { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS }), {
-    exports, document: { querySelectorAll: () => [scope], querySelector: () => scope },
+    exports,
+    document: { querySelectorAll: () => [scope], querySelector: () => scope },
     window: { matchMedia: () => preference },
-    getComputedStyle: (value: ReturnType<typeof node>) => ({ ...value.style, opacity: value.effect?.opacity ?? value.style.opacity }),
-    requestAnimationFrame: (callback: () => void) => { const id = ++sequence; frames.set(id, callback); return id; },
+    getComputedStyle: (value: ReturnType<typeof node>) => ({
+      ...value.style,
+      opacity: value.effect?.opacity ?? value.style.opacity,
+    }),
+    requestAnimationFrame: (callback: () => void) => {
+      const id = ++sequence;
+      frames.set(id, callback);
+      return id;
+    },
     cancelAnimationFrame: (id: number) => frames.delete(id),
   });
-  return { node, nodes, frames, animateLayout: exports.animateLayout!,
-    frame: () => { const pending = [...frames.values()]; frames.clear(); pending.forEach(callback => callback()); },
-    reduce: () => { preference.matches = true; listener({ matches: true }); },
+  return {
+    node,
+    nodes,
+    frames,
+    animateLayout: exports.animateLayout!,
+    frame: () => {
+      const pending = [...frames.values()];
+      frames.clear();
+      pending.forEach((callback) => callback());
+    },
+    reduce: () => {
+      preference.matches = true;
+      listener({ matches: true });
+    },
   };
 }
 

@@ -1,3 +1,4 @@
+import { avatarCorner, selection } from './theme';
 import { pageGutter } from './pageLayout';
 import React from 'react';
 import { Animated, ScrollView, StyleSheet, View } from 'react-native';
@@ -7,6 +8,9 @@ import { shortPersonName, type BillTarget } from './billTargets';
 import { SelectionIndicator } from './SelectionIndicator';
 import { Button, SectionHeading, useUI } from './ui';
 import type { useBillSuggestions } from './useBillSuggestions';
+
+const avatarSize = 56;
+const badgeInset = avatarCorner(avatarSize) - selection.badge / 2;
 
 type Suggestion = ReturnType<typeof useBillSuggestions>;
 type Props = Pick<Suggestion, 'fadeIn' | 'hasSuggestion' | 'setCardFrame'> & {
@@ -72,8 +76,8 @@ export function BillTargetRecent({
                 style={styles.recentItem}
               >
                 <View>
-                  <BillTargetAvatar target={target} size={56} />
-                  {checked && <SelectionIndicator checked badge />}
+                  <BillTargetAvatar target={target} size={avatarSize} />
+                  {checked && <SelectionIndicator checked badge badgeInset={badgeInset} />}
                 </View>
                 <Text numberOfLines={1} ellipsizeMode="tail" style={[ui.caption, styles.recentLabel]}>
                   {target.kind === 'person' ? shortPersonName(target.name) : target.name}
@@ -88,7 +92,7 @@ export function BillTargetRecent({
 }
 const styles = StyleSheet.create({
   sectionMargin: { marginHorizontal: pageGutter },
-  recent: { gap: 8, marginBottom: 10 },
+  recent: { gap: 0 },
   recentRow: { minHeight: 80 },
   recentContent: { paddingHorizontal: pageGutter - 8 },
   recentItem: { width: 72, minHeight: 80, alignItems: 'center', gap: 4 },

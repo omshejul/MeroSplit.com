@@ -4,6 +4,7 @@ let scheduled = false;
 export function animateLayout(enabled: boolean, duration = 180) {
   if (!enabled || scheduled) return;
   scheduled = true;
-  LayoutAnimation.configureNext({ duration, create: { type: 'easeInEaseOut', property: 'opacity' }, update: { type: 'easeInEaseOut' }, delete: { type: 'easeInEaseOut', property: 'opacity' } });
+  LayoutAnimation.configureNext({ duration, create: { type: 'easeInEaseOut', property: 'opacity' }, update: { type: 'easeInEaseOut' },
+    delete: { type: 'easeInEaseOut', property: 'opacity' } });
   queueMicrotask(() => { scheduled = false; });
 }

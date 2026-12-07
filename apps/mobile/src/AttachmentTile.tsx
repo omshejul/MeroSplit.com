@@ -1,9 +1,13 @@
 import React from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Platform, View, type ViewStyle } from 'react-native';
 import { Text } from 'react-native-paper';
 import { Icon, IconButton, radii, useUI } from './ui';
 
 export const attachmentDiameter = 64;
+const attachmentRadius = attachmentDiameter / 2;
+const countDiameter = 20;
+const countInset = 8;
+const webFocusGeometry: ViewStyle = { outlineOffset: -2 };
 
 export default function AttachmentTile({
   thumbnail,
@@ -26,46 +30,52 @@ export default function AttachmentTile({
   onPress?: () => void;
   triggerRef?: React.Ref<React.ComponentRef<typeof View>>;
 }) {
-  const { palette } = useUI();
+  const { palette, ui } = useUI();
+  const addBadge = canAdd && !warning && count === 0;
+  const symbol = <Icon name="attachment" size={26} color={palette.accent} />;
   return (
     <View style={{ width: attachmentDiameter, height: attachmentDiameter }}>
       <IconButton
         ref={triggerRef}
         diameter={attachmentDiameter}
+        focusRingInset
         accessibilityLabel={label}
         accessibilityState={{ busy: loading }}
         disabled={disabled}
         onPress={onPress}
-        style={{ overflow: 'hidden' }}
-        icon={() => (loading ? <ActivityIndicator color={palette.accent} /> : (thumbnail ?? <Icon name="attachment" size={26} />))}
+        style={[
+          { borderRadius: attachmentRadius, backgroundColor: palette.accentTint, overflow: 'hidden' },
+          Platform.OS === 'web' && webFocusGeometry,
+        ]}
+        icon={() => loading ? <ActivityIndicator color={palette.accent} /> : thumbnail ?? (
+          <View style={(addBadge || count > 0) && { transform: [{ translateX: -3 }, { translateY: 3 }] }}>{symbol}</View>
+        )}
       />
-      {!loading && (warning || count > 0 || canAdd) && (
+      {!loading && addBadge && (
+        <View pointerEvents="none" accessible={false} aria-hidden style={{ position: 'absolute', top: 12, right: 12 }}>
+          <Icon name="add" size={14} color={palette.accent} />
+        </View>
+      )}
+      {!loading && (warning || count > 0) && (
         <View
           pointerEvents="none"
           accessible={false}
           aria-hidden
           style={{
             position: 'absolute',
-            top: -2,
-            right: -2,
-            minWidth: 22,
-            height: 22,
-            paddingHorizontal: 4,
+            top: countInset,
+            right: countInset,
+            width: countDiameter,
+            height: countDiameter,
             borderRadius: radii.pill,
-            borderWidth: 2,
-            borderColor: palette.background,
-            backgroundColor: warning ? palette.warning : count ? palette.text : palette.accent,
+            backgroundColor: count > 0 ? palette.accent : palette.warning,
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          {warning || count ? (
-            <Text maxFontSizeMultiplier={1.2} style={{ fontSize: 12, lineHeight: 16, fontWeight: '600', color: palette.background }}>
-              {warning ? '!' : count}
-            </Text>
-          ) : (
-            <Icon name="add" size={12} color={palette.onAccent} />
-          )}
+          <Text maxFontSizeMultiplier={1.2} style={[ui.micro, { fontWeight: '600', color: count > 0 ? palette.onAccent : palette.background }]}>
+            {count > 0 ? count > 99 ? '99+' : count : '!'}
+          </Text>
         </View>
       )}
     </View>

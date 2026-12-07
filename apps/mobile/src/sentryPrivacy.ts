@@ -1,5 +1,12 @@
 // Keep diagnostic identifiers and timings. Never send record content or credentials.
-const segments = new Set('api v1 _allauth app browser auth code request confirm link inspect exchange resume renew google apple challenge token session me groups expenses settlements summary history transactions activity attempts payment-attempts launch cancel reverse payments participants invite invites invitations notifications preferences channels foreground chat chat-conversations attachments versions expense-icons account profile photo avatar uploads media download files sign-in-methods email statements balance-statements bill-email-entry ledger-heads export import pending health ready app-releases simplify leave restore archive opening acknowledge join nickname name upi'.split(' '));
+const segments = new Set((
+  'api v1 _allauth app browser auth code request confirm link inspect exchange resume renew google apple challenge token ' +
+  'session me groups expenses settlements summary history transactions activity attempts payment-attempts launch cancel ' +
+  'reverse payments participants invite invites invitations notifications preferences channels foreground chat ' +
+  'chat-conversations attachments versions expense-icons account profile photo avatar uploads media download files ' +
+  'sign-in-methods email statements balance-statements bill-email-entry ledger-heads export import pending health ready ' +
+  'app-releases simplify leave restore archive opening acknowledge join nickname name upi'
+).split(' '));
 export function diagnosticRoute(value: unknown): string {
   if (typeof value !== 'string') return '/unknown';
   const input = value.replace(/^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS) /, '');
@@ -28,8 +35,11 @@ export function scrubBreadcrumb<T extends { category?: string; type?: string; da
   return null;
 }
 function safeContexts(contexts: any) {
-  const fields: Record<string, string[]> = { trace: ['trace_id','span_id','parent_span_id','op','status','origin'], app: ['app_identifier','app_version','app_build','app_start_time'], os: ['name','version','build','kernel_version'], device: ['family','model','model_id','arch','manufacturer','brand','simulator','screen_width_pixels','screen_height_pixels'], browser: ['name','version'], runtime: ['name','version'] };
-  return Object.fromEntries(Object.entries(fields).flatMap(([name, keys]) => contexts?.[name] ? [[name, Object.fromEntries(keys.filter(key => ['string','number','boolean'].includes(typeof contexts[name][key])).map(key => [key, contexts[name][key]]))]] : []));
+  const fields: Record<string, string[]> = { trace: ['trace_id','span_id','parent_span_id','op','status','origin'], app: ['app_identifier','app_version',
+    'app_build','app_start_time'], os: ['name','version','build','kernel_version'], device: ['family','model','model_id','arch','manufacturer','brand',
+    'simulator','screen_width_pixels','screen_height_pixels'], browser: ['name','version'], runtime: ['name','version'] };
+  return Object.fromEntries(Object.entries(fields).flatMap(([name, keys]) => contexts?.[name] ? [[name, Object.fromEntries(keys.filter(key => ['string',
+    'number','boolean'].includes(typeof contexts[name][key])).map(key => [key, contexts[name][key]]))]] : []));
 }
 export function scrubSentrySpan<T extends Record<string, any>>(span: T): T {
   const clean: Record<string, any> = span;

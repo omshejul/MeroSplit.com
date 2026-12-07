@@ -24,7 +24,7 @@ export default function BillSummary({
   const summary = showHeading ? (
     <>
       <View style={[styles.heading, prominent && styles.prominentHeading]}>
-        {leading}{heading ?? <SectionHeading>{title}</SectionHeading>}
+        {leading}{heading ?? <SectionHeading spacing="none">{title}</SectionHeading>}
       </View>
       {amountText}
     </>

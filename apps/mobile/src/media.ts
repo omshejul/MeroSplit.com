@@ -5,7 +5,8 @@ import type { Database } from './storage.ts';
 import type { Session, Command } from './types.ts';
 import { clearStagedMedia, mediaFilePart, readMediaBytes } from './mediaPlatform.ts';
 import { sessionRequest } from './transport.ts';
-export { validateMedia, pickMedia, clearPickedMedia, stageMediaUpload, clearStagedMedia, openPrivateMedia, clearMediaPreview, clearMediaPreviews } from './mediaPlatform.ts';
+export { validateMedia, pickMedia, clearPickedMedia, stageMediaUpload, clearStagedMedia, openPrivateMedia, clearMediaPreview,
+  clearMediaPreviews } from './mediaPlatform.ts';
 
 export type MediaMetadata = { id: string; name: string; content_type: string; size: number };
 export type MediaSource = boolean | 'camera';
@@ -31,7 +32,8 @@ export async function uploadMedia<T>(session: Session, path: string, file: Picke
   try {
     const response = await sessionRequest(session, `/api/v1${path}`, { method: 'POST', body, signal: controller.signal }, fetcher)
       .catch(() => { throw new Error('Could not confirm the upload. Refresh to check whether it finished, then try again.'); });
-    if (!response.headers.get('content-type')?.includes('json')) throw new ApiError(response.ok ? 502 : response.status, 'Could not confirm the upload. Refresh to check whether it finished, then try again.');
+    if (!response.headers.get('content-type')?.includes('json')) throw new ApiError(response.ok ? 502 : response.status,
+      'Could not confirm the upload. Refresh to check whether it finished, then try again.');
     const data = await response.json();
     if (!response.ok) throw new ApiError(response.status, String(data.detail ?? data.error ?? 'Could not upload this file.'));
     return data as T;
@@ -42,7 +44,8 @@ export async function uploadMedia<T>(session: Session, path: string, file: Picke
 
 // Call before wiping the deleting account's drafts. Sign-out must retain these
 // bytes so that a later sign-in can retry the same immutable upload.
-export async function clearAccountMediaUploads(db: Database, session: Session, cleanup: (file: PickedMedia) => Promise<void> = clearStagedMedia): Promise<void> {
+export async function clearAccountMediaUploads(db: Database, session: Session, cleanup: (file: PickedMedia) => Promise<void> = clearStagedMedia):
+  Promise<void> {
   const rows = await db.getAllAsync<{ body: string }>("SELECT body FROM drafts WHERE owner=?", accountOwner(session));
   for (const row of rows) {
     try {
@@ -72,7 +75,8 @@ export async function enqueueExpenseWithMedia(db: Database, session: Session, co
   const snapshot = JSON.parse(JSON.stringify(upload)) as PendingMediaUpload;
   const billPath = `/groups/${command.group_id}/expenses`;
   const validPath = command.path === billPath || command.path === '/quick-splits/expenses' && command.group_id.startsWith('quick-');
-  if (command.method !== 'POST' || !validPath || snapshot.path !== `${billPath}/${command.body.id}/attachments`) throw new Error('This saved file belongs to a different bill.');
+  if (command.method !== 'POST' || !validPath || snapshot.path !== `${billPath}/${command.body.id}/attachments`) throw new Error(
+    'This saved file belongs to a different bill.');
   await db.withExclusiveTransactionAsync(async tx => {
     await writeMediaUpload(tx, session, snapshot);
     if (replacing) await discardCommand(tx, accountOwner(session), replacing);
@@ -106,7 +110,8 @@ async function serializeMedia<T>(db: Database, session: Session, path: string, w
   try { return await job; } finally { if (jobs.get(key) === job) jobs.delete(key); }
 }
 
-export async function removePendingMediaUpload(db: Database, session: Session, path: string, send: typeof request = request, cleanup = clearStagedMedia, selected?: PendingMediaUpload): Promise<void> {
+export async function removePendingMediaUpload(db: Database, session: Session, path: string, send: typeof request = request, cleanup = clearStagedMedia,
+  selected?: PendingMediaUpload): Promise<void> {
   // Capture the selected identity before waiting: a successful upload clears
   // its draft, but this explicit removal still needs to delete that file.
   const pending = selected ?? await pendingMediaUpload(db, session, path);
@@ -117,17 +122,20 @@ export async function removePendingMediaUpload(db: Database, session: Session, p
     // the explicit remove action also removes that exact accepted attachment.
     const accepted = (await send<MediaList>(session, path)).attachments.find(item => item.id === pending.id);
     if (accepted) await send(session, `${path}/${encodeURIComponent(pending.id)}`, 'DELETE');
-    await db.runAsync("DELETE FROM drafts WHERE owner=? AND group_id=? AND json_extract(body,'$.id')=?", accountOwner(session), uploadDraftKey(path), pending.id);
+    await db.runAsync("DELETE FROM drafts WHERE owner=? AND group_id=? AND json_extract(body,'$.id')=?", accountOwner(session), uploadDraftKey(path),
+      pending.id);
     await cleanup(pending.file);
   });
 }
 
-export async function retryMediaUpload(db: Database, session: Session, path: string, send: typeof request = request, post: typeof uploadMedia = uploadMedia, cleanup: (file: PickedMedia) => Promise<void> = clearStagedMedia, current: () => boolean = () => true): Promise<MediaMetadata> {
+export async function retryMediaUpload(db: Database, session: Session, path: string, send: typeof request = request, post: typeof uploadMedia = uploadMedia,
+  cleanup: (file: PickedMedia) => Promise<void> = clearStagedMedia, current: () => boolean = () => true): Promise<MediaMetadata> {
   const selected = await pendingMediaUpload(db, session, path);
   if (!selected || selected.path !== path) throw new Error('There is no saved upload for this bill.');
   return serializeMedia(db, session, path, () => performMediaUpload(db, session, path, send, post, cleanup, current, selected));
 }
-async function performMediaUpload(db: Database, session: Session, path: string, send: typeof request, post: typeof uploadMedia, cleanup: (file: PickedMedia) => Promise<void>, current: () => boolean, selected: PendingMediaUpload): Promise<MediaMetadata> {
+async function performMediaUpload(db: Database, session: Session, path: string, send: typeof request, post: typeof uploadMedia, cleanup: (file: PickedMedia) =>
+  Promise<void>, current: () => boolean, selected: PendingMediaUpload): Promise<MediaMetadata> {
   const pending = await pendingMediaUpload(db, session, path);
   if (!pending || pending.id !== selected.id) {
     // An earlier worker may have completed this exact upload while we waited.
@@ -150,7 +158,8 @@ async function performMediaUpload(db: Database, session: Session, path: string, 
       // Even a rejected file stays available for preview, export and recovery.
       if (!current()) throw cause;
       if (cause instanceof ApiError && [400, 413, 415, 422].includes(cause.status)) {
-        await db.runAsync('UPDATE drafts SET body=? WHERE owner=? AND group_id=? AND body=?', JSON.stringify({ ...pending, rejection: cause.message }), accountOwner(session), uploadDraftKey(path), JSON.stringify(pending));
+        await db.runAsync('UPDATE drafts SET body=? WHERE owner=? AND group_id=? AND body=?', JSON.stringify({ ...pending, rejection: cause.message }),
+          accountOwner(session), uploadDraftKey(path), JSON.stringify(pending));
         throw cause;
       }
       try { accepted = (await send<MediaList>(session, path)).attachments.find(item => item.id === pending.id); }
@@ -165,14 +174,16 @@ async function performMediaUpload(db: Database, session: Session, path: string, 
 
 export async function freshMediaUrl(session: Session, id: string, send: typeof request = request): Promise<string> {
   const result = await send<{ url: string; expires_at: string }>(session, `/media/${encodeURIComponent(id)}/url`);
-  if (!result.url.startsWith('https://') || !Number.isFinite(Date.parse(result.expires_at)) || Date.parse(result.expires_at) <= Date.now()) throw new Error('The file link is unavailable. Refresh and try again.');
+  if (!result.url.startsWith('https://') || !Number.isFinite(Date.parse(result.expires_at)) || Date.parse(result.expires_at) <= Date.now()) throw new Error(
+    'The file link is unavailable. Refresh and try again.');
   return result.url;
 }
 
 export async function mediaThumbnail(session: Session, media: MediaMetadata, send: typeof request = request): Promise<string> {
   if (media.content_type !== 'application/pdf') return freshMediaUrl(session, media.id, send);
   const result = await send<{ data_url: string }>(session, `/media/${encodeURIComponent(media.id)}/thumbnail`);
-  if (typeof result.data_url !== 'string' || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(result.data_url) || result.data_url.length > 100_000) throw new Error('The file preview is unavailable.');
+  if (typeof result.data_url !== 'string' || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(result.data_url) ||
+    result.data_url.length > 100_000) throw new Error('The file preview is unavailable.');
   return result.data_url;
 }
 
@@ -190,7 +201,8 @@ export async function readPrivateMedia<T>(session: Session, id: string, read: (u
 
 
 
-export function mediaSize(bytes: number): string { return bytes < 1_048_576 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1_048_576).toFixed(1)} MB`; }
+export function mediaSize(bytes: number): string { return bytes < 1_048_576 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1_048_576).toFixed(
+  1)} MB`; }
 
 // Upload only after the bill exists. GET/reconciliation in retryMediaUpload also
 // makes a lost bill response or upload response safe to retry with the same IDs.

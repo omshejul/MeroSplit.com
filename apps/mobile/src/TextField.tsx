@@ -12,12 +12,14 @@ export type TextFieldProps = React.ComponentPropsWithRef<typeof KeyboardInput> &
   label: string;
   error?: string;
   helper?: string;
+  frameStyle?: StyleProp<ViewStyle>;
   containerStyle?: StyleProp<ViewStyle>;
   left?: React.ReactNode;
   right?: React.ReactNode;
   hideLabel?: boolean;
   centerPlaceholder?: boolean;
   compactMultiline?: boolean;
+  size?: 'standard' | 'compact';
 };
 
 export type FieldInput = React.ComponentRef<typeof KeyboardInput>;
@@ -28,6 +30,7 @@ export function TextField({
   helper,
   style,
   containerStyle,
+  frameStyle,
   left,
   right,
   hideLabel,
@@ -35,6 +38,7 @@ export function TextField({
   placeholderTextColor,
   multiline,
   compactMultiline,
+  size = 'standard',
   keyboardType = 'default',
   onFocus,
   onBlur,
@@ -48,12 +52,14 @@ export function TextField({
   const feedback = error || helper;
   const hasAccessories = right !== undefined || left !== undefined;
   const fullMultiline = multiline && !compactMultiline;
+  const compact = !multiline && size === 'compact';
   // UIKit can keep a stale placeholder position after the neighboring Amount field autofocuses.
   const centeredPlaceholder = centerPlaceholder && Platform.OS === 'ios' && !multiline && !hasAccessories && !!input.placeholder;
   const placeholderColor = placeholderTextColor ?? palette.muted;
   const { paddingHorizontal: fieldHorizontalPadding, paddingVertical: _vertical, ...filledField } = ui.field;
   const frame = [
     fullMultiline ? [filledField, styles.multiline] : ui.field,
+    compact && styles.compact,
     { borderColor: error ? palette.negative : focused ? palette.accent : 'transparent' },
   ];
   const field = (
@@ -76,7 +82,7 @@ export function TextField({
         onBlur?.(event);
       }}
       style={[
-        hasAccessories ? [ui.field, styles.inner] : frame,
+        hasAccessories ? [ui.field, styles.inner, compact && styles.compactInner] : frame,
         !fullMultiline && styles.singleLine,
         Platform.OS === 'web' && styles.web,
         style,
@@ -92,7 +98,7 @@ export function TextField({
         </FieldLabel>
       )}
       {hasAccessories ? (
-        <View style={[frame, styles.row]}>
+        <View style={[frame, styles.row, frameStyle]}>
           {left}
           {field}
           {right}
@@ -133,6 +139,8 @@ const styles = StyleSheet.create({
   multiline: { minHeight: notesMinHeight, borderRadius: radii.multiline, padding: 16, textAlignVertical: 'top' },
   row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, gap: 8 },
   inner: { flex: 1, minWidth: 0, minHeight: 48, borderWidth: 0, paddingHorizontal: 6, backgroundColor: 'transparent' },
+  compact: { height: 44, minHeight: 44, paddingHorizontal: 12 },
+  compactInner: { height: 40, minHeight: 40, paddingHorizontal: 0 },
   placeholder: { justifyContent: 'center' },
   web: { outlineWidth: 0 },
   feedback: { marginTop: 4 },

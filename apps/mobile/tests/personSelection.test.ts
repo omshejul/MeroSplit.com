@@ -8,14 +8,26 @@ import ts from 'typescript';
 import * as accounting from '../src/accounting.ts';
 
 const body = componentSource(...billSelectionSources);
-const env: any = { animateLayout() {}, Icon: 'Icon', currencySymbol, ...accounting, React: { createElement: (type: any, props: any, ...children: any[]) => ({ type, props: props ?? {}, children }) },
-  StyleSheet: { create: (value: any) => value, hairlineWidth: 1 }, View: 'View', Text: 'Text', Button: 'Button', SettingsRow: 'SettingsRow', Avatar: 'Avatar', TextField: 'TextField',
-  useUI: () => ({ ui: {}, palette: { line: '#ddd', accent: '#639', outline: '#888' }, dark: false }) };
+const env: any = {
+  animateLayout() {},
+  Icon: 'Icon',
+  currencySymbol,
+  ...accounting,
+  React: { createElement: (type: any, props: any, ...children: any[]) => ({ type, props: props ?? {}, children }) },
+  StyleSheet: { create: (value: any) => value, hairlineWidth: 1 },
+  View: 'View',
+  Text: 'Text',
+  Button: 'Button',
+  SettingsRow: 'SettingsRow',
+  Avatar: 'Avatar',
+  TextField: 'TextField',
+  useUI: () => ({ ui: {}, palette: { line: '#ddd', accent: '#639', outline: '#888' }, dark: false }),
+};
 const code = ts.transpile(body, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React });
 const { PersonRow, SplitFields, PayerFields } = new Function(
   'env', `with(env){${code};return {PersonRow, SplitFields, PayerFields};}`,
 )(withSharedUI(env));
-const importCode = ts.transpile(componentSource('src/SplitwiseImportScreen.tsx'), {
+const importCode = ts.transpile(componentSource('src/SplitwiseReview.tsx'), {
   target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React,
 });
 const { ImportChoice, ImportIdentity, ImportPayer } = new Function(
@@ -24,7 +36,10 @@ const { ImportChoice, ImportIdentity, ImportPayer } = new Function(
 function nodes(tree: any, type: any): any[] {
   if (Array.isArray(tree)) return tree.flatMap(n => nodes(n, type));
   if (!tree) return [];
-  return [...(tree.type === type && (type !== 'Button' || tree.props.accessibilityRole === 'checkbox') ? [tree] : []), ...(tree.children ?? []).flatMap((n: any) => nodes(n, type))];
+  return [
+    ...(tree.type === type && (type !== 'Button' || tree.props.accessibilityRole === 'checkbox') ? [tree] : []),
+    ...(tree.children ?? []).flatMap((n: any) => nodes(n, type)),
+  ];
 }
 const participants = [{ id: 'a', name: 'Asha' }, { id: 'b', name: 'Dev' }, { id: 'c', name: 'Removed', removed: true }];
 const draft = { amount: '10.01', mode: 'equal', participantIds: ['a', 'b'], payerIds: ['a'], payerAmounts: {}, splitValues: {} };
@@ -43,10 +58,17 @@ test('split rows preserve rounding and selection when the whole row is tapped', 
 
 test('payer rows keep multiple payer fields and removed participant protection', () => {
   let toggled: string | undefined;
-  const tree = PayerFields({ ...props, preserveRemoved: true, draft: { ...draft, payerIds: ['a', 'c'], payerAmounts: { a: '5', c: '5.01' } }, onToggle: (id: string) => toggled = id, onAdjust: () => {} });
+  const tree = PayerFields({
+    ...props,
+    preserveRemoved: true,
+    draft: { ...draft, payerIds: ['a', 'c'], payerAmounts: { a: '5', c: '5.01' } },
+    onToggle: (id: string) => toggled = id,
+    onAdjust: () => {},
+  });
   const rows = nodes(tree, 'Button');
   assert.equal(rows.find(row => row.props.accessibilityLabel === 'c').props.disabled, true);
-  rows[0].props.onPress(); assert.equal(toggled, 'a');
+  rows[0].props.onPress();
+  assert.equal(toggled, 'a');
   assert.equal(nodes(tree, 'TextField').length, 3);
   assert.equal(nodes(tree, 'TextField').filter(field => field.props.editable).length, 1);
 });
@@ -64,7 +86,11 @@ test('person row exposes checkbox semantics and respects disabled state', () => 
 test('exact split previews retain zero shares and hide incomplete allocations', () => {
   const exact = { ...draft, mode: 'exact', splitValues: { a: '0', b: '10.01' } };
   assert.deepEqual(nodes(SplitFields({ ...props, draft: exact }), 'Button').map(row => row.props.accessibilityLabel), ['a, ₹0.00', 'b, ₹10.01']);
-  assert.ok(nodes(SplitFields({ ...props, draft: { ...exact, splitValues: { a: '', b: '10.01' } } }), 'Button').every(row => !row.props.accessibilityLabel.includes('₹')));
+  assert.ok(
+    nodes(SplitFields({ ...props, draft: { ...exact, splitValues: { a: '', b: '10.01' } } }), 'Button').every(
+      row => !row.props.accessibilityLabel.includes('₹'),
+    ),
+  );
 });
 
 test('split methods keep five single-line chips inside one horizontal row', () => {

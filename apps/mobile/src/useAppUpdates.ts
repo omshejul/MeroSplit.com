@@ -7,13 +7,16 @@ import { appStores, checkStoreUpdate } from './storeUpdate';
 import { hasOpenDialogs, subscribeDialogs } from './KeyboardDialog';
 
 type Phase = 'idle' | 'checking' | 'none' | 'downloading' | 'applying' | 'opening-store';
-type Options = { baseUrl: string; enabled: boolean; online: boolean; foreground: boolean; safe: boolean; busy: boolean; onRestart: (reload: () => Promise<void>) => Promise<void> };
+type Options = { baseUrl: string; enabled: boolean; online: boolean; foreground: boolean; safe: boolean; busy: boolean;
+  onRestart: (reload: () => Promise<void>) => Promise<void> };
 const CHECK_INTERVAL = 5 * 60 * 1000;
 
 export default function useAppUpdates(options: Options) {
   const native = Updates.useUpdates();
-  const application = Platform.OS === 'web' ? null : requireOptionalNativeModule<{ nativeApplicationVersion?: string; nativeBuildVersion?: string }>('ExpoApplication');
-  const build = application?.nativeBuildVersion ?? (Platform.OS === 'ios' ? Constants.platform?.ios?.buildNumber : Constants.platform?.android?.versionCode)?.toString();
+  const application = Platform.OS === 'web' ? null : requireOptionalNativeModule<{ nativeApplicationVersion?: string;
+    nativeBuildVersion?: string }>('ExpoApplication');
+  const build = application?.nativeBuildVersion ?? (Platform.OS === 'ios' ? Constants.platform?.ios?.buildNumber :
+    Constants.platform?.android?.versionCode)?.toString();
   const version = application?.nativeApplicationVersion;
   const store = Platform.OS === 'ios' ? appStores.ios : appStores.android;
   const supported = Platform.OS !== 'web' && !__DEV__ && Updates.isEnabled && !!Updates.runtimeVersion && Updates.channel === 'merosplit-production';
@@ -22,7 +25,8 @@ export default function useAppUpdates(options: Options) {
   const storeAvailable = !!storeBuild;
   const [downloaded, setDownloaded] = useState<string | null>(null), [dismissed, setDismissed] = useState<string | null>(null);
   const flight = useRef(false), live = useRef(true), lastAttempt = useRef(0), lastStoreAttempt = useRef(0);
-  const current = useRef({ ...options, native, supported, downloaded, storeBuild, build, version }); current.current = { ...options, native, supported, downloaded, storeBuild, build, version };
+  const current = useRef({ ...options, native, supported, downloaded, storeBuild, build, version }); current.current = { ...options, native, supported,
+    downloaded, storeBuild, build, version };
   const dialogsOpen = useSyncExternalStore(subscribeDialogs, hasOpenDialogs, () => false);
   useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
   useEffect(() => {
@@ -37,13 +41,16 @@ export default function useAppUpdates(options: Options) {
   const openingStore = phase === 'opening-store';
   const working = !!(checking || downloading || applying || openingStore);
   const progress = native.downloadProgress;
-  const percent = native.isDownloading && typeof progress === 'number' && Number.isFinite(progress) ? Math.round(Math.max(0, Math.min(1, progress)) * 100) : null;
+  const percent = native.isDownloading && typeof progress === 'number' && Number.isFinite(progress) ? Math.round(Math.max(0, Math.min(1,
+    progress)) * 100) : null;
   const label = applying ? 'Restarting…' : downloading ? percent === null ? 'Downloading…' : `Downloading ${percent}%`
-    : checking ? 'Checking…' : openingStore ? 'Opening store…' : storeAvailable ? 'Update available' : pending ? 'Restart to update' : phase === 'none' ? 'No new updates' : 'Check for update';
+    : checking ? 'Checking…' : openingStore ? 'Opening store…' : storeAvailable ? 'Update available' : pending ? 'Restart to update' : phase === 'none' ?
+      'No new updates' : 'Check for update';
 
   async function check(manual = false) {
     const state = current.current;
-    if (!live.current || !state.supported || !state.enabled || !state.foreground || flight.current || state.native.isChecking || state.native.isDownloading || state.native.isStartupProcedureRunning || state.native.isRestarting || manual && state.busy) return;
+    if (!live.current || !state.supported || !state.enabled || !state.foreground || flight.current || state.native.isChecking || state.native.isDownloading ||
+      state.native.isStartupProcedureRunning || state.native.isRestarting || manual && state.busy) return;
     const hasPending = state.native.isUpdatePending || state.downloaded;
     if (manual && !state.storeBuild && !state.online && hasPending) { setError(''); setDismissed(null); return; }
     if (!state.online) { if (manual) setError('Connect to the internet and try again.'); return; }
@@ -78,7 +85,8 @@ export default function useAppUpdates(options: Options) {
         setPhase('checking');
         const result = await Updates.checkForUpdateAsync();
         if (!live.current) return;
-        if (!result.isAvailable && !result.isRollBackToEmbedded) { if (storeCheckFailed) throw new Error('Release check failed.'); setPhase(manual ? 'none' : 'idle'); return; }
+        if (!result.isAvailable && !result.isRollBackToEmbedded) { if (storeCheckFailed) throw new Error('Release check failed.');
+          setPhase(manual ? 'none' : 'idle'); return; }
       }
       if (!current.current.enabled || !current.current.foreground || !current.current.online) { lastAttempt.current = 0; setPhase('idle'); return; }
       stage = 'downloading'; setPhase('downloading');
@@ -88,15 +96,18 @@ export default function useAppUpdates(options: Options) {
       if (storeCheckFailed && !result.isNew && !result.isRollBackToEmbedded) { stage = 'checking'; throw new Error('Release check failed.'); }
       setPhase(manual && !result.isNew && !result.isRollBackToEmbedded ? 'none' : 'idle');
     } catch {
-      if (live.current) { setPhase('idle'); if (manual) setError(stage === 'downloading' ? 'Download failed. Try again.' : "Couldn't check for updates. Try again."); }
+      if (live.current) { setPhase('idle'); if (manual) setError(stage === 'downloading' ? 'Download failed. Try again.' :
+        "Couldn't check for updates. Try again."); }
     } finally { flight.current = false; }
   }
 
-  useEffect(() => { void check(); }, [options.enabled, options.foreground, options.online, native.isStartupProcedureRunning, native.isChecking, native.isDownloading, native.isUpdateAvailable, native.isUpdatePending]);
+  useEffect(() => { void check(); }, [options.enabled, options.foreground, options.online, native.isStartupProcedureRunning, native.isChecking,
+    native.isDownloading, native.isUpdateAvailable, native.isUpdatePending]);
 
   async function restart() {
     const state = current.current;
-    if (!live.current || !pending || state.storeBuild || flight.current || !state.supported || !state.enabled || !state.foreground || !state.safe || state.busy || hasOpenDialogs()) return;
+    if (!live.current || !pending || state.storeBuild || flight.current || !state.supported || !state.enabled || !state.foreground || !state.safe ||
+      state.busy || hasOpenDialogs()) return;
     flight.current = true; setError(''); setPhase('applying');
     try { await state.onRestart(Updates.reloadAsync); }
     catch (cause) {

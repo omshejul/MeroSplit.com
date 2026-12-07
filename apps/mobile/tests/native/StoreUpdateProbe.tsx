@@ -20,7 +20,8 @@ globalThis.fetch = (async (input: any, init?: any) => String(input).startsWith('
 Linking.openURL = async (url: string) => { opened.push(url); };
 
 function Content() {
-  const update = useAppUpdates({ baseUrl: 'https://store-update.invalid', enabled: true, online: true, foreground: true, safe: true, busy: false, onRestart: async () => {} });
+  const update = useAppUpdates({ baseUrl: 'https://store-update.invalid', enabled: true, online: true, foreground: true, safe: true, busy: false,
+    onRestart: async () => {} });
   useEffect(() => {
     void SplashScreen.hideAsync();
     new File(Paths.document, 'store-update-probe.json').write(JSON.stringify({ prompt: update.promptVisible, opened, error: update.error }));
@@ -32,6 +33,7 @@ function Content() {
 }
 function Probe() {
   const navigation = useAppNavigation();
-  return <NavigationContainer ref={navigation.ref}><AppFrame><AppStack initialScreen="home" scope="store-update-probe" blocked={false} render={() => <Content />} /></AppFrame></NavigationContainer>;
+  return <NavigationContainer ref={navigation.ref}><AppFrame><AppStack initialScreen="home" scope="store-update-probe" blocked={false} render={() => <Content
+    />} /></AppFrame></NavigationContainer>;
 }
 registerRootComponent(() => <SafeAreaProvider><UIProvider><Probe /></UIProvider></SafeAreaProvider>);

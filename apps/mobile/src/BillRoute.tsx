@@ -4,7 +4,7 @@ import { BillChatEntry } from './BillChatEntry';
 import BillDetail from './BillDetail';
 import BillForm from './BillForm';
 import LoadingSpinner from './LoadingSpinner';
-import { ErrorText } from './ui';
+import { ErrorState } from './UIStates';
 import type { ExpenseIcons } from './categoryIcons';
 import type { QuickSplitDraftContext } from './expenseDraft';
 import type { QuickSplitDraft } from './billTargets';
@@ -198,9 +198,9 @@ export default function BillRoute({
         />
       )}
       {localSplitId && !split && <LoadingSpinner visible label="Opening saved bill" />}
-      {split?.failed && <ErrorText live>Could not restore this saved quick split.</ErrorText>}
+      {split?.failed && <ErrorState error="Could not restore this saved quick split." />}
       {(localSplitId ? split && !splitDraft && !split.failed : fromAddBill && !selected) && (
-        <ErrorText live>This group or person is unavailable. Go back to choose another.</ErrorText>
+        <ErrorState error="This group or person is unavailable. Go back to choose another." />
       )}
     </>
   );

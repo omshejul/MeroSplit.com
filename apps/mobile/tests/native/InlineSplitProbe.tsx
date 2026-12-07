@@ -15,14 +15,18 @@ import { UIProvider, useUI } from '../../src/ui';
 import BillForm from '../../src/BillForm';
 import type { Group, Expense } from '../../src/types';
 const names=['Anishk','Harshit Dutta','Aryan','Om Shejul','Aditya','om'];
-const expense:Expense={id:'inline-native-bill',description:'Dinner',total:'120000',date:'2026-11-01',paid:{a:'120000'},split:{mode:'exact',values:{a:'30000',b:'24000',c:'24000',d:'18000',e:'12000',f:'12000'}},shares:{a:'30000',b:'24000',c:'24000',d:'18000',e:'12000',f:'12000'},category:'food',notes:'',deleted:false,version:1};
-const group:Group={id:'inline-probe',name:'Weekend trip',version:1,owner_id:1,participants:names.map((name,index)=>({id:String.fromCharCode(97+index),name,user_id:index+1})),expenses:[expense],settlements:[],balances:{},transfers:[],activity:[]};
+const expense:Expense={id:'inline-native-bill',description:'Dinner',total:'120000',date:'2026-11-01',paid:{a:'120000'},split:{mode:'exact',values:{a:'30000',
+  b:'24000',c:'24000',d:'18000',e:'12000',f:'12000'}},shares:{a:'30000',b:'24000',c:'24000',d:'18000',e:'12000',f:'12000'},category:'food',notes:'',
+  deleted:false,version:1};
+const group:Group={id:'inline-probe',name:'Weekend trip',version:1,owner_id:1,participants:names.map((name,index)=>({id:String.fromCharCode(97+index),name,
+  user_id:index+1})),expenses:[expense],settlements:[],balances:{},transfers:[],activity:[]};
 function Probe(){
  const writes=useRef(Promise.resolve()), [stage,setStage]=useState(0), {changeColorFamily}=useUI();
  useEffect(()=>{void SplashScreen.hideAsync();if(Platform.OS==='ios')void changeColorFamily('obsidian');},[changeColorFamily]);
  // Call the production form unconditionally so the iOS gallery can render its actual split fields.
  const form=BillForm({group,expense,selfId:'d',busy:false,owner:'native-inline-fixture',writes,onSave:async()=>{}});
- const split=React.Children.toArray(form.props.children).find(child=>React.isValidElement(child)&&child.type===BillPeople&&(child.props as {icon?:string}).icon==='people') as React.ReactElement<{children:React.ReactElement<{onChange:(patch:object)=>void}>}>;
+ const split=React.Children.toArray(form.props.children).find(child=>React.isValidElement(child)&&child.type===BillPeople&&(child.props as {icon?:string
+   }).icon==='people') as React.ReactElement<{children:React.ReactElement<{onChange:(patch:object)=>void}>}>;
  const fields=split.props.children, latest=useRef(fields);latest.current=fields;
  useEffect(()=>{
   if(Platform.OS!=='ios')return;
@@ -43,4 +47,6 @@ function Probe(){
  return <KeyboardScrollView contentContainerStyle={{padding:16}}>{form}</KeyboardScrollView>;
 }
 
-registerRootComponent(()=> <SafeAreaProvider initialMetrics={initialWindowMetrics}><UIProvider><LoadingProvider><NavigationContainer><AppFrame><AppStack initialScreen="home" scope="inline-probe" blocked={false} render={()=> <Probe />} /></AppFrame></NavigationContainer></LoadingProvider></UIProvider></SafeAreaProvider>);
+registerRootComponent(()=> <SafeAreaProvider initialMetrics={initialWindowMetrics}><UIProvider><LoadingProvider><NavigationContainer><AppFrame><AppStack
+  initialScreen="home" scope="inline-probe" blocked={false} render={()=> <Probe />} /></AppFrame></NavigationContainer></LoadingProvider></UIProvider>
+  </SafeAreaProvider>);

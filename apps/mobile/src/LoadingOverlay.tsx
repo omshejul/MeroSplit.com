@@ -31,7 +31,8 @@ export default function LoadingOverlay({ inline = false }: { inline?: boolean })
     return () => document.removeEventListener('keydown', block, true);
   }, [active]);
   if (!active) return null;
-  const overlay = <View testID="loading-overlay" accessibilityViewIsModal aria-modal accessibilityRole="progressbar" accessibilityLabel="Loading" accessibilityState={{ busy: true }}
+  const overlay = <View testID="loading-overlay" accessibilityViewIsModal aria-modal accessibilityRole="progressbar" accessibilityLabel="Loading"
+    accessibilityState={{ busy: true }}
     onStartShouldSetResponder={() => true} style={styles.overlay}>
     <ActivityIndicator size="large" color={colors.primary} />
   </View>;

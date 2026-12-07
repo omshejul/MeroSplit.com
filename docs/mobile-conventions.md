@@ -4,7 +4,9 @@ These rules keep `apps/mobile` consistent and easy to change. Follow them for ev
 
 ## Files
 
-- Aim for at most 250 lines per `.ts`/`.tsx` file, and under 150 for components. 300 lines is the hard cap, enforced by a test. The test has a short allowlist for pure data or generated tables only, and each entry gives a one-line reason. Until the legacy files are split, their main-branch counts are enforced as individual ceilings.
+- Aim for at most 250 lines per `.ts`/`.tsx` file, and under 150 for components. 300 lines is the hard cap, enforced by a test. The test has a short allowlist
+  for pure data or generated tables only, and each entry gives a one-line reason. Until the legacy files are split, their main-branch counts are enforced as
+  individual ceilings.
 - Keep lines at 160 characters or fewer. Don't cram code to meet the line count.
 - One component per file, plus its small private helpers.
 - Screens compose components and hooks. API, storage, sync and draft logic live in hooks or modules, not in screen files.
@@ -12,7 +14,8 @@ These rules keep `apps/mobile` consistent and easy to change. Follow them for ev
 
 ## Shared components
 
-- Build UI from the shared components: `TextField`, `AmountField`, `Button`, `IconButton`, `Chip`, `Card`, `ListRow`, `PickerRow`, `SectionHeading`, `ScreenHeader`, `KeyboardDialog`/`FieldDialog` and `BottomSheet`.
+- Build UI from the shared components: `TextField`, `AmountField`, `Button`, `IconButton`, `Chip`, `Card`, `ListRow`, `PickerRow`, `SectionHeading`,
+  `ScreenHeader`, `KeyboardDialog`/`FieldDialog` and `BottomSheet`.
 - Screens must not import `TextInput` or `Pressable` directly. If no component fits, extend a shared component or add a new one, and don't style a one-off copy.
 - Look for an existing component before you create a new one. Consolidate duplicates rather than adding parallel versions.
 
@@ -27,7 +30,21 @@ These rules keep `apps/mobile` consistent and easy to change. Follow them for ev
   - icon badges: 12;
   - selection checkboxes: 6. The radio selection dot is 11pt.
 - Fields use the `palette.soft` fill with no visible border. Focus and error show as a 2pt ring that is always present, so the size never changes.
-- Button kinds are `primary`, `tonal`, `text` and `destructive`. Sizes are 52, 44 and 32. Every button is a pill. Chat uses a 52pt primary circular send button beside its 52pt filled field.
+- Button kinds are `primary`, `tonal`, `text` and `destructive`. Sizes are 52, 44 and 32. Every button is a pill. Chat uses a 52pt primary circular send button
+  beside its 52pt filled field.
+- The 52pt outlined Google sign-in pill is a brand exception.
+- Every action is a pill. The only exception is a dialog dismiss button (Cancel or Done), which stays text in the right-aligned action row.
+  Standalone page actions are full-width 44pt tonal pills inside the 16pt gutter, 12pt apart, under the primary action.
+  Inline actions next to a value are 32pt tonal pills. Disconnect uses the destructive kind and opens ConfirmDialog.
+- When a rounded element sits within 16pt of a container corner, the inset is equal on every side that touches, and the radii are concentric
+  (outer = inner + inset). Elements farther than 16pt from the container's corners are exempt.
+- In a 20pt card, shared rows use the 12pt `cardLayout.rowInset` on both sides for leading and trailing controls. Use the concentric 8pt
+  `cardTileRadius` for 40pt leading tiles and avatars. Text-only content starts at the 16pt `cardLayout.textInset`.
+- Group adjacent person, group and settings rows in one 20pt `ListCard`. Each row is 64pt at standard text size. Draw a one-pixel outline divider
+  from the text’s 64pt start to the trailing card edge, omitting it after the last row. Touch feedback changes only the pressed row to `softPressed`,
+  clipped to the card. Use separate cards for separate sections with 24pt spacing. Standalone balance cards are 8pt apart.
+- Leave 12pt between a row’s leading element and its text using `cardLayout.rowGap`.
+- Section headings and section labels have 24pt above and 8pt below, from `sectionSpacing`.
 - Use a 16pt page gutter. Use the shared muted `FieldLabel` for fields in screens and dialogs, including its spacing.
 - Screen titles and their context chips align to the left.
 - iOS 26 and later uses the system Liquid Glass tab bar through `react-native-screens` `Tabs`. Keep this bar native.
@@ -40,8 +57,10 @@ These rules keep `apps/mobile` consistent and easy to change. Follow them for ev
 
 ## Interaction
 
-- A user action must never move content the user is looking at. The only exception is an explicit expand or collapse of that same region, and it animates with `animateLayout` and respects Reduce Motion.
-- Transient UI, such as toasts and floating actions, overlays the content. Reserve space only for a line that will actually appear, such as one error line. Never reserve blank space.
+- A user action must never move content the user is looking at. The only exception is an explicit expand or collapse of that same region, and it animates with
+  `animateLayout` and respects Reduce Motion.
+- Transient UI, such as toasts and floating actions, overlays the content. Reserve space only for a line that will actually appear, such as one error line.
+  Never reserve blank space.
 - Dialogs size to their content and use the shared dialog. They must stay visible even if an animation is dropped.
 
 ## Changes and release
@@ -49,42 +68,63 @@ These rules keep `apps/mobile` consistent and easy to change. Follow them for ev
 - Every bill entry point (group, person, quick split, edit) uses the same form layout. Focus Amount on new bills only.
 - The iOS Date wheel uses the system font.
 - Put new user-facing copy through the shared components, so labels stay consistent. Call it "bill", never "expense".
-- Before merging: run `npx tsc --noEmit` and the mobile tests with 2 workers, check that the fingerprint is unchanged, and capture simulator screenshots from the final commit for any visual change.
+- Before merging: run `npx tsc --noEmit` and the mobile tests with 2 workers, check that the fingerprint is unchanged, and capture simulator screenshots from
+  the final commit for any visual change.
 - For OTA and store rules, see [deployment.md](deployment.md) and the root `AGENTS.md`.
 
 ## Labels and feedback
 
 - Use **Cancel** and a specific primary action in editing dialogs. Use **Done** for information and choice dialogs.
   Show the title X only when the dialog is dismissable and has no action row. Dismiss actions have no check icon.
+- Dialog actions share one right-aligned row, with the dismiss text action first, followed by tonal and primary pills.
+  Keep the title, body and action row on the same 16pt inset. Text dismiss buttons keep 12pt horizontal padding. Use the same action row in sheets.
+  Leave 12pt from the last content to the actions, using `dialogLayout.actionGap`. List rows have dividers only between rows.
+  Use the 20pt `dialogLayout.titleIcon` for dialog and sheet titles. While more vertically scrollable content remains below the viewport,
+  show a one-pixel `palette.outline` divider above the actions. Hide it at the bottom and when all content fits.
+  If actions cannot fit horizontally at 360pt, stack them at full width with a 12pt gap and the primary action on top. Labels never truncate.
+- On web, keyboard focus uses a shared 2pt accent outline. The attachment tile uses an inset outline.
 - End busy labels with `…` and keep the button width stable.
-- Use the wrapping `ErrorText` under a field or just above form actions. Animate visible changes with `animateLayout` for 150ms and leave no empty space. Page errors use `ErrorState` with a **Try again** text button.
-- Use **bill** in UI and code. Keep persisted and API names where compatibility requires them. Use **invite** as a noun and a verb, **assistant** for the feature, and **Chat** for bill conversations.
+- Use the wrapping `ErrorText` under a field or just above form actions. Animate visible changes with `animateLayout` for 150ms and leave no empty space. Page
+  errors use the 32pt `ErrorState` card. Inset the error text 16pt from the top and sides. When a retry is available, leave 12pt to a full-width
+  44pt tonal **Try again** pill with a 10pt inset on the sides and bottom.
+- Use **bill** in UI and code. Keep persisted and API names where compatibility requires them. Use **invite** as a noun and a verb, **assistant** for the
+  feature, and **Chat** for bill conversations.
 - Use **Add person**, **New group**, **New bill** for the tab and picker, and **Add bill** for the form.
 - Destructive actions use a destructive pill and the shared confirm dialog.
-- Reuse one `PersonRow`, selection indicator, `SearchField`, `EmptyState`, `DateHeader`, `SwitchRow`, and `StatusChip`. Use the shared section heading size. Show statuses in chips.
-- Person rows use 40pt avatars and a 64pt minimum height. Use a trailing checkbox for multiple choices and a radio for a single choice.
+- Reuse one `PersonRow`, selection indicator, `SearchField`, `EmptyState`, `DateHeader`, `SwitchRow`, and `StatusChip`. Use the shared section heading size.
+  Show statuses in chips.
+- Row titles and subtitles use a single line and tail truncation. Person rows use 40pt avatars and a 64pt minimum height. Use a trailing checkbox for multiple choices and a radio for a single choice.
 - Split-method and selected-person chips use `ChipRow` with single-line labels. Keep the page gutter at both ends of the row.
-- Use the 64pt `AmountField` and the circular 64pt `AttachmentTile`. Pressed controls use 0.65 opacity. Use `softPressed` for selected list rows and `accentTint` for tinted cards.
-- Use `palette.onAccent` and the 40% black `palette.scrim`. Colour literals live in the theme, with named, documented exceptions for Google brand colours and QR white.
+- Split bill rows keep a 44pt by 112pt value field between the one-line name and checkbox. Keep the field visible and empty when unchecked.
+  If the measured row leaves less than 88pt for the name at its text scale, move the field below the name with an 8pt gap. Indent dividers to the name.
+- Use the 64pt `AmountField` and the circular 64pt `AttachmentTile`. Pressed controls use 0.65 opacity. Use `softPressed` for selected list rows and
+  `accentTint` for tinted cards.
+- Use `palette.onAccent` and the 40% black `palette.scrim`. Colour literals live in the theme, with named, documented exceptions for Google brand colours and QR
+  white.
 - Dialogs fit their content within the available space. Long lists may use the shared `LONG_LIST_MAX` limit.
 - Sheets fit their content up to the available height. Longer lists scroll above the footer, where the **Done** button sits.
 - The split count and bulk action share a row. Single-choice sheets omit the count. Keep **Done** enabled for required selections.
-  Reserve the validation line above it and fade the error in and out. Reduce Motion shows or hides the error immediately.
+  Reserve the validation line while the selection is empty, and fade the error in and out. Reduce Motion shows or hides the error immediately.
+
+## Groups actions
+
+- Put the actions after the list card and **New group**. Leave 24pt after **New group** if at least one action applies.
+- Group applicable actions in one 20pt `Card` with a 16pt gutter. Use 64pt `SettingsRow`s with icon tiles, primary-weight left labels, chevrons, and row
+  dividers.
+- Use the archive icon for **Archived groups** and the hidden icon for **Removed from my list**. Keep **Review saved work** in the same card when it applies.
+- Add actions below visible content without changing the list or scroll offset. Fade them in over 150ms and show them immediately with Reduce Motion.
+- Keep bottom clearance equal to the tab bar height plus its bottom inset plus 16pt.
 
 ## Review loop
 
-From `apps/mobile/qa`, run `pnpm --filter mobile qa:web` and
-`pnpm --filter mobile qa:ios`. Pass screen IDs from `screens.json` for a focused
-round. The QA workspace keeps the commands outside the app's Expo fingerprint.
-The iOS run reuses the existing simulator app. Set
-`QA_IOS_BASE_APP` to a compatible simulator build if the local dialog-review
-artifact is unavailable. Web captures the QR dialog, and iOS captures
-the native UPI chooser. Once the QA app is installed, open the canonical
-iPhone in the Device panel and save its returned agent command as a JSON
-argument array at the path printed by the runner.
+Use `pnpm --filter mobile qa:web` from `apps/mobile/qa` as the primary review proof.
+Attach the output folder and read `measurements.json` before opening screenshots.
+Pass screen IDs from `screens.json` for a focused run.
 
-Attach the output folders to the review. Read the web `measurements.json`
-first for geometry and text flags, then open the corresponding screenshots.
-Each run records missing captures in `run.json`. Run
-`pnpm exec node ../scripts/raw-style-ratchet.ts --update` after removing raw
-style values to lower the per-file limits.
+The first full `qa:ios` run is pending. The command uses a QA build with screen
+deep links and reuses a compatible simulator binary. Set `QA_IOS_BASE_APP` if
+the local dialog-review artifact is unavailable. Check `run.json` for missing
+captures. Web covers the QR dialog and iOS covers the native UPI chooser.
+
+Run `pnpm exec node ../scripts/raw-style-ratchet.ts --update` from
+`apps/mobile/qa` after removing raw style values to lower the per-file limits.

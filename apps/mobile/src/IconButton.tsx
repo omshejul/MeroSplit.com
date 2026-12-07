@@ -5,7 +5,7 @@ import { Button, type ButtonIcon } from './Button';
 type Props = Omit<React.ComponentPropsWithRef<typeof Button>, 'title' | 'children' | 'iconOnly' | 'icon' | 'size' | 'layout'> & {
   icon: ButtonIcon;
   accessibilityLabel: string;
-  diameter?: 44 | 52 | 64;
+  diameter?: 32 | 44 | 52 | 64;
 };
 
 export function IconButton({ diameter = 44, kind = 'tonal', style, ...props }: Props) {
@@ -13,6 +13,7 @@ export function IconButton({ diameter = 44, kind = 'tonal', style, ...props }: P
     <Button
       {...props}
       iconOnly
+      size={diameter === 32 ? 'small' : 'regular'}
       kind={kind}
       style={(state) => [{ width: diameter, height: diameter, minHeight: diameter }, typeof style === 'function' ? style(state) : style]}
     />

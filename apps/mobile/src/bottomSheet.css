@@ -40,8 +40,8 @@
   touch-action:auto;
   padding:0 var(--sheet-gutter) calc(12px + env(safe-area-inset-bottom,0px));
 }
-.mero-sheet-popup[data-footer] .mero-sheet-body { padding-bottom:12px; }
-.mero-sheet-footer { flex-shrink:0; padding:0 var(--sheet-gutter) env(safe-area-inset-bottom,0px); }
+.mero-sheet-popup[data-footer] .mero-sheet-body { padding-bottom:0; }
+.mero-sheet-footer { flex-shrink:0; padding-bottom:env(safe-area-inset-bottom,0px); }
 .mero-sheet-popup[data-motion=off], .mero-sheet-overlay[data-motion=off] { transition:none; }
 @supports (-webkit-touch-callout:none) { .mero-sheet-overlay { position:absolute; } }
 @media (prefers-reduced-motion:reduce) { .mero-sheet-popup, .mero-sheet-overlay { transition:none; } }

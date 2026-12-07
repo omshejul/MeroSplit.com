@@ -15,7 +15,8 @@ export function orderTimeline(rows: GroupTransaction[], byAdded: boolean) {
   const key = (row: GroupTransaction) => {
     const record = row.kind === 'bill' ? row.bill : row.payment;
     const pending = row.kind === 'bill' ? row.bill.version === 0 : row.payment.provenance === 'pending_manual';
-    const created = record.created_at?.replace('+00:00', 'Z').replace(/(\.\d+)?Z$/, (_match, fraction) => (fraction ?? '.').padEnd(7, '0') + 'Z') ?? (pending ? '~' : '');
+    const created = record.created_at?.replace('+00:00', 'Z').replace(/(\.\d+)?Z$/, (_match, fraction) => (fraction ?? '.').padEnd(7, '0') + 'Z') ??
+      (pending ? '~' : '');
     const day = byAdded ? '' : `${row.date ? 1 : 0}|${row.date ?? ''}`;
     return `${day}|${created}|${row.kind === 'payment' ? 1 : 0}|${record.id}`;
   };

@@ -10,7 +10,8 @@ export const KeyboardVisibility = createContext<Visibility | null>(null);
 
 // Resize ancestors own keyboard avoidance. This scroller only reveals the focused
 // descendant and adds the overlap that remains in edge-to-edge Android windows.
-export default function KeyboardScrollView({ ref, children, contentContainerStyle, onLayout, onScroll, onScrollBeginDrag, onContentSizeChange, ...props }: React.ComponentPropsWithRef<typeof ScrollView>) {
+export default function KeyboardScrollView({ ref, children, contentContainerStyle, onLayout, onScroll, onScrollBeginDrag, onContentSizeChange,
+  ...props }: React.ComponentPropsWithRef<typeof ScrollView>) {
   const { motion } = useUI();
   const animate = useRef(motion.enabled); animate.current = motion.enabled;
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null), focused = useRef<Input | null>(null), offset = useRef(0);

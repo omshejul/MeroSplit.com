@@ -16,7 +16,8 @@ export function useWebInteractions(enabled: boolean) {
     };
     let pressed: HTMLElement | null = null;
     const find = (event: Event) => event.target instanceof Element ? event.target.closest<HTMLElement>(controls) : null;
-    const usable = (element: HTMLElement | null): element is HTMLElement => !!element && !element.matches(':disabled, [aria-disabled="true"]') && !element.closest('[inert], [aria-disabled="true"], [data-testid="home-tabs"]');
+    const usable = (element: HTMLElement | null): element is HTMLElement => !!element && !element.matches(':disabled, [aria-disabled="true"]') &&
+      !element.closest('[inert], [aria-disabled="true"], [data-testid="home-tabs"]');
     function feedback(element: HTMLElement, scale: number, opacity: number) {
       const previous = running.get(element);
       previous?.animation.stop();
@@ -30,7 +31,8 @@ export function useWebInteractions(enabled: boolean) {
       });
     }
     function pulse(event: Event) {
-      const element = event.type === 'change' && event.target instanceof HTMLElement && event.target.matches('input, textarea, select') ? event.target : find(event);
+      const element = event.type === 'change' && event.target instanceof HTMLElement && event.target.matches('input, textarea, select') ? event.target :
+        find(event);
       if (!usable(element)) return;
       const previous = running.get(element);
       previous?.animation.stop();
@@ -55,11 +57,13 @@ export function useWebInteractions(enabled: boolean) {
     function hover(event: PointerEvent) {
       if (event.pointerType !== 'mouse' || pressed) return;
       const element = find(event);
-      if (usable(element) && hasHoverMotion(element) && !(event.relatedTarget instanceof Node && element.contains(event.relatedTarget))) feedback(element, 1.015, 0.9);
+      if (usable(element) && hasHoverMotion(element) && !(event.relatedTarget instanceof Node && element.contains(event.relatedTarget))) feedback(element,
+        1.015, 0.9);
     }
     function leave(event: PointerEvent) {
       const element = find(event);
-      if (element && hasHoverMotion(element) && element !== pressed && !(event.relatedTarget instanceof Node && element.contains(event.relatedTarget))) feedback(element, 1, 1);
+      if (element && hasHoverMotion(element) && element !== pressed && !(event.relatedTarget instanceof Node &&
+        element.contains(event.relatedTarget))) feedback(element, 1, 1);
     }
     document.addEventListener('click', pulse, true);
     document.addEventListener('change', pulse, true);

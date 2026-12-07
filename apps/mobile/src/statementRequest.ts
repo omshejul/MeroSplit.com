@@ -5,7 +5,8 @@ export type StatementDelivery = { id: string; command_id: string | null; state: 
 const key = 'balance-statement-request';
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 
-export async function sendStatementRequest(db: Database, owner: string, createId: () => string, send: (commandId: string) => Promise<StatementDelivery>): Promise<StatementDelivery> {
+export async function sendStatementRequest(db: Database, owner: string, createId: () => string, send: (commandId: string) => Promise<StatementDelivery>):
+  Promise<StatementDelivery> {
   let commandId = '';
   await db.withExclusiveTransactionAsync(async tx => {
     commandId = await readDraft<string>(tx, owner, key) ?? createId();

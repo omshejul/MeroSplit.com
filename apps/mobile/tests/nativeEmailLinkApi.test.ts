@@ -51,15 +51,22 @@ test('native request sends disclosed email and returns existing delivered fallba
 test('native exchange uses only app POST body, no browser globals/cookies or proof in URL, and returns actual token', async () => {
   const { fetcher, calls } = mock([authenticated(2, newToken, { kind: 'group', group_id: grantId })]);
   const result = await exchangeNativeEmailLink(base, grantId, proof, undefined, fetcher);
-  assert.deepEqual(result, { session: { baseUrl: base, userId: '2', email: '2@example.invalid', displayName: 'Canonical name', token: newToken }, target: { kind: 'group', group_id: grantId }, needsName: false });
+  assert.deepEqual(result, {
+    session: { baseUrl: base, userId: '2', email: '2@example.invalid', displayName: 'Canonical name', token: newToken },
+    target: { kind: 'group', group_id: grantId },
+    needsName: false,
+  });
   const call = calls[0];
   assert.equal(call.url, `${base}/_allauth/app/v1/auth/link/exchange`);
   assert.ok(!call.url.includes(proof));
   assert.deepEqual(JSON.parse(String(call.init.body)), { grant_id: grantId, proof });
-  assert.equal(call.init.method, 'POST'); assert.equal(call.init.credentials, 'omit');
-  assert.equal(call.init.cache, 'no-store'); assert.equal(call.init.redirect, 'error');
+  assert.equal(call.init.method, 'POST');
+  assert.equal(call.init.credentials, 'omit');
+  assert.equal(call.init.cache, 'no-store');
+  assert.equal(call.init.redirect, 'error');
   assert.ok(call.init.signal instanceof AbortSignal);
-  for (const name of ['Cookie', 'X-CSRFToken', 'X-MeroSplit-Account', 'Authorization', 'X-Session-Token']) assert.equal(new Headers(call.init.headers).get(name), null);
+  for (const name of ['Cookie', 'X-CSRFToken', 'X-MeroSplit-Account', 'Authorization', 'X-Session-Token'])
+    assert.equal(new Headers(call.init.headers).get(name), null);
 });
 
 test('correct current native session reopens a used link via resume and keeps supplied exact token', async () => {
@@ -115,14 +122,21 @@ test('anonymous response loss has no recoverable preauth token and requires know
 test('another account is never paired with the old token or a missing rotated token', async () => {
   for (const token of [undefined, oldToken]) {
     const { fetcher } = mock([authenticated(2, token ?? null)]);
-    await assert.rejects(exchangeNativeEmailLink(base, grantId, proof, current, fetcher), error => error instanceof NativeEmailLinkError && error.status === 503);
+    await assert.rejects(
+      exchangeNativeEmailLink(base, grantId, proof, current, fetcher),
+      error => error instanceof NativeEmailLinkError && error.status === 503,
+    );
   }
   const { fetcher } = mock([authenticated(2, newToken)]);
   await assert.rejects(resumeNativeEmailLink(base, grantId, current, fetcher), error => error instanceof NativeEmailLinkError && error.status === 503);
 });
 
 test('foreign/corrupt/browser session metadata never sends its token to this native server', async () => {
-  for (const stale of [{ ...current, baseUrl: 'https://other.invalid' }, { ...current, baseUrl: 'bad-url' }, { ...current, token: 'browser-session:1:synthetic' }]) {
+  for (const stale of [
+    { ...current, baseUrl: 'https://other.invalid' },
+    { ...current, baseUrl: 'bad-url' },
+    { ...current, token: 'browser-session:1:synthetic' },
+  ]) {
     const { fetcher, calls } = mock([authenticated()]);
     assert.equal((await resolveNativeEmailLink(base, link(), () => true, stale, fetcher))?.session.token, newToken);
     assert.deepEqual(calls.map(action), ['exchange']); assert.equal(headerToken(calls[0]), null);
@@ -131,17 +145,26 @@ test('foreign/corrupt/browser session metadata never sends its token to this nat
 
 test('no proof never exchanges; failed/revoked/expired proof and rate responses retain their status', async () => {
   const noSession = mock([]);
-  await assert.rejects(resolveNativeEmailLink(base, { id: grantId, proof: null }, () => true, undefined, noSession.fetcher), error => error instanceof NativeEmailLinkError && error.status === 400);
+  await assert.rejects(
+    resolveNativeEmailLink(base, { id: grantId, proof: null }, () => true, undefined, noSession.fetcher),
+    error => error instanceof NativeEmailLinkError && error.status === 400,
+  );
   assert.equal(noSession.calls.length, 0);
   for (const status of [400, 429]) {
     const { fetcher, calls } = mock([Response.json({}, { status })]);
-    await assert.rejects(resolveNativeEmailLink(base, link(), () => true, undefined, fetcher), error => error instanceof NativeEmailLinkError && error.status === status);
+    await assert.rejects(
+      resolveNativeEmailLink(base, link(), () => true, undefined, fetcher),
+      error => error instanceof NativeEmailLinkError && error.status === status,
+    );
     assert.deepEqual(calls.map(action), ['exchange']);
   }
 });
 
 test('known-email renew is anonymous and only provider accepted means sent', async () => {
-  const { fetcher, calls } = mock([Response.json({ data: { accepted: true, retry_after: 60 } }), Response.json({ data: { accepted: false, retry_after: 60 } })]);
+  const { fetcher, calls } = mock([
+    Response.json({ data: { accepted: true, retry_after: 60 } }),
+    Response.json({ data: { accepted: false, retry_after: 60 } }),
+  ]);
   assert.equal(await renewNativeEmailLink(base, grantId, fetcher), 60);
   await assert.rejects(renewNativeEmailLink(base, grantId, fetcher), /Could not send a new link/);
   assert.ok(calls.every(call => headerToken(call) === null));
@@ -150,17 +173,29 @@ test('known-email renew is anonymous and only provider accepted means sent', asy
 
 test('malformed/unauthenticated success payloads never become native sessions', async () => {
   for (const body of [
-    { meta: { is_authenticated: false, session_token: newToken }, data: { user: { id: 2, email: 'two@example.invalid' }, target: { kind: 'home' }, needs_name: false } },
+    {
+      meta: { is_authenticated: false, session_token: newToken },
+      data: { user: { id: 2, email: 'two@example.invalid' }, target: { kind: 'home' }, needs_name: false },
+    },
     { meta: { session_token: newToken }, data: { user: { id: 2, email: 'two@example.invalid' }, target: { kind: 'home' }, needs_name: false } },
     { meta: { is_authenticated: true }, data: { user: { id: 2, email: 'two@example.invalid' }, target: { kind: 'home' }, needs_name: false } },
     { meta: { is_authenticated: true, session_token: newToken }, data: { user: { id: 2, email: '' }, target: { kind: 'home' }, needs_name: false } },
-    { meta: { is_authenticated: true, session_token: newToken }, data: { user: { id: 2, email: 'two@example.invalid' }, target: { kind: 'url', url: 'https://other.invalid' }, needs_name: false } },
+    {
+      meta: { is_authenticated: true, session_token: newToken },
+      data: { user: { id: 2, email: 'two@example.invalid' }, target: { kind: 'url', url: 'https://other.invalid' }, needs_name: false },
+    },
   ]) {
     const { fetcher } = mock([Response.json(body)]);
-    await assert.rejects(exchangeNativeEmailLink(base, grantId, proof, undefined, fetcher), error => error instanceof NativeEmailLinkError && error.status === 503);
+    await assert.rejects(
+      exchangeNativeEmailLink(base, grantId, proof, undefined, fetcher),
+      error => error instanceof NativeEmailLinkError && error.status === 503,
+    );
   }
   const { fetcher } = mock([new Response(`Synthetic private ${proof}`, { status: 200 })]);
-  await assert.rejects(exchangeNativeEmailLink(base, grantId, proof, undefined, fetcher), error => error instanceof NativeEmailLinkError && !error.message.includes(proof));
+  await assert.rejects(
+    exchangeNativeEmailLink(base, grantId, proof, undefined, fetcher),
+    error => error instanceof NativeEmailLinkError && !error.message.includes(proof),
+  );
 });
 
 test('newer auth epoch during resume stops the old link before exchange', async () => {
@@ -174,9 +209,15 @@ test('newer auth epoch during resume stops the old link before exchange', async 
 
 test('captured link and current token remain immutable across awaited resume', async () => {
   const response = deferred<Response>(), calls: Call[] = [], incoming = link(), saved = { ...current };
-  const fetcher: typeof fetch = async (url, init = {}) => { calls.push({ url: String(url), init }); return calls.length === 1 ? response.promise : authenticated(); };
+  const fetcher: typeof fetch = async (url, init = {}) => {
+    calls.push({ url: String(url), init });
+    return calls.length === 1 ? response.promise : authenticated();
+  };
   const result = resolveNativeEmailLink(base, incoming, () => true, saved, fetcher);
-  incoming.id = otherGrant; incoming.proof = 'q'.repeat(43); saved.token = 'c'.repeat(32); saved.userId = '3';
+  incoming.id = otherGrant;
+  incoming.proof = 'q'.repeat(43);
+  saved.token = 'c'.repeat(32);
+  saved.userId = '3';
   response.resolve(Response.json({}, { status: 400 }));
   assert.equal((await result)?.session.userId, '2');
   assert.equal(headerToken(calls[1]), oldToken);
@@ -188,28 +229,48 @@ test('newer auth epoch discards late exchange acceptance without retaining token
   let active = true;
   const fetcher: typeof fetch = async () => { started.resolve(); return response.promise; };
   const result = resolveNativeEmailLink(base, link(), () => active, undefined, fetcher);
-  await started.promise; active = false; response.resolve(authenticated());
+  await started.promise;
+  active = false;
+  response.resolve(authenticated());
   assert.equal(await result, null);
   let calls = 0;
-  await assert.rejects(resumeNativeEmailLink(base, grantId, { ...current, baseUrl: 'https://other.invalid' }, async () => { calls++; return authenticated(); }));
+  await assert.rejects(
+    resumeNativeEmailLink(base, grantId, { ...current, baseUrl: 'https://other.invalid' }, async () => { calls++; return authenticated(); }),
+  );
   assert.equal(calls, 0);
 });
 
 test('invalid native base never sends credentials or link proof', async () => {
-  for (const invalid of ['https://user:password@merosplit.test', 'https://merosplit.test?token=synthetic', 'https://merosplit.test#proof=synthetic', 'file:///tmp/example']) {
+  for (const invalid of [
+    'https://user:password@merosplit.test',
+    'https://merosplit.test?token=synthetic',
+    'https://merosplit.test#proof=synthetic',
+    'file:///tmp/example',
+  ]) {
     let calls = 0;
     await assert.rejects(exchangeNativeEmailLink(invalid, grantId, proof, current, async () => { calls++; return authenticated(); }));
     assert.equal(calls, 0);
   }
 });
 
-
-for(const status of [401,410]) test(`native inspection retries definitively revoked token ${status} anonymously without consuming proof`,async()=>{
-  const {fetcher,calls}=mock([Response.json({}, {status}),Response.json({data:{email:'two@example.invalid',user_id:2,purpose:'login',current_user_id:null,current_email:null}})]);
-  assert.deepEqual(await inspectNativeEmailLink(base,grantId,proof,current,fetcher),{email:'two@example.invalid',userId:2,purpose:'login',currentUserId:null,currentEmail:null});
-  assert.deepEqual(calls.map(action),['inspect','inspect']); assert.equal(headerToken(calls[0]),oldToken);assert.equal(headerToken(calls[1]),null);
-  assert.ok(calls.every(call=>!call.url.includes(proof)));
-});
+for (const status of [401,410])
+  test(`native inspection retries definitively revoked token ${status} anonymously without consuming proof`, async () => {
+    const {fetcher,calls} = mock([
+      Response.json({}, {status}),
+      Response.json({data:{email:'two@example.invalid',user_id:2,purpose:'login',current_user_id:null,current_email:null}}),
+    ]);
+    assert.deepEqual(await inspectNativeEmailLink(base,grantId,proof,current,fetcher), {
+      email:'two@example.invalid',
+      userId:2,
+      purpose:'login',
+      currentUserId:null,
+      currentEmail:null,
+    });
+    assert.deepEqual(calls.map(action),['inspect','inspect']);
+    assert.equal(headerToken(calls[0]),oldToken);
+    assert.equal(headerToken(calls[1]),null);
+    assert.ok(calls.every(call=>!call.url.includes(proof)));
+  });
 
 test('confirmed native switch skips resume and retains bound old-account identity on rejection or uncertain response',async()=>{
   for(const status of [200,400,410,503]) {

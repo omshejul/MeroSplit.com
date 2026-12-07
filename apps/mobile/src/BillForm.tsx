@@ -177,11 +177,10 @@ export default function BillForm(props: BillFormProps & { existingAttachments?: 
                 <NotesField value={draft.notes} disabled={disabled} onChange={(notes) => void change({ notes })} autoFocus={addingNote} />
               ) : (
                 <Button
-                  kind="text"
+                  kind="tonal"
                   title="Add note"
                   icon="add"
                   disabled={disabled}
-                  style={styles.addNote}
                   onPress={() => {
                     animateLayout(!!motion?.enabled);
                     setAddingNote(true);
@@ -218,5 +217,4 @@ const styles = StyleSheet.create({
   column: { minWidth: 0, gap: 12 },
   amountRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
   amountField: { flex: 1, minWidth: 0 },
-  addNote: { alignSelf: 'flex-start', paddingHorizontal: 0 },
 });

@@ -4,11 +4,12 @@ import { groupSettingReview, resolveGroupSetting } from './src/groupSettingRevie
 import { useSentryUser } from './src/sentry';
 import ScrollView from './src/KeyboardScrollView';
 import { hasOpenDialogs } from './src/KeyboardDialog';
-import { NoticeBanner } from './src/UIStates';
-import { animateLayout } from './src/layoutTransition';
-import ListRow from './src/ListRow';
+import { useAppConfirmation } from './src/useAppConfirmation';
+import HomeNotice from './src/HomeNotice';
+import HomeListActions from './src/HomeListActions';
+import { ErrorState, NoticeBanner } from './src/UIStates';
 import { useToast } from './src/Toast';
-import { ErrorText } from './src/ui';
+import { SectionHeading } from './src/SectionHeading';
 import { PhotoSession } from './src/Avatar';
 import { hydrateExpenseIcons } from './src/expenseIconCache';
 import { readPrefetch, readScope } from './src/prefetch';
@@ -25,8 +26,6 @@ import { quickSplitRouteId, type AppRoute, type RouteParams, type Screen } from 
 import { loadBalanceSource } from './src/balanceExplanationStorage';
 import React, { useEffect, useRef, useState } from 'react';
 import { AppState, BackHandler, Linking, Platform, RefreshControl, StyleSheet, View } from 'react-native';
-import type { AlertButton } from 'react-native';
-import { Alert } from './src/alerts';
 import { SafeAreaProvider, SafeAreaView, initialWindowMetrics } from 'react-native-safe-area-context';
 import { FoldProvider } from './src/FoldRegions';
 import * as Crypto from 'expo-crypto';
@@ -43,6 +42,7 @@ import BillRoute from './src/BillRoute';
 import BillActivityRoute from './src/BillActivityRoute';
 import { screenTitle } from './src/screenTitle';
 import { readQuickSplitDraft } from './src/expenseDraft';
+import { withPayment } from './src/groupPaymentDetail';
 import { createBillActions, withBill, type QuickBillDraft } from './src/billRoutes';
 import BillTargetPicker from './src/BillTargetPicker';
 import EditableName from './src/EditableName';
@@ -67,7 +67,6 @@ import SplitwiseImportScreen from './src/SplitwiseImportScreen';
 import AccountHeader from './src/AccountHeader';
 import GroupList from './src/GroupList';
 import { groupListRows } from './src/groupListRows';
-
 import { AddBillButton, AppFrame, pageContentStyle, ScreenHeader } from './src/AppNavigation';
 import HomeTabs, { usesNativeHomeTabs } from './src/HomeTabs';
 import HomeCreateButton from './src/HomeCreateButton';
@@ -91,13 +90,13 @@ import type { NewGroupValues } from './src/CreateGroupForm';
 import { SavedChanges, LegacyRecovery as LegacyRecords } from './src/AccountRecovery';
 import ProfileSettings from './src/ProfileSettings';
 import { AppIconPreview } from './src/AppIconSettings';
-import { shownAppIcon } from './src/appIcon';
-import { appIcons, type AppIcon } from './src/appIcons';
+import { useLaunchSplash } from './src/useLaunchSplash';
 import SignInMethods from './src/SignInMethods';
 import AppUpdates, { AppUpdatePrompt } from './src/AppUpdates';
 import useAppUpdates from './src/useAppUpdates';
 import { restartForUpdate } from './src/appUpdate';
 import { usePushNotifications } from './src/PushSettings';
+import SignOutRow from './src/SignOutRow';
 import AccountNotifications from './src/AccountNotifications';
 import { useNotificationChannels } from './src/useNotificationChannels';
 import MCPSettings from './src/MCPSettings';
@@ -111,7 +110,7 @@ import { accountDeletionInput } from './src/accountDeletion';
 import ExportData from './src/ExportData';
 import { clearAccountMediaUploads, clearMediaPreviews, clearStagedMedia, discardQuickSplit, enqueueExpenseWithMedia, retryAccountMediaUploads, type PendingMediaUpload } from './src/media';
 import type { CachedGroup, Command, Expense, Group, LegacyRecovery, Session, Settlement, HistoryResource, ActivityPage, ActivityTarget, BillRow } from './src/types';
-import { Button, IconAction, IconBadge, radii, SettingsRow, UIProvider, useUI, type Palette } from './src/ui';
+import { Button, IconAction, SettingsRow, UIProvider, useUI } from './src/ui';
 import { groupDisplayName, visiblePeopleSummary } from './src/personalBalances';
 import { useExpenseIcons } from './src/useExpenseIcons';
 import { expenseCategory, type ExpenseIconRef } from './src/categoryIcons';
@@ -119,9 +118,6 @@ import { useExpenseNotices } from './src/useExpenseNotices';
 import type { WindowFrame } from './src/expenseNotices';
 import { Text } from 'react-native-paper';
 import { LoadingProvider, useLoading } from './src/LoadingOverlay';
-import * as SplashScreen from 'expo-splash-screen';
-
-if (Platform.OS !== 'web') void SplashScreen.preventAutoHideAsync().catch(() => {});
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL ?? (Platform.OS === 'web' ? window.location.origin : APP_ORIGIN);
 const uuid = () => Crypto.randomUUID();
@@ -129,22 +125,8 @@ type Transfer = { sender: string; recipient: string; amount: string };
 type EmailEntry = { id: string | null; phase: 'opening' | 'switch' | 'target' | 'name' | 'error'; error: string; sent: boolean; target?: EmailTarget; inspection?: EmailLinkInspection; switchFromUserId?: number };
 function AppContent() {
   const { palette: colors, ui, motion, changeAppearance, changeColorFamily, changeCurrency } = useUI();
-  const s = makeStyles(colors);
   const [session, setSession] = useState<Session | null>(null), [ready, setReady] = useState(false), [expired, setExpired] = useState(false);
-  const [launchIcon, setLaunchIcon] = useState<AppIcon | null>(null);
-  useEffect(() => {
-    if (Platform.OS !== 'ios') return;
-    let live = true;
-    void shownAppIcon().then(id => {
-      if (live) setLaunchIcon(appIcons.find(icon => icon.id === id) ?? null);
-    }).catch(() => {});
-    return () => { live = false; };
-  }, []);
-  useEffect(() => {
-    if (Platform.OS === 'web' || (!ready && !(Platform.OS === 'ios' && launchIcon))) return;
-    const frame = requestAnimationFrame(() => { void SplashScreen.hideAsync().catch(() => {}); });
-    return () => cancelAnimationFrame(frame);
-  }, [ready, launchIcon]);
+  const launchIcon = useLaunchSplash(ready);
   const [storageError, setStorageError] = useState('');
   const [verifiedEmptyOwner, setVerifiedEmptyOwner] = useState(''), [emptyChatScope, setEmptyChatScope] = useState('');
   const [online, setOnline] = useState(isOnline);
@@ -209,7 +191,9 @@ function AppContent() {
   const homeGroupOffset = useRef({ owner: '', y: 0 });
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null), suppressPush = useRef<(data: unknown) => boolean>(() => false);
   const [viewport, setViewport] = useState<WindowFrame | null>(null), [scrollEpoch, setScrollEpoch] = useState(0);
-  const [alertOpen, setAlertOpen] = useState(false);
+  const { confirm, confirmation, alertOpen } = useAppConfirmation(
+    `${navigationScope}|${navigation.route.key}`, !!session && !authHeld && !expired, busy, action => launch(action),
+  );
   const [vpa, setVpa] = useState(''), [upiSetup, setUpiSetup] = useState(false), [upiAfterSplit, setUpiAfterSplit] = useState(false);
   const upiPrompts = useRef(new Set<string>());
   const profileRevision = useRef(0);
@@ -420,14 +404,6 @@ function AppContent() {
     void refresh.then(() => { if (`${ownerRef.current}|${activeGroupRef.current}` === scope) setLedgerRevision(value => value + 1); }).catch(() => {}).finally(() => setPulling(false));
   }
   usePullToRefresh(!!session && !expired && !authHeld && !busy && (screen === 'home' || screen === 'group'), pullToRefresh);
-  function showAlert(title: string, message: string, buttons: AlertButton[]) {
-    setAlertOpen(true);
-    const close = () => setAlertOpen(false);
-    Alert.alert(title, message, buttons.map(button => ({ ...button, onPress: () => { close(); button.onPress?.(); } })), { cancelable: true, onDismiss: close });
-  }
-  function confirm(title: string, message: string, action: () => Promise<unknown>, actionLabel: string) {
-    showAlert(title, message, [{ text: 'Cancel', style: 'cancel' }, { text: actionLabel, onPress: () => launch(action) }]);
-  }
   // Only an explicit profile save rewrites native credentials under its write lock.
   async function rememberName(active: Session, displayName: string, persist = true) {
     const current = () => ownerRef.current === accountOwner(active) && activeSessionRef.current?.token === active.token;
@@ -485,7 +461,6 @@ function AppContent() {
     const wasVisible = invitationStatus.current === 'shown';
     invitationStatus.current = status;
     if (visible === wasVisible) return;
-    if (navigation.ref.getCurrentRoute()?.name === 'home') animateLayout(motion.enabled, 200);
     setNeedsInvitation(visible);
   }
 
@@ -602,15 +577,6 @@ function AppContent() {
       if (group !== selected.group && !await saveReadGroup(active, group, current)) return;
       if (current()) navigate('expenseDetail', { expenseId: bill.id });
     });
-  }
-  async function withPayment(active: Session, group: Group, id: string): Promise<Group> {
-    const cached = group.settlements.find(value => value.id === id) ?? (group.focused_settlement?.id === id ? group.focused_settlement : undefined);
-    if (cached) return group;
-    let payment: Settlement & { group_version: number };
-    try { payment = await request(active, `/groups/${group.id}/settlements/${encodeURIComponent(id)}?version=${group.version}`); }
-    catch (error) { if (cached && !(error instanceof ApiError)) return group; throw error; }
-    if (payment.id !== id || payment.group_version !== group.version) throw new Error('This payment changed. Refresh and try again.');
-    return { ...group, settlements: group.settlements.map(value => value.id === id ? payment : value), focused_settlement: payment };
   }
   async function openPayment(id: string) {
     await browse(`payment:${selected?.group.id}:${id}`, async current => {
@@ -1491,12 +1457,12 @@ function AppContent() {
   const emailContent = !checkingCookie && emailEntry?.phase === 'switch' && emailEntry.inspection ? <SwitchAccountDialog currentEmail={emailEntry.inspection.currentEmail!} targetEmail={emailEntry.inspection.email} invitation={emailEntry.inspection.purpose === 'invite'} busy={busy} onSwitch={confirmAccountSwitch} onCancel={cancelAccountSwitch} />
       : !checkingCookie && emailEntry?.phase === 'name' ? <NameOnlyForm key={emailEntry.id} busy={busy} onSave={finishEmailName} />
       : <EmailLinkStatus opening={checkingCookie || emailEntry?.phase === 'opening' || emailEntry?.phase === 'target'} busy={busy} error={emailEntry?.error ?? ''} sent={!!emailEntry?.sent} canRenew={!!emailEntry?.id} onRetry={retryEmailLink} onRenew={() => void renewCurrentEmailLink()} onSignIn={leaveEmailLink} />;
-  function renderFramedScreen(route: AppRoute, focused: boolean, billQueued: () => void, insideHomeTabs = false) {
-    const content = renderScreen(route, focused, billQueued, insideHomeTabs);
+  function renderFramedScreen(route: AppRoute, focused: boolean, billQueued: () => void, insideHomeTabs = false, homeBottomPadding = 0) {
+    const content = renderScreen(route, focused, billQueued, insideHomeTabs, homeBottomPadding);
     // UIKit places the system tab bar against the window. Each tab insets its own content.
     return usesNativeHomeTabs && React.isValidElement(content) && content.type === HomeTabs ? content : <AppFrame>{content}</AppFrame>;
   }
-  function renderScreen(route: AppRoute, focused: boolean, billQueued: () => void, insideHomeTabs = false) {
+  function renderScreen(route: AppRoute, focused: boolean, billQueued: () => void, insideHomeTabs = false, homeBottomPadding = 0) {
     const busy = submissions.current.has(route.key!) || submissions.current.has(`${route.key}|attachments`);
     const screen = session && !expired ? route.name : 'login', { tab = 'Groups', groupId = null, expenseId = null, settlementId = null, activityEditId, fromAddBill, initialParticipantIds } = route.params ?? {};
     const selected = groups.find(row => row.group.id === groupId) ?? null;
@@ -1512,18 +1478,31 @@ function AppContent() {
     const noticeVisibility = { notices: notices.notices, enabled: focused && !authHeld && foreground && !expired && !alertOpen && !pushInvitationOpen && !pending.length, viewport, scrollEpoch, onVisible: notices.acknowledgeVisible };
     const browseScope = `${owner}|${session?.token}|${screen}|${tab}|${groupId}|${foreground}|${expired}|${authHeld}|${online}|${groupVersions.current}|${selected?.group.version}|${selected?.group.history?.transactions?.query ?? selected?.group.history?.bills?.query ?? ''}`;
     if (!ready) return null;
-    if (missingGroupInvite && !appLink) return <View style={pageContentStyle}><Text accessibilityRole="header" aria-level={1} style={ui.section}>Invitation unavailable</Text><Text style={ui.body}>Ask the person who invited you to send the group link again.</Text><Button title="Go to MeroSplit" kind="primary" onPress={() => { setMissingGroupInvite(false); navigate(session ? 'home' : 'login'); }} /></View>;
-    if (storageError) return <SafeAreaView role="main" style={[s.screen, pageContentStyle]}><Text accessibilityRole="header" aria-level={1} style={ui.section}>Could not open saved records</Text><ErrorText live>{storageError}</ErrorText><Button title="Retry" disabled={busy} onPress={() => launch(restore)} /></SafeAreaView>;
+    if (missingGroupInvite && !appLink) return (
+      <View style={pageContentStyle}>
+        <SectionHeading level={1}>Invite unavailable</SectionHeading>
+        <Text style={ui.body}>Ask the person who invited you to send the group link again.</Text>
+        <Button title="Go to MeroSplit" kind="primary" onPress={() => {
+          setMissingGroupInvite(false); navigate(session ? 'home' : 'login');
+        }} />
+      </View>
+    );
+    if (storageError) return (
+      <SafeAreaView role="main" style={[{ flex: 1, backgroundColor: colors.background }, pageContentStyle]}>
+        <SectionHeading level={1}>Could not open saved records</SectionHeading>
+        <ErrorState error={storageError} disabled={busy} onRetry={() => launch(restore)} />
+      </SafeAreaView>
+    );
   if (authHeld && !session) return <EmailLinkScreen title={emailEntry?.phase === 'name' ? 'Name' : 'Sign in'} busy={busy}>{emailContent}</EmailLinkScreen>;
   if (screen === 'home' && session && !insideHomeTabs) return <HomeTabs selected={tab} busy={authHeld} onAddBill={() => navigate('addBill')} onSelect={value => { setShowArchived(false); setShowHidden(false); if (value === 'Activity') { if (!readPrefetch.fresh(readScope(session), '/activity?limit=50')) activityOwner.current = ''; setActivityError(''); } navigate('home', { tab: value }); }}
-    render={value => (usesNativeHomeTabs ? renderFramedScreen : renderScreen)(
-      { ...route, params: { ...route.params, tab: value } }, focused && value === tab, billQueued, true,
+    render={(value, padding = 16) => (usesNativeHomeTabs ? renderFramedScreen : renderScreen)(
+      { ...route, params: { ...route.params, tab: value } }, focused && value === tab, billQueued, true, padding,
     )} />;
   if (screen === 'expenseIcon') return selected && expense ? <BillIconPicker key={`${owner}|${groupId}|${expense.id}`} active={focused} category={expenseCategory({ ...expense, groupId: selected.group.id, title: expense.description }, categoryIcons)}
     disabled={busy || authHeld || expired || selected.group.archived || !!expense.deleted || pending.some(row => row.body.id === expense.id && (row.attempted || row.state !== 'pending'))}
     onSelect={(category, onQueued) => changeExpenseIcon(expense, category, onQueued)} onClose={() => navigation.complete('expenseDetail', { groupId, expenseId })} />
     : <View style={pageContentStyle}>
-      <ErrorText live>Bill unavailable. Return to the group and reopen the bill.</ErrorText>
+      <ErrorState error="Bill unavailable. Return to the group and reopen the bill." />
       <Button title="Done" onPress={() => navigation.complete('group', { groupId })} />
     </View>;
   const mascotEligible = online && isOnline() && !busy && !expired && !notice && !commands.length && !legacy.length && !recoveries.length && !unavailable.length && !returns.length;
@@ -1537,40 +1516,68 @@ function AppContent() {
   const showCreate = screen === 'home' && (direct || tab === 'Groups' && !showArchived && !showHidden);
   const groupName = selected ? groupDisplayName(selected.group, session?.userId) : undefined;
   const title = screenTitle({ screen, tab, direct, showHidden, showArchived, editing: !!expenseId, billName: expense?.description, groupName });
-  const savedChangesView = <SavedChanges expanded={screen === 'savedChanges'} commands={commands} groups={groups} busy={busy} expired={expired} onOpen={row => open(() => openGroup(row))} onReview={value => open(() => reviewChange(value))} onDiscard={value => confirm('Discard saved change?', 'Export first if needed. This removes only your unsent change. A request already accepted by the server is kept there.', async () => {
-    const db = await getDatabase();
-    if (session && value.path === '/quick-splits/expenses') await discardQuickSplit(db, session, value);
-    else await discardCommand(db, owner, value.command_id);
-  }, 'Discard change')} onRetry={() => launch(sync)} />;
+  const savedChangesView = <SavedChanges expanded={screen === 'savedChanges'} commands={commands} groups={groups} busy={busy} expired={expired}
+    onOpen={row => open(() => openGroup(row))} onReview={value => open(() => reviewChange(value))}
+    onDiscard={value => launch(async () => { const db = await getDatabase();
+      if (session && value.path === '/quick-splits/expenses') await discardQuickSplit(db, session, value);
+      else await discardCommand(db, owner, value.command_id);
+    })} onRetry={() => launch(sync)} />;
   const homeContext = screen === 'home' && needsInvitation
-    ? <ListRow style={{ backgroundColor: colors.surface, borderRadius: radii.surface, paddingHorizontal: 12, marginBottom: 12 }}
-        leading={<IconBadge name="mail" size={24} />}
-        trailing={<IconAction name="close" label="Dismiss invitation notice" onPress={() => updateInvitation('dismissed')} />}>
-        <Text style={ui.rowSub} accessibilityLiveRegion="polite">A new bill includes your email. Ask a group member to send you an invitation to see the bill.</Text>
-      </ListRow>
-    : null;
-  const paymentReturns = <>{screen === 'home' && session && returns.filter(value => value.launch === 'opened' || value.decision !== null || value.launch === 'opening').slice(0, 1).map(value => <Button key={value.attemptId} title="Review payment" disabled={busy} onPress={() => open(() => browse(`return:${value.attemptId}`, async current => { const group = await fetchGroup(session, value.groupId); if (!current() || !await saveReadGroup(session, group, current) || !current()) return; setReturnAttemptId(value.attemptId); setTransfer({ sender: value.sender, recipient: value.recipient, amount: value.amount }); navigate('settle', { groupId: group.id }); }))} />)}</>;
+    ? <HomeNotice onDismiss={() => updateInvitation('dismissed')}>A new bill includes your email. Ask a group member to send you
+        an invitation to see the bill.</HomeNotice> : null;
+  function viewGroupList(show: (visible: boolean) => void) {
+    show(true);
+    scroll.current?.scrollTo({ y: 0, animated: motion.enabled });
+  }
+  const reviewPayment = screen === 'home' && session &&
+    returns.find(value => value.launch === 'opened' || value.decision !== null || value.launch === 'opening');
+  const onReviewPayment = reviewPayment && session ? () => open(() => browse(`return:${reviewPayment.attemptId}`, async current => {
+      const group = await fetchGroup(session, reviewPayment.groupId);
+      if (!current() || !await saveReadGroup(session, group, current) || !current()) return;
+      setReturnAttemptId(reviewPayment.attemptId);
+      setTransfer({ sender: reviewPayment.sender, recipient: reviewPayment.recipient, amount: reviewPayment.amount });
+      navigate('settle', { groupId: group.id });
+    })) : undefined;
+  const paymentReturns = onReviewPayment && <Button title="Review payment" disabled={busy} onPress={onReviewPayment} />;
   const groupView = screen === 'group' && selected && preview ? <GroupScreen revealRecord={route.params?.revealRecord} revealRequest={route.params?.revealRequest} session={session} iconsActive={foreground && !expired && !authHeld} bottomClearance={expenseClearance} categoryIcons={categoryIcons} header={<>{preview.quick_split && !preview.archived && !!selfId && <EditableName
     name={preview.name} title="Name group" label="Name group" buttonTitle="Name group" path="/name"
     version={selected.group.version} busy={busy} editable onAction={groupAction} />}</>} previewError={previewError} noticeVisibility={noticeVisibility} key={`${owner}|${groupId}`} group={preview} accepted={selected.group} revision={ledgerRevision} liveRevision={liveRevision} onUpdatesAvailable={setLedgerUpdates} pending={pending} busy={busy} selfId={selfId} onLoadBalanceGroup={loadBalanceGroup} pagingScope={browseScope} active={focused && foreground && !expired && !authHeld} online={online} onRefresh={pullToRefresh} refreshing={false} onPrefetchPayment={payment => { if (session && selected && !pending.length && !selected.group.settlements.some(value => value.id === payment.id)) void prefetchRead(session, `/groups/${selected.group.id}/settlements/${encodeURIComponent(payment.id)}?version=${selected.group.version}`); }} onPrefetchBill={bill => { if (session && selected && !pending.length && !selected.group.expenses.some(value => value.id === bill.id)) void prefetchRead(session, `/groups/${selected.group.id}/expenses/${encodeURIComponent(bill.id)}?version=${selected.group.version}`); }} onVisibleBills={ids => { if (ownerRef.current === owner && activeGroupRef.current === groupId) setVisibleBills({ scope: `${owner}|${groupId}`, ids }); }} onHistoryPage={(resource, direction, query, signal, target) => historyPage(resource, direction, query, target, signal)} onExpense={value => { void openBill(value).catch(() => {}); }} onPayment={value => { void openPayment(value.id).catch(() => {}); }} onSettle={value => { setReturnAttemptId(null); setTransfer(value ? personalTransfers(preview, selfId).find(row => row.sender === value.sender && row.recipient === value.recipient) : undefined); navigate('settle'); }} onReverse={value => confirm('Reverse payment record?', 'This removes the payment from the group’s balances.', () => reversePayment(value), 'Reverse payment')} /> : null;
-
-  const activityView = screen === 'home' && tab === 'Activity' && session ? <ActivityScreen liveRevision={liveRevision} categoryIcons={categoryIcons} onVisibleExpenses={refs => { if (ownerRef.current === owner && activeSessionRef.current?.token === session.token) setVisibleActivity({ scope: `${owner}|${session.token}`, refs }); }} header={homeContext} footer={<>{paymentReturns}{screen === 'home' && tab === 'Activity' && session && <ChatInbox key={owner} session={session} active={focused && foreground && !authHeld && !expired && online} busy={busy} onEmptyChange={empty => chatInboxEmptyChanged(session, empty)} onOpen={(groupId, expenseId) => { void openActivityTarget({ kind: 'bill', groupId, expenseId }, true).catch(() => {}); }} />}</>} emptyVerified={activityEmptyVerified} showEmpty={activityEmptyVerified} items={activity?.items ?? []} busy={busy} error={activityError} hasMore={!!activity?.next_cursor} cursor={activity?.next_cursor} pagingScope={browseScope} active={focused && foreground && !expired && !authHeld} online={online} onRefresh={pullToRefresh} onLoadMore={signal => refreshActivity(true, signal)} onOpen={target => { void openActivityTarget(target).catch(() => {}); }} /> : null;
+  const activityView = screen === 'home' && tab === 'Activity' && session ? <ActivityScreen
+    liveRevision={liveRevision} categoryIcons={categoryIcons} bottomClearance={homeBottomPadding} onVisibleExpenses={refs => {
+      if (ownerRef.current === owner && activeSessionRef.current?.token === session.token) {
+        setVisibleActivity({ scope: `${owner}|${session.token}`, refs });
+      }
+    }} header={homeContext} footer={<>{paymentReturns}<ChatInbox key={owner} session={session}
+      active={focused && foreground && !authHeld && !expired && online} busy={busy}
+      onEmptyChange={empty => chatInboxEmptyChanged(session, empty)}
+      onOpen={(groupId, expenseId) => { void openActivityTarget({ kind: 'bill', groupId, expenseId }, true).catch(() => {}); }}
+    /></>} emptyVerified={activityEmptyVerified} showEmpty={activityEmptyVerified} items={activity?.items ?? []} busy={busy}
+    error={activityError} hasMore={!!activity?.next_cursor} cursor={activity?.next_cursor} pagingScope={browseScope}
+    active={focused && foreground && !authHeld && !expired} online={online} onRefresh={pullToRefresh}
+    onLoadMore={signal => refreshActivity(true, signal)} onOpen={target => { void openActivityTarget(target).catch(() => {}); }} /> : null;
   const loginContent = <SignInLayout busy={busy} onBack={session && !expired ? back : undefined}>
         {expired && <Text style={ui.body}>Sign in again to continue. Your saved changes are safe.</Text>}
         {appLink && 'groupInviteToken' in appLink && <Text style={ui.body}>Sign in to continue to your invitation. You'll review before joining.</Text>}
         {emailRequested ? <EmailLinkSent busy={busy} resendSeconds={Math.max(0, Math.ceil((retryAt - clock) / 1000))} onResend={() => launch(sendSignInLink)} onCode={() => setEmailRequested(false)} onChangeEmail={() => { setEmailRequested(false); setChallenge(null); setCode(''); }} />
-          : !challenge ? <EmailSignIn email={email} busy={busy} onEmail={setEmail} sendLabel={Platform.OS === 'web' ? 'Email me a sign-in link' : undefined} onSend={() => launch(Platform.OS === 'web' ? sendSignInLink : sendSignInCode)} secondary={Platform.OS === 'web' && <Button title="Use a code instead" kind="text" style={{ minHeight: 48 }} disabled={busy || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())} onPress={() => { if (!busy && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) launch(sendSignInCode); }} />}>
+          : !challenge ? <EmailSignIn email={email} busy={busy} onEmail={setEmail}
+            sendLabel={Platform.OS === 'web' ? 'Email me a sign-in link' : undefined}
+            onSend={() => launch(Platform.OS === 'web' ? sendSignInLink : sendSignInCode)}
+          secondary={Platform.OS === 'web' && <Button title="Use a code instead" kind="tonal"
+              disabled={busy || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())}
+              onPress={() => { if (!busy && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) launch(sendSignInCode); }} />}>
             <AppleSignInButton baseUrl={API_URL} process="login" busy={busy} onAuthenticate={authenticate => launch(() => finishGoogleSignIn('login', authenticate, 'Apple'))} />
             <GoogleSignInButton baseUrl={API_URL} process="login" busy={busy} onAuthenticate={authenticate => launch(() => finishGoogleSignIn('login', authenticate))} />
           </EmailSignIn>
           : <CodeSignIn email={email} code={code} busy={busy} resendSeconds={Math.max(0, Math.ceil((retryAt - clock) / 1000))} onCode={setCode} onConfirm={() => launch(finishSignIn)} onResend={() => launch(sendSignInCode)} onChangeEmail={() => { setChallenge(null); setCode(''); }} />}
-        {appLink && 'groupInviteToken' in appLink && <Button title="Cancel invitation" kind="text" style={{ minHeight: 48 }} disabled={busy} onPress={() => { forgetGroupInvite(); void saveGroupInvite(null).catch(() => {}); setAppLink(null); navigate(session ? 'home' : 'login'); }} />}
-        <Button title="Need help signing in?" kind="text" style={{ minHeight: 48 }} onPress={() => launch(() => Linking.openURL(`${APP_ORIGIN}/support`))} />
+        {appLink && 'groupInviteToken' in appLink && <Button title="Cancel invitation" kind="tonal" disabled={busy} onPress={() => {
+          forgetGroupInvite(); void saveGroupInvite(null).catch(() => {}); setAppLink(null); navigate(session ? 'home' : 'login');
+        }} />}
+        <Button title="Need help signing in?" kind="tonal" onPress={() => launch(() => Linking.openURL(`${APP_ORIGIN}/support`))} />
   </SignInLayout>;
     return <>
     {screen !== 'login' && screen !== 'addBill' && <ScreenHeader title={title}
       context={screen === 'expense' ? (splitDraft ? `Quick split with ${splitDraft.group.name}`
-        : groupName) : undefined}
+        : groupName) : screen === 'settle' ? preview?.name : undefined}
       onProfile={session && !authHeld && screen === 'home' ? openProfile : undefined}
       titleLines={screen === 'expenseDetail' ? 0 : 1} brand={!session} busy={busyRoutes.length > 0 || reading > 0}
       onFeedback={session && !authHeld && !expired && screen === 'home' ? () => setFeedbackOpen(true) : undefined}
@@ -1627,7 +1634,7 @@ function AppContent() {
           }}
           scrollEventThrottle={100}
           key={`${owner}|${screen}|${groupId ?? ''}`}
-          contentContainerStyle={[pageContentStyle, showAddBill && { paddingBottom: 120 }, screen === 'home' && { gap: 0 }]}
+          contentContainerStyle={[pageContentStyle, showAddBill && { paddingBottom: 120 }, screen === 'home' && { gap: 0, paddingBottom: homeBottomPadding }]}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
       contentInsetAdjustmentBehavior={Platform.OS === 'ios' ? 'automatic' : undefined}
@@ -1637,13 +1644,10 @@ function AppContent() {
 
       {screen === 'home' && (tab === 'Groups' || tab === 'Friends') && <>
         <GroupList emptyLabel={!direct && showHidden ? 'No removed groups' : !direct && showArchived ? 'No archived groups' : !direct && archivedGroups.length ? 'No active groups' : undefined} emptyVerified={!showArchived && !showHidden && !archivedGroups.length && !hiddenGroups.length && mascotEligible && !!owner && verifiedEmptyOwner === owner} decorated={!showArchived && !showHidden && !archivedGroups.length && !hiddenGroups.length} groups={visibleGroups} commands={commands} userId={session?.userId} busy={busy} direct={direct} onOpen={row => open(() => openGroup(row))} />
-        <View style={{ gap: 12, paddingTop: 12 }}>
-          {showCreate && <HomeCreateButton direct={direct} disabled={busy} onPress={() => navigate('create')} />}
-        {!direct && !showArchived && !showHidden && archivedGroups.length > 0 && <Button title="Archived groups" kind="text" disabled={busy} onPress={() => { setShowArchived(true); scroll.current?.scrollTo({ y: 0, animated: motion.enabled }); }} />}
-        {!direct && !showArchived && !showHidden && hiddenGroups.length > 0 && <Button title="Removed from my list" kind="text" disabled={busy} onPress={() => { setShowHidden(true); scroll.current?.scrollTo({ y: 0, animated: motion.enabled }); }} />}
-        {!!(legacy.length || unavailable.length) && <Button title="Review saved work" kind="text" onPress={openProfile} />}
-        {paymentReturns}
-        </View>
+        {showCreate && <HomeCreateButton direct={direct} disabled={busy} style={{ marginTop: 12 }} onPress={() => navigate('create')} />}
+        <HomeListActions disabled={busy} review={legacy.length || unavailable.length ? openProfile : undefined} payment={onReviewPayment}
+          archived={!direct && !showArchived && !showHidden && archivedGroups.length ? () => viewGroupList(setShowArchived) : undefined}
+          hidden={!direct && !showArchived && !showHidden && hiddenGroups.length ? () => viewGroupList(setShowHidden) : undefined} />
       </>}
       {screen === 'create' && session && <CreateGroupForm direct={direct} busy={busy} onCreate={values => launch(() => createGroup(values))} />}
       {(screen === 'expense' || screen === 'expenseDetail') && <BillRoute
@@ -1673,8 +1677,9 @@ function AppContent() {
         await clearPaymentReturn(await getDatabase(), owner, id); await load();
       }} returnPayment={returnPayment} onArmReturn={armPaymentReturn} onReturnPaymentChange={persistPaymentReturn} onResolveReturn={finishPaymentReturn} onSave={savePayment} onCancel={() => { setReturnAttemptId(null); back(); }} />}
       {screen === 'paymentDetail' && selected && settlement && <PaymentDetail onShowInGroup={() => navigate('group', { groupId, revealRecord: `payment:${settlement.id}` })} payment={settlement} group={preview ?? selected.group} selfId={selfId} busy={busy} canReverse={!pending.length && !selected.group.archived} onReverse={() => confirm('Reverse payment record?', 'This removes the payment from the group’s balances.', () => reversePayment(settlement), 'Reverse payment')} />}
-      {screen === 'members' && selected && <MembersScreen key={`${owner}|${groupId}`} owner={owner} session={session} onPhotoChanged={sync} group={preview ?? selected.group} selfId={selfId} busy={busy} onAction={groupAction} onMembership={action => { if (action === 'restore') launch(() => changeMembership(action)); else confirm('Delete group?', 'Leave this group and remove it from your list. Shared balances and history stay. Your saved drafts are kept.', () => changeMembership(action), 'Delete group'); }} addPersonRequest={addPersonRequest} />}
-
+      {screen === 'members' && selected && <MembersScreen key={`${owner}|${groupId}`} owner={owner} session={session} onPhotoChanged={sync}
+        group={preview ?? selected.group} selfId={selfId} busy={busy} onAction={groupAction}
+        onMembership={action => launch(() => changeMembership(action))} addPersonRequest={addPersonRequest} />}
       {screen === 'savedChanges' && (commands.length ? savedChangesView : <Text>Nothing is waiting to sync.</Text>)}
       {screen === 'import' && session && <SplitwiseImportScreen key={owner} session={session} busy={busy}
         onBusyChange={value => setSubmission(value, `${route.key}|import`)} onCancel={back}
@@ -1683,28 +1688,28 @@ function AppContent() {
         <AccountHeader onPhotoChanged={() => refreshProfilePhotos(session)} key={owner} session={session} name={myName} busy={busy} onBusyChange={value => setSubmission(value, `${route.key}|profile-photo`)} />
         <View><ProfileSettings key={`profile-settings|${owner}`} name={myName} vpa={vpa} busy={busy} onSaveName={saveName} onSaveUPI={saveUPI} onAppearance={value => perform(() => changeAppearance(value), false, 'appearance')} onColorFamily={value => perform(() => changeColorFamily(value), false, 'appearance')} onCurrency={value => perform(() => changeCurrency(value), false, 'currency')} />
           <SettingsRow rowRef={methodsRow} label="Sign-in methods" icon="key" disabled={busy || expired} onPress={() => navigate('signInMethods')} />
-          <AccountNotifications key={`account-notifications|${owner}`} session={session} push={push} channels={notificationChannels} busy={busy} onBusyChange={value => setSubmission(value, `${route.key}|notifications`)} />
+          <AccountNotifications key={`account-notifications|${owner}`} session={session} push={push} channels={notificationChannels} busy={busy} />
           <MCPSettings key={`mcp-settings|${owner}`} session={session} busy={busy} onBusyChange={value => setSubmission(value, `${route.key}|mcp`)} />
         <View><SettingsRow label="Import from Splitwise" icon="import" disabled={busy} onPress={() => navigate('import')} />
           <ExportData key={`export-data|${owner}`} busy={busy} onExport={exportData} /></View>
         {savedChangesView}
         <LegacyRecords groups={legacy} email={session.email} selected={legacySelf} busy={busy} onSelect={(id, person) => setLegacySelf(value => ({ ...value, [id]: person }))}
-          onRecover={group => confirm('Recover to this account?', `${group.name} will be linked to ${session.email}. Original history is kept in recovery records.`, async () => {
+          onRecover={group => launch(async () => {
             const result = await claimLegacyGroup(await getDatabase(), session, group.id, legacySelf[group.id], uuid);
             await load();
             if (result.status === 'conflict') { setNotice('These records need review. Their original copy is saved for export; server balances were not changed.', 'warning'); return; }
             await syncAccount(session); navigate('group', { groupId: group.id }); setNotice('Records recovered.', 'success');
-          }, 'Recover records')}
-          />
+          })} />
         <View><SettingsRow label="Feedback" icon="feedback" disabled={busy || expired} onPress={() => setFeedbackOpen(true)} /><RateMeroSplit disabled={busy || expired} /><SettingsRow external label="Privacy" icon="privacy" disabled={busy} onPress={() => launch(() => Linking.openURL(`${APP_ORIGIN}/privacy`))} /><SettingsRow external label="Help and support" icon="help" disabled={busy} onPress={() => launch(() => Linking.openURL(`${APP_ORIGIN}/support`))} /></View>
         <View>
-
-          <SettingsRow label="Sign out" icon="back" chevron={false} disabled={lock.current} onPress={() => confirm('Sign out?', storageIsDurable() ? 'Saved changes stay on this device for your next sign-in to this account.' : 'Export any temporary unsent changes before leaving. They will end when this tab closes.', async () => { await draftWrites.current; await flushChatWrites(); await endPushSession(session); await clearMediaPreviews(); await saveSession(null); changeScope(null); }, 'Sign out')} />
+          <SignOutRow key={owner} disabled={lock.current} durable={storageIsDurable()} onSignOut={() => launch(async () => {
+            await draftWrites.current; await flushChatWrites(); await endPushSession(session);
+            await clearMediaPreviews(); await saveSession(null); changeScope(null);
+          })} />
           <DeleteAccount email={session.email} busy={lock.current} onDelete={body => perform(() => deleteAccount(body))} />
         </View></View>
         {!!unavailable.length && <NoticeBanner tone="warning">Access to {unavailable.length === 1 ? 'a group has' : 'some groups have'} ended. Saved work is kept for export.</NoticeBanner>}
         {recoveries.some(value => value.status === 'conflict') && <NoticeBanner tone="warning">Some earlier records could not be safely combined. Use Export data to review their saved originals.</NoticeBanner>}
-
         <AppUpdates key={`app-updates|${owner}`} update={appUpdates} />
       </>}
     {screen !== 'home' && <ScrollBottomInset />}
@@ -1731,6 +1736,7 @@ function AppContent() {
     </View>}
   </AppFrame>
     <AppUpdatePrompt update={appUpdates} />
+    {confirmation}
     {session && !authHeld && !expired && <UPISetupDialog key={`upi-setup|${owner}|${session.token}`} afterFirstSplit={upiAfterSplit} visible={upiSetup && !(appLink && 'groupInviteToken' in appLink) && !feedbackOpen && screen !== 'settle' && screen !== 'expense' && screen !== 'billChat' && screen !== 'expenseVersions'} busy={busy} needsName={!session.displayName?.trim()} onSaveName={value => saveName(value, true)} onSave={saveUPI} onSkip={() => setUpiSetup(false)} />}
     {session && !authHeld && !expired && <FeedbackDialog key={`feedback|${owner}|${session.token}`} visible={feedbackOpen} onClose={() => setFeedbackOpen(false)} onSubmit={async body => {
       const active = session;
@@ -1760,6 +1766,3 @@ function AppContent() {
   </></NavigationContainer></PhotoSession.Provider>;
 }
 export default function App() { return <SafeAreaProvider initialMetrics={initialWindowMetrics}><FoldProvider><UIProvider><LoadingProvider><AppContent /></LoadingProvider></UIProvider></FoldProvider></SafeAreaProvider>; }
-const makeStyles = (colors: Palette) => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-});

@@ -8,6 +8,8 @@ export default function AddActionButton({ title, disabled, onPress }: { title: s
   const button = <Button title={title}
     icon={({ color }) => <Icon name="add" color={color} />}
     kind="primary"
-    disabled={disabled} onPress={onPress} style={{ minHeight: 48, borderRadius: 999, maxWidth: '100%', paddingHorizontal: 16, paddingVertical: 8, justifyContent: 'center', backgroundColor: ios ? 'transparent' : palette.accent }} />;
-  return ios ? <GlassSurface tintColor={palette.accent} interactive={!disabled} style={{ borderRadius: 999, maxWidth: '100%', borderWidth: 1, borderColor: palette.line }}>{button}</GlassSurface> : button;
+    disabled={disabled} onPress={onPress} style={{ minHeight: 48, borderRadius: 999, maxWidth: '100%', paddingHorizontal: 16, paddingVertical: 8,
+      justifyContent: 'center', backgroundColor: ios ? 'transparent' : palette.accent }} />;
+  return ios ? <GlassSurface tintColor={palette.accent} interactive={!disabled} style={{ borderRadius: 999, maxWidth: '100%', borderWidth: 1,
+    borderColor: palette.line }}>{button}</GlassSurface> : button;
 }

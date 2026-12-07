@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useEffect, useId, useLayoutEffect, useRef } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { Dialog as PaperDialog } from 'react-native-paper';
+import { DialogScrollEdge, useDialogScrollMetrics } from './dialogScrollEdge';
+import { cardLayout, dialogLayout } from './theme';
+import DialogActions from './DialogActions';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ScrollView from './KeyboardScrollView';
 import { useFoldRegions } from './FoldRegions';
@@ -9,7 +11,7 @@ import LoadingOverlay from './LoadingOverlay';
 import RowGroup from './RowGroup';
 import { pageGutter } from './pageLayout';
 import { ToastOverlay } from './Toast';
-import { Button, ErrorText, Icon, IconButton, radii, SectionHeading, useUI, type IconName } from './ui';
+import { Button, ErrorText, Icon, radii, SectionHeading, useUI, type IconName } from './ui';
 let openDialogs = 0;
 const listeners = new Set<() => void>();
 export const hasOpenDialogs = () => openDialogs > 0;
@@ -28,13 +30,12 @@ export function useDialogRegistration(active: boolean) {
     };
   }, [active]);
 }
-const DialogContext = createContext<{ close?: () => void; titleId?: string }>({});
+const DialogContext = createContext<{ titleId?: string }>({});
 type DialogProps = React.PropsWithChildren<{
   visible: boolean;
   onDismiss: () => void;
   onDismissed?: () => void;
   dismissable?: boolean;
-  closeInTitle?: boolean;
   label?: string;
   blocksAppRestart?: boolean;
   placement?: 'center' | 'bottom';
@@ -44,7 +45,6 @@ export default function KeyboardDialog({
   onDismiss,
   onDismissed,
   dismissable = true,
-  closeInTitle = false,
   children,
   label,
   blocksAppRestart = true,
@@ -112,7 +112,7 @@ export default function KeyboardDialog({
               paddingBottom: safeBottom,
             }}
           >
-            <DialogContext.Provider value={{ close: closeInTitle ? close : undefined, titleId }}>{children}</DialogContext.Provider>
+            <DialogContext.Provider value={{ titleId }}><DialogScrollEdge>{children}</DialogScrollEdge></DialogContext.Provider>
           </View>
         </View>
       </KeyboardAvoidingView>
@@ -129,31 +129,34 @@ function DialogOverlays({ blocksRestart }: { blocksRestart: boolean }) {
     </>
   );
 }
-function Title({ children, icon = 'info', ...props }: React.PropsWithChildren<{ icon?: IconName; 'aria-level'?: number }>) {
+function Title({ children, icon = 'info', ...props }: React.PropsWithChildren<{
+  icon?: IconName; 'aria-level'?: number;
+}>) {
   const { palette } = useUI(),
-    { close, titleId } = useContext(DialogContext);
+    { titleId } = useContext(DialogContext);
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 64, paddingHorizontal: pageGutter, paddingTop: 12, paddingBottom: 8 }}>
-      <Icon name={icon} size={20} color={palette.muted} />
-      <SectionHeading {...props} nativeID={titleId} style={{ flex: 1 }}>
+    <View style={{
+      flexDirection: 'row', alignItems: 'center', gap: cardLayout.rowGap, minHeight: 64,
+      paddingHorizontal: pageGutter, paddingTop: 12, paddingBottom: 8,
+    }}>
+      <Icon name={icon} size={dialogLayout.titleIcon} color={palette.muted} />
+      <SectionHeading {...props} spacing="none" nativeID={titleId} style={{ flex: 1 }}>
         {children}
       </SectionHeading>
-      {close && <IconButton icon="close" accessibilityLabel="Dismiss dialog" onPress={close} />}
     </View>
   );
 }
-function Actions({ style, children }: React.ComponentProps<typeof PaperDialog.Actions>) {
-  return <PaperDialog.Actions style={[{ paddingHorizontal: pageGutter, paddingVertical: 12, gap: 8 }, style]}>{children}</PaperDialog.Actions>;
-}
-export const Dialog = { Title, Actions };
+export const Dialog = { Title, Actions: DialogActions };
 export const LONG_LIST_MAX = 560;
-type ScrollProps = React.PropsWithChildren<{ longList?: boolean; gap?: number; paddingVertical?: number; paddingHorizontal?: number }>;
-export function DialogScrollBody({ longList = false, gap = 12, paddingVertical = 12, paddingHorizontal = pageGutter, children }: ScrollProps) {
+type ScrollProps = React.PropsWithChildren<{ longList?: boolean; gap?: number; paddingVertical?: number; edgeToEdge?: boolean }>;
+export function DialogScrollBody({ longList = false, gap = 12, paddingVertical = 0, edgeToEdge = false, children }: ScrollProps) {
+  const metrics = useDialogScrollMetrics();
   return (
     <ScrollView
+      {...metrics}
       keyboardShouldPersistTaps="handled"
       style={{ flexGrow: 0, flexShrink: 1, maxHeight: longList ? LONG_LIST_MAX : undefined }}
-      contentContainerStyle={{ paddingVertical, paddingHorizontal }}
+      contentContainerStyle={{ paddingVertical, paddingHorizontal: edgeToEdge ? 0 : pageGutter }}
     >
       <RowGroup style={{ gap }}>{children}</RowGroup>
     </ScrollView>

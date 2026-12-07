@@ -5,12 +5,15 @@ import { chooseBrowserFile, stagedBlob, storeStagedBlob } from './webFiles';
 const images = ['image/jpeg', 'image/png', 'image/webp'];
 const stagedId = (uri: string) => uri.startsWith('idb://merosplit-upload-') ? uri.slice(6) : null;
 export function validateMedia(file: PickedMedia, avatar = false): void {
-  if (!(avatar ? images : [...images, 'application/pdf']).includes(file.type)) throw new Error(avatar ? 'Choose a JPEG, PNG or WebP photo.' : 'Choose a JPEG, PNG, WebP image or PDF.');
-  if (!Number.isSafeInteger(file.size) || file.size <= 0 || file.size > (avatar ? 5 : 20) * 1_048_576) throw new Error(`Choose a file above zero and up to ${avatar ? 5 : 20} MB.`);
+  if (!(avatar ? images : [...images, 'application/pdf']).includes(file.type)) throw new Error(avatar ? 'Choose a JPEG, PNG or WebP photo.' :
+    'Choose a JPEG, PNG, WebP image or PDF.');
+  if (!Number.isSafeInteger(file.size) || file.size <= 0 || file.size > (avatar ? 5 : 20) * 1_048_576) throw new Error(
+    `Choose a file above zero and up to ${avatar ? 5 : 20} MB.`);
   if (!file.uri.startsWith('blob:') && !stagedId(file.uri)) throw new Error('Choose a file from this browser.');
 }
 export async function pickMedia(photo: MediaSource, avatar = false): Promise<PickedMedia | null> {
-  const file = await chooseBrowserFile((photo || avatar ? images : [...images, 'application/pdf']).join(','), photo === 'camera' ? 'environment' : undefined); if (!file) return null;
+  const file = await chooseBrowserFile((photo || avatar ? images : [...images, 'application/pdf']).join(','), photo === 'camera' ? 'environment' : undefined);
+    if (!file) return null;
   const picked = { uri: URL.createObjectURL(file), name: file.name, type: file.type, size: file.size };
   try { validateMedia(picked, avatar); return picked; } catch (error) { URL.revokeObjectURL(picked.uri); throw error; }
 }
@@ -44,5 +47,6 @@ export function clearLocalMediaUrl(uri: string): void { if (uri.startsWith('blob
 export async function openLocalMedia(_file: PickedMedia, uri: string): Promise<void> { window.open(uri, '_blank', 'noopener,noreferrer'); }
 export async function mediaBase64(file: PickedMedia): Promise<string> {
   const data = await blob(file);
-  return new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result).split(',')[1]); reader.onerror = () => reject(new Error('Could not read a saved file.')); reader.readAsDataURL(data); });
+  return new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result).split(',')[1]);
+    reader.onerror = () => reject(new Error('Could not read a saved file.')); reader.readAsDataURL(data); });
 }

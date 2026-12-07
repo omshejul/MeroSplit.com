@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import { usableFoldRegion, type FoldRect, type FoldRegion } from '../src/foldGeometry.ts';
 
 const bounds: FoldRect = { x: 0, y: 0, width: 1000, height: 800 };
-const region = (x: number, y: number, width: number, height: number, kind: FoldRegion['kind'] = 'occlusion'): FoldRegion => ({ kind, frame: { x, y, width, height } });
+const region = (x: number, y: number, width: number, height: number, kind: FoldRegion['kind'] = 'occlusion'): FoldRegion => ({
+  kind,
+  frame: { x, y, width, height },
+});
 const overlap = (a: FoldRect, b: FoldRect) => a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
 
 test('no reported region preserves bounds including their root-window offset', () => {
@@ -39,7 +42,13 @@ test('multiple reported regions find the true empty rectangle and ignore covered
 });
 
 test('outside regions and degenerate occlusions do not change the usable rectangle', () => {
-  const outside = [region(1100, 0, 20, 800), region(0, 900, 1000, 20), region(-5, 0, 0, 800, 'division'), region(0, 0, 0, 800), region(500, 400, 0, 0, 'division')];
+  const outside = [
+    region(1100, 0, 20, 800),
+    region(0, 900, 1000, 20),
+    region(-5, 0, 0, 800, 'division'),
+    region(0, 0, 0, 800),
+    region(500, 400, 0, 0, 'division'),
+  ];
   assert.deepEqual(usableFoldRegion(bounds, outside), bounds);
 });
 

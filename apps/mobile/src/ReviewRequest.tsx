@@ -7,7 +7,8 @@ import { beginReviewSession, claimReviewRequest, updateReviewPreferences } from 
 import { nativeReviewModule, openStoreReview } from './storeReviewPlatform';
 import { ErrorText, SettingsRow } from './ui';
 
-export default function ReviewRequest({ owner, groupId, foreground, eligible, interaction }: { interaction?: React.RefObject<number>; owner: string; groupId: string | null; foreground: boolean; eligible: boolean }) {
+export default function ReviewRequest({ owner, groupId, foreground, eligible, interaction }: { interaction?: React.RefObject<number>; owner: string;
+  groupId: string | null; foreground: boolean; eligible: boolean }) {
   const [opportunity, setOpportunity] = useState(''), sessionStart = useRef(Date.now()), current = useRef({ owner, groupId, foreground, eligible });
   current.current = { owner, groupId, foreground, eligible };
   useEffect(() => {
@@ -33,7 +34,8 @@ export default function ReviewRequest({ owner, groupId, foreground, eligible, in
     if (Platform.OS === 'web' || !eligible || !foreground || !opportunity || opportunity !== groupId) return;
     let stopped = false;
     const activity = interaction?.current;
-    const safe = () => !stopped && interaction?.current === activity && current.current.owner === owner && current.current.groupId === groupId && current.current.eligible && current.current.foreground
+    const safe = () => !stopped && interaction?.current === activity && current.current.owner === owner && current.current.groupId === groupId &&
+      current.current.eligible && current.current.foreground
       && AppState.currentState === 'active' && Date.now() - sessionStart.current >= 30_000 && !hasOpenDialogs() && !Keyboard.isVisible() && !hasFocusedInput();
     const timer = setTimeout(() => {
       void (async () => {
@@ -61,5 +63,6 @@ export function RateMeroSplit({ disabled }: { disabled: boolean }) {
     catch { setError("Couldn't open the store. Try again."); }
     finally { inFlight.current = false; setOpening(false); }
   }
-  return <><SettingsRow external label="Rate MeroSplit" icon="thumbsUp" value={opening ? 'Opening…' : undefined} disabled={disabled || opening} onPress={() => void open()} />{error && <ErrorText live>{error}</ErrorText>}</>;
+  return <><SettingsRow external label="Rate MeroSplit" icon="thumbsUp" value={opening ? 'Opening…' : undefined} disabled={disabled || opening}
+    onPress={() => void open()} />{error && <ErrorText live>{error}</ErrorText>}</>;
 }

@@ -25,7 +25,7 @@ test('caller cancellation keeps connectivity stable, including cancellation befo
   } finally { unsubscribe(); globalThis.fetch = original; recordConnection(true); }
 });
 
-test('network failure and internal timeout still mark the server unreachable', async t => {
+test('network failure and internal timeout still mark the server unreachable', async (t) => {
   const original = globalThis.fetch;
   try {
     globalThis.fetch = async () => { throw new TypeError('Network failed'); };
@@ -33,9 +33,11 @@ test('network failure and internal timeout still mark the server unreachable', a
     await assert.rejects(request(session, '/me'), /Could not connect/);
     assert.equal(serverReachable(), false);
     t.mock.timers.enable({ apis: ['setTimeout'] });
-    globalThis.fetch = async (_url, init) => new Promise((_resolve, reject) => init?.signal?.addEventListener('abort', () => reject(new DOMException('Timed out', 'AbortError')), { once: true }));
+    globalThis.fetch = async (_url, init) =>
+      new Promise((_resolve, reject) => init?.signal?.addEventListener('abort', () => reject(new DOMException('Timed out', 'AbortError')), { once: true }));
     recordConnection(true);
-    const result = request(session, '/me'); t.mock.timers.tick(15_000);
+    const result = request(session, '/me');
+    t.mock.timers.tick(15_000);
     await assert.rejects(result, /Could not connect/);
     assert.equal(serverReachable(), false);
   } finally { t.mock.timers.reset(); globalThis.fetch = original; recordConnection(true); }

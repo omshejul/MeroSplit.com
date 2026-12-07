@@ -10,7 +10,8 @@ const pendingFilename = /^merosplit-upload-[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-
 const previewFilename = /^merosplit-[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\.(?:jpg|png|webp|pdf|bin)$/i;
 
 export function validateMedia(file: PickedMedia, avatar = false): void {
-  if (!(avatar ? imageTypes : [...imageTypes, 'application/pdf']).includes(file.type)) throw new Error(avatar ? 'Choose a JPEG, PNG or WebP photo.' : 'Choose a JPEG, PNG, WebP image or PDF.');
+  if (!(avatar ? imageTypes : [...imageTypes, 'application/pdf']).includes(file.type)) throw new Error(avatar ? 'Choose a JPEG, PNG or WebP photo.' :
+    'Choose a JPEG, PNG, WebP image or PDF.');
   const limit = (avatar ? 5 : 20) * 1_048_576;
   if (!Number.isSafeInteger(file.size) || file.size <= 0 || file.size > limit) throw new Error(`Choose a file above zero and up to ${avatar ? 5 : 20} MB.`);
   if (!file.uri.startsWith('file://') && !file.uri.startsWith('content://')) throw new Error('Choose a file stored on this device.');
@@ -21,12 +22,15 @@ export async function pickMedia(photo: MediaSource, avatar = false): Promise<Pic
   let selected: { uri: string; name?: string | null; mimeType?: string | null; size?: number };
   if (photo) {
     const picker = await import('expo-image-picker');
-    if (photo === 'camera' && !(await import('./cameraSupport')).canTakePhoto()) throw new Error('Update MeroSplit to take photos. You can choose an existing photo or file.');
+    if (photo === 'camera' && !(await import('./cameraSupport')).canTakePhoto()) throw new Error(
+      'Update MeroSplit to take photos. You can choose an existing photo or file.');
     if (photo === 'camera') {
       const permission = await picker.requestCameraPermissionsAsync();
-      if (!permission.granted) throw new Error(permission.canAskAgain ? 'Allow camera access to take a photo.' : 'Camera access is off. Allow it in device settings, then try again.');
+      if (!permission.granted) throw new Error(permission.canAskAgain ? 'Allow camera access to take a photo.' :
+        'Camera access is off. Allow it in device settings, then try again.');
     }
-    const result = await (photo === 'camera' ? picker.launchCameraAsync : picker.launchImageLibraryAsync)({ mediaTypes: ['images'], allowsMultipleSelection: false, allowsEditing: avatar, ...(avatar ? { aspect: [1, 1] as [number, number] } : {}), quality: 0.85,
+    const result = await (photo === 'camera' ? picker.launchCameraAsync : picker.launchImageLibraryAsync)({ mediaTypes: ['images'],
+      allowsMultipleSelection: false, allowsEditing: avatar, ...(avatar ? { aspect: [1, 1] as [number, number] } : {}), quality: 0.85,
       preferredAssetRepresentationMode: picker.UIImagePickerPreferredAssetRepresentationMode.Compatible });
     if (result.canceled) return null;
     const asset = result.assets[0]; selected = { uri: asset.uri, name: asset.fileName, mimeType: asset.mimeType, size: asset.fileSize };
@@ -39,7 +43,8 @@ export async function pickMedia(photo: MediaSource, avatar = false): Promise<Pic
   // The photo picker may return a JPEG cache copy while retaining a HEIC source name.
   const extension = selected.uri.split(/[?#]/)[0].split('.').pop()?.toLowerCase() ?? '';
   const type = mimeForExtension[extension] ?? selected.mimeType ?? '';
-  const originalName = (photo === 'camera' ? `Receipt photo ${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}` : selected.name) || (avatar ? 'Profile photo' : 'Bill attachment');
+  const originalName = (photo === 'camera' ? `Receipt photo ${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}` : selected.name) ||
+    (avatar ? 'Profile photo' : 'Bill attachment');
   const name = `${originalName.replace(/\.[^.]+$/, '')}.${extensions[type] ?? extension}`;
   const file = { uri: selected.uri, name, type, size: selected.size || 0 };
   try { file.size = new File(selected.uri).size || file.size; validateMedia(file, avatar); return file; }
@@ -64,7 +69,8 @@ export async function stageMediaUpload(file: PickedMedia, id: string): Promise<P
 export async function clearStagedMedia(file: PickedMedia): Promise<void> {
   try {
     const { File, Paths } = await import('expo-file-system'), staged = new File(file.uri);
-    if (staged.parentDirectory.uri.replace(/\/$/, '') === Paths.document.uri.replace(/\/$/, '') && pendingFilename.test(staged.name) && staged.exists) staged.delete();
+    if (staged.parentDirectory.uri.replace(/\/$/, '') === Paths.document.uri.replace(/\/$/, '') && pendingFilename.test(staged.name) &&
+      staged.exists) staged.delete();
   } catch { /* Account deletion can retry cleanup of this app-owned staged file. */ }
 }
 
@@ -106,7 +112,8 @@ export async function clearMediaPreviews(cacheFiles: () => Promise<{ name: strin
 }
 
 export async function readMediaBytes(uri: string): Promise<Uint8Array> { const { File } = await import('expo-file-system'); return new File(uri).bytes(); }
-export async function mediaFilePart(file: PickedMedia, readBytes: (uri: string) => Promise<Uint8Array>): Promise<Blob> { return { name: file.name, type: file.type, bytes: () => readBytes(file.uri) } as unknown as Blob; }
+export async function mediaFilePart(file: PickedMedia, readBytes: (uri: string) => Promise<Uint8Array>): Promise<Blob> { return { name: file.name,
+  type: file.type, bytes: () => readBytes(file.uri) } as unknown as Blob; }
 
 export async function localMediaUrl(file: PickedMedia): Promise<string> { return file.uri; }
 export function clearLocalMediaUrl(_uri: string): void {}

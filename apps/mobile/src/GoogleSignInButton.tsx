@@ -5,7 +5,8 @@ import { finishGoogle, prepareGoogle, GOOGLE_WEB_CLIENT_ID, GOOGLE_IOS_CLIENT_ID
 import GoogleBrandButton from './GoogleBrandButton';
 import type { Session } from './types';
 
-export type GoogleButtonProps = { baseUrl: string; process: GoogleProcess; current?: Session; busy: boolean; onAuthenticate: (authenticate: GoogleAuthenticate) => void };
+export type GoogleButtonProps = { baseUrl: string; process: GoogleProcess; current?: Session; busy: boolean;
+  onAuthenticate: (authenticate: GoogleAuthenticate) => void };
 export default function GoogleSignInButton({ baseUrl, process, current, busy, onAuthenticate }: GoogleButtonProps) {
   return <View style={{ gap: 8 }}>
     <GoogleBrandButton disabled={busy} onPress={() => onAuthenticate(async stillCurrent => {
@@ -13,7 +14,8 @@ export default function GoogleSignInButton({ baseUrl, process, current, busy, on
       if (!stillCurrent()) return null;
       let result;
       try {
-        GoogleOneTapSignIn.configure({ webClientId: GOOGLE_WEB_CLIENT_ID, iosClientId: GOOGLE_IOS_CLIENT_ID, nonce: attempt.nonce, offlineAccess: false, autoSelectOnSignIn: false });
+        GoogleOneTapSignIn.configure({ webClientId: GOOGLE_WEB_CLIENT_ID, iosClientId: GOOGLE_IOS_CLIENT_ID, nonce: attempt.nonce, offlineAccess: false,
+          autoSelectOnSignIn: false });
         await GoogleOneTapSignIn.checkPlayServices(false);
         result = await GoogleOneTapSignIn.presentExplicitSignIn();
       } catch { throw new Error('Google sign-in is unavailable. Try again or use email.'); }

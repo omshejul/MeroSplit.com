@@ -3,12 +3,14 @@ import KeyboardDialog, { Dialog, CancelDialogActions } from './KeyboardDialog';
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
-import { NavigationContainer, StackActions, getPathFromState, getStateFromPath, useIsFocused, useNavigationContainerRef, usePreventRemove, type NavigationAction } from '@react-navigation/native';
+import { NavigationContainer, StackActions, getPathFromState, getStateFromPath, useIsFocused, useNavigationContainerRef, usePreventRemove,
+  type NavigationAction } from '@react-navigation/native';
 import { createNativeStackNavigator, type NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { Button, radii, useUI } from './ui';
 import { ScreenDraftDiscard, ScreenRemovalLock, type DraftDiscard } from './screenRemoval';
-import { contentRoute, destination, routeParents, routePaths, sameRoute, screenNames, type AppRoute, type RouteParams, type Routes, type Screen } from './routes';
+import { contentRoute, destination, routeParents, routePaths, sameRoute, screenNames, type AppRoute, type RouteParams, type Routes,
+  type Screen } from './routes';
 import { NativeSheetProvider, NativeSheetScreen } from './NativeSheet';
 
 export { NavigationContainer };
@@ -88,7 +90,8 @@ export function useAppNavigation() {
     } else {
       const parents = routeParents(target), parent = parents.at(-1);
       if (!parent || sameRoute(current.routes[current.index] as AppRoute, parent)
-        || current.routes[0].name === 'home' && (current.routes[0].params as RouteParams)?.tab === 'Activity' && !current.routes.some(route => route.name === 'group') && ['expenseDetail', 'paymentDetail', 'billChat'].includes(name)) {
+        || current.routes[0].name === 'home' && (current.routes[0].params as RouteParams)?.tab === 'Activity' && !current.routes.some(route =>
+          route.name === 'group') && ['expenseDetail', 'paymentDetail', 'billChat'].includes(name)) {
         ref.dispatch({ ...StackActions.push(name, target.params), appNavigation: true } as AppAction);
       } else {
         // Link/notification entry has a real parent stack even when opened cold.
@@ -165,7 +168,7 @@ export default function AppStack({ render, blocked, initialScreen, scope }: { re
   const { palette, motion } = useUI();
   const sheetOptions = {
     presentation: Platform.OS === 'web' ? 'transparentModal' as const : 'formSheet' as const,
-    sheetAllowedDetents: [0.65, 0.9], sheetGrabberVisible: true, sheetCornerRadius: radii.sheet,
+    sheetAllowedDetents: 'fitToContents' as const, sheetGrabberVisible: true, sheetCornerRadius: radii.sheet,
     contentStyle: { backgroundColor: Platform.OS === 'web' ? 'transparent' : palette.surface },
   };
   return (
@@ -180,7 +183,7 @@ export default function AppStack({ render, blocked, initialScreen, scope }: { re
               <Stack.Screen key={name} name={name} initialParams={{ tab: 'Groups' }}
                 component={RouteScene} options={name === 'expenseIcon' ? sheetOptions : undefined} />
             ))}
-            <Stack.Screen name="sheet" component={SheetScene} options={{ ...sheetOptions, sheetAllowedDetents: 'fitToContents' }} />
+            <Stack.Screen name="sheet" component={SheetScene} options={sheetOptions} />
           </Stack.Group>
         </Stack.Navigator>
       </SceneContext.Provider>
