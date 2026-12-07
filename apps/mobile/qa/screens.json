@@ -1,0 +1,387 @@
+[
+  {
+    "id": "groups",
+    "route": "/app",
+    "state": "default",
+    "steps": [],
+    "ready": "Sunshine Villa"
+  },
+  {
+    "id": "people",
+    "route": "/app?tab=Friends",
+    "state": "default",
+    "steps": [],
+    "ready": "Ravi Kumar"
+  },
+  {
+    "id": "activity",
+    "route": "/app?tab=Activity",
+    "state": "default",
+    "steps": [],
+    "ready": "Beachside dinner"
+  },
+  {
+    "id": "group",
+    "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100",
+    "state": "default",
+    "steps": [],
+    "ready": "Beachside dinner"
+  },
+  {
+    "id": "members",
+    "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100/settings",
+    "state": "default",
+    "steps": [],
+    "ready": "Bill defaults"
+  },
+  {
+    "id": "join",
+    "route": "/app/invite/join#token=syntheticreviewinvite00000000000",
+    "state": "default",
+    "steps": [],
+    "ready": "Join Sunshine Villa"
+  },
+  {
+    "id": "new-group",
+    "route": "/app/new-group",
+    "state": "default",
+    "steps": [],
+    "ready": "Group name"
+  },
+  {
+    "id": "add-bill",
+    "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100/draft",
+    "state": "default",
+    "steps": [],
+    "ready": "Who paid?"
+  },
+  {
+    "id": "split-equal",
+    "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100/draft",
+    "state": "default",
+    "steps": [
+      {
+        "press": "Split between",
+        "prefix": true
+      },
+      {
+        "press": "Equally"
+      }
+    ],
+    "ready": "Split equally between",
+    "ios": {
+      "state": "split-equal"
+    }
+  },
+  {
+    "id": "split-exact",
+    "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100/draft",
+    "state": "default",
+    "steps": [
+      {
+        "press": "Split between",
+        "prefix": true
+      },
+      {
+        "press": "Amounts"
+      }
+    ],
+    "ready": "Enter what each person owes.",
+    "ios": {
+      "state": "split-exact"
+    }
+  },
+  {
+    "id": "split-percent",
+    "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100/draft",
+    "state": "default",
+    "steps": [
+      {
+        "press": "Split between",
+        "prefix": true
+      },
+      {
+        "press": "Percent"
+      }
+    ],
+    "ready": "Enter each person’s percentage.",
+    "ios": {
+      "state": "split-percent"
+    }
+  },
+  {
+    "id": "split-shares",
+    "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100/draft",
+    "state": "default",
+    "steps": [
+      {
+        "press": "Split between",
+        "prefix": true
+      },
+      {
+        "press": "Shares"
+      }
+    ],
+    "ready": "Enter each person’s number of shares.",
+    "ios": {
+      "state": "split-shares"
+    }
+  },
+  {
+    "id": "split-adjustment",
+    "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100/draft",
+    "state": "default",
+    "steps": [
+      {
+        "press": "Split between",
+        "prefix": true
+      },
+      {
+        "press": "Adjust"
+      }
+    ],
+    "ready": "Add or subtract an amount per person.",
+    "ios": {
+      "state": "split-adjustment"
+    }
+  },
+  {
+    "id": "payer",
+    "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100/draft",
+    "state": "default",
+    "steps": [
+      {
+        "press": "Who paid?",
+        "prefix": true
+      }
+    ],
+    "ready": "Choose payer"
+  },
+  {
+    "id": "bill-detail",
+    "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100/bills/ab1d0000-0000-4000-8000-000000001000",
+    "state": "default",
+    "steps": [],
+    "ready": "Beachside dinner"
+  },
+  {
+    "id": "settle",
+    "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100",
+    "state": "default",
+    "steps": [
+      {
+        "press": "Settle balance with Ravi Kumar",
+        "prefix": true
+      }
+    ],
+    "ready": "To Ravi Kumar",
+    "ios": {
+      "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100/payment"
+    }
+  },
+  {
+    "id": "qr",
+    "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100",
+    "state": "upi",
+    "steps": [
+      {
+        "press": "Settle balance with Ravi Kumar",
+        "prefix": true
+      },
+      {
+        "press": "Pay with UPI"
+      }
+    ],
+    "ready": "Scan this UPI payment QR with your payment app",
+    "platforms": [
+      "web"
+    ]
+  },
+  {
+    "id": "upi-chooser",
+    "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100",
+    "state": "upi",
+    "steps": [
+      {
+        "press": "Settle balance with Ravi Kumar",
+        "prefix": true
+      },
+      {
+        "press": "Pay with UPI"
+      }
+    ],
+    "ready": "PhonePe",
+    "platforms": [
+      "ios"
+    ],
+    "ios": {
+      "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100/payment"
+    }
+  },
+  {
+    "id": "returned-payment",
+    "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100",
+    "state": "upi",
+    "steps": [
+      {
+        "press": "Settle balance with Ravi Kumar",
+        "prefix": true
+      },
+      {
+        "press": "Pay with UPI"
+      },
+      {
+        "press": "Review payment"
+      }
+    ],
+    "ready": "Yes, I paid",
+    "ios": {
+      "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100/payment",
+      "state": "returned-payment"
+    }
+  },
+  {
+    "id": "versions-populated",
+    "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100/bills/ab1d0000-0000-4000-8000-000000001000/versions",
+    "state": "versions-populated",
+    "steps": [],
+    "ready": "renamed the bill"
+  },
+  {
+    "id": "versions-empty",
+    "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100/bills/ab1d0000-0000-4000-8000-000000001000/versions",
+    "state": "versions-empty",
+    "steps": [],
+    "ready": "No versions were recorded."
+  },
+  {
+    "id": "versions-error",
+    "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100/bills/ab1d0000-0000-4000-8000-000000001000/versions",
+    "state": "versions-error",
+    "steps": [],
+    "ready": "Could not refresh versions"
+  },
+  {
+    "id": "chat",
+    "route": "/app/chat/ab1d0000-0000-4000-8000-000000000100/ab1d0000-0000-4000-8000-000000001000",
+    "state": "default",
+    "steps": [],
+    "ready": "I added the receipt."
+  },
+  {
+    "id": "chat-settings",
+    "route": "/app/chat/ab1d0000-0000-4000-8000-000000000100/ab1d0000-0000-4000-8000-000000001000",
+    "state": "default",
+    "steps": [
+      {
+        "press": "Chat settings"
+      }
+    ],
+    "ready": "Blocked chat users"
+  },
+  {
+    "id": "profile",
+    "route": "/app/profile",
+    "state": "default",
+    "steps": [],
+    "ready": "Sign-in methods"
+  },
+  {
+    "id": "providers",
+    "route": "/app/sign-in-methods",
+    "state": "default",
+    "steps": [],
+    "ready": "Auto-link accounts"
+  },
+  {
+    "id": "notifications",
+    "route": "/app/profile",
+    "state": "default",
+    "steps": [
+      {
+        "press": "Notifications",
+        "prefix": true
+      }
+    ],
+    "ready": "Email notifications"
+  },
+  {
+    "id": "statement-frequency",
+    "route": "/app/profile",
+    "state": "default",
+    "steps": [
+      {
+        "press": "Notifications",
+        "prefix": true
+      },
+      {
+        "press": "Frequency",
+        "prefix": true
+      }
+    ],
+    "ready": "Statement frequency"
+  },
+  {
+    "id": "bill-defaults",
+    "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100/settings",
+    "state": "default",
+    "steps": [
+      {
+        "press": "Bill defaults"
+      }
+    ],
+    "ready": "Bill defaults"
+  },
+  {
+    "id": "splitwise-import",
+    "route": "/app/import",
+    "state": "default",
+    "steps": [],
+    "ready": "Splitwise"
+  },
+  {
+    "id": "needs-review",
+    "route": "/app/saved-changes",
+    "state": "needs-review",
+    "steps": [],
+    "ready": "Needs review"
+  },
+  {
+    "id": "saved-changes",
+    "route": "/app/saved-changes",
+    "state": "default",
+    "steps": [],
+    "ready": "Nothing is waiting to sync."
+  },
+  {
+    "id": "login",
+    "route": "/app/sign-in",
+    "state": "login",
+    "steps": [],
+    "ready": "Email me a sign-in link"
+  },
+  {
+    "id": "balance-explanation",
+    "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100",
+    "state": "default",
+    "steps": [
+      {
+        "press": "Why you owe",
+        "prefix": true
+      }
+    ],
+    "ready": "How your balance adds up"
+  },
+  {
+    "id": "balance-explanation-error",
+    "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100",
+    "state": "balance-error",
+    "steps": [
+      {
+        "press": "Why you owe",
+        "prefix": true
+      }
+    ],
+    "ready": "Connect to load the full breakdown"
+  }
+]

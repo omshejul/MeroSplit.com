@@ -1,0 +1,9 @@
+{
+  "name": "mobile",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "qa:web": "node ../scripts/qa-web.mjs",
+    "qa:ios": "node ../scripts/qa-ios.mjs"
+  }
+}

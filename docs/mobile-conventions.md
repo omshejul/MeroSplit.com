@@ -114,3 +114,17 @@ These rules keep `apps/mobile` consistent and easy to change. Follow them for ev
 - Use the archive icon for **Archived groups** and the hidden icon for **Removed from my list**. Keep **Review saved work** in the same card when it applies.
 - Add actions below visible content without changing the list or scroll offset. Fade them in over 150ms and show them immediately with Reduce Motion.
 - Keep bottom clearance equal to the tab bar height plus its bottom inset plus 16pt.
+
+## Review loop
+
+Use `pnpm --filter mobile qa:web` from `apps/mobile/qa` as the primary review proof.
+Attach the output folder and read `measurements.json` before opening screenshots.
+Pass screen IDs from `screens.json` for a focused run.
+
+The first full `qa:ios` run is pending. The command uses a QA build with screen
+deep links and reuses a compatible simulator binary. Set `QA_IOS_BASE_APP` if
+the local dialog-review artifact is unavailable. Check `run.json` for missing
+captures. Web covers the QR dialog and iOS covers the native UPI chooser.
+
+Run `pnpm exec node ../scripts/raw-style-ratchet.ts --update` from
+`apps/mobile/qa` after removing raw style values to lower the per-file limits.
