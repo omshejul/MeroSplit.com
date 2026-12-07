@@ -25,6 +25,14 @@ export function concentricRadius(outer: number, inset: number, minimum = 8): num
   return Math.max(minimum, outer - inset);
 }
 
+export const cardLayout = { rowInset: 12, textInset: 16, rowGap: 12, leadingSize: 40, rowHeight: 64, sectionGap: 24 } as const;
+export const cardTextStart = cardLayout.rowInset + cardLayout.leadingSize + cardLayout.rowGap;
+export const cardTileRadius = concentricRadius(radii.surface, cardLayout.rowInset);
+export const sectionSpacing = { above: 24, below: 8 } as const;
+export const dialogLayout = { actionGap: 12, titleIcon: 20, divider: 1 } as const;
+export const radioLayout = { minHeight: 48, disabledOpacity: 0.4, focusWidth: 2 } as const;
+export const assistantConnectionPadding = 20;
+
 export const switchThumb = '#FFFFFF';
 export const chatBubble = { radius: radii.surface, tailRadius: concentricRadius(radii.surface, 8) } as const;
 

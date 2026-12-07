@@ -79,7 +79,7 @@ export default function ChatControls({
   return (
     <KeyboardDialog visible={!!report || blocked !== null} onDismiss={onClose} dismissable={!busy}>
       <Dialog.Title aria-level={2}>{report ? `Report ${report.kind}` : 'Chat settings'}</Dialog.Title>
-      <DialogScrollBody gap={report ? 12 : 24}>
+      <DialogScrollBody gap={report ? 12 : 0}>
         {report ? (
           <>
             <Text style={ui.body}>Tell support what happened. Reports are private.</Text>
@@ -95,17 +95,17 @@ export default function ChatControls({
           </>
         ) : (
           <>
-            <View style={{ gap: 12 }}>
+            <View>
               <SectionHeading level={3}>Help</SectionHeading>
-              <Card flush>
+              <Card list>
                 <SettingsRow icon="privacy" label="Chat policy" external onPress={() => void Linking.openURL(policyUrl)} />
                 <SettingsRow icon="help" label="Support" external onPress={() => void Linking.openURL('mailto:mail@merosplit.com')} />
               </Card>
             </View>
-            <View style={{ gap: 12 }}>
+            <View>
               <SectionHeading level={3}>Blocked chat users</SectionHeading>
               {blocked?.length ? (
-              <Card flush>
+              <Card list>
                 {blocked.map((row) => (
                   <PersonRow
                     key={row.id}
@@ -124,7 +124,7 @@ export default function ChatControls({
                 ))}
               </Card>
               ) : (
-                <EmptyState message="People you block will appear here." />
+                <EmptyState message="People you block will appear here." style={{ paddingVertical: 0 }} />
               )}
             </View>
           </>

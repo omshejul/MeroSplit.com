@@ -17,11 +17,11 @@ export default function PreviousMembersDialog({
     <KeyboardDialog visible={visible} onDismiss={onClose}>
       <Dialog.Title icon="people" aria-level={2}>Previous members</Dialog.Title>
       <DialogScrollBody longList gap={0}>
-        <Card flush>
+        <Card list>
           {people
             .filter((person) => person.removed)
             .map((person) => (
-              <PersonRow key={person.id} name={person.name} style={{ paddingHorizontal: 0 }} />
+              <PersonRow key={person.id} name={person.name} />
             ))}
         </Card>
       </DialogScrollBody>

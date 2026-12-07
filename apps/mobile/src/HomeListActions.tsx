@@ -13,7 +13,7 @@ const appearance: Record<Action, { icon: IconName; label: string }> = {
   payment: { icon: 'payment', label: 'Review payment' },
 };
 const actionOrder: Action[] = ['archived', 'hidden', 'review', 'payment'];
-const cardSpacing = { marginTop: 24, paddingHorizontal: 8 };
+const cardSpacing = { marginTop: 24 };
 
 function FooterRow({ animate, ...row }: React.ComponentProps<typeof SettingsRow> & { animate: boolean }) {
   const { motion } = useUI();
@@ -43,7 +43,7 @@ export default function HomeListActions({ disabled, ...actions }: Props) {
   const ordered = [...retained, ...next.filter(action => !retained.includes(action))];
   useLayoutEffect(() => { previous.current = ordered; }, [ordered]);
   if (!ordered.length) return null;
-  return <Card style={cardSpacing}>
+  return <Card list style={cardSpacing}>
     {ordered.map(action => <FooterRow key={action} {...appearance[action]} onPress={actions[action]!}
       disabled={action === 'review' ? false : disabled} animate={previous.current !== null && !retained.includes(action)} />)}
   </Card>;

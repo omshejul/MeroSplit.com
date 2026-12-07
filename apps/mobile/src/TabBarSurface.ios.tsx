@@ -22,8 +22,7 @@ export default function TabBarSurface({ children, style }: TabBarSurfaceProps) {
     let mounted = true, revision = 0;
     const subscription = AccessibilityInfo.addEventListener('reduceTransparencyChanged', value => { revision++; if (mounted) setReduced(value); });
     const current = revision;
-    void AccessibilityInfo.isReduceTransparencyEnabled().then(value => { if (mounted && current === revision) setReduced(value);
-      }).catch(() => { /* Retain the opaque fallback. */ });
+    void AccessibilityInfo.isReduceTransparencyEnabled().then(value => { if (mounted && current === revision) setReduced(value); }).catch(() => { /* Retain the opaque fallback. */ });
     return () => { mounted = false; subscription.remove(); };
   }, [motion.active]);
   return GlassView && !reduced && motion.enabled

@@ -6,7 +6,7 @@ import { ToastProvider } from './Toast';
 import { savedAppearance, saveAppearance, savedColorFamily, saveColorFamily, savedCurrency, saveCurrency } from './native';
 import type { AppearancePreference } from './native';
 export type { AppearancePreference } from './native';
-import { black, isDarkOnly, lookColors, mobileText, radii, surfaceColors, type ColorFamily, type Palette, type ThemeColors } from './theme';
+import { black, cardLayout, isDarkOnly, lookColors, mobileText, radii, surfaceColors, type ColorFamily, type Palette, type ThemeColors } from './theme';
 export type { ColorFamily, Palette } from './theme';
 import { useSavedChoice } from './savedChoice';
 import { initialBrowserAppearance, initialBrowserColorFamily, syncBrowserTheme } from './browserTheme';
@@ -217,7 +217,7 @@ const makeUI = (colors: Palette, fontFamily?: string) =>
       paddingHorizontal: 4,
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 16,
+      gap: cardLayout.rowGap,
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: colors.line,
     },

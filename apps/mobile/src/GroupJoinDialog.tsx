@@ -165,9 +165,9 @@ export default function GroupJoinDialog({
               preview &&
               (choosing ? (
                 <>
-                  <SectionHeading level={2}>Do you see your name?</SectionHeading>
+                  <SectionHeading level={2} parentGap={12}>Do you see your name?</SectionHeading>
                   <Text style={ui.body}>Only pick your own name.</Text>
-                  <Card flush>
+                  <Card list>
                     {preview.people.map((person) => (
                       <PersonRow
                         key={person.id}
@@ -175,7 +175,6 @@ export default function GroupJoinDialog({
                         photo={person.profile_photo}
                         selection={{ role: 'radio', checked: choice?.id === person.id }}
                         disabled={working}
-                        style={{ paddingHorizontal: 0 }}
                         onPress={() => choose(person)}
                       />
                     ))}
@@ -183,13 +182,13 @@ export default function GroupJoinDialog({
                 </>
               ) : choice ? (
                 <>
-                  <SectionHeading level={2}>Are you {choice.name}?</SectionHeading>
+                  <SectionHeading level={2} parentGap={12}>Are you {choice.name}?</SectionHeading>
                   <PersonRow name={choice.name} photo={choice.profile_photo} />
                   <Text style={ui.body}>Bills and payments under this name will be linked to your account.</Text>
                 </>
               ) : (
                 <>
-                  <SectionHeading level={2}>Add myself</SectionHeading>
+                  <SectionHeading level={2} parentGap={12}>Add myself</SectionHeading>
                   <Text style={ui.body}>Enter the name people in this group know you by.</Text>
                   <TextField
                     label="Your name"

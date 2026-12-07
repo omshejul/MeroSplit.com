@@ -2,15 +2,17 @@ import React, { useRef, useState } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from 'react-native-paper';
 import type { Split } from './accounting';
+import { useCardRow } from './cardRows';
 import { currencySymbol } from './currency';
 import { TextField, type FieldInput } from './TextField';
 import { standardRowHeight } from './ListRow';
 import PersonRow from './PersonRow';
-import { concentricRadius, selection } from './theme';
+import { cardLayout, cardTextStart, concentricRadius, selection } from './theme';
+import { useRowDivider } from './rowDividers';
 import type { Participant } from './types';
 import { Button, IconButton, useUI } from './ui';
 
-const gap = 12;
+const gap = cardLayout.rowGap;
 const nameInset = 40 + gap;
 const fieldHeight = 44;
 const shareInset = 6;
@@ -46,6 +48,10 @@ export default function SplitPersonRow({
   onChange: (value: string) => void;
 }) {
   const { ui, palette } = useUI();
+  const divided = useRowDivider();
+  const listed = useCardRow(true)?.listed;
+  const outerInset = listed ? cardLayout.rowInset : 0;
+  const nameStart = listed ? cardTextStart : nameInset;
   const { fontScale } = useWindowDimensions();
   const [rowWidth, setRowWidth] = useState(0);
   const [nameHeight, setNameHeight] = useState(0);
@@ -53,7 +59,7 @@ export default function SplitPersonRow({
   const shares = mode === 'shares';
   const fieldWidth = shares ? 132 : 112;
   const hasField = mode !== 'equal';
-  const inlineNameWidth = rowWidth - nameInset - gap - fieldWidth - trailingInset;
+  const inlineNameWidth = rowWidth - nameStart - gap - fieldWidth - trailingInset - outerInset;
   // Measure this row's actual width and express its name capacity at the current text scale.
   const wrapped = hasField && rowWidth > 0 && inlineNameWidth < minimumNameWidth * Math.max(1, fontScale);
   const canEdit = selected && editable && !disabled;
@@ -135,15 +141,15 @@ export default function SplitPersonRow({
           containerStyle={[
             { width: fieldWidth },
             wrapped
-              ? { marginLeft: nameInset, marginTop: wrappedGap - Math.max(0, (standardRowHeight - nameHeight) / 2), marginBottom: 10 }
-              : styles.inlineField,
+              ? { marginLeft: nameStart, marginTop: wrappedGap - Math.max(0, (standardRowHeight - nameHeight) / 2), marginBottom: 10 }
+              : [styles.inlineField, listed && { right: trailingInset + outerInset }],
             !canEdit && styles.disabledField,
           ]}
           frameStyle={shares ? styles.stepper : undefined}
           style={shares ? styles.shareValue : styles.value}
         />
       )}
-      <View pointerEvents="none" style={[styles.divider, { backgroundColor: palette.line }]} />
+      {divided && <View pointerEvents="none" style={[styles.divider, { left: nameStart, backgroundColor: listed ? palette.outline : palette.line }]} />}
     </View>
   );
 }

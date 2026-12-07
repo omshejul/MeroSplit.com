@@ -6,6 +6,7 @@ import { billTargets, namedMatch, shortPersonName, type BillTarget, type PersonB
 import { usePickerTransition } from './usePickerTransition';
 import { AddBillPersonDialog } from './AddBillPersonDialog';
 import { BillPickerActions } from './BillPickerActions';
+import { Card } from './Card';
 import { BillTargetRow } from './BillTargetRow';
 import { BillTargetRecent } from './BillTargetRecent';
 import { BillTargetSuggestion } from './BillTargetSuggestion';
@@ -115,21 +116,17 @@ export default function BillTargetPicker({
                 targetAccessibility={targetAccessibility}
                 setCardFrame={setCardFrame}
               />
-              <SectionHeading style={[styles.all, styles.sectionMargin]}>All</SectionHeading>
+              <SectionHeading style={styles.sectionMargin}>All</SectionHeading>
             </>
           }
           ListEmptyComponent={
             <EmptyState style={styles.empty} message={normalized ? 'No matching groups or people.' : 'Add a person to get started.'} />
           }
           renderItem={({ item, index }) => (
-            <BillTargetRow
-              target={item}
-              checked={isSelected(item)}
-              disabled={disabled}
-              divider={index < visible.length - 1 && !isSelected(visible[index + 1])}
-              targetAccessibility={targetAccessibility}
-              onOpen={open}
-            />
+            <Card segment={{ first: index === 0, last: index === visible.length - 1 }} style={styles.sectionMargin}>
+              <BillTargetRow target={item} checked={isSelected(item)} disabled={disabled}
+                targetAccessibility={targetAccessibility} onOpen={open} />
+            </Card>
           )}
         />
         <BillTargetSuggestion
@@ -165,7 +162,6 @@ const styles = StyleSheet.create({
   top: { gap: 8 },
   search: { paddingHorizontal: pageGutter },
   sectionMargin: { marginHorizontal: pageGutter },
-  all: { marginTop: 4, marginBottom: 4 },
   list: { flex: 1 },
   listContent: { paddingTop: topListPadding },
   listViewport: { flex: 1, overflow: 'hidden' },

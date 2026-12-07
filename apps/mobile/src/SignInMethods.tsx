@@ -31,6 +31,7 @@ function ConnectedProviderRow({
     name = account.provider === 'google' ? 'Google' : 'Apple';
   return (
     <ListRow
+      tileLeading
       leading={leading}
       trailing={
         <Button
@@ -71,9 +72,10 @@ export default function SignInMethods({
   const [disconnecting, setDisconnecting] = useState<ConnectedProvider | null>(null);
   const providerName = disconnecting?.provider === 'google' ? 'Google' : 'Apple';
   return (
-    <View style={{ gap: 20 }}>
+    <View style={{ gap: 24 }}>
       {linked && (
         <NotificationSwitch
+          standalone
           immediate={false}
           icon="key"
           label="Auto-link accounts"
@@ -85,8 +87,8 @@ export default function SignInMethods({
           }}
         />
       )}
-      <RowGroup>
-        <ListRow leading={<Icon name="mail" />}>
+      <RowGroup list>
+        <ListRow tileLeading leading={<Icon name="mail" />}>
           <Text style={ui.body}>Email</Text>
           <ProviderEmail value={session.email} />
         </ListRow>

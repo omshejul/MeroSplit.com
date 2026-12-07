@@ -37,7 +37,7 @@ export function WebPaymentQuote({ quote, url, disabled, onCopy, onOpen, onReview
 }) {
   const { ui, palette } = useUI();
   return <View style={{ gap: 12 }}>
-    <Text style={ui.rowTitle}>{quote.recipient} · {formatMoney(quote.amount, quote.currency)}</Text>
+    <Text numberOfLines={1} ellipsizeMode="tail" style={ui.rowTitle}>{quote.recipient} · {formatMoney(quote.amount, quote.currency)}</Text>
     <Card accessibilityRole="image" accessibilityLabel="Scan this UPI payment QR with your payment app"
       insetSurface={{ innerRadius: 0, inset: 12 }} style={{ alignSelf: 'center', backgroundColor: palette.qrBackground }}>
       <QRCode value={url} size={200} quietZone={12} backgroundColor={palette.qrBackground} />

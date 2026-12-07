@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Card } from './Card';
 import { Icon, type IconName } from './ui';
 import { SwitchRow } from './SwitchRow';
 
@@ -10,6 +11,7 @@ export default function NotificationSwitch({
   disabled,
   onChange,
   immediate = true,
+  standalone = false,
 }: {
   icon: IconName;
   label: string;
@@ -17,6 +19,7 @@ export default function NotificationSwitch({
   checked: boolean;
   disabled: boolean;
   immediate?: boolean;
+  standalone?: boolean;
   onChange: (value: boolean) => void;
 }) {
   const [value, setValue] = useState(checked),
@@ -34,15 +37,17 @@ export default function NotificationSwitch({
     onChange(next);
   }
 
-  return (
+  const row = (
     <SwitchRow
       label={label}
       description={description}
-      leading={<Icon name={icon} />}
+      icon={standalone ? icon : undefined}
+      leading={standalone ? undefined : <Icon name={icon} />}
       value={immediate ? value : checked}
       disabled={disabled}
       onValueChange={change}
       onLabelPress={() => change(!(immediate ? latest.current : checked))}
     />
   );
+  return standalone ? <Card list>{row}</Card> : row;
 }

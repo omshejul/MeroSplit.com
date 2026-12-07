@@ -5,6 +5,7 @@ import ScrollView from './KeyboardScrollView';
 import { ScrollPrefetch } from './ScrollPrefetch';
 import LoadingOverlay from './LoadingOverlay';
 import RowGroup from './RowGroup';
+import { DialogScrollEdge, useDialogScrollMetrics, useDialogScrollEdge } from './dialogScrollEdge';
 import { useDialogRegistration } from './KeyboardDialog';
 import NativeSheet from './NativeSheet';
 import { pageGutter } from './pageLayout';
@@ -12,7 +13,11 @@ import { SheetActions } from './SheetActions';
 import { SheetHeader, sheetHandle } from './SheetHeader';
 import { Button, radii, useUI, type IconName } from './ui';
 
-export default function BottomSheet({
+export default function BottomSheet(props: React.ComponentProps<typeof Sheet>) {
+  return <DialogScrollEdge><Sheet {...props} /></DialogScrollEdge>;
+}
+
+function Sheet({
   visible,
   onDismiss,
   title,
@@ -41,6 +46,8 @@ export default function BottomSheet({
     insets = useSafeAreaInsets(),
     ios = Platform.OS === 'ios';
   const { height } = useWindowDimensions();
+  const metrics = useDialogScrollMetrics();
+  const { clipped } = useDialogScrollEdge();
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [viewport] = useState(() => ({ bottom: 0, listeners: new Set<() => void>() }));
   const checkPrefetch = () =>
@@ -73,9 +80,9 @@ export default function BottomSheet({
       </View>
       <ScrollView
         ref={scroll}
-        onScroll={checkPrefetch}
-        onLayout={checkPrefetch}
-        onContentSizeChange={checkPrefetch}
+        onScroll={event => { metrics.onScroll(event); checkPrefetch(); }}
+        onLayout={event => { metrics.onLayout(event); checkPrefetch(); }}
+        onContentSizeChange={(width, height) => { metrics.onContentSizeChange(width, height); checkPrefetch(); }}
         scrollEventThrottle={100}
         style={styles.body}
         nestedScrollEnabled
@@ -124,7 +131,7 @@ export default function BottomSheet({
   }
   return (
     <NativeSheet visible={visible} disabled={disabled} onDismiss={onDismiss}>
-      {content}
+      <DialogScrollEdge clippedOverride={clipped}>{content}</DialogScrollEdge>
     </NativeSheet>
   );
 }

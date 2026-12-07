@@ -1,8 +1,11 @@
 import React from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from 'react-native-paper';
+import { useCardRow } from './cardRows';
+import { cardTextStart, cardLayout } from './theme';
 import { currencySymbol } from './currency';
 import PersonRow from './PersonRow';
+import { useRowDivider } from './rowDividers';
 import { TextField } from './TextField';
 import type { Participant } from './types';
 import { useUI } from './ui';
@@ -24,13 +27,15 @@ export default function PayerAmountRow({
   const { fontScale } = useWindowDimensions();
   const canEdit = selected && editable;
   const currency = currencySymbol();
+  const divided = useRowDivider();
+  const listed = useCardRow(true)?.listed;
   return (
-    <View style={[styles.row, { borderBottomColor: palette.line }]}>
+    <View>
       <PersonRow
         name={person.name} photo={person.profile_photo} title={title} accessibilityLabel={title}
         selection={{ role: 'checkbox', checked: selected }} disabled={disabled} onPress={onToggle} divider={false} style={styles.person}
       />
-      <View style={styles.editor}>
+      <View style={[styles.editor, listed && { paddingLeft: cardTextStart, paddingRight: cardLayout.rowInset }]}>
         <TextField
           hideLabel label={`Paid by ${title} (${currency})`} autoCorrect={false} keyboardType="decimal-pad"
           value={value} editable={canEdit} onChangeText={onChange}
@@ -40,12 +45,15 @@ export default function PayerAmountRow({
         />
         {right}
       </View>
+      {divided && <View pointerEvents="none" style={{
+        marginLeft: listed ? cardTextStart : 0,
+        height: StyleSheet.hairlineWidth, backgroundColor: listed ? palette.outline : palette.line,
+      }} />}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { borderBottomWidth: StyleSheet.hairlineWidth },
   person: { paddingHorizontal: 0 },
   editor: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, paddingBottom: 8 },
   value: { textAlign: 'right', fontVariant: ['tabular-nums'] },

@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { formatMoney, integer } from './accounting';
+import { Card } from './Card';
 import PersonRow from './PersonRow';
 import type { SplitwisePreview } from './splitwiseImport';
 import { radii, SectionHeading, useUI } from './ui';
@@ -38,7 +39,7 @@ function ImportChoice({
       disabled={disabled}
       onPress={() => onSelect(index)}
     >
-      {!!balance && <Text style={ui.caption}>{balance}</Text>}
+      {!!balance && <Text numberOfLines={1} ellipsizeMode="tail" style={ui.caption}>{balance}</Text>}
     </PersonRow>
   );
 }
@@ -57,9 +58,10 @@ export function ImportIdentity({
   onSelect: (index: number) => void;
 }) {
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel="Which person are you?" style={styles.form}>
+    <View>
       <SectionHeading>Which person are you?</SectionHeading>
-      {members.map((member, index) => (
+      <Card list accessibilityRole="radiogroup" accessibilityLabel="Which person are you?">
+        {members.map((member, index) => (
         <ImportChoice
           key={index}
           member={member}
@@ -70,7 +72,8 @@ export function ImportIdentity({
           label={'I am ' + member}
           balance={balanceText(balances[index])}
         />
-      ))}
+        ))}
+      </Card>
     </View>
   );
 }
@@ -98,12 +101,12 @@ export function ImportPayer({
   return (
     <View style={[styles.review, { borderColor: palette.line }]}>
       <View style={styles.reviewSummary}>
-        <SectionHeading>{title}</SectionHeading>
+        <SectionHeading parentGap={10}>{title}</SectionHeading>
         <Text style={ui.body}>{row.description}</Text>
         <Text style={ui.caption}>{date}</Text>
         <Text style={ui.caption}>Choose who paid and used this bill. Balances stay unchanged.</Text>
       </View>
-      <View accessibilityRole="radiogroup" accessibilityLabel={title} style={styles.reviewChoices}>
+      <Card list accessibilityRole="radiogroup" accessibilityLabel={title} style={styles.reviewChoices}>
         {members.map((member, index) => (
           <ImportChoice
             key={index}
@@ -115,16 +118,15 @@ export function ImportPayer({
             label={`${member} paid CSV row ${row.row}`}
           />
         ))}
-      </View>
+      </Card>
     </View>
   );
 }
 
 const reviewStroke = 1;
 const styles = StyleSheet.create({
-  form: { gap: 12 },
   review: { gap: 10, paddingVertical: 12, borderWidth: reviewStroke, borderRadius: radii.surface },
   reviewSummary: { gap: 10, paddingHorizontal: 12 },
   // The review border encloses the choices while their avatars align with the identity list.
-  reviewChoices: { gap: 10, marginHorizontal: -reviewStroke },
+  reviewChoices: { marginHorizontal: -reviewStroke },
 });

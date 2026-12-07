@@ -4,7 +4,10 @@ import ts from 'typescript';
 import { usableFoldRegion } from '../src/foldGeometry.ts';
 import * as newBillGlyph from '../src/newBillGlyph.ts';
 import { pageGutter } from '../src/pageLayout.ts';
-import { accentForeground, avatarCorner, chatBubble, concentricRadius, homeTab, mobileText, selection } from '../src/theme.ts';
+import {
+  accentForeground, assistantConnectionPadding, avatarCorner, balanceRow, cardLayout, cardTileRadius, chatBubble, concentricRadius, dialogLayout,
+  homeTab, mobileText, radioLayout, sectionSpacing, selection,
+} from '../src/theme.ts';
 
 const files = [
   'AttachmentGallery', 'AttachmentTile', 'ListRow', 'PersonRow', 'PersonSelectionList', 'SplitPersonRow', 'PayerAmountRow',
@@ -52,6 +55,13 @@ export function withSharedUI<T extends Record<string, any>>(input: T): T & Recor
   const env: Record<string, any> = input;
   env.__sharedUI = true;
   Object.assign(env, newBillGlyph);
+  for (const [name, value] of Object.entries({
+    assistantConnectionPadding, balanceRow, cardLayout, cardTileRadius, dialogLayout, radioLayout, sectionSpacing,
+  })) env[name] ??= value;
+  env.useCardRow ??= () => undefined;
+  env.useDialogScrollMetrics ??= () => ({ onLayout() {}, onContentSizeChange() {}, onScroll() {} });
+  env.useDialogScrollEdge ??= () => ({ clipped: false, setClipped() {} });
+  env.DialogScrollEdge ??= 'DialogScrollEdge';
   env.accentForeground ??= accentForeground;
   env.countLabel ??= countLabel;
   env.avatarCorner ??= avatarCorner;

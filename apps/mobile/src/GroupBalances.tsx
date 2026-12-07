@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import ListRow from './ListRow';
+import { Card } from './Card';
 import { animateLayout } from './layoutTransition';
 import type { Group } from './types';
 import { AmountText, Icon, SectionHeading, useUI } from './ui';
@@ -11,9 +12,8 @@ export default function GroupBalances({ group, transfers }: { group: Group; tran
   const [expanded, setExpanded] = useState(false);
   const name = (id: string) => group.participants.find((person) => person.id === id)?.name ?? 'Former member';
   return (
-    <View>
+    <Card list>
       <ListRow
-        divider={false}
         accessibilityLabel="Group balances"
         accessibilityState={{ expanded }}
         onPress={() => {
@@ -26,24 +26,19 @@ export default function GroupBalances({ group, transfers }: { group: Group; tran
           </View>
         }
       >
-        <SectionHeading>Group balances</SectionHeading>
+        <SectionHeading spacing="none">Group balances</SectionHeading>
       </ListRow>
       {expanded &&
         transfers.map(({ sender, recipient, amount }) => (
-          <View key={`${sender}:${recipient}`} style={s.groupBalanceRow}>
-            <Text style={[ui.body, s.flex]}>
-              {name(sender)} owes {name(recipient)}
-            </Text>
-            <AmountText amount={amount} style={[ui.body, s.groupBalanceAmount]} />
-          </View>
+          <ListRow key={`${sender}:${recipient}`} trailing={<AmountText amount={amount} style={[ui.body, s.groupBalanceAmount]} />}>
+            <Text numberOfLines={1} ellipsizeMode="tail" style={ui.body}>{name(sender)} owes {name(recipient)}</Text>
+          </ListRow>
         ))}
-    </View>
+    </Card>
   );
 }
 
 const s = StyleSheet.create({
-  flex: { flex: 1 },
   closedChevron: { transform: [{ rotate: '270deg' }] },
-  groupBalanceRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8, paddingVertical: 6 },
   groupBalanceAmount: { flexShrink: 0, textAlign: 'right', fontWeight: '600' },
 });

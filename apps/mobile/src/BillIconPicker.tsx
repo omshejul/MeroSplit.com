@@ -15,6 +15,7 @@ import { Button, ErrorText, Icon, IconButton, SectionHeading, radii, useUI } fro
 const tileGap = 10;
 const minimumFourColumnTile = 72;
 const minimumLabelScale = 0.85;
+const sheetMaxFraction = 0.65;
 
 function tileWidth(sheetWidth: number, columns: number) {
   return (sheetWidth - 2 * pageGutter - (columns - 1) * tileGap) / columns;
@@ -67,15 +68,17 @@ export default function BillIconPicker({ category, disabled = false, active = tr
       if (live.current && !handedOff.current) { setError(cause instanceof Error ? cause.message : 'Could not save the icon. Try again.'); }
     } finally { lock.current = false; if (live.current) setSaving(false); }
   }
-  const content = <View accessibilityViewIsModal accessibilityLabel="Choose bill icon" style={{ flex: 1 }}>
+  const maxHeight = Math.min(height * sheetMaxFraction, height - insets.top - pageGutter);
+  const content = <View accessibilityViewIsModal accessibilityLabel="Choose bill icon" style={{ flexShrink: 1, maxHeight }}>
     <View style={{ marginTop: 44, paddingHorizontal: pageGutter, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
       <SearchField label="Search categories" placeholder="Search categories" value={query} onChangeText={setQuery} />
     </View>
     <SectionList accessibilityRole="radiogroup" sections={sections} keyboardShouldPersistTaps="handled" key={columns}
       keyExtractor={item => item[0].category} initialNumToRender={8} nestedScrollEnabled stickySectionHeadersEnabled={false}
-      style={{ flex: 1, marginTop: 10, width: '100%', maxWidth: 560, alignSelf: 'center' }} onLayout={event => setSheetWidth(event.nativeEvent.layout.width)}
+      style={{ flexGrow: 0, flexShrink: 1, marginTop: 10, width: '100%', maxWidth: 560, alignSelf: 'center' }}
+      onLayout={event => setSheetWidth(event.nativeEvent.layout.width)}
       ListEmptyComponent={<Text accessibilityLiveRegion="polite" style={[ui.caption, { paddingVertical: 20 }]}>No matching categories</Text>}
-      renderSectionHeader={({ section }) => <SectionHeading style={{ paddingTop: 16, paddingBottom: 4 }}>{section.title}</SectionHeading>}
+      renderSectionHeader={({ section }) => <SectionHeading parentGap={tileGap}>{section.title}</SectionHeading>}
       contentContainerStyle={{ paddingHorizontal: pageGutter, paddingBottom: Math.max(insets.bottom, 16), gap: tileGap }}
       renderItem={({ item: row }) =>
         <View
@@ -132,7 +135,7 @@ export default function BillIconPicker({ category, disabled = false, active = tr
     )}
     <View
       style={{
-        width: Math.min(width, 560), height: Math.min(height * 0.65, height - insets.top - 12), backgroundColor: palette.surface,
+        width: Math.min(width, 560), maxHeight, backgroundColor: palette.surface,
         borderTopLeftRadius: radii.sheet, borderTopRightRadius: radii.sheet,
       }}>{content}</View>
   </View></Modal>;

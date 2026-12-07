@@ -1,5 +1,5 @@
 import React from 'react';
-import { View } from 'react-native';
+import { Card } from './Card';
 import { Text } from 'react-native-paper';
 import { formatMoney, integer } from './accounting';
 import { paise, payerDifference, usesPayerAmounts, type BillSelectionProps } from './billFormModel';
@@ -66,7 +66,7 @@ export function PayerFields({
     return (
       <RowGroup style={{ gap: 8 }}>
         {modeSwitch}
-        <View accessibilityRole="radiogroup" accessibilityLabel="Choose payer">
+        <Card list accessibilityRole="radiogroup" accessibilityLabel="Choose payer">
           {people.map((person) => (
             <PersonRow
               key={person.id}
@@ -83,7 +83,7 @@ export function PayerFields({
               }}
             />
           ))}
-        </View>
+        </Card>
       </RowGroup>
     );
   return (
@@ -97,7 +97,7 @@ export function PayerFields({
         label="payers"
         onChange={(payerIds) => onChange({ payerIds })}
       />
-      <View>
+      <Card list>
         {people.map((person) => (
           <PayerAmountRow
             key={`payer-${person.id}`}
@@ -121,7 +121,7 @@ export function PayerFields({
             }
           />
         ))}
-      </View>
+      </Card>
       {status && (
         <Text style={ui.caption} accessibilityLiveRegion="polite">
           {status}

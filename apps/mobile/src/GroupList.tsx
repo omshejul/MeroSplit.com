@@ -11,25 +11,20 @@ import { groupDisplayName, selfParticipant } from './personalBalances';
 import type { CachedGroup, Command } from './types';
 import { Avatar, balanceColor, Icon, IconBadge, SectionHeading, useUI } from './ui';
 import { EmptyState } from './UIStates';
-import { concentricRadius, radii } from './theme';
+import { cardLayout, cardTileRadius } from './theme';
 
-const innerRadius = concentricRadius(radii.surface, 12);
 
 function GroupListRow({
   row,
   waiting,
   userId,
   busy,
-  first,
-  last,
   onOpen,
 }: {
   row: CachedGroup;
   waiting: Command[];
   userId?: string;
   busy: boolean;
-  first: boolean;
-  last: boolean;
   onOpen: () => void;
 }) {
   const { palette, ui } = useUI();
@@ -60,9 +55,9 @@ function GroupListRow({
     </View>
   );
   return (
-    <Card segment={{ first, last }}>
+    <>
       {group.is_direct ? (
-        <PersonRow {...props} name={name} titleContent={title} photo={counterpart?.profile_photo} avatarRadius={innerRadius} style={styles.row}>
+        <PersonRow {...props} name={name} titleContent={title} photo={counterpart?.profile_photo} style={styles.row}>
           {body}
         </PersonRow>
       ) : (
@@ -71,9 +66,9 @@ function GroupListRow({
           style={styles.row}
           leading={
             group.group_photo && !group.quick_split ? (
-              <Avatar name={name} photo={group.group_photo} size={40} radius={innerRadius} />
+              <Avatar name={name} photo={group.group_photo} size={cardLayout.leadingSize} radius={cardTileRadius} />
             ) : (
-              <IconBadge name={group.quick_split ? 'bill' : 'groups'} size={24} diameter={40} radius={innerRadius} />
+              <IconBadge name={group.quick_split ? 'bill' : 'groups'} size={24} diameter={cardLayout.leadingSize} radius={cardTileRadius} />
             )
           }
         >
@@ -81,7 +76,7 @@ function GroupListRow({
           {body}
         </ListRow>
       )}
-    </Card>
+    </>
   );
 }
 
@@ -123,36 +118,33 @@ export default function GroupList({
       caption
     );
   }
-  // Return keyed rows directly so the parent ScrollView can keep a visible row anchored.
-  const list = (rows: CachedGroup[]) =>
-    rows.map((row, index) => (
-      <GroupListRow
-        key={row.group.id}
-        row={row}
-        waiting={commands.filter((value) => value.group_id === row.group.id)}
-        userId={userId}
-        busy={busy}
-        first={index === 0}
-        last={index === rows.length - 1}
-        onOpen={() => onOpen(row)}
-      />
-    ));
+  const list = (rows: CachedGroup[], key: string) =>
+    <Card key={key} list>
+      {rows.map(row => (
+        <GroupListRow
+          key={row.group.id}
+          row={row}
+          waiting={commands.filter(value => value.group_id === row.group.id)}
+          userId={userId}
+          busy={busy}
+          onOpen={() => onOpen(row)}
+        />
+      ))}
+    </Card>;
   const quickSplits = direct ? [] : groups.filter((row) => row.group.quick_split);
-  if (!quickSplits.length) return list(groups);
+  if (!quickSplits.length) return list(groups, 'groups');
   const named = groups.filter((row) => !row.group.quick_split);
   return [
-    ...list(named),
-    <SectionHeading key="quick-splits-heading" style={[styles.heading, named.length > 0 && styles.separated]}>
+    named.length > 0 && list(named, 'named'),
+    <SectionHeading key="quick-splits-heading">
       Quick splits
     </SectionHeading>,
-    ...list(quickSplits),
+    list(quickSplits, 'quick-splits'),
   ];
 }
 
 const styles = StyleSheet.create({
-  heading: { marginBottom: 12 },
-  separated: { marginTop: 12 },
   titleLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   name: { flexShrink: 1 },
-  row: { paddingHorizontal: 0, minHeight: standardRowHeight },
+  row: { minHeight: standardRowHeight },
 });

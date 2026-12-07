@@ -1,5 +1,7 @@
 import React, { createContext, useContext, useEffect, useId, useLayoutEffect, useRef } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { DialogScrollEdge, useDialogScrollMetrics } from './dialogScrollEdge';
+import { cardLayout, dialogLayout } from './theme';
 import DialogActions from './DialogActions';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ScrollView from './KeyboardScrollView';
@@ -110,7 +112,7 @@ export default function KeyboardDialog({
               paddingBottom: safeBottom,
             }}
           >
-            <DialogContext.Provider value={{ titleId }}>{children}</DialogContext.Provider>
+            <DialogContext.Provider value={{ titleId }}><DialogScrollEdge>{children}</DialogScrollEdge></DialogContext.Provider>
           </View>
         </View>
       </KeyboardAvoidingView>
@@ -134,11 +136,11 @@ function Title({ children, icon = 'info', ...props }: React.PropsWithChildren<{
     { titleId } = useContext(DialogContext);
   return (
     <View style={{
-      flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 64,
+      flexDirection: 'row', alignItems: 'center', gap: cardLayout.rowGap, minHeight: 64,
       paddingHorizontal: pageGutter, paddingTop: 12, paddingBottom: 8,
     }}>
-      <Icon name={icon} size={20} color={palette.muted} />
-      <SectionHeading {...props} nativeID={titleId} style={{ flex: 1 }}>
+      <Icon name={icon} size={dialogLayout.titleIcon} color={palette.muted} />
+      <SectionHeading {...props} spacing="none" nativeID={titleId} style={{ flex: 1 }}>
         {children}
       </SectionHeading>
     </View>
@@ -148,8 +150,10 @@ export const Dialog = { Title, Actions: DialogActions };
 export const LONG_LIST_MAX = 560;
 type ScrollProps = React.PropsWithChildren<{ longList?: boolean; gap?: number; paddingVertical?: number; edgeToEdge?: boolean }>;
 export function DialogScrollBody({ longList = false, gap = 12, paddingVertical = 0, edgeToEdge = false, children }: ScrollProps) {
+  const metrics = useDialogScrollMetrics();
   return (
     <ScrollView
+      {...metrics}
       keyboardShouldPersistTaps="handled"
       style={{ flexGrow: 0, flexShrink: 1, maxHeight: longList ? LONG_LIST_MAX : undefined }}
       contentContainerStyle={{ paddingVertical, paddingHorizontal: edgeToEdge ? 0 : pageGutter }}

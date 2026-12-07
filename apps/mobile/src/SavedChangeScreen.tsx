@@ -20,7 +20,8 @@ type Props = {
 function SavedBillSummary({ expense, participants }: { expense: Expense; participants: Group['participants'] }) {
   const { palette, ui } = useUI();
   const s = useMemo(() => makeStyles(palette), [palette]);
-  return <BillSummary title={expense.description} heading={<Text style={ui.rowTitle}>{expense.description}</Text>} amount={expense.total} style={s.bill}>
+  const heading = <Text numberOfLines={2} ellipsizeMode="tail" style={ui.rowTitle}>{expense.description}</Text>;
+  return <BillSummary title={expense.description} heading={heading} amount={expense.total} style={s.bill}>
     <Text style={ui.caption}>{new Date(`${expense.date}T12:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</Text>
     {expense.deleted && <NoticeBanner tone="warning">Deleted. This bill is not included in balances.</NoticeBanner>}
     <Text style={ui.label}>Who paid?</Text>

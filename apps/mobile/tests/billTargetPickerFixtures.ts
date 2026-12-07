@@ -1,4 +1,4 @@
-import { avatarCorner, concentricRadius, selection } from '../src/theme.ts';
+import { avatarCorner, cardLayout, cardTileRadius, concentricRadius, selection } from '../src/theme.ts';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import assert from 'node:assert/strict';
@@ -148,7 +148,7 @@ export function picker(motionEnabled = false) {
     './Chip': { Chip: 'Chip' },
     './Card': { Card: 'Card' },
     './Button': { pressedOpacity: 0.65 },
-    './theme': { avatarCorner, concentricRadius, selection, surfaceColors: { light: {}, dark: {} } },
+    './theme': { avatarCorner, cardLayout, cardTileRadius, concentricRadius, selection, surfaceColors: { light: {}, dark: {} } },
     './ListRow': { __esModule: true, default: 'ListRow', standardRowHeight: 64 },
     './PersonRow': 'PersonRow',
     './pageLayout': { pageGutter: 16, pageWidthStyle: {} },

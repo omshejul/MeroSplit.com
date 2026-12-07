@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Platform, Switch, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import ListRow from './ListRow';
-import { switchThumb } from './theme';
+import { useCardRow } from './cardRows';
+import { cardLayout, cardTileRadius, switchThumb } from './theme';
 import { Button, IconBadge, type IconName, useUI } from './ui';
 
 type Props = React.ComponentProps<typeof Switch> & {
@@ -18,7 +19,10 @@ type Props = React.ComponentProps<typeof Switch> & {
 export function SwitchRow({ label, description, divider, leading, icon, onLabelPress, rowStyle, ...control }: Props) {
   const { value, ...switchProps } = control;
   const { palette, ui } = useUI();
-  const accessory = leading ?? (icon && <IconBadge name={icon} />);
+  const inset = useCardRow(!!(leading || icon));
+  const [pressed, setPressed] = useState(false);
+  const accessory = leading ?? (icon && <IconBadge name={icon} radius={inset ? cardTileRadius : undefined}
+    diameter={inset?.listed ? cardLayout.leadingSize : undefined} />);
   const labelContent = (
     <>
       <Text numberOfLines={1} ellipsizeMode="tail" style={ui.body}>{label}</Text>
@@ -28,8 +32,12 @@ export function SwitchRow({ label, description, divider, leading, icon, onLabelP
   return (
     <ListRow
       divider={divider}
-      style={rowStyle}
+      style={[
+        typeof rowStyle !== 'function' && rowStyle,
+        inset?.listed && pressed && { backgroundColor: palette.softPressed },
+      ]}
       leading={onLabelPress ? undefined : accessory}
+      leadingInBody={!!(onLabelPress && accessory)}
       trailing={
         <Switch
           accessibilityLabel={label}
@@ -52,7 +60,12 @@ export function SwitchRow({ label, description, divider, leading, icon, onLabelP
           tabIndex={-1}
           disabled={control.disabled}
           onPress={onLabelPress}
-          style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', gap: 12, minHeight: 44 }}
+          onPressIn={() => { if (inset?.listed) setPressed(true); }}
+          onPressOut={() => { if (inset?.listed) setPressed(false); }}
+          style={[
+            { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', gap: cardLayout.rowGap, minHeight: 44 },
+            inset?.listed && !control.disabled && { opacity: 1 },
+          ]}
         >
           {accessory}
           <View style={ui.rowBody}>{labelContent}</View>

@@ -18,18 +18,21 @@ test('the native icon sheet pushes over the bill and dismissal keeps the same bi
   assert.deepEqual(h.names(),['home','group','expenseDetail']);
 });
 
-test('native person sheets fit their content and the icon picker retains its detents', () => {
+test('native person sheets and the icon picker fit their content', () => {
   for (const OS of ['ios','android','web']) {
     const tree=module({Platform:{OS}}).AppStack({render(){},blocked:false,initialScreen:'home',scope:'one'});
     const screens=nodes(tree).filter(node=>node.type==='Screen'),picker=screens.find(node=>node.props.name==='expenseIcon');
     assert.ok(picker);
     assert.equal(picker.props.options.presentation,OS==='web'?'transparentModal':'formSheet');
-    assert.deepEqual(picker.props.options.sheetAllowedDetents,[.65,.9]);
+    assert.equal(picker.props.options.sheetAllowedDetents,'fitToContents');
     assert.equal(picker.props.options.sheetGrabberVisible,true);
     const people=screens.find(node=>node.props.name==='sheet');
-    assert.deepEqual(people.props.options, { ...picker.props.options, sheetAllowedDetents: 'fitToContents' });
+    assert.deepEqual(people.props.options, picker.props.options);
     assert.ok(screens.filter(node=>node!==picker&&node!==people).every(node=>node.props.options===undefined));
   }
+  const iconPicker = readFileSync(new URL('../src/BillIconPicker.tsx', import.meta.url), 'utf8');
+  assert.match(iconPicker, /sheetMaxFraction = 0\.65/);
+  assert.match(iconPicker, /maxHeight = Math.min\(height \* sheetMaxFraction/);
   const cold=module().webLinking.getStateFromPath('/app/groups/g/bills/b/icon',{screens:routes.routePaths});
   assert.deepEqual(cold.routes.map((route:any)=>route.name),['home','group','expenseDetail','expenseIcon']);
   const h=navigationHarness();

@@ -38,6 +38,13 @@ These rules keep `apps/mobile` consistent and easy to change. Follow them for ev
   Inline actions next to a value are 32pt tonal pills. Disconnect uses the destructive kind and opens ConfirmDialog.
 - When a rounded element sits within 16pt of a container corner, the inset is equal on every side that touches, and the radii are concentric
   (outer = inner + inset). Elements farther than 16pt from the container's corners are exempt.
+- In a 20pt card, shared rows use the 12pt `cardLayout.rowInset` on both sides for leading and trailing controls. Use the concentric 8pt
+  `cardTileRadius` for 40pt leading tiles and avatars. Text-only content starts at the 16pt `cardLayout.textInset`.
+- Group adjacent person, group and settings rows in one 20pt `ListCard`. Each row is 64pt at standard text size. Draw a one-pixel outline divider
+  from the text’s 64pt start to the trailing card edge, omitting it after the last row. Touch feedback changes only the pressed row to `softPressed`,
+  clipped to the card. Use separate cards for separate sections with 24pt spacing. Standalone balance cards are 8pt apart.
+- Leave 12pt between a row’s leading element and its text using `cardLayout.rowGap`.
+- Section headings and section labels have 24pt above and 8pt below, from `sectionSpacing`.
 - Use a 16pt page gutter. Use the shared muted `FieldLabel` for fields in screens and dialogs, including its spacing.
 - Screen titles and their context chips align to the left.
 - iOS 26 and later uses the system Liquid Glass tab bar through `react-native-screens` `Tabs`. Keep this bar native.
@@ -71,11 +78,15 @@ These rules keep `apps/mobile` consistent and easy to change. Follow them for ev
   Show the title X only when the dialog is dismissable and has no action row. Dismiss actions have no check icon.
 - Dialog actions share one right-aligned row, with the dismiss text action first, followed by tonal and primary pills.
   Keep the title, body and action row on the same 16pt inset. Text dismiss buttons keep 12pt horizontal padding. Use the same action row in sheets.
+  Leave 12pt from the last content to the actions, using `dialogLayout.actionGap`. List rows have dividers only between rows.
+  Use the 20pt `dialogLayout.titleIcon` for dialog and sheet titles. While more vertically scrollable content remains below the viewport,
+  show a one-pixel `palette.outline` divider above the actions. Hide it at the bottom and when all content fits.
   If actions cannot fit horizontally at 360pt, stack them at full width with a 12pt gap and the primary action on top. Labels never truncate.
 - On web, keyboard focus uses a shared 2pt accent outline. The attachment tile uses an inset outline.
 - End busy labels with `…` and keep the button width stable.
 - Use the wrapping `ErrorText` under a field or just above form actions. Animate visible changes with `animateLayout` for 150ms and leave no empty space. Page
-  errors use the 20pt `ErrorState` card, with a 16pt inset and a full-width 44pt **Try again** tonal pill when a retry is available.
+  errors use the 32pt `ErrorState` card. Inset the error text 16pt from the top and sides. When a retry is available, leave 12pt to a full-width
+  44pt tonal **Try again** pill with a 10pt inset on the sides and bottom.
 - Use **bill** in UI and code. Keep persisted and API names where compatibility requires them. Use **invite** as a noun and a verb, **assistant** for the
   feature, and **Chat** for bill conversations.
 - Use **Add person**, **New group**, **New bill** for the tab and picker, and **Add bill** for the form.
@@ -93,12 +104,12 @@ These rules keep `apps/mobile` consistent and easy to change. Follow them for ev
 - Dialogs fit their content within the available space. Long lists may use the shared `LONG_LIST_MAX` limit.
 - Sheets fit their content up to the available height. Longer lists scroll above the footer, where the **Done** button sits.
 - The split count and bulk action share a row. Single-choice sheets omit the count. Keep **Done** enabled for required selections.
-  Reserve the validation line above it and fade the error in and out. Reduce Motion shows or hides the error immediately.
+  Reserve the validation line while the selection is empty, and fade the error in and out. Reduce Motion shows or hides the error immediately.
 
 ## Groups actions
 
 - Put the actions after the list card and **New group**. Leave 24pt after **New group** if at least one action applies.
-- Group applicable actions in one 20pt `Card` with a 16pt gutter. Use 52pt `SettingsRow`s with icon tiles, primary-weight left labels, chevrons, and row
+- Group applicable actions in one 20pt `Card` with a 16pt gutter. Use 64pt `SettingsRow`s with icon tiles, primary-weight left labels, chevrons, and row
   dividers.
 - Use the archive icon for **Archived groups** and the hidden icon for **Removed from my list**. Keep **Review saved work** in the same card when it applies.
 - Add actions below visible content without changing the list or scroll offset. Fade them in over 150ms and show them immediately with Reduce Motion.

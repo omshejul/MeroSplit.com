@@ -81,7 +81,7 @@ export default function CreateGroupForm({
           {!!people.length && (
             <Text style={ui.caption}>Existing accounts are added to the group. For other emails, send an invite from group settings.</Text>
           )}
-          <Card>
+          <Card list>
             <SwitchRow
               label="Simplify debts"
               icon="simplify"

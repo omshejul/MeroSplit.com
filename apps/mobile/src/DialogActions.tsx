@@ -1,14 +1,20 @@
 import React, { useState } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Button } from './Button';
+import { useDialogScrollEdge } from './dialogScrollEdge';
+import { dialogLayout } from './theme';
+import { useUI } from './ui';
 import { pageGutter } from './pageLayout';
 
 type Props = React.PropsWithChildren<{ style?: StyleProp<ViewStyle> }>;
 type Action = React.ReactElement<React.ComponentProps<typeof Button>>;
-const gap = 12;
-const actionPadding = 12;
+const gap = dialogLayout.actionGap;
+const rowPaddingVertical = dialogLayout.actionGap;
+const textButtonPaddingHorizontal = 12;
 
 export default function DialogActions({ children, style }: Props) {
+  const { clipped } = useDialogScrollEdge();
+  const { palette } = useUI();
   const [available, setAvailable] = useState(0);
   const [widths, setWidths] = useState<Record<string, number>>({});
   const actions = React.Children.toArray(children).filter(React.isValidElement) as Action[];
@@ -25,7 +31,7 @@ export default function DialogActions({ children, style }: Props) {
         const { width, maxWidth: _maxWidth, ...appearance } = StyleSheet.flatten(typeof original === 'function' ? original(state) : original) ?? {};
         return [
           appearance,
-          action.props.kind === 'text' && { paddingHorizontal: actionPadding },
+          action.props.kind === 'text' && { paddingHorizontal: textButtonPaddingHorizontal },
           { flexShrink: 0, minWidth: action.props.kind === 'text' ? 0 : typeof width === 'number' ? width : appearance.minWidth,
             width: fullWidth ? '100%' : undefined },
         ];
@@ -34,7 +40,8 @@ export default function DialogActions({ children, style }: Props) {
   }
 
   return (
-    <View style={[{ paddingHorizontal: pageGutter, paddingVertical: actionPadding }, style]}>
+    <View style={[{ paddingHorizontal: pageGutter, paddingVertical: rowPaddingVertical }, style]}>
+      {clipped && <View pointerEvents="none" style={[styles.divider, { backgroundColor: palette.outline }]} />}
       <View onLayout={event => setAvailable(event.nativeEvent.layout.width)}>
         {/* Measure at natural width so font scaling and translated labels use the actual button footprint. */}
         <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
@@ -59,6 +66,7 @@ export default function DialogActions({ children, style }: Props) {
 }
 
 const styles = StyleSheet.create({
+  divider: { position: 'absolute', top: 0, left: 0, right: 0, height: StyleSheet.hairlineWidth },
   hidden: { position: 'absolute', width: 0, height: 0, overflow: 'hidden' },
   measure: { width: 4096, flexDirection: 'row' },
 });

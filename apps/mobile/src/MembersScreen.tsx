@@ -18,6 +18,7 @@ import PersonEmailDialog from './PersonEmailDialog';
 import ContactEmailDialog from './ContactEmailDialog';
 import PreviousBalances from './PreviousBalances';
 import { useMemberActions } from './useMemberActions';
+import { cardLayout } from './theme';
 import type { MemberSettingsProps } from './memberSettingsTypes';
 
 export default function MembersScreen(props: MemberSettingsProps) {
@@ -102,7 +103,7 @@ function MemberSettings(props: MemberSettingsProps) {
             onPress={() => void createGroupLink()} />
         </View>
       )}
-      <Card>
+      <Card list>
         {group.participants
           .filter((person) => !person.removed)
           .map((person) => (
@@ -111,7 +112,7 @@ function MemberSettings(props: MemberSettingsProps) {
           ))}
       </Card>
       {previousMembers.length > 0 && (
-        <Card>
+        <Card list style={s.listSection}>
           <SettingsRow icon="people" label="Previous members" value={String(previousMembers.length)} onPress={() => setShowPrevious(true)} />
         </Card>
       )}
@@ -186,14 +187,13 @@ function MemberSettings(props: MemberSettingsProps) {
 
       {!group.is_direct && (
         <View style={s.section}>
-          <Card style={{ paddingHorizontal: 8 }}>
+          <Card list>
             <SwitchRow
               label="Simplify debts"
               description={group.can_change_simplify === false
                 ? 'Finish pending payments and starting balances before changing this.'
                 : "Reduces payments using everyone's net balance."}
               icon="simplify"
-              rowStyle={{ paddingLeft: 0, paddingRight: 12 }}
               value={group.simplify_debts !== false}
               disabled={disabled || !canManage || !!group.archived || group.can_change_simplify !== true}
               onValueChange={(simplify_debts) =>
@@ -250,5 +250,6 @@ function MemberSettings(props: MemberSettingsProps) {
 
 const s = StyleSheet.create({
   content: { gap: 10 },
+  listSection: { marginTop: cardLayout.sectionGap - 10 },
   section: { gap: 8, paddingVertical: 4 },
 });

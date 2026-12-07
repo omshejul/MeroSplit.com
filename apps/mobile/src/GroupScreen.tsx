@@ -224,7 +224,7 @@ export default function GroupScreen({
         ].filter(Boolean).join(' ')} />
         {!transfers.length && <EmptyState message={othersStillOwe ? 'You’re settled up' : 'All settled'} />}
         {!!transfers.length && <View style={s.balances}>
-          <SectionHeading>Your balances</SectionHeading>
+          <SectionHeading parentGap={balanceRow.gap}>Your balances</SectionHeading>
           {orderedTransfers.map(transfer => (
             <PersonalTransferRow key={`${transfer.sender}:${transfer.recipient}`}
               transfer={transfer} group={group} selfId={selfId} disabled={busy || !!group.archived || pending.length > 0} onSettle={onSettle}

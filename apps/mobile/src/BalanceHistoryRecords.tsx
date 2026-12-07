@@ -1,5 +1,6 @@
 import React, { useContext, useState } from 'react';
 import { Card } from './Card';
+import ListRow from './ListRow';
 import { View } from 'react-native';
 import { Text } from 'react-native-paper';
 import DateHeader from './DateHeader';
@@ -70,7 +71,7 @@ export function RecordRow({
       </InlineDetails>
     );
   return (
-    <View style={{ gap: 4 }}>
+    <ListRow bodyStyle={{ gap: 4 }}>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 6 }}>
         <Text numberOfLines={1} ellipsizeMode="tail" style={[ui.body, { flexShrink: 1 }]}>{title}</Text>
         <Text style={ui.caption}>{dateText(row.date)}</Text>
@@ -98,7 +99,7 @@ export function RecordRow({
           style={{ alignSelf: 'flex-start' }}
         />
       )}
-    </View>
+    </ListRow>
   );
 }
 
@@ -120,34 +121,36 @@ export default function HistoryRecords({
     open = useContext(HistoryOpen);
   const boundary = useRowBoundary();
   const compact = group.participants.length > 2 && group.simplify_debts !== false;
+  if (!rows.length) return <Text style={ui.caption}>No bills or recorded payments changed your balance.</Text>;
   return (
-    <Card flush>
-      {rows.slice(0, limit).map((row, index) => (
-        <React.Fragment key={row.key}>
-          {compact && (index === 0 || row.date !== rows[index - 1].date) && <DateHeader>{dateText(row.date)}</DateHeader>}
-          <RecordRow
-            row={row}
-            group={group}
-            selfId={selfId}
-            current={index === rows.length - 1}
-            compact={compact}
-            categoryIcons={categoryIcons}
-            onOpenBill={onOpenBill}
-          />
-          {compact && 'balance' in row && row.balance !== null && (
-            <View style={[{ gap: 4, paddingVertical: 8 }, boundary]}>
-              <Text style={ui.caption}>Your balance after this day</Text>
-              <Text style={[ui.body, { color: balanceColor(row.balance, palette) }]}>
-                {balanceText(group, selfId, row.balance, index !== rows.length - 1)}
-              </Text>
-            </View>
-          )}
-        </React.Fragment>
-      ))}
-      {!rows.length && <Text style={ui.caption}>No bills or recorded payments changed your balance.</Text>}
+    <>
+      <Card>
+        {rows.slice(0, limit).map((row, index) => (
+          <React.Fragment key={row.key}>
+            {compact && (index === 0 || row.date !== rows[index - 1].date) && <DateHeader>{dateText(row.date)}</DateHeader>}
+            <RecordRow
+              row={row}
+              group={group}
+              selfId={selfId}
+              current={index === rows.length - 1}
+              compact={compact}
+              categoryIcons={categoryIcons}
+              onOpenBill={onOpenBill}
+            />
+            {compact && 'balance' in row && row.balance !== null && (
+              <View style={[{ gap: 4, paddingVertical: 8 }, boundary]}>
+                <Text style={ui.caption}>Your balance after this day</Text>
+                <Text style={[ui.body, { color: balanceColor(row.balance, palette) }]}>
+                  {balanceText(group, selfId, row.balance, index !== rows.length - 1)}
+                </Text>
+              </View>
+            )}
+          </React.Fragment>
+        ))}
+      </Card>
       {rows.length > limit && (
         <PrefetchTrigger enabled={open} key={limit} onApproach={() => setLimit((value) => Math.min(value + 20, rows.length))} />
       )}
-    </Card>
+    </>
   );
 }

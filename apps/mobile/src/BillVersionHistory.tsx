@@ -18,13 +18,13 @@ import type { ExpenseHistoryPage, ExpenseVersion, VersionChange } from './expens
 import type { Session } from './types';
 
 type Row = { version: ExpenseVersion; change?: VersionChange };
-export function VersionHistoryRow({ version, change, now }: Row & { now?: number }) {
+export function VersionHistoryRow({ version, change, now, divider = false }: Row & { now?: number; divider?: boolean }) {
   const { ui, palette } = useUI();
   const actor = version.actor_name || 'Unknown person', time = historyTime(version.created_at, now);
   const say = change ? historyActions[change.field] || 'changed the bill' : 'created the bill';
   const value = (field: string, raw: unknown) => historyValue(field, raw, version.names, version.currency);
   const old = change && value(change.field, change.before), next = change && value(change.field, change.after);
-  return <Card style={styles.row}>
+  return <View style={styles.row}>
     <View style={styles.heading}>
       <Text style={[ui.body, styles.sentence]}><Text style={{ fontWeight: '600' }}>{actor}</Text> {say}</Text>
       {version.via_mcp === true && <Text style={ui.micro}>via assistant</Text>}
@@ -40,7 +40,8 @@ export function VersionHistoryRow({ version, change, now }: Row & { now?: number
         <Text selectable style={ui.body}>{value(field.field, field.after)}</Text>
       </View>)}
     </View>}
-  </Card>;
+    {divider && <View pointerEvents="none" style={[styles.divider, { backgroundColor: palette.outline }]} />}
+  </View>;
 }
 
 export default function BillVersionHistory({ session, groupId, billId, groupVersion, activityEditId, title, active, online, onInvalidated }: {
@@ -138,8 +139,11 @@ export default function BillVersionHistory({ session, groupId, billId, groupVers
       onEndReachedThreshold={0.3}
       data={rows}
       keyExtractor={({ version, change }) => `${version.id}:${change?.field || 'created'}`}
-      renderItem={({ item }) => <VersionHistoryRow {...item} now={now} />}
-      ItemSeparatorComponent={VersionSeparator}
+      renderItem={({ item, index }) => (
+        <Card segment={{ first: index === 0, last: index === rows.length - 1 }}>
+          <VersionHistoryRow {...item} now={now} divider={index < rows.length - 1} />
+        </Card>
+      )}
       contentContainerStyle={[pageContentStyle, { gap: 0 }]}
       ListHeaderComponent={
         <View style={styles.subtitle}>
@@ -150,8 +154,15 @@ export default function BillVersionHistory({ session, groupId, billId, groupVers
           )}
           {selected && (
             <View style={styles.selected}>
-              <SectionHeading>Selected edit</SectionHeading>
-              {selected.changes.map(change => <VersionHistoryRow key={change.field} version={selected} change={change} now={now} />)}
+              <SectionHeading parentGap={12}>Selected edit</SectionHeading>
+              {!!selected.changes.length && (
+                <Card list>
+                  {selected.changes.map((change, index) => (
+                    <VersionHistoryRow key={change.field} version={selected} change={change} now={now}
+                      divider={index < selected.changes.length - 1} />
+                  ))}
+                </Card>
+              )}
             </View>
           )}
           {editId && shown && !selected && !busy && !error && <Text style={ui.caption}>Details for this edit aren’t available.</Text>}
@@ -174,15 +185,11 @@ export default function BillVersionHistory({ session, groupId, billId, groupVers
   );
 }
 
-function VersionSeparator() {
-  return <View style={styles.separator} />;
-}
-
 const styles = StyleSheet.create({
   subtitle: { paddingBottom: 18, gap: 6 },
   selected: { marginTop: 8, gap: 12 },
-  separator: { height: 12 },
-  row: { paddingHorizontal: 16, paddingVertical: 16, gap: 10 },
+  row: { padding: 16, gap: 10 },
+  divider: { position: 'absolute', bottom: 0, left: 16, right: 0, height: StyleSheet.hairlineWidth },
   heading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: 8 },
   sentence: { flexGrow: 1, flexShrink: 1 },
   values: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', columnGap: 10, rowGap: 6 },

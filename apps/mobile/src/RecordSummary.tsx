@@ -47,6 +47,7 @@ export default function RecordSummary({
       heading={
         <SectionHeading
           level={category !== undefined ? 1 : 2}
+          spacing="none"
           style={category !== undefined ? { fontSize: 22, lineHeight: 28, flexShrink: 1, paddingTop: 2 } : undefined}
           accessibilityLabel={
             !categoryText && categoryMeaning(category) ? `${title}, ${categoryMeaning(category)}` : title

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Text } from 'react-native-paper';
 import ListRow from './ListRow';
+import { radioLayout } from './theme';
 import { SelectionIndicator } from './SelectionIndicator';
 import { useUI } from './ui';
 
@@ -23,7 +24,7 @@ export default function RadioChoice({ label, selected, disabled, onPress, access
       accessibilityState={{ checked: selected }}
       disabled={disabled}
       onPress={onPress}
-      style={{ minHeight: 48, paddingHorizontal: 0 }}
+      style={{ minHeight: radioLayout.minHeight, paddingHorizontal: 0 }}
       trailing={<SelectionIndicator checked={selected} role="radio" />}
     >
       <Text numberOfLines={1} ellipsizeMode="tail" style={ui.body}>{label}</Text>
