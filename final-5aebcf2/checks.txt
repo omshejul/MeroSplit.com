@@ -1,0 +1,12 @@
+not ok 739 - real script initializes the standard bridge and binds messages to the parent source and origin
+not ok 741 - server ledger text uses textContent, exact paise formatting and bounded rows
+not ok 742 - legitimate aggregate balances beyond12 digits retain exact BigInt paise
+not ok 743 - refresh calls only render_group with the exact last authorized ID and matches its response
+not ok 744 - bridge emits no bearer/contact/full-ledger payload and only opens the fixed canonical app
+# tests 1374
+# pass 1369
+# fail 5
+
+TypeScript: passed
+iOS fingerprint: 53f4844881aeae14824b5a1985bac83d0ee41d43
+Android fingerprint: c3801120508658c0fd9bac8219ec3c000e0b0ff2

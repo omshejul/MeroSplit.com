@@ -1,17 +1,21 @@
 # PR 283 real-app proof
 
-Candidate efa5fca609b589ce35a30259c57e37ab5b2b8ec9. Baseline 3b4d997474900ce47360654be7cb77a5c6ef2fc8, the rebased PR before this round.
+PR head `5aebcf260c542869476e13c3d3aa207c61841a88`. The rebased visual baseline is `3b4d997474900ce47360654be7cb77a5c6ef2fc8`.
 
-- after-web has 71 screenshots of the real app at 390 CSS pixels. The only test substitutions are synthetic account and API responses.
-- before-web has matching Groups, group and person balances, and Add bill in both appearances.
-- web-crops has 3× Web enlargements of the four before and four after balance rows. These crops are not iOS device captures.
-- android has Groups, People and Activity in both appearances from the installed app.
-- The app renders a 64px card, 44px action, 32px and 22px radii, and 10px top, right and bottom insets for both balance screens in both appearances.
-- Real Groups measures a 24px gap after New group and before the actions card. The actions card is 20px round and has 52px rows.
-- The T3 iOS Device panel timed out twice. The iOS proof and native discard-dialog check remain pending. The iOS build is staged locally. The prepared web payment opened the payment review screen before the QR dialog could be captured.
-- TypeScript passed. The two-worker suite passed 1,370 of 1,375 tests with the five known mcpWidget failures.
-- iOS fingerprint 53f4844881aeae14824b5a1985bac83d0ee41d43 and Android fingerprint c3801120508658c0fd9bac8219ec3c000e0b0ff2 match the existing runtimes.
+| Folder | Evidence |
+| --- | --- |
+| ios | Real MeroSplit screens from the final head on an iPhone 17 simulator, iOS 27. Light and dark captures are at 1206×2622 native pixels. |
+| ios-f21 | Amounts, Percent, Shares, Adjust, the five-person long-name case, and the wrapped row at the largest Dynamic Type category. |
+| before-native and ios-crops | The two native balance screens before and after this round, with raw 3× crops. Also includes close-ups of other captured controls. |
+| android and android-f21 | The real app on a Pixel 7 emulator, Android 16, from the final head. The main tabs and the five-person Amounts sheet are in both appearances. |
+| web-f21 | The five-person Amounts sheet at 360px and 390px, then Percent, Shares, Adjust and an unchecked field. |
+| web-payment | The QR dialog, optional UPI onboarding, profile UPI setup and returned-payment confirmation at 390px. The fixture used a delayed displayed attempt for the QR. No actual UPI payment was made. |
+| after-web, before-web, web-crops | Earlier real web screen sweep at `efa5fca`, plus `3b4d997` before screenshots and web before/after crops. |
+| final-f917a08 | Earlier singular count verification and Splitwise review at `f917a08`. |
+| final-5aebcf2 | Checks, line counts and recorded measurements for the final head. |
 
-## Final copy check
+The native QA apps run the production screens with a synthetic account and mocked requests. The web bundle uses isolated synthetic responses and an actual JPEG for the attachment gallery. The native attachment fixture shows the real gallery's placeholder because it has no signed image URL. The files use the titles of the screens actually captured.
 
-The final PR head `f917a0887dec8714f961fc5c2819456319cb8c7d` updates singular count copy. The `final-f917a08` folder contains fresh 390px Splitwise review captures in both appearances, final-head line counts, and check results. Earlier captures retain their original commit labels.
+F14 is shown by `saved-changes`, `saved-change-discard-confirmation`, and `saved-changes-restored-after-cancel`. Pressing Cancel on iOS restored the existing list inside one DetailDialog.
+
+TypeScript passed. The two-worker suite passed 1,369 of 1,374 tests, with the five known `mcpWidget` failures. Both fingerprints matched. Codex review completed with no findings.

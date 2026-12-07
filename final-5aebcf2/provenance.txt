@@ -1,0 +1,7 @@
+Source: 5aebcf260c542869476e13c3d3aa207c61841a88
+Native visual baseline: 3b4d997474900ce47360654be7cb77a5c6ef2fc8
+Earlier web visual comparison: efa5fca609b589ce35a30259c57e37ab5b2b8ec9
+Earlier web singular Splitwise comparison: f917a0887dec8714f961fc5c2819456319cb8c7d
+iOS: iPhone 17, iOS 27.0 (24A434), 402×874pt @3x, com.omshejul.merosplit.realproofqa
+Android: Pixel 7, Android 16, com.omshejul.roundedqa
+Web: 390px and 360px responsive browser viewport with synthetic API responses
