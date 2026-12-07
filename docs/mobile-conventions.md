@@ -73,9 +73,9 @@ These rules keep `apps/mobile` consistent and easy to change. Follow them for ev
 
 ## Review loop
 
-From `apps/mobile`, run `pnpm exec node scripts/qa-web.mjs` and
-`pnpm exec node scripts/qa-ios.mjs`. Pass screen IDs from `qa/screens.json` for a
-focused round. Expo fingerprints package scripts, so use these commands directly.
+From `apps/mobile/qa`, run `pnpm --filter mobile qa:web` and
+`pnpm --filter mobile qa:ios`. Pass screen IDs from `screens.json` for a focused
+round. The QA workspace keeps the commands outside the app's Expo fingerprint.
 The iOS run reuses the existing simulator app. Set
 `QA_IOS_BASE_APP` to a compatible simulator build if the local dialog-review
 artifact is unavailable. Web captures the QR dialog, and iOS captures
@@ -86,5 +86,5 @@ argument array at the path printed by the runner.
 Attach the output folders to the review. Read the web `measurements.json`
 first for geometry and text flags, then open the corresponding screenshots.
 Each run records missing captures in `run.json`. Run
-`pnpm exec node scripts/raw-style-ratchet.ts --update` after removing raw
+`pnpm exec node ../scripts/raw-style-ratchet.ts --update` after removing raw
 style values to lower the per-file limits.

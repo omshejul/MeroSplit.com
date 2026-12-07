@@ -3,9 +3,11 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
-const sourceRoot = fileURLToPath(new URL('../src/', import.meta.url));
+const project = fileURLToPath(new URL('../', import.meta.url));
+const sourceRoot = join(project, 'src');
 const baselineFile = new URL('../qa/raw-style-baseline.json', import.meta.url);
-const property = /^(?:padding\w*|margin\w*|gap|borderRadius|fontSize|lineHeight|width|height)$/;
+const lengthProperty = /^(?:padding\w*|margin\w*|gap|fontSize|lineHeight|width|height)$/;
+const radiusProperty = /^border(?:(?:Top|Bottom|Start|End)(?:Left|Right|Start|End))?Radius$/;
 const styleName = /(?:^styles?$|Styles?$)/;
 const styleAttribute = /^(?:style|\w+Style)$/;
 
@@ -49,7 +51,7 @@ export function findRawStyles(source: ts.SourceFile): number[] {
   function scanStyle(node: ts.Node) {
     if (visited.has(node) || ts.isTypeNode(node)) return;
     visited.add(node);
-    if (ts.isPropertyAssignment(node) && property.test(name(node.name))) {
+    if (ts.isPropertyAssignment(node) && (lengthProperty.test(name(node.name)) || radiusProperty.test(name(node.name)))) {
       scanValue(node.initializer);
     } else if (ts.isIdentifier(node)) {
       const declarations = bindings.get(node.text);
@@ -98,10 +100,10 @@ function files(directory: string): string[] {
 
 export function countRawStyles() {
   const counts: Record<string, number> = {};
-  for (const file of files(sourceRoot).sort()) {
+  for (const file of [join(project, 'App.tsx'), ...files(sourceRoot).sort()]) {
     const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
     const count = findRawStyles(source).length;
-    if (count) counts[relative(sourceRoot, file)] = count;
+    if (count) counts[relative(project, file)] = count;
   }
   return counts;
 }

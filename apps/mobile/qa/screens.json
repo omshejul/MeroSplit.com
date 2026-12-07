@@ -68,7 +68,16 @@
         "press": "Equally"
       }
     ],
-    "ready": "Split equally between"
+    "ready": "Split equally between",
+    "ios": {
+      "state": "split-equal",
+      "steps": [
+        {
+          "press": "Split between",
+          "prefix": true
+        }
+      ]
+    }
   },
   {
     "id": "split-exact",
@@ -83,7 +92,16 @@
         "press": "Amounts"
       }
     ],
-    "ready": "Enter what each person owes."
+    "ready": "Enter what each person owes.",
+    "ios": {
+      "state": "split-exact",
+      "steps": [
+        {
+          "press": "Split between",
+          "prefix": true
+        }
+      ]
+    }
   },
   {
     "id": "split-percent",
@@ -98,7 +116,16 @@
         "press": "Percent"
       }
     ],
-    "ready": "Enter each person’s percentage."
+    "ready": "Enter each person’s percentage.",
+    "ios": {
+      "state": "split-percent",
+      "steps": [
+        {
+          "press": "Split between",
+          "prefix": true
+        }
+      ]
+    }
   },
   {
     "id": "split-shares",
@@ -113,7 +140,16 @@
         "press": "Shares"
       }
     ],
-    "ready": "Enter each person’s number of shares."
+    "ready": "Enter each person’s number of shares.",
+    "ios": {
+      "state": "split-shares",
+      "steps": [
+        {
+          "press": "Split between",
+          "prefix": true
+        }
+      ]
+    }
   },
   {
     "id": "split-adjustment",
@@ -128,7 +164,16 @@
         "press": "Adjust"
       }
     ],
-    "ready": "Add or subtract an amount per person."
+    "ready": "Add or subtract an amount per person.",
+    "ios": {
+      "state": "split-adjustment",
+      "steps": [
+        {
+          "press": "Split between",
+          "prefix": true
+        }
+      ]
+    }
   },
   {
     "id": "payer",

@@ -3,7 +3,11 @@ import { Dimensions, Linking, Text } from 'react-native';
 import { registerRootComponent } from 'expo';
 import { File, Paths } from 'expo-file-system';
 import * as SplashScreen from 'expo-splash-screen';
+import { loadAsync } from 'expo-font';
+import { appFontFaces } from '../src/typography';
 import { savePaymentReturn } from '../src/paymentReturnStorage';
+import { startingDraft } from '../src/billFormModel';
+import { expenseDraftStore } from '../src/expenseDraft';
 import { accountOwner } from '../src/api';
 import { claimFirstSplitUPIPrompt, claimPushInvitation, getDatabase, saveAppearance, saveSession } from '../src/native';
 import { enqueue, saveGroup } from '../src/storage';
@@ -15,10 +19,12 @@ const session: Session = {
   baseUrl, userId: String(account.id), token: 'synthetic-qa-only',
   email: account.email, displayName: account.display_name,
 };
+type Scenario = { route: string; state: string; theme?: 'light' | 'dark' };
 const request = new File(Paths.document, 'qa-request.json');
-export const scenario: { route: string; state: string; theme?: 'light' | 'dark' } = request.exists
-  ? JSON.parse(request.textSync()) : { route: '/app', state: 'default' };
-const api = createFixtureApi(scenario.state);
+const width = new File(Paths.document, 'qa-width.txt');
+const failure = new File(Paths.document, 'qa-error.txt');
+export let scenario: Scenario = { route: '/app', state: 'default' };
+let api = createFixtureApi(scenario.state);
 
 globalThis.fetch = async (input, init) => {
   const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
@@ -43,8 +49,22 @@ async function prepare() {
   await db.runAsync('DELETE FROM groups_cache WHERE owner=?', owner);
   await db.runAsync('DELETE FROM group_summaries WHERE owner=?', owner);
   if (!login) {
-    for (const group of groups) await saveGroup(db, owner, summary(group), 'shared');
+    for (const group of groups) {
+      const visible = summary(group);
+      const bill = group.expenses.find(value => scenario.route.includes(value.id));
+      await saveGroup(db, owner, bill ? { ...visible, focused_expense: bill } : visible, 'shared');
+    }
     if (scenario.state === 'needs-review') await enqueue(db, owner, needsReviewCommand());
+    const mode = scenario.state.replace(/^split-/, '');
+    if (mode === 'equal' || mode === 'exact' || mode === 'percent' || mode === 'shares' || mode === 'adjustment') {
+      const group = groups[0];
+      const draft = startingDraft(group, undefined, group.participants[0].id);
+      const store = expenseDraftStore(owner, group.id, null, { current: Promise.resolve() }, getDatabase);
+      await store.write({
+        ...draft, mode, splitValues: Object.fromEntries(draft.participantIds.map(id => [id, mode === 'shares' ? '1' : ''])),
+      });
+    }
+
     if (scenario.state === 'returned-payment') {
       const group = groups[0];
       const transfer = group.transfers.find(value => value.sender === group.participants[0].id)!;
@@ -59,21 +79,45 @@ async function prepare() {
     await claimFirstSplitUPIPrompt(owner);
     await claimPushInvitation(owner);
   }
-  new File(Paths.document, 'qa-width.txt').write(String(Dimensions.get('window').width));
+  await loadAsync(appFontFaces);
+  width.write(String(Dimensions.get('window').width));
 }
 
 function QAApp() {
-  const [ready, setReady] = useState(false);
+  const [scene, setScene] = useState('');
   const [error, setError] = useState('');
   useEffect(() => {
-    void prepare().then(() => setReady(true), cause => {
-      setError(String(cause));
-      void SplashScreen.hideAsync();
-    });
+    let previous = '';
+    let preparing = false;
+    async function update() {
+      if (preparing || !request.exists) return;
+      const next = request.textSync();
+      if (next === previous) return;
+      preparing = true;
+      previous = next;
+      setScene('');
+      setError('');
+      try {
+        scenario = JSON.parse(next);
+        api = createFixtureApi(scenario.state);
+        await prepare();
+        setScene(next);
+      } catch (cause) {
+        const message = String(cause);
+        failure.write(message);
+        setError(message);
+        void SplashScreen.hideAsync();
+      } finally {
+        preparing = false;
+      }
+    }
+    void update();
+    const timer = setInterval(() => { void update(); }, 150);
+    return () => clearInterval(timer);
   }, []);
   if (error) return <Text accessibilityRole="alert">{error}</Text>;
-  if (!ready) return null;
+  if (!scene) return null;
   const App = require('../App').default as React.ComponentType;
-  return <App />;
+  return <App key={scene} />;
 }
 registerRootComponent(QAApp);

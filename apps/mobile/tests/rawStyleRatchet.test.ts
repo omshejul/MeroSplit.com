@@ -17,7 +17,7 @@ test('style literals exclude data, conditions, and permitted values', () => {
     const image = { width: 400, height: 300 };
     const edge = { marginLeft: -4, marginRight: 0 };
     const styles = StyleSheet.create({ item: { padding: 8, height: StyleSheet.hairlineWidth } });
-    const view = <View contentContainerStyle={[edge, styles.item, { width: count > 2 ? 100 : 1 }]} />;
+    const view = <View contentContainerStyle={[edge, styles.item, { width: count > 2 ? 100 : 1, borderTopLeftRadius: 6 }]} />;
   `, ts.ScriptTarget.Latest, true);
-  assert.deepEqual(findRawStyles(source).map(offset => source.text.slice(offset).match(/^\d+/)?.[0]), ['4', '8', '100']);
+  assert.deepEqual(findRawStyles(source).map(offset => source.text.slice(offset).match(/^\d+/)?.[0]), ['4', '8', '100', '6']);
 });

@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -86,7 +86,7 @@ async function capture(output, ids) {
     mkdirSync(documents, { recursive: true });
     const commandFile = resolve(process.env.QA_IOS_AGENT_FILE ?? join(output, 'device-command.json'));
     console.log(`Installed ${bundleId}. Waiting for the Device panel command in ${commandFile}`);
-    for (let i = 0; !existsSync(commandFile) && i < 120; i++) await delay(250);
+    for (let i = 0; !existsSync(commandFile) && i < 240; i++) await delay(250);
     if (!existsSync(commandFile)) throw new Error('Device panel command missing');
     const [executable, ...prefix] = JSON.parse(readFileSync(commandFile, 'utf8'));
     const agent = (...args) => run(executable, [...prefix, ...args], { timeout: args[0] === 'open' ? 60000 : 15000 });
@@ -103,13 +103,25 @@ async function capture(output, ids) {
       throw new Error(`Missing native label: ${label}`);
     }
 
-    for (const theme of ['light', 'dark']) {
-      for (const entry of selected) {
+    let opened = false;
+    for (const entry of selected) {
+      for (const theme of ['light', 'dark']) {
         const screen = { ...entry, ...entry.ios };
         try {
-          writeFileSync(join(documents, 'qa-request.json'), JSON.stringify({ ...screen, theme }));
-          rmSync(join(documents, 'qa-width.txt'), { force: true });
-          agent('open', bundleId, '--relaunch');
+          const ready = join(documents, 'qa-width.txt');
+          const errorFile = join(documents, 'qa-error.txt');
+          rmSync(ready, { force: true });
+          rmSync(errorFile, { force: true });
+          const next = join(documents, 'qa-request.next');
+          writeFileSync(next, JSON.stringify({ ...screen, theme }));
+          renameSync(next, join(documents, 'qa-request.json'));
+          if (!opened) {
+            agent('open', bundleId, '--relaunch', '--no-post-gesture-stabilization');
+            opened = true;
+          }
+          for (let attempt = 0; attempt < 40 && !existsSync(ready) && !existsSync(errorFile); attempt++) await delay(150);
+          if (existsSync(errorFile)) throw new Error(readFileSync(errorFile, 'utf8'));
+          if (!existsSync(ready)) throw new Error('The QA route did not load');
           for (const step of screen.steps) {
             const text = step.press.toLowerCase();
             const line = await waitFor(step.press, line => {
@@ -122,7 +134,7 @@ async function capture(output, ids) {
           }
           await waitFor(screen.ready, line => line.toLowerCase().includes(screen.ready.toLowerCase()));
           await delay(125);
-          const width = Number(readFileSync(join(documents, 'qa-width.txt'), 'utf8'));
+          const width = Number(readFileSync(ready, 'utf8'));
           if (!width) throw new Error('Missing logical screen width');
           agent('screenshot', join(output, `${screen.id}-${width}-${theme}.png`));
           captures++;

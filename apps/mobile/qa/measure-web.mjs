@@ -1,7 +1,7 @@
 export function measureScreen() {
   const box = ({ x, y, width, height }) => ({ x, y, width, height });
-  const roles = { BUTTON: 'button', DIALOG: 'dialog', TR: 'row' };
-  const selector = '[data-testid], [role], button, dialog, tr';
+  const roles = { BUTTON: 'button', DIALOG: 'dialog', TR: 'row', INPUT: 'textbox', TEXTAREA: 'textbox' };
+  const selector = '[data-testid], [role], button, dialog, tr, input, textarea';
   function textMetrics(element) {
     const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
     const lines = new Set();
@@ -25,6 +25,21 @@ export function measureScreen() {
     }
     return { lineCount: lines.size, flags };
   }
+  function fieldMetrics(element, css) {
+    const content = element.value || element.placeholder;
+    if (!content) return { lineCount: 0, flags: [] };
+    const mirror = document.createElement('div');
+    Object.assign(mirror.style, {
+      position: 'absolute', inset: '0 auto auto -10000px', width: css.width, boxSizing: css.boxSizing,
+      padding: css.padding, border: css.border, letterSpacing: css.letterSpacing,
+      fontFamily: css.fontFamily, fontWeight: css.fontWeight, fontSize: css.fontSize, fontStyle: css.fontStyle, lineHeight: css.lineHeight,
+      whiteSpace: element.tagName === 'TEXTAREA' ? 'pre-wrap' : 'nowrap', overflowWrap: css.overflowWrap,
+      overflow: 'hidden', textOverflow: css.textOverflow,
+    });
+    mirror.textContent = content;
+    document.body.appendChild(mirror);
+    try { return textMetrics(mirror); } finally { mirror.remove(); }
+  }
   return [...document.querySelectorAll(selector)].filter(element => element.checkVisibility({
     checkOpacity: true, checkVisibilityCSS: true,
   })).map(element => {
@@ -37,7 +52,7 @@ export function measureScreen() {
       borderRadius: css.borderRadius,
       padding: css.padding,
       fontSize: css.fontSize,
-      ...textMetrics(element),
+      ...(element.matches('input, textarea') ? fieldMetrics(element, css) : textMetrics(element)),
     };
   });
 }
