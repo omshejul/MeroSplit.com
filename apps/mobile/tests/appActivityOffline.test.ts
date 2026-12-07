@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import ts from 'typescript';
-import { app, source } from './appCompositionFixtures.ts';
+import { appModule, source } from './appCompositionFixtures.ts';
 
 test('offline Activity opens downloaded bills, payments and chats without a network read', async () => {
-  const declaration = app.body!.statements.find(
+  const declaration = appModule('useAppActivity').body!.statements.find(
     (node) => ts.isFunctionDeclaration(node) && node.name?.text === 'openActivityTarget',
   )!;
   const cached = { id: 'g', version: 3, expenses: [{ id: 'b' }], settlements: [{ id: 'p' }] };

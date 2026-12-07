@@ -1,25 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import ts from 'typescript';
-import { React, app, elements, source } from './appCompositionFixtures.ts';
+import { React, appModule, elements, source } from './appCompositionFixtures.ts';
 
-const main = app.body!;
+const scroll = appModule('renderAppScroll');
+assert.match(scroll.getText(source), /<ScrollView[\s\S]*\{renderAppProfile\(/);
 
-function pageScroll(node: ts.Node): ts.JsxElement | undefined {
-  if (ts.isJsxElement(node) && node.openingElement.tagName.getText(source) === 'ScrollView') return node;
-  return ts.forEachChild(node, pageScroll);
-}
-
-const scroll = pageScroll(main)!;
-
-const profile = scroll.children.find(
-  (node): node is ts.JsxExpression =>
-    ts.isJsxExpression(node) &&
-    !!node.expression &&
-    /^screen\s*===\s*['"]profile['"]\s*&&\s*session\s*&&/.test(node.expression.getText(source)),
-)!;
-
+const profile = appModule('renderAppProfile').body!.statements.find(ts.isReturnStatement);
 assert.ok(profile?.expression, 'exercise the actual Profile host inside the rendered app');
+assert.match(profile.expression.getText(source), /screen === 'profile' && session &&/);
 
 const code = ts.transpile(`return (${profile.expression.getText(source)});`, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React });
 

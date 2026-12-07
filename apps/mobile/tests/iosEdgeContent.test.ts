@@ -31,7 +31,7 @@ test('all full-page iOS scrollers request UIKit safe content insets instead of c
  for (const file of [
    'GroupScreen', 'ActivityScreen', 'BillVersionHistory', 'SignInLayout', 'GroupJoinDialog', 'EmailLinkScreens',
  ]) assert.match(read(`src/${file}.tsx`), /contentInsetAdjustmentBehavior\s*=\s*["']automatic["']/, file);
- assert.match(read('App.tsx'),/contentInsetAdjustmentBehavior=\{Platform.OS === 'ios' \? 'automatic' : undefined\}/);
+ assert.match(read('src/app/renderAppScroll.tsx'),/contentInsetAdjustmentBehavior=\{Platform.OS === 'ios' \? 'automatic' : undefined\}/);
  assert.match(read('src/BillChatScreen.tsx'),/<BottomSafeArea/,'chat composer owns its inset below the list');
 });
 

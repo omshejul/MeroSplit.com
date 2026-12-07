@@ -1,9 +1,10 @@
+import { readAppSource } from './appSource.ts';
 import { withSharedUI } from './componentHarness.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
-const file=ts.createSourceFile('App.tsx',readFileSync(new URL('../App.tsx',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+const file=ts.createSourceFile('App.tsx',readAppSource(),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
 let effect='';
 function visit(node:ts.Node) {
   if (

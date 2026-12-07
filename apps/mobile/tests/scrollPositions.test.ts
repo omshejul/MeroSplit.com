@@ -1,8 +1,9 @@
+import { readAppSource } from './appSource.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import ts from 'typescript';
-const app=ts.createSourceFile('App.tsx',readFileSync(new URL('../App.tsx',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+const app=ts.createSourceFile('App.tsx',readAppSource(),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
 function production(name:string, env:any) {
   let body='';
   function visit(n:ts.Node){if(ts.isFunctionDeclaration(n)&&n.name?.text===name)body=n.getText(app);ts.forEachChild(n,visit);}

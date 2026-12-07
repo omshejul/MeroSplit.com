@@ -1,3 +1,4 @@
+import { readAppSource } from './appSource.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -9,7 +10,7 @@ import { alice, attempt, base, nonce } from './googleSignInFixtures.ts';
 function appFlow(active: Session | null = null, platform = 'web') {
   const parsed = ts.createSourceFile(
     'App.tsx',
-    readFileSync(new URL('../App.tsx', import.meta.url), 'utf8'),
+    readAppSource(),
     ts.ScriptTarget.Latest,
     true,
     ts.ScriptKind.TSX,

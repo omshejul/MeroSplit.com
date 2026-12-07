@@ -1,6 +1,6 @@
+import { readAppSource } from './appSource.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import ts from 'typescript';
 import { accountOwner, refreshGroups } from '../src/api.ts';
@@ -23,7 +23,7 @@ import { sqliteAdapter } from './sqlite.ts';
 import type { Group, Session } from '../src/types.ts';
 const session: Session = { baseUrl:'https://synthetic.invalid', userId:'1', email:'one@example.invalid', token:'one' };
 const owner = accountOwner(session);
-const source = ts.createSourceFile('App.tsx',readFileSync(new URL('../App.tsx',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true);
+const source = ts.createSourceFile('App.tsx',readAppSource(),ts.ScriptTarget.Latest,true);
 function production(name: string, env: any) {
   let code='';
   function visit(n: ts.Node) { if(ts.isFunctionDeclaration(n)&&n.name?.text===name)code=n.getText(source);ts.forEachChild(n,visit); }

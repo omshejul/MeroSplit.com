@@ -1,3 +1,4 @@
+import { readAppSource } from './appSource.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -72,7 +73,7 @@ test('browser startup uses the deployed WASM URL for persistent storage and its 
 test('temporary commands and uploads guard page unload; drafts and an untouched tab do not', () => {
   const source = ts.createSourceFile(
     'App.tsx',
-    readFileSync(new URL('../App.tsx', import.meta.url), 'utf8'),
+    readAppSource(),
     ts.ScriptTarget.Latest,
     true,
     ts.ScriptKind.TSX,

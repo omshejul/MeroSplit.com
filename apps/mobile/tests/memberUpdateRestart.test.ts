@@ -1,13 +1,13 @@
+import { readAppSource } from './appSource.ts';
 import { withSharedUI } from './componentHarness.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { restartForUpdate } from '../src/appUpdate.ts';
 import { tick } from './membersComponentsFixtures.ts';
 
 test('Account mounts exactly one update footer after all settings and account actions', () => {
- const source=ts.createSourceFile('App.tsx',readFileSync(new URL('../App.tsx',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+ const source=ts.createSourceFile('App.tsx',readAppSource(),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
  const entries:ts.JsxSelfClosingElement[]=[];
  function visit(node:ts.Node){if(ts.isJsxSelfClosingElement(node)&&node.tagName.getText(source)==='AppUpdates')entries.push(node);ts.forEachChild(node,visit);}
  visit(source);assert.equal(entries.length,1);
@@ -88,7 +88,7 @@ test('update restart waits for writes and rechecks live account, route, auth, fo
 test('the actual App restart guard blocks editing and waits for pending draft and chat writes', async () => {
   const source = ts.createSourceFile(
     'App.tsx',
-    readFileSync(new URL('../App.tsx', import.meta.url), 'utf8'),
+    readAppSource(),
     ts.ScriptTarget.Latest,
     true,
     ts.ScriptKind.TSX,

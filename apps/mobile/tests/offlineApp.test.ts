@@ -1,13 +1,13 @@
+import { readAppSource } from './appSource.ts';
 import { withSharedUI } from './componentHarness.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { DatabaseSync } from 'node:sqlite';
 import { sqliteAdapter } from './sqlite.ts';
 import { migrate, enqueue, pendingCommands } from '../src/storage.ts';
 import { addPerson } from '../src/members.ts';
-const file = ts.createSourceFile('App.tsx', readFileSync(new URL('../App.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+const file = ts.createSourceFile('App.tsx', readAppSource(), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 function declarations(name: string): ts.FunctionDeclaration[] {
   const result: ts.FunctionDeclaration[]=[];
   function visit(node: ts.Node) { if(ts.isFunctionDeclaration(node) && node.name?.text===name) result.push(node); ts.forEachChild(node,visit); }

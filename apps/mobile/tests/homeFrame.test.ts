@@ -25,7 +25,7 @@ function compile(body: string, name: string, env: object) {
 }
 
 test('only the system tab host bypasses screen framing', () => {
-  const body = fn(source('App.tsx'), 'renderFramedScreen');
+  const body = fn(source('src/app/createAppScreenRenderer.tsx'), 'renderFramedScreen');
   for (const usesNativeHomeTabs of [true, false]) {
     for (const type of ['HomeTabs', 'Login', 'Bill', 'Error']) {
       const content = { type, props: {}, children: [] };
@@ -62,7 +62,7 @@ test('window-only frame leaves native controllers unpadded, while screen frames 
 });
 
 test('app stack is mounted inside the unpadded window frame', () => {
-  const file = source('App.tsx');
+  const file = source('src/app/renderAppRoot.tsx');
   let frame: ts.JsxOpeningElement | undefined;
   function visit(node: ts.Node) {
     if (

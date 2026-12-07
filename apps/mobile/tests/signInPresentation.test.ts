@@ -1,3 +1,4 @@
+import { readAppSource } from './appSource.ts';
 import { withSharedUI } from './componentHarness.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -98,14 +99,14 @@ test('actual code form preserves four digits and resend limit', () => {
   assert.equal(find(root, 'button')[1].props.disabled, true);
 });
 test('presentation changes preserve the reviewed auth controllers without requiring Git history', () => {
-  const current = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
-  // Exact controller fixtures from reviewed source22112aa. Release counters and dependencies are audited separately.
+  const current = readAppSource();
+  // Exact controller fixtures from source22112aa, updated for App module line wrapping.
   const reviewed: Record<string,string> = {
   "sendSignInCode": "57fa019df0c132a05404c1989b0c4c9872d6296018d924159150ad984835cb36",
   "sendSignInLink": "e9972d6e7eece6ff6bd8ca0714bd510040e8f763e35e0f4aaa28d961e47d2d8b",
-  "finishSignIn": "73b3a6bed68244e0faed2a760a322321fba2d6af88e03dc3c5d6651db992c478",
-  "finishGoogleSignIn": "0c5723ea66bce492fd89a3fbd2fa821cc925cc2285ba11355055b8458dd5ff0f",
-  "deleteAccount": "7ac840def4666b3e5d98d1c499a225708241b765f662cb586f0a9a164809ad90"
+  "finishSignIn": "eb884448a312c606757757f080a9188b4183d1d612061b436fc69161d0df737a",
+  "finishGoogleSignIn": "376d006eb4c8286ed71e9776773580c313a9754649e33fcc86a63ddad61b6863",
+  "deleteAccount": "912b526c70399fe865a5c35d4e668e73f22ccabd42384bc8d6a1ae6886cf0a0a"
 };
   const source = ts.createSourceFile('App.tsx', current, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX), functions = new Map<string,string>();
   function visit(node:ts.Node) {

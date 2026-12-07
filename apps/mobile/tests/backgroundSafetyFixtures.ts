@@ -1,3 +1,4 @@
+import { readAppSource } from './appSource.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
@@ -6,7 +7,7 @@ import { syncOutbox, accountOwner, ApiError, request, refreshGroups } from '../s
 // Ported from Root's independent PR52 production-callsite/SQLite reproduction.
 export const app = ts.createSourceFile(
   'App.tsx',
-  readFileSync(new URL('../App.tsx', import.meta.url), 'utf8'),
+  readAppSource(),
   ts.ScriptTarget.Latest,
   true,
   ts.ScriptKind.TSX,

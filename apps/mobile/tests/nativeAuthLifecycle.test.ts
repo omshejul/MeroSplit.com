@@ -1,6 +1,6 @@
+import { readAppSource } from './appSource.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { EmailLinkError } from '../src/emailLinkApi.ts';
 import { NativeEmailLinkError } from '../src/nativeEmailLinkApi.ts';
@@ -20,7 +20,7 @@ const tick = () => new Promise<void>(done => setImmediate(done));
 
 // Extract named production functions, not a test-side reconstruction of their
 // control flow. Only platform/storage/network/render boundaries are supplied.
-const source = ts.createSourceFile('App.tsx', readFileSync(new URL('../App.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+const source = ts.createSourceFile('App.tsx', readAppSource(), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const names = ['beginEmailLink', 'restore', 'finishEmailLink', 'openEmailTarget', 'finishSignIn'];
 const declarations: string[] = [];
 function collect(node: ts.Node) {

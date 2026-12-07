@@ -1,6 +1,6 @@
+import { readAppSource } from './appSource.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import * as routes from '../src/routes.ts';
 import { StackActions, CommonActions, nodes, navigationHarness, sceneHarness } from './nativeNavigationTestHelpers.ts';
@@ -61,7 +61,7 @@ test('actual payment Save commits before returning and waits for app and form lo
   nodes(scene.render()).find(node => node.type === 'Lock').props.value(true);
   scene.render();
   h.intercept(scene.remove);
-  const source = ts.createSourceFile('App.tsx', readFileSync(new URL('../App.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const source = ts.createSourceFile('App.tsx', readAppSource(), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   let declaration: ts.FunctionDeclaration | undefined;
   function visit(node: ts.Node) { if (ts.isFunctionDeclaration(node) && node.name?.text === 'savePayment') declaration = node; ts.forEachChild(node, visit); }
   visit(source);

@@ -85,7 +85,7 @@ function app(db: any, overrides: Record<string, any> = {}) {
     env,
     navigations,
     expired,
-    api: bind('../App.tsx', ['command', 'requireConnectionForTemporaryStorage', 'queue', 'savePayment', 'saveExpense'], env),
+    api: bind('../src/app/createAppBillMutations.ts', ['command', 'requireConnectionForTemporaryStorage', 'queue', 'savePayment', 'saveExpense'], env),
   };
 }
 
