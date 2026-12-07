@@ -67,6 +67,9 @@ try {
   await send('Network.setBlockedURLs', { urls: ['https://*', 'upi://*', 'mailto:*'] });
   await send('Page.addScriptToEvaluateOnNewDocument', { source: `
     if (location.hostname === '127.0.0.1') {
+      let nextFixtureId = 0;
+      // QR codes encode the payment attempt ID. Keep fixture identities stable between proof runs.
+      globalThis.crypto.randomUUID = () => '00000000-0000-4000-9000-' + String(++nextFixtureId).padStart(12, '0');
       const request = globalThis.fetch;
       globalThis.fetch = (input, init) => {
         const url = new URL(input instanceof Request ? input.url : input, location.href);
