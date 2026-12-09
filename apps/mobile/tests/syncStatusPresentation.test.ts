@@ -11,6 +11,9 @@ function render(changes:Record<string,unknown>={}, all=false) {
     React,
     syncStatus,
     useState:()=>[true,()=>{}],
+    useWindowDimensions:()=>({width:390}),
+    pageGutter:16,
+    I18nManager:{getConstants:()=>({isRTL:false})},
     useUI:()=>({ui:{},palette:{}}),
     PopoverMenu:'PopoverMenu',
     View:'View',
@@ -41,6 +44,8 @@ test('routine background sync has no visible progress while actionable errors re
  const placeholder = [{type:'View',props:{'aria-hidden':true,style:{width:44,height:44}},children:[]}];
  assert.deepEqual(render({syncing:true},true),placeholder);
  assert.deepEqual(render({confirmedAt:'2026-10-28T00:00:00Z',durable:true,problem:false},true),placeholder);
- assert.ok(render({commands:[{state:'conflict'}],syncing:true},true).some(n=>n.type==='PopoverMenu'));
+ const menu = render({commands:[{state:'conflict'}],syncing:true},true).find(n=>n.type==='PopoverMenu');
+ assert.equal(menu.props.width, 288);
+ assert.deepEqual(menu.props.style, { left: 16 });
  assert.ok(!render({commands:[{state:'conflict'}],syncing:true},true).some(n=>n.type==='ActivityIndicator'));
 });

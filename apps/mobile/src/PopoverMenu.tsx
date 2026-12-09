@@ -1,5 +1,5 @@
 import React, { Children, createContext, isValidElement, useCallback, useContext, useEffect, useRef } from 'react';
-import { BackHandler, Platform, View } from 'react-native';
+import { BackHandler, Platform, View, type ViewStyle } from 'react-native';
 import { Menu, Text } from 'react-native-paper';
 import { Icon, type IconName } from './Icon';
 import { useDialogRegistration } from './KeyboardDialog';
@@ -11,8 +11,8 @@ export const popoverMenuInset = 4;
 const iconSize = 20;
 const LeadingIconContext = createContext(false);
 
-export function PopoverMenu({ visible, onDismiss, anchor, width = 248, children }: {
-  visible: boolean; onDismiss: () => void; anchor: React.ReactNode; width?: number; children: React.ReactNode;
+export function PopoverMenu({ visible, onDismiss, anchor, width = 248, style, children }: {
+  visible: boolean; onDismiss: () => void; anchor: React.ReactNode; width?: number; style?: ViewStyle; children: React.ReactNode;
 }) {
   const { palette } = useUI();
   const dismissRef = useRef(onDismiss);
@@ -43,6 +43,7 @@ export function PopoverMenu({ visible, onDismiss, anchor, width = 248, children 
       onDismiss={dismiss}
       anchor={anchor}
       anchorPosition="bottom"
+      style={style}
       overlayAccessibilityLabel="Cancel"
       contentStyle={{ width, padding: popoverMenuInset, borderRadius: radii.surface, backgroundColor: palette.surface }}
     >

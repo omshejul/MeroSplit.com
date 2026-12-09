@@ -1,15 +1,19 @@
 import React, { useState } from 'react';
-import { View } from 'react-native';
+import { I18nManager, useWindowDimensions, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import { PopoverMenu } from './PopoverMenu';
+import { pageGutter } from './pageLayout';
 import type { Command } from './types';
 import { syncStatus } from './syncState';
 import { Button, Icon, useUI } from './ui';
+
+const syncMenuWidth = 288;
 
 export default function SyncStatus(props: { commands: Command[]; pendingFiles: number; confirmedAt: string | null; durable: boolean; syncing: boolean;
   problem: boolean; online?: boolean; reviewRequired?: boolean; updatesAvailable?: boolean; onShowUpdates?: () => void; onRetry?: () => void;
   onPress: () => void }) {
   const { ui, palette } = useUI(), status = syncStatus(props), [open, setOpen] = useState(false);
+  const { width } = useWindowDimensions();
   const updates = props.updatesAvailable && ['Synced', 'Online'].includes(status.label);
   const label = updates ? 'Updates available' : status.label;
   const color = updates ? palette.accent : ['Synced', 'Online'].includes(status.label) ? palette.positive : status.label === 'Needs attention' ?
@@ -19,7 +23,10 @@ export default function SyncStatus(props: { commands: Command[]; pendingFiles: n
   const buttonSize = { width: 44, height: 44 } as const;
   const show = props.updatesAvailable || !['Synced', 'Online', 'Syncing'].includes(status.label);
   if (!show) return <View aria-hidden style={buttonSize} />;
-  return <PopoverMenu visible={open} onDismiss={() => setOpen(false)} width={288} anchor={
+  // The home header can have two more actions to the right of the anchor.
+  const narrow = width < syncMenuWidth + pageGutter * 2 + buttonSize.width * 2;
+  return <PopoverMenu visible={open} onDismiss={() => setOpen(false)} width={Math.min(syncMenuWidth, width - pageGutter * 2)}
+    style={narrow ? { [I18nManager.getConstants().isRTL ? 'right' : 'left']: pageGutter } : undefined} anchor={
     <Button
         layout="bare"
         accessibilityRole="button"

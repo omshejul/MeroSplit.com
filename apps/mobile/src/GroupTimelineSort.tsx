@@ -38,10 +38,7 @@ export default function GroupTimelineSort({
           key={String(added)}
           label={added ? 'Date added' : 'Bill date'}
           selected={byAdded === added}
-          onPress={() => {
-            setOpen(false);
-            onSelect(added);
-          }}
+          onPress={() => { setOpen(false); onSelect(added); }}
         />
       ))}
     </PopoverMenu>

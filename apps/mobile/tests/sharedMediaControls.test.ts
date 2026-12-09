@@ -20,8 +20,7 @@ test('attachment choices have icons, dispatch the source once, and respect camer
     picked.length=0;
     nodes(disabled).filter(n=>n.type==='Button').forEach(n=>n.props.onPress());
     assert.deepEqual(picked,[]);
-    const menuPicked:any[]=[];
-    const menu=f.render('AttachmentPicker',{visible:true,disabled:false,anchor:'square',onDismiss:()=>dismissed++,onPick:(v:any)=>menuPicked.push(v)});
+    const menu=f.render('AttachmentPicker',{visible:true,disabled:false,anchor:'square',onDismiss:()=>dismissed++,onPick:()=>{}});
     assert.equal(menu.props.anchor,'square');
     assert.equal(menu.props.anchorPosition,'bottom');
     assert.equal(menu.props.visible,true);

@@ -25,18 +25,9 @@ export function AttachmentOptions({ disabled, onPick, inMenu = false }: {
   ))}</>;
 }
 
-export default function AttachmentPicker({
-  visible,
-  disabled,
-  anchor,
-  onDismiss,
-  onPick,
-}: {
-  visible: boolean;
-  disabled: boolean;
-  anchor: React.ReactNode;
-  onDismiss: () => void;
-  onPick: (source: MediaSource) => void;
+export default function AttachmentPicker({ visible, disabled, anchor, onDismiss, onPick }: {
+  visible: boolean; disabled: boolean; anchor: React.ReactNode;
+  onDismiss: () => void; onPick: (source: MediaSource) => void;
 }) {
   return <PopoverMenu visible={visible && !disabled} anchor={anchor} onDismiss={onDismiss}>
     <AttachmentOptions inMenu disabled={disabled} onPick={source => { onDismiss(); onPick(source); }} />
