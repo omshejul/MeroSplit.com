@@ -36,8 +36,7 @@ let groups = [sample(0, 'Goa weekend', [['Beachside dinner', 3200, 0, 'food'], [
   'Apartment bills', [['November groceries', 4200, 0, 'groceries'], ['Internet', 1200, 0, 'internet'], ['Electricity', 2400, 2, 'electricity']]), sample(2,
   'Asha', [['Lunch together', 1600, 0, 'food']], true)];
 let receipts: Record<string, unknown> = {}, chats: Record<string, ChatMessage[]> = {}, offline = false;
-let channels: Channels = { email_notifications: true, email_available: true, legacy_muted: false, statement_enabled: true, statement_frequency: 'monthly',
-  muted_push_devices: [] };
+let channels: Channels = { email_notifications: true, email_available: true, legacy_muted: false, muted_push_devices: [] };
 const server = new File(Paths.document, 'foldable-probe-server-v1.json');
 const persist = () => server.write(JSON.stringify({ groups, receipts, chats }));
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } });
@@ -81,12 +80,10 @@ globalThis.fetch = async (input, init) => {
   if (path === '/groups' && method === 'GET' || path === '/me/ledger-heads') return json({ groups: heads, profile_photos: {} });
   if (path === '/activity') return json({ read_mode: 'activity', revision: heads.map(h => h.version).join('.'), items: activity(), next_cursor: null });
   if (path === '/me/bill-email-entry') return json({ needs_invitation: false });
-  if (path === '/me/notifications/channels') { if (method === 'PUT') channels = { ...channels, ...body, statement_enabled: body.email_notifications ??
-    channels.email_notifications }; return json({ ...channels, revision: body.revision }); }
+  if (path === '/me/notifications/channels') { if (method === 'PUT') channels = { ...channels, ...body };
+    return json({ ...channels, revision: body.revision }); }
   if (path === '/me/notifications/preferences') return json({ expense_updates: true, email_reminders: channels.email_notifications, notifications_enabled: true,
     email_available: true, push_device_ids: [] });
-  if (path === '/me/balance-statements/preferences') return json({ enabled: channels.email_notifications, frequency: channels.statement_frequency,
-    next_at: null, delivery: null });
   if (path === '/me/sign-in-methods') return json({ auto_link: true, accounts: [] });
   if (path === '/me/mcp') return json({ connections: [] });
   if (path === '/me/chat-conversations') return json({ conversations: [], next_cursor: null });

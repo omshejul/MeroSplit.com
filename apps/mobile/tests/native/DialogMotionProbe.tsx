@@ -19,28 +19,17 @@ const session:Session={baseUrl:Platform.OS==='web'?window.location.origin:'https
   email:'qa@example.invalid'};
 let release=false;
 let preferences={expense_updates:true,email_reminders:true,notifications_enabled:true,push_device_ids:['fixture-phone']};
-let statements={enabled:false,frequency:'monthly',next_at:null as string|null,delivery:null as any};
 const originalFetch=globalThis.fetch;
 globalThis.fetch=async(input,init)=>{
  const url=String(input);if(!url.startsWith(session.baseUrl))return originalFetch(input,init);
  const method=init?.method??'GET',body=JSON.parse(typeof init?.body==='string'?init.body:'{}');
  if(url.endsWith('/me/notifications/channels')){if(method==='GET')while(!release)await new Promise(done=>setTimeout(done,50));if(method==='PUT'&&
    body.email_notifications!==undefined)preferences.email_reminders=body.email_notifications;return new Response(JSON.stringify({email_notifications:
-   preferences.email_reminders,email_available:true,legacy_muted:false,statement_enabled:preferences.email_reminders,statement_frequency:statements.frequency,
-   revision:body.revision}),{status:200,headers:{'content-type':'application/json'}});}
+   preferences.email_reminders,email_available:true,legacy_muted:false,revision:body.revision}),{status:200,headers:{'content-type':'application/json'}});}
  if(url.endsWith('/me/notifications/preferences')){
   if(method==='GET')while(!release)await new Promise(done=>setTimeout(done,50));
   else {await new Promise(done=>setTimeout(done,350));preferences={...preferences,...body,notifications_enabled:!!body.expense_updates};}
   return new Response(JSON.stringify(preferences),{status:200,headers:{'content-type':'application/json'}});
- }
- await new Promise(done=>setTimeout(done,600));
- if(url.endsWith('/me/balance-statements/preferences')){
-  if(method==='PUT')statements={...statements,...body,next_at:body.enabled?'2026-12-01T09:00:00Z':null};
-  return new Response(JSON.stringify(statements),{status:200,headers:{'content-type':'application/json'}});
- }
- if(url.endsWith('/me/balance-statements/send')){
-  const delivery={id:'e3dc142a-c8cc-493a-8a22-112522d2bc0a',command_id:body.command_id,state:'accepted',error:''};statements.delivery=delivery;
-  return new Response(JSON.stringify(delivery),{status:200,headers:{'content-type':'application/json'}});
  }
  throw Error('Unexpected synthetic request');
 };
@@ -51,9 +40,9 @@ function Probe(){
  const {ui,changeColorFamily,motion}=useUI(),[field,setField]=useState(false),[name,setName]=useState('Weekend crew'),[error,setError]=useState(''),[busy,
    setBusy]=useState(false);
  const input=useRef<any>(null),commands=useRef<any>({});
- const push={state:{ready:true,enabled:true,working:false,permission:'granted',installationId:'fixture-phone',error:'',pendingOff:false},enable:async()=>true,
+ const push={state:{ready:true,enabled:true,working:false,permission:'granted',error:'',pendingOff:false},enable:async()=>true,
    disable:async()=>{},refresh:async()=>{}} as unknown as PushControls;
- const notifications=AccountNotifications({session,push,channels,busy});
+ const notifications=AccountNotifications({push,channels,busy});
  commands.current={
   open:()=>nodes(notifications).find(n=>n.props.label==='Notifications'&&n.props.onPress)?.props.onPress(),
   ready:()=>{release=true;},

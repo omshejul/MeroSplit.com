@@ -7,8 +7,7 @@ const clone = <T,>(value: T): T => value === undefined ? value : JSON.parse(JSON
 export const readScope = (session: Session) => JSON.stringify([session.baseUrl, session.userId, session.token]);
 export function prefetchTTL(path: string): number {
   if (path === '/activity?limit=50' || path === '/me/chat-conversations?limit=20') return 30_000;
-  if (path === '/me' || path === '/me/notifications/preferences' || path === '/me/sign-in-methods' ||
-    path === '/me/balance-statements/preferences') return 60_000;
+  if (path === '/me' || path === '/me/notifications/preferences' || path === '/me/sign-in-methods') return 60_000;
   if (/^\/groups\/[^/]+\/(expenses|settlements)\/[^/?]+\?version=\d+$/.test(path)) return 60_000;
   return 0;
 }

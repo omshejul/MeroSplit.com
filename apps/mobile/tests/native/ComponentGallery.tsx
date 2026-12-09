@@ -73,20 +73,17 @@ const command: Command = { command_id: 'saved-qa', group_id: group.id, method: '
   id: 'new-saved-bill' }, state: 'pending', attempted: false, error: null };
 let methods = { auto_link: true, accounts: [{ id: '1', provider: 'google', uid: 'google-qa', email: 'qa.google@example.invalid', can_disconnect: true },
   { id: '2', provider: 'apple', uid: 'apple-qa', email: 'qa@privaterelay.appleid.com', can_disconnect: true }] };
-let preferences = { expense_updates: true, email_reminders: true, notifications_enabled: true, email_available: true, push_device_ids: ['qa'] }, statement = {
-  enabled: false, frequency: 'monthly', next_at: null, delivery: null as any }, connections = [{ id: 'agent-1', client_name: 'QA assistant' }];
+let preferences = { expense_updates: true, email_reminders: true, notifications_enabled: true, email_available: true, push_device_ids: ['qa'] },
+  connections = [{ id: 'agent-1', client_name: 'QA assistant' }];
 const originalFetch = globalThis.fetch;
 globalThis.fetch = (async (input: any, options?: RequestInit) => {
   const url = new URL(typeof input === 'string' ? input : input.url, typeof window !== 'undefined' && window.location?.origin || session.baseUrl);
   if (url.origin !== session.baseUrl || !url.pathname.startsWith('/api/v1/')) return originalFetch(input, options);
   const path = url.pathname.replace(/^\/api\/v1/, ''), method = options?.method ?? 'GET', body = options?.body ? JSON.parse(String(options.body)) : {};
   let result: any;
-  if (path === '/me/notifications/channels') { if(method==='PUT'){if(body.email_notifications!==undefined)preferences.email_reminders=body.email_notifications;
-    if(body.statement_frequency)statement.frequency=body.statement_frequency;}result={email_notifications:preferences.email_reminders,email_available:true,
-    legacy_muted:false,statement_enabled:preferences.email_reminders,statement_frequency:statement.frequency,revision:body.revision}; }
+  if (path === '/me/notifications/channels') { if(method==='PUT'){if(body.email_notifications!==undefined)preferences.email_reminders=body.email_notifications;}
+    result={email_notifications:preferences.email_reminders,email_available:true,legacy_muted:false,revision:body.revision}; }
   else if (path === '/me/notifications/preferences') result = method === 'PUT' ? preferences = { ...preferences, ...body } : preferences;
-  else if (path.includes('/me/balance-statements/preferences')) result = method === 'PUT' ? statement = { ...statement, ...body } : statement;
-  else if (path.includes('/me/balance-statements/send')) result = { id: body.command_id, state: 'accepted' };
   else if (path === '/me/sign-in-methods') result = methods;
   else if (path === '/me/sign-in-methods/preferences') result = methods = { ...methods, ...body };
   else if (path.startsWith('/me/sign-in-methods/') && method === 'DELETE') result = methods = { ...methods, accounts: methods.accounts.filter(account =>
@@ -123,7 +120,7 @@ function Gallery() {
   useEffect(() => { if (page === 'Expense') void expenseDraftStore('component-gallery-qa', group.id, null, writes, getDatabase).read().catch(cause =>
     setResult(`QA storage: ${String(cause)}`)); }, [page]);
   const done = (label: string) => { setResult(label); setDialog(''); setOpen(false); };
-  const push: any = { state: { ready: true, enabled: false, optedIn: false, pendingOff: false, installationId: 'qa', permission: 'granted', working: false,
+  const push: any = { state: { ready: true, enabled: false, optedIn: false, pendingOff: false, permission: 'granted', working: false,
     error: '' }, enable: async () => true, disable: async () => {}, refresh: async () => {} };
   let content: React.ReactNode;
   if (page === 'Home') content = <>{pages.map(item => <Button key={item} title={item} onPress={() => { setPage(item); setResult('Ready'); }} />)}</>;
@@ -226,7 +223,7 @@ function Gallery() {
     <EmailLinkSent busy={false} resendSeconds={0} onResend={() => done('Resent link')} onCode={() => done('Chose code')} onChangeEmail={() =>
     done('Changed email')} /></>;
   if (page === 'Providers') content = <ProviderMethodsDemo />;
-  if (page === 'Notifications') content = <AccountNotifications session={session} push={push} channels={channels} busy={false} />;
+  if (page === 'Notifications') content = <AccountNotifications push={push} channels={channels} busy={false} />;
   if (page === 'MCP') content = <MCPSettings session={session} busy={false} onBusyChange={() => {}} />;
   if (page === 'Import') content = <SplitwiseImportScreen session={session} busy={false} onBusyChange={() => {}} onCancel={() => setPage('Home')}
     onImported={() => done('Imported fixture')} />;

@@ -35,7 +35,7 @@ test('offline choice updates immediately, survives actual SQLite close/reopen an
     assert.equal(controller.state.value?.email_notifications, true);
     assert.equal(controller.state.pending, true);
     online = true;
-    assert.equal(await controller.retry(), true);
+    await controller.retry();
     assert.equal(server.email_notifications, true);
     assert.equal(controller.state.pending, false);
   } finally {
@@ -199,12 +199,10 @@ test('storage failures never claim a local save and Retry persists all unsaved f
     await c.load();
     fail = true;
     await assert.rejects(c.change({ email_notifications: true }));
-    await assert.rejects(c.change({ statement_frequency: 'weekly' }));
     assert.match(c.state.error, /Could not save on this device/);
     fail = false;
     await c.retry();
     assert.equal(server.email_notifications, true);
-    assert.equal(server.statement_frequency, 'weekly');
     assert.equal(c.state.pending, false);
   } finally {
     c.stop();

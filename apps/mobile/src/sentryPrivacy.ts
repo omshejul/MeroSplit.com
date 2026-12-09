@@ -4,7 +4,7 @@ const segments = new Set((
   'session me groups expenses settlements summary history transactions activity attempts payment-attempts launch cancel ' +
   'reverse payments participants invite invites invitations notifications preferences channels foreground chat ' +
   'chat-conversations attachments versions expense-icons account profile photo avatar uploads media download files ' +
-  'sign-in-methods email statements balance-statements bill-email-entry ledger-heads export import pending health ready ' +
+  'sign-in-methods email bill-email-entry ledger-heads export import pending health ready ' +
   'app-releases simplify leave restore archive opening acknowledge join nickname name upi'
 ).split(' '));
 export function diagnosticRoute(value: unknown): string {

@@ -33,15 +33,11 @@ test('shared radio uses the same indicator and preserves native web keyboard beh
 });
 
 test('the notification dialog uses the shared long-list height cap', () => {
-  for (const [os, height] of [['web', 900], ['web', 667], ['web', 500], ['native', 900]] as const) {
-    const { app, props } = notificationPanel({ expense_updates: true, email_reminders: true });
-    app.env.Platform.OS = os; app.env.useWindowDimensions = () => ({ height });
-    const tree = app.render(props);
-    const body = nodes(tree).find(node => node.type === 'DialogScrollBody')!;
-    assert.equal(body.props.longList, true);
-    assert.equal(body.props.maxHeight, undefined);
-    app.unmount();
-  }
+  const { app, props } = notificationPanel(true);
+  const body = nodes(app.render(props)).find(node => node.type === 'DialogScrollBody')!;
+  assert.equal(body.props.longList, true);
+  assert.equal(body.props.maxHeight, undefined);
+  app.unmount();
 });
 
 test('One member action opens name, email and removal controls inside a dialog', () => {

@@ -15,7 +15,7 @@ test('a server revision newer than a restored client is advanced and the latest 
       if (!patch) return server;
       calls++;
       if (calls === 1) return { ...base, revision: 50 };
-      server = { ...base, email_notifications: true, statement_enabled: true };
+      server = { ...base, email_notifications: true };
       return { ...server, revision: patch.revision };
     },
     () => {},
@@ -52,7 +52,7 @@ test('account cleanup stops an in-flight preference sync before deleting its dur
     async (patch) => {
       if (!patch) return { ...base };
       return new Promise<any>((resolve) => {
-        finish = () => resolve({ ...base, email_notifications: true, statement_enabled: true, revision: patch.revision });
+        finish = () => resolve({ ...base, email_notifications: true, revision: patch.revision });
       });
     },
     () => {
@@ -77,39 +77,6 @@ test('account cleanup stops an in-flight preference sync before deleting its dur
   }
 });
 
-test('a later successful local edit retains an earlier failed local choice before network sync', async () => {
-  const { raw, db } = database();
-  let diskFailure = false,
-    offline = false;
-  const original = db.runAsync;
-  db.runAsync = async (sql, ...params) => {
-    if (diskFailure && /INSERT OR REPLACE/.test(sql)) throw Error('Disk full');
-    return original(sql, ...params);
-  };
-  const send = async () => {
-    if (offline) throw Error('Offline');
-    return { ...base };
-  };
-  let c = channelPreferences(db, 'recover-local', uuid, send, () => {});
-  try {
-    await c.load();
-    diskFailure = true;
-    await assert.rejects(c.change({ email_notifications: true }));
-    diskFailure = false;
-    offline = true;
-    await c.change({ statement_frequency: 'weekly' });
-    await c.stop();
-    c = channelPreferences(db, 'recover-local', uuid, send, () => {});
-    await c.load();
-    assert.equal(c.state.value?.email_notifications, true);
-    assert.equal(c.state.value?.statement_frequency, 'weekly');
-    assert.equal(c.state.pending, true);
-  } finally {
-    await c.stop();
-    raw.close();
-  }
-});
-
 test('receipts cannot replay old switch values, while idle reads adopt a later account edit', async () => {
   const { raw, db } = database();
   let remote = { ...base };
@@ -119,7 +86,7 @@ test('receipts cannot replay old switch values, while idle reads adopt a later a
     uuid,
     async (patch) => {
       if (!patch) return remote;
-      remote = { ...base, email_notifications: true, statement_enabled: true };
+      remote = { ...base, email_notifications: true };
       return { ...base, revision: patch.revision };
     },
     () => {},

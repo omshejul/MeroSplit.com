@@ -120,7 +120,6 @@ export function withSharedUI<T extends Record<string, any>>(input: T): T & Recor
     'ActivityIndicator',
     'Menu',
     'ProviderEmail',
-    'StatementFrequency',
   ])
     env[name] ??= name;
   if (env.TextField === 'TextField' && input.TextInput) env.TextField = input.TextInput;
