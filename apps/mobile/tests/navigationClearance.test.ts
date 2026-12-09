@@ -55,10 +55,11 @@ test('Activity fits above native and custom tabs with measured bottom clearance'
 
 test('bill list bottom spacing grows with the measured floating action', () => {
   const source=parse('src/GroupScreen.tsx');
-  const attribute = find(
-    source,
+  const attribute = find(source,
     node=>ts.isJsxAttribute(node)&&node.name.getText(source)==='contentContainerStyle'&&node.getText(source).includes('paddingBottom'),
   ) as ts.JsxAttribute;
-  const value=evaluate((attribute.initializer as ts.JsxExpression).expression!.getText(source),{pageContentStyle:{paddingBottom:24},bottomClearance:196});
+  const value = evaluate((attribute.initializer as ts.JsxExpression).expression!.getText(source), {
+    pageContentStyle: { paddingBottom: 24 }, bottomClearance: 196, searchScroll: { minHeight: undefined },
+  });
   assert.ok(Object.assign({},...value).paddingBottom>=196,'large-text action cannot cover the last bill');
 });

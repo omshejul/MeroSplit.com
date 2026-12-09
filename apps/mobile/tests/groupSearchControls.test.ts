@@ -132,3 +132,4 @@ test('closing a server search clears its query, cancels older requests and stays
   await new Promise((resolve) => setImmediate(resolve));
   assert.ok(!field(), 'late aborted search cannot reopen it');
 });
+

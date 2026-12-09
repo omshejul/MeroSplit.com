@@ -58,11 +58,6 @@ export function withSharedUI<T extends Record<string, any>>(input: T): T & Recor
   for (const [name, value] of Object.entries({
     assistantConnectionPadding, balanceRow, cardLayout, cardTileRadius, dialogLayout, radioLayout, sectionSpacing,
   })) env[name] ??= value;
-  env.createContext ??= (value: unknown) => ({ value, Provider: env.React.Fragment });
-  env.useCallback ??= (fn: Function) => fn;
-  env.useContext ??= (context: { value: unknown }) => context.value;
-  env.Children ??= { toArray: (children: any) => [children].flat() };
-  env.isValidElement ??= (child: any) => !!child?.props;
   env.useCardRow ??= () => undefined;
   env.useDialogScrollMetrics ??= () => ({ onLayout() {}, onContentSizeChange() {}, onScroll() {} });
   env.useDialogScrollEdge ??= () => ({ clipped: false, setClipped() {} });

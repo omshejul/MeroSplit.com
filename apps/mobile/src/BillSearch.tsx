@@ -1,9 +1,11 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { IconButton } from './IconButton';
+import { KeyboardVisibility } from './KeyboardScrollView';
 import { SearchField } from './SearchField';
 
 export default function BillSearch({
+  onLayout,
   value,
   onChange,
   onSearch,
@@ -11,6 +13,7 @@ export default function BillSearch({
   showSubmit,
   autoFocus,
 }: {
+  onLayout?: (event: LayoutChangeEvent) => void;
   value: string;
   onChange: (value: string) => void;
   onSearch: () => void;
@@ -19,19 +22,23 @@ export default function BillSearch({
   busy: boolean;
   autoFocus: boolean;
 }) {
+  const field = (
+    <SearchField
+      label="Search bills"
+      placeholder="Search bills"
+      autoFocus={autoFocus}
+      value={value}
+      onChangeText={onChange}
+      onSubmitEditing={onSearch}
+      submitAction={showSubmit ? onSearch : undefined}
+      submitAccessibilityLabel="Run bill search"
+      containerStyle={s.flex}
+    />
+  );
+  // The group list positions this field on iOS. Skip the second keyboard-driven reveal.
   return (
-    <View style={s.search}>
-      <SearchField
-        label="Search bills"
-        placeholder="Search bills"
-        autoFocus={autoFocus}
-        value={value}
-        onChangeText={onChange}
-        onSubmitEditing={onSearch}
-        submitAction={showSubmit ? onSearch : undefined}
-        submitAccessibilityLabel="Run bill search"
-        containerStyle={s.flex}
-      />
+    <View style={s.search} onLayout={onLayout}>
+      {Platform.OS === 'ios' ? <KeyboardVisibility.Provider value={null}>{field}</KeyboardVisibility.Provider> : field}
       <IconButton icon="close" accessibilityLabel="Cancel search" onPress={onClose} />
     </View>
   );

@@ -75,6 +75,7 @@ export function production(name: string, overrides: Record<string, any> = {}) {
       billImpact,
       displayDate,
       GroupTimelineSort: 'GroupTimelineSort',
+      useBillSearchScroll: () => ({ autoFocus: false, request() {}, onLayout() {} }),
       participantName: (people: any[], self: string, id: string) =>
         id === self ? 'You' : (people.find((person) => person.id === id)?.name ?? 'Former member'),
       groupParticipantDisplayName,
@@ -151,7 +152,8 @@ export function production(name: string, overrides: Record<string, any> = {}) {
       balanceColor: (amount: string) => (BigInt(amount) < 0n ? 'negative' : 'positive'),
       useUI: () => ({
         motion: { enabled: false },
-        ui: { numeric: { fontSize: 32, fontWeight: '600' }, caption: { fontSize: 14 }, row: { minHeight: 52, paddingVertical: 6 } },
+        ui: { section: { lineHeight: 24 }, rowSub: { lineHeight: 20 }, numeric: { fontSize: 32, fontWeight: '600' },
+          caption: { fontSize: 14 }, row: { minHeight: 52, paddingVertical: 6 } },
         palette: { muted: 'muted', line: '#334455', outline: 'outline', softPressed: 'pressed', surface: 'surface',
           text: 'text', accentTint: 'accent tint', soft: 'soft' },
       }),
