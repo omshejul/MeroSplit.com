@@ -3,7 +3,7 @@ import FloatingActionContainer from './FloatingActionContainer';
 import BottomSafeArea from './BottomSafeArea';
 import AddActionButton from './AddActionButton';
 import React, { useState } from 'react';
-import { Animated, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { Text } from 'react-native-paper';
@@ -13,7 +13,6 @@ import { Button, Icon, useUI } from './ui';
 import { newBillGlyphSize, newBillGlyphStroke } from './newBillGlyph';
 import { concentricRadius, homeTab } from './theme';
 import TabBarSurface from './TabBarSurface';
-import { useMotionValue } from './motion';
 
 export function AppFrame({
   children,
@@ -115,12 +114,10 @@ export function AppTabs({
   onAddBill: () => void;
   onHeight?: (height: number) => void;
 }) {
-  const { palette, motion } = useUI();
-  const showAddBill = selected !== 'Activity';
+  const { palette } = useUI();
   const [barHeight, setBarHeight] = useState(initialTabBarHeight);
   const barRadius = barHeight / 2;
   const tabRadius = concentricRadius(barRadius, homeTab.padding);
-  const opacity = useMotionValue(showAddBill ? 1 : 0, motion.enabled, 150);
   return (
     <BottomSafeArea
       testID="home-tabs"
@@ -147,27 +144,18 @@ export function AppTabs({
             />
           ))}
         </TabBarSurface>
-        <Animated.View
-          pointerEvents={showAddBill ? 'auto' : 'none'}
-          aria-hidden={!showAddBill}
-          accessibilityElementsHidden={!showAddBill}
-          importantForAccessibility={showAddBill ? 'auto' : 'no-hide-descendants'}
-          style={{ width: barHeight, opacity: motion.enabled ? opacity : showAddBill ? 1 : 0 }}
-        >
-          <Button
-            testID="add-bill"
-            layout="bare"
-            accessibilityRole="button"
-            accessibilityLabel="New bill"
-            tabIndex={showAddBill ? undefined : -1}
-            disabled={busy}
-            onPress={showAddBill ? onAddBill : undefined}
-            iconOnly
-            icon={() => <HugeiconsIcon icon={NoteEditIcon} size={newBillGlyphSize}
-              color={palette.onAccent} strokeWidth={newBillGlyphStroke} absoluteStrokeWidth />}
-            style={[styles.actionCircle, { backgroundColor: palette.accent, borderRadius: barRadius }]}
-          />
-        </Animated.View>
+        <Button
+          testID="add-bill"
+          layout="bare"
+          accessibilityRole="button"
+          accessibilityLabel="New bill"
+          disabled={busy}
+          onPress={onAddBill}
+          iconOnly
+          icon={() => <HugeiconsIcon icon={NoteEditIcon} size={newBillGlyphSize}
+            color={palette.onAccent} strokeWidth={newBillGlyphStroke} absoluteStrokeWidth />}
+          style={[styles.actionCircle, { width: barHeight, backgroundColor: palette.accent, borderRadius: barRadius }]}
+        />
       </View>
     </BottomSafeArea>
   );
@@ -192,7 +180,7 @@ const styles = StyleSheet.create({
     padding: homeTab.padding,
     gap: homeTab.gap,
   },
-  actionCircle: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
+  actionCircle: { alignItems: 'center', justifyContent: 'center' },
   tab: { flex: 1, minWidth: 0, minHeight: 48, alignItems: 'center', justifyContent: 'center',
     paddingVertical: homeTab.itemPaddingVertical },
   tabContent: { zIndex: 1, alignItems: 'center', gap: tabLabelGap, width: '100%' },

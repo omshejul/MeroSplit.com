@@ -31,7 +31,6 @@ const newBillIcons = {
 
 export default function HomeTabs({ selected, busy, onSelect, onAddBill, render }: HomeTabsProps) {
   const { palette, dark, colorFamily } = useUI();
-  const showAddBill = selected !== 'Activity';
   const provenance = useRef(0);
   const visited = useRef(new Set<string>()); visited.current.add(selected);
   const { content, selectTab } = useHomeTabSwipe(selected, busy, onSelect);
@@ -44,7 +43,7 @@ export default function HomeTabs({ selected, busy, onSelect, onAddBill, render }
       tabBarTintColor: palette.accent,
       tabBarMinimizeBehavior: 'never',
       tabBarControllerMode: 'tabBar',
-      prominentScreenKey: iosMajor >= 27 && showAddBill ? addBillKey : undefined,
+      prominentScreenKey: iosMajor >= 27 ? addBillKey : undefined,
     }}
     onTabSelected={({ nativeEvent }) => {
       provenance.current = nativeEvent.provenance;
@@ -54,9 +53,8 @@ export default function HomeTabs({ selected, busy, onSelect, onAddBill, render }
       // A tap can arrive while the account lock is being released.
       provenance.current = nativeEvent.provenance;
       if (busy) return;
-      if (nativeEvent.preventedScreenKey === addBillKey) {
-        if (showAddBill) onAddBill();
-      } else selectTab(nativeEvent.preventedScreenKey);
+      if (nativeEvent.preventedScreenKey === addBillKey) onAddBill();
+      else selectTab(nativeEvent.preventedScreenKey);
     }}>
     {tabs.map(tab => <Tabs.Screen key={tab.value} screenKey={tab.value} title={tab.label}
       tabBarItemAccessibilityLabel={tab.label} tabBarItemTestID={`tab-${tab.value}`}
@@ -78,7 +76,7 @@ export default function HomeTabs({ selected, busy, onSelect, onAddBill, render }
         >{render(tab.value)}</Animated.View>}
       </SafeAreaProvider>
     </Tabs.Screen>)}
-    {showAddBill && <Tabs.Screen screenKey={addBillKey} title="" tabBarItemAccessibilityLabel="New bill" tabBarItemTestID="add-bill" preventNativeSelection
+    <Tabs.Screen screenKey={addBillKey} title="" tabBarItemAccessibilityLabel="New bill" tabBarItemTestID="add-bill" preventNativeSelection
       ios={{
         // UIKit's detached search item predates the prominent tab API.
         role: iosMajor === 26 && iosMinor >= 1 ? 'search' : undefined,
@@ -88,6 +86,6 @@ export default function HomeTabs({ selected, busy, onSelect, onAddBill, render }
           imageSource: newBillIcons[colorFamily === 'obsidian' ? 'basic' : colorFamily][dark ? 'dark' : 'light'],
           renderingMode: 'original',
         },
-      }} />}
+      }} />
   </Tabs.Host>;
 }
