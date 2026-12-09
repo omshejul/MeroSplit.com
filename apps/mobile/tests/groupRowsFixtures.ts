@@ -47,12 +47,12 @@ const componentFiles = {
   BillDetail: 'BillDetail', RecordAttribution: 'RecordSummary', RecordSummary: 'RecordSummary',
   LogRow: 'BillTimelineRow', LogDate: 'BillTimelineRow', BillEffect: 'BillTimelineRow',
   PaymentRow: 'BillTimelineRow', PersonalTransferRow: 'PersonalTransferRow', BillSearch: 'BillSearch',
-  GroupBalances: 'GroupBalances', billSearchOffset: 'useBillSearchScroll', PaymentDetail: 'PaymentDetail', LegacyPayments: 'LegacyPayments',
+  GroupBalances: 'GroupBalances', PaymentDetail: 'PaymentDetail', LegacyPayments: 'LegacyPayments',
 };
 
 export function production(name: string, overrides: Record<string, any> = {}) {
   const file = componentFiles[name as keyof typeof componentFiles] ?? name;
-  const source = file === 'GroupScreen' ? groupSource : sourceFile(file + (file === 'useBillSearchScroll' ? '.ts' : '.tsx'));
+  const source = file === 'GroupScreen' ? groupSource : sourceFile(file + '.tsx');
   const helpers = source.statements
     .filter(
       (node) =>

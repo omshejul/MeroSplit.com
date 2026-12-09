@@ -3,10 +3,6 @@ import type { FlatList, LayoutChangeEvent } from 'react-native';
 import { pageGutter } from './pageLayout';
 import { sectionSpacing } from './theme';
 
-export function billSearchOffset(fieldY: number) {
-  return Math.max(0, pageGutter + fieldY - sectionSpacing.below);
-}
-
 export function useBillSearchScroll<T>(
   list: React.RefObject<FlatList<T> | null>,
   open: boolean,
@@ -15,7 +11,7 @@ export function useBillSearchScroll<T>(
 ) {
   const requested = useRef(false);
   const [fieldY, setFieldY] = useState<number>();
-  const offset = fieldY === undefined ? undefined : billSearchOffset(fieldY);
+  const offset = fieldY === undefined ? undefined : pageGutter + fieldY - sectionSpacing.below;
 
   useLayoutEffect(() => {
     if (!open) {
