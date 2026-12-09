@@ -408,22 +408,6 @@
     "ready": "Email notifications"
   },
   {
-    "id": "statement-frequency",
-    "route": "/app/profile",
-    "state": "default",
-    "steps": [
-      {
-        "press": "Notifications",
-        "prefix": true
-      },
-      {
-        "press": "Frequency",
-        "prefix": true
-      }
-    ],
-    "ready": "Statement frequency"
-  },
-  {
     "id": "bill-defaults",
     "route": "/app/groups/ab1d0000-0000-4000-8000-000000000100/settings",
     "state": "default",

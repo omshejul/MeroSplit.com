@@ -114,7 +114,6 @@ export function channelPreferences(db: Database, owner: string, uuid: () => stri
     if (state.error.startsWith('Could not save on this device')) { await persist(); emit({ saving: false, error: '' }); }
     await sync();
     if (pending() && !state.error) await sync();
-    return !state.pending && !state.error;
   }
   async function stop() { stopped = true; const owned = controllers.get(owner); owned?.delete(stop); if (!owned?.size) controllers.delete(owner);
     await Promise.allSettled([writes, active]); }

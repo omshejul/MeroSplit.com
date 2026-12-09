@@ -76,8 +76,7 @@ function versions(group: Group, bill: string, state: string): ExpenseHistoryPage
 }
 
 const channelPreferences = {
-  email_notifications: true, email_available: true, legacy_muted: false,
-  statement_enabled: true, statement_frequency: 'monthly', muted_push_devices: [],
+  email_notifications: true, email_available: true, legacy_muted: false, muted_push_devices: [],
 };
 
 export function createFixtureApi(state: string) {
@@ -108,7 +107,6 @@ export function createFixtureApi(state: string) {
     if (path === '/me/bill-email-entry') return [{ needs_invitation: false }];
     if (path === '/me/notifications/channels') return [channelPreferences];
     if (path === '/me/notifications/preferences') return [{ expense_updates: true, email_reminders: true, email_available: true, push_device_ids: [] }];
-    if (path === '/me/balance-statements/preferences') return [{ enabled: true, frequency: 'monthly', next_at: null }];
     if (path === '/me/sign-in-methods') return [{ auto_link: true, accounts: [] }];
     if (path === '/me/mcp') return [{ connections: [] }];
     if (path === '/me/chat-conversations') return [{

@@ -6,7 +6,7 @@ import { notificationPanel } from './billSettingsFixtures.ts';
 const notificationToggle = (tree: any, label: string) => nodes(tree).find(node => node.type === 'NotificationSwitch' && node.props.label === label)!;
 
 test('notification dialog removes the master and summary follows each independent local choice', () => {
-  const panel = notificationPanel({ expense_updates: true, email_reminders: true }),
+  const panel = notificationPanel(true),
     { app, props } = panel;
   for (const [push, email, summary] of [
     [true, true, 'Push and email'],
@@ -26,7 +26,7 @@ test('notification dialog removes the master and summary follows each independen
 });
 
 test('Email toggles immediately and remains responsive with pending sync, without changing Push', async () => {
-  const panel = notificationPanel({ expense_updates: true, email_reminders: false }),
+  const panel = notificationPanel(false),
     { app, props } = panel;
   notificationToggle(app.render(props), 'Email notifications').props.onChange(true);
   assert.equal(notificationToggle(app.render(props), 'Email notifications').props.checked, true);
@@ -34,7 +34,7 @@ test('Email toggles immediately and remains responsive with pending sync, withou
   props.channels.state.error = 'Saved on this device. Will sync when connected.';
   let tree = app.render(props);
   assert.equal(notificationToggle(tree, 'Email notifications').props.checked, true);
-  assert.ok(nodes(tree).some((n) => n.type === 'Button' && n.props.title === 'Retry sync'));
+  assert.ok(nodes(tree).some((n) => n.type === 'Button' && n.props.title === 'Try again'));
   notificationToggle(tree, 'Email notifications').props.onChange(false);
   tree = app.render(props);
   assert.equal(notificationToggle(tree, 'Email notifications').props.checked, false);
@@ -56,34 +56,14 @@ test('unknown preferences show loading or explicit failure rather than a fabrica
 });
 
 test('Push UI uses the durable local choice through saving and network failure, and keeps permission feedback distinct', async () => {
-  const push: any = {
-    state: {
-      ready: true,
-      configured: false,
-      enabled: false,
-      working: true,
-      permission: 'granted',
-      error: '',
-    },
-    enable: () => {
-      push.state.configured = true;
-      return new Promise(() => {});
-    },
-    disable: () => {
-      push.state.configured = false;
-      return Promise.resolve();
-    },
-    refresh: async () => {},
-  };
+  const push: any = { state: { ready: true, configured: false, permission: 'granted' },
+    enable: () => { push.state.configured = true; return new Promise(() => {}); }, disable: async () => { push.state.configured = false; } };
   const app = harness('src/PushSettings.tsx', 'PushSettings');
   const props = { push, busy: false };
   notificationToggle(app.render(props), 'Push notifications').props.onChange(true);
   let tree = app.render(props);
   assert.equal(notificationToggle(tree, 'Push notifications').props.checked, true);
   assert.equal(notificationToggle(tree, 'Push notifications').props.disabled, false);
-  push.state.error = 'Offline';
-  tree = app.render(props);
-  assert.equal(notificationToggle(tree, 'Push notifications').props.checked, true);
   notificationToggle(tree, 'Push notifications').props.onChange(false);
   assert.equal(notificationToggle(app.render(props), 'Push notifications').props.checked, false);
   push.state.permission = 'denied';

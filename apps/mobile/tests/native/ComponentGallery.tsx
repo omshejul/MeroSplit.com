@@ -120,7 +120,7 @@ function Gallery() {
   useEffect(() => { if (page === 'Expense') void expenseDraftStore('component-gallery-qa', group.id, null, writes, getDatabase).read().catch(cause =>
     setResult(`QA storage: ${String(cause)}`)); }, [page]);
   const done = (label: string) => { setResult(label); setDialog(''); setOpen(false); };
-  const push: any = { state: { ready: true, enabled: false, optedIn: false, pendingOff: false, installationId: 'qa', permission: 'granted', working: false,
+  const push: any = { state: { ready: true, enabled: false, optedIn: false, pendingOff: false, permission: 'granted', working: false,
     error: '' }, enable: async () => true, disable: async () => {}, refresh: async () => {} };
   let content: React.ReactNode;
   if (page === 'Home') content = <>{pages.map(item => <Button key={item} title={item} onPress={() => { setPage(item); setResult('Ready'); }} />)}</>;

@@ -12,7 +12,6 @@ import { SettingsRow } from './ui';
 export default function AccountNotifications({ push, channels, busy }: { push: PushControls; channels: NotificationChannels; busy: boolean }) {
   const [open, setOpen] = useState(false), row = useRef<React.ComponentRef<typeof View>>(null);
   const { value, pending, saving, error } = channels.state;
-  const localFailure = error.startsWith('Could not save on this device');
   function close() { setOpen(false); requestAnimationFrame(() => row.current?.focus()); }
   return (
     <>
@@ -29,10 +28,8 @@ export default function AccountNotifications({ push, channels, busy }: { push: P
                 onChange={email_notifications => void channels.change({ email_notifications }).catch(() => {})} />
             </Card>
           ) : !error && <LoadingState spinner label="Loading notifications…" />}
-          {!!error && (!value || pending || localFailure) && <ErrorState error={error} disabled={busy || saving}
-            retryLabel={pending && !localFailure ? 'Retry sync' : 'Retry notifications'} onRetry={() => void channels.retry()} />}
-          {!!push.state.error && <ErrorState error={push.state.error} disabled={busy} retryLabel="Retry push notifications"
-            onRetry={() => void push.refresh().catch(() => {})} />}
+          {!!error && (!value || pending) && <ErrorState error={error} disabled={busy || saving} onRetry={channels.retry} />}
+          {!!push.state.error && <ErrorState error={push.state.error} disabled={busy} onRetry={() => void push.refresh().catch(() => {})} />}
         </DialogScrollBody>
         <CloseDialogActions disabled={busy} onClose={close} />
       </KeyboardDialog>

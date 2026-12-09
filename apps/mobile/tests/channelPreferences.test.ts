@@ -35,7 +35,7 @@ test('offline choice updates immediately, survives actual SQLite close/reopen an
     assert.equal(controller.state.value?.email_notifications, true);
     assert.equal(controller.state.pending, true);
     online = true;
-    assert.equal(await controller.retry(), true);
+    await controller.retry();
     assert.equal(server.email_notifications, true);
     assert.equal(controller.state.pending, false);
   } finally {

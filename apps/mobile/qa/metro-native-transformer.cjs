@@ -20,10 +20,7 @@ const seeds = {
       'globalThis.__meroQA?.id.startsWith("split-") ?? false)'],
   ],
   'src/useBillChat.ts': [toggle('setSettings', 'chat-settings')],
-  'src/AccountNotifications.tsx': [
-    toggle('setOpen', 'notifications', 'statement-frequency'),
-    toggle('setFrequencyOpen', 'statement-frequency'),
-  ],
+  'src/AccountNotifications.tsx': [toggle('setOpen', 'notifications')],
   'src/BillDefaultsSettings.tsx': [toggle('setOpen', 'bill-defaults')],
   'src/GroupScreen.tsx': [
     [

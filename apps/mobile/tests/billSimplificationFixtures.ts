@@ -109,7 +109,6 @@ export function harness(file: string, name: string, extra: Record<string, any> =
     LoadingSpinner: 'LoadingSpinner',
     NotificationSwitch: 'NotificationSwitch',
     PushSettings: 'PushSettings',
-    PushStatus: 'PushStatus',
     DialogScrollBody: 'DialogScrollBody',
     Form: 'Form',
     SectionHeading: 'SectionHeading',
