@@ -144,20 +144,18 @@ export function AppTabs({
             />
           ))}
         </TabBarSurface>
-        <View style={{ width: barHeight }}>
-          <Button
-            testID="add-bill"
-            layout="bare"
-            accessibilityRole="button"
-            accessibilityLabel="New bill"
-            disabled={busy}
-            onPress={onAddBill}
-            iconOnly
-            icon={() => <HugeiconsIcon icon={NoteEditIcon} size={newBillGlyphSize}
-              color={palette.onAccent} strokeWidth={newBillGlyphStroke} absoluteStrokeWidth />}
-            style={[styles.actionCircle, { backgroundColor: palette.accent, borderRadius: barRadius }]}
-          />
-        </View>
+        <Button
+          testID="add-bill"
+          layout="bare"
+          accessibilityRole="button"
+          accessibilityLabel="New bill"
+          disabled={busy}
+          onPress={onAddBill}
+          iconOnly
+          icon={() => <HugeiconsIcon icon={NoteEditIcon} size={newBillGlyphSize}
+            color={palette.onAccent} strokeWidth={newBillGlyphStroke} absoluteStrokeWidth />}
+          style={[styles.actionCircle, { width: barHeight, backgroundColor: palette.accent, borderRadius: barRadius }]}
+        />
       </View>
     </BottomSafeArea>
   );
@@ -182,7 +180,7 @@ const styles = StyleSheet.create({
     padding: homeTab.padding,
     gap: homeTab.gap,
   },
-  actionCircle: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
+  actionCircle: { alignItems: 'center', justifyContent: 'center' },
   tab: { flex: 1, minWidth: 0, minHeight: 48, alignItems: 'center', justifyContent: 'center',
     paddingVertical: homeTab.itemPaddingVertical },
   tabContent: { zIndex: 1, alignItems: 'center', gap: tabLabelGap, width: '100%' },

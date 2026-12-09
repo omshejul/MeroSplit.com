@@ -58,7 +58,7 @@ These rules keep `apps/mobile` consistent and easy to change. Follow them for ev
 - New bill is icon-only on every platform. Keep its accessibility label and test ID. The native bar uses the separate accent-filled system button.
 - On older iOS, Android, and web, New bill is a separate accent-filled circle with a 28pt on-accent icon.
   Its diameter matches the custom tab bar height. Leave the page gutter between the two controls.
-  On Activity, keep its empty slot while the circle fades out over 150ms. Reduce Motion switches visibility immediately.
+  New bill stays on every tab, including Activity, so the tabs never move.
 - Render formatted notes with shared app typography, themed fills and dividers, and rounded cards for block content.
 - Colours come from `palette` only.
 

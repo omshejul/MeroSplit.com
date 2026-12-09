@@ -117,14 +117,13 @@ test('The icon-only New bill circle follows the tab bar height and stays in plac
   const actions = (selected: string, busy = false) => app(selected, busy).children;
   app('Groups').props.onLayout({ nativeEvent: { layout: { height: 74 } } });
   for (const selected of ['Groups', 'Friends', 'Activity']) {
-    const [bar, slot] = actions(selected);
-    const addBill = slot.children[0];
+    const [bar, addBill] = actions(selected);
     const glyph = addBill.props.icon();
     assert.equal(bar.type, 'TabBarSurface');
     assert.deepEqual(bar.props.style, [styles.tabs, { borderRadius: 37 }]);
     assert.equal(bar.children[0].length, 3);
     assert.ok(bar.children[0].every((item: { props: { radius: number } }) => item.props.radius === 33));
-    assert.equal(slot.props.style.width, 74);
+    assert.equal(addBill.props.style[1].width, 74);
     assert.equal(addBill.props.accessibilityLabel, 'New bill');
     assert.equal(addBill.props.accessibilityRole, 'button');
     assert.equal(addBill.props.style[1].backgroundColor, 'accent');
@@ -136,7 +135,7 @@ test('The icon-only New bill circle follows the tab bar height and stays in plac
     addBill.props.onPress?.();
   }
   assert.deepEqual(calls, ['Add bill', 'Add bill', 'Add bill']);
-  assert.equal(actions('Groups', true)[1].children[0].props.disabled, true);
+  assert.equal(actions('Groups', true)[1].props.disabled, true);
 });
 
 test('real repeated taps coalesce, while input or Feedback interaction cancels only late navigation', async () => {
