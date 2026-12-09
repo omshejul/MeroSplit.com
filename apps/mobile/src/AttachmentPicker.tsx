@@ -10,42 +10,19 @@ const rowRadius = concentricRadius(radii.surface, popoverMenuInset);
 const rowInset = 8;
 const rowShape = { borderRadius: rowRadius, minHeight: 52, paddingHorizontal: rowInset };
 
+const choices = [
+  { icon: 'camera', label: 'Take photo', source: 'camera' },
+  { icon: 'photo', label: 'Choose photo', source: true },
+  { icon: 'file', label: 'Choose file', source: false },
+] as const;
+
 export function AttachmentOptions({ disabled, onPick, inMenu = false }: {
   disabled: boolean; onPick: (source: MediaSource) => void; inMenu?: boolean;
 }) {
-  return (
-    <>
-      {canTakePhoto() && (
-        <PickerRow
-          label="Take photo"
-          icon="camera"
-          disabled={disabled}
-          style={inMenu && rowShape}
-          onPress={() => {
-            if (!disabled) onPick('camera');
-          }}
-        />
-      )}
-      <PickerRow
-        label="Choose photo"
-        icon="photo"
-        disabled={disabled}
-        style={inMenu && rowShape}
-        onPress={() => {
-          if (!disabled) onPick(true);
-        }}
-      />
-      <PickerRow
-        label="Choose file"
-        icon="file"
-        disabled={disabled}
-        style={inMenu && rowShape}
-        onPress={() => {
-          if (!disabled) onPick(false);
-        }}
-      />
-    </>
-  );
+  return <>{choices.slice(canTakePhoto() ? 0 : 1).map(({ icon, label, source }) => (
+    <PickerRow key={icon} label={label} icon={icon} disabled={disabled} style={inMenu && rowShape}
+      onPress={() => { if (!disabled) onPick(source); }} />
+  ))}</>;
 }
 
 export default function AttachmentPicker({
@@ -61,18 +38,7 @@ export default function AttachmentPicker({
   onDismiss: () => void;
   onPick: (source: MediaSource) => void;
 }) {
-  return (
-    <PopoverMenu visible={visible && !disabled} anchor={anchor} onDismiss={onDismiss}>
-      <AttachmentOptions
-        inMenu
-        disabled={disabled}
-        onPick={(source) => {
-          if (!disabled) {
-            onDismiss();
-            onPick(source);
-          }
-        }}
-      />
-    </PopoverMenu>
-  );
+  return <PopoverMenu visible={visible && !disabled} anchor={anchor} onDismiss={onDismiss}>
+    <AttachmentOptions inMenu disabled={disabled} onPick={source => { onDismiss(); onPick(source); }} />
+  </PopoverMenu>;
 }

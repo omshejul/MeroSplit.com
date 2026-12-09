@@ -1,6 +1,5 @@
 import OverflowMenu from './OverflowMenu';
 import React from 'react';
-
 import { PopoverMenuItem } from './PopoverMenu';
 
 export default function RemoveMediaMenu({ open, disabled, label, removeLabel, onOpen, onClose, onRemove }: {
