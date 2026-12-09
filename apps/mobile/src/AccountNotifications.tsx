@@ -1,108 +1,38 @@
 import React, { useRef, useState } from 'react';
-import { ScrollView, View, useWindowDimensions } from 'react-native';
-import { Text } from 'react-native-paper';
+import { View } from 'react-native';
 import { ErrorState, LoadingState } from './UIStates';
 import KeyboardDialog, { CloseDialogActions, Dialog, DialogScrollBody } from './KeyboardDialog';
-import PushSettings, { PushStatus, type PushControls } from './PushSettings';
+import PushSettings, { type PushControls } from './PushSettings';
 import { Card } from './Card';
 import NotificationSwitch from './NotificationSwitch';
 import { channelSummary } from './channelPreferences';
 import type { NotificationChannels } from './useNotificationChannels';
-import { Button, ErrorText, SettingsRow, useUI } from './ui';
+import { SettingsRow } from './ui';
 
-export default function AccountNotifications({
-  push,
-  channels,
-  busy,
-}: {
-  push: PushControls;
-  channels: NotificationChannels;
-  busy: boolean;
-}) {
-  const { ui } = useUI();
-  const { fontScale = 1 } = useWindowDimensions();
-  const [open, setOpen] = useState(false),
-    row = useRef<React.ComponentRef<typeof View>>(null);
+export default function AccountNotifications({ push, channels, busy }: { push: PushControls; channels: NotificationChannels; busy: boolean }) {
+  const [open, setOpen] = useState(false), row = useRef<React.ComponentRef<typeof View>>(null);
   const { value, pending, saving, error } = channels.state;
   const localFailure = error.startsWith('Could not save on this device');
-  const showSyncRetry = !!(pending && error && !localFailure);
-  const showRetry = !!error && (showSyncRetry || localFailure);
-  const statusHeight = Math.ceil((ui.micro?.lineHeight ?? 16) * fontScale * 2);
-  const syncMessageHeight = Math.ceil((ui.error?.lineHeight ?? 20) * fontScale * 3);
-  const syncRetryHeight = Math.max(44, Math.ceil(20 * fontScale + 16));
-  function close() {
-    setOpen(false);
-    requestAnimationFrame(() => row.current?.focus());
-  }
+  function close() { setOpen(false); requestAnimationFrame(() => row.current?.focus()); }
   return (
     <>
-      <SettingsRow
-        rowRef={row}
-        icon="notifications"
-        label="Notifications"
-        value={value ? channelSummary(push.state.configured, value.email_notifications) : undefined}
-        disabled={busy}
-        onPress={() => setOpen(true)}
-      />
-      <KeyboardDialog
-        label="Notifications"
-        visible={open}
-        dismissable={!busy}
-        onDismiss={() => {
-          if (!busy) close();
-        }}
-      >
+      <SettingsRow rowRef={row} icon="notifications" label="Notifications" disabled={busy} onPress={() => setOpen(true)}
+        value={value ? channelSummary(push.state.configured, value.email_notifications) : undefined} />
+      <KeyboardDialog label="Notifications" visible={open} dismissable={!busy} onDismiss={close}>
         <Dialog.Title aria-level={2}>Notifications</Dialog.Title>
         <DialogScrollBody longList>
-          <Text accessibilityLiveRegion="polite" style={[ui.micro, { minHeight: statusHeight }]}>
-            {saving ? 'Saving…' : pending && !localFailure ? 'Saved on this device. Syncing…' : 'Changes save automatically'}
-          </Text>
-          {value && (
-            <>
-              <Card list={true}>
-                <PushSettings push={push} busy={busy} />
-                <NotificationSwitch
-                  icon="mail"
-                  label="Email notifications"
-                  checked={value.email_notifications}
-                  disabled={busy || !value.email_available}
-                  onChange={(email_notifications) => {
-                    void channels.change({ email_notifications }).catch(() => {});
-                  }}
-                />
-              </Card>
-              <PushStatus push={push} busy={busy} hideSyncFeedback={pending || saving} />
-              {!value.email_available && <Text style={ui.caption}>Add a verified email address to receive emails.</Text>}
-            </>
-          )}
-          {!!error && !value && (
-            <ErrorState
-              error={error}
-              disabled={busy}
-              retryLabel="Retry notifications"
-              onRetry={() => void channels.retry()}
-            />
-          )}
-          {value && (
-            <View style={{ height: syncMessageHeight + 12 + syncRetryHeight, gap: 12 }}>
-              {showRetry && (
-                <>
-                  <ScrollView nestedScrollEnabled style={{ height: syncMessageHeight, flexGrow: 0 }} keyboardShouldPersistTaps="handled">
-                    <ErrorText live>{error}</ErrorText>
-                  </ScrollView>
-                  <Button
-                    title={showSyncRetry ? 'Retry sync' : 'Retry notifications'}
-                    kind="tonal"
-                    disabled={busy || saving}
-                    onPress={() => void channels.retry()}
-                  />
-                </>
-              )}
-            </View>
-          )}
-          {!value && !error && (
-            <LoadingState spinner label="Loading notifications…" style={{ minHeight: 180, justifyContent: 'center' }} />
-          )}
+          {value ? (
+            <Card list>
+              <PushSettings push={push} busy={busy} />
+              <NotificationSwitch icon="mail" label="Email notifications" checked={value.email_notifications} disabled={busy || !value.email_available}
+                description={value.email_available ? undefined : 'Add a verified email address to receive emails.'}
+                onChange={email_notifications => void channels.change({ email_notifications }).catch(() => {})} />
+            </Card>
+          ) : !error && <LoadingState spinner label="Loading notifications…" />}
+          {!!error && (!value || pending || localFailure) && <ErrorState error={error} disabled={busy || saving}
+            retryLabel={pending && !localFailure ? 'Retry sync' : 'Retry notifications'} onRetry={() => void channels.retry()} />}
+          {!!push.state.error && <ErrorState error={push.state.error} disabled={busy} retryLabel="Retry push notifications"
+            onRetry={() => void push.refresh().catch(() => {})} />}
         </DialogScrollBody>
         <CloseDialogActions disabled={busy} onClose={close} />
       </KeyboardDialog>

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { find, harness, nodes } from './billSimplificationFixtures.ts';
+import { harness, nodes } from './billSimplificationFixtures.ts';
 import { notificationPanel } from './billSettingsFixtures.ts';
 
 const notificationToggle = (tree: any, label: string) => nodes(tree).find(node => node.type === 'NotificationSwitch' && node.props.label === label)!;
@@ -40,7 +40,6 @@ test('Email toggles immediately and remains responsive with pending sync, withou
   assert.equal(notificationToggle(tree, 'Email notifications').props.checked, false);
   assert.deepEqual(panel.changes, [{ email_notifications: true }, { email_notifications: false }]);
   assert.equal(props.push.state.configured, true);
-  assert.deepEqual(panel.busy, []);
   app.unmount();
 });
 
@@ -63,14 +62,11 @@ test('Push UI uses the durable local choice through saving and network failure, 
       configured: false,
       enabled: false,
       working: true,
-      pending: false,
-      saving: false,
       permission: 'granted',
       error: '',
     },
     enable: () => {
       push.state.configured = true;
-      push.state.pending = true;
       return new Promise(() => {});
     },
     disable: () => {
@@ -79,10 +75,7 @@ test('Push UI uses the durable local choice through saving and network failure, 
     },
     refresh: async () => {},
   };
-  const app = harness('src/PushSettings.tsx', 'PushSettings', {
-    Notifications: { setNotificationHandler() {} },
-    Linking: { openSettings: async () => {} },
-  });
+  const app = harness('src/PushSettings.tsx', 'PushSettings');
   const props = { push, busy: false };
   notificationToggle(app.render(props), 'Push notifications').props.onChange(true);
   let tree = app.render(props);
@@ -97,10 +90,6 @@ test('Push UI uses the durable local choice through saving and network failure, 
   push.state.configured = true;
   tree = app.render(props);
   assert.equal(notificationToggle(tree, 'Push notifications').props.disabled, false);
-  const status = harness('src/PushSettings.tsx', 'PushStatus', {
-    Notifications: { setNotificationHandler() {} },
-    Linking: { openSettings: async () => {} },
-  }).render(props);
-  assert.ok(find(status, 'title', 'Open phone settings'));
+  assert.equal(notificationToggle(tree, 'Push notifications').props.description, 'Blocked in your phone settings.');
   app.unmount();
 });

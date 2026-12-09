@@ -1,23 +1,8 @@
 import { harness } from './billSimplificationFixtures.ts';
 
 export function notificationPanel(initial: { expense_updates: boolean; email_reminders: boolean } | null) {
-  const changes: any[] = [],
-    busy: boolean[] = [];
-  const push: any = {
-    state: {
-      configured: true,
-      enabled: true,
-      ready: true,
-      working: false,
-      saving: false,
-      pending: false,
-      permission: 'granted',
-      error: '',
-    },
-    enable: async () => true,
-    disable: async () => {},
-    refresh: async () => {},
-  };
+  const changes: any[] = [];
+  const push: any = { state: { configured: true, ready: true, permission: 'granted', error: '' }, refresh: async () => {} };
   const channels: any = {
     state: {
       value: initial
@@ -38,12 +23,6 @@ export function notificationPanel(initial: { expense_updates: boolean; email_rem
     retry: async () => true,
   };
   const app = harness('src/AccountNotifications.tsx', 'AccountNotifications');
-  const props = {
-    session: { token: 'synthetic' },
-    push,
-    channels,
-    busy: false,
-    onBusyChange: (value: boolean) => busy.push(value),
-  };
-  return { app, props, changes, busy };
+  const props = { push, channels, busy: false };
+  return { app, props, changes };
 }

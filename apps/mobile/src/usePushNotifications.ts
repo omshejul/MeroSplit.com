@@ -28,7 +28,7 @@ Notifications.setNotificationHandler({
 export function usePushNotifications(session: Session | null, callbacks: Callbacks, channels?: NotificationChannels) {
   const { currency } = useUI();
   const [preferences, setPreferences] = useState<PushPreferences | null>(null), [permission, setPermission] = useState<PushPermission>('ask');
-  const [working, setWorking] = useState(false), [saving, setSaving] = useState(false);
+  const [working, setWorking] = useState(false);
   const [verified, setVerified] = useState(false), [error, setError] = useState('');
   const saved = useRef<PushPreferences | null>(null), activeSession = useRef(session), handlers = useRef(callbacks), mounted = useRef(true);
   activeSession.current = session; handlers.current = callbacks;
@@ -44,14 +44,13 @@ export function usePushNotifications(session: Session | null, callbacks: Callbac
   async function save(value: PushPreferences) {
     if ((value.revision ?? 0) < (saved.current?.revision ?? 0)) return;
     if (value.owner && (!activeSession.current || value.owner !== accountOwner(activeSession.current))) return;
-    saved.current = value; if (mounted.current) { setPreferences(value); setSaving(true); }
+    saved.current = value; if (mounted.current) setPreferences(value);
     const write = localWrites.current.catch(() => {}).then(async () => {
       await SecureStore.setItemAsync(CHOICE_KEY, JSON.stringify(value));
       durable.current = value;
     });
     localWrites.current = write;
-    try { await write; if (mounted.current && saved.current === value) setSaving(false); }
-    catch (cause) { if (mounted.current && saved.current === value) { setSaving(false); setError('Could not save on this device. Try again.'); } throw cause; }
+    try { await write; } catch (cause) { if (mounted.current && saved.current === value) setError('Could not save on this device. Try again.'); throw cause; }
   }
   async function state() {
     if (saved.current) return saved.current;
@@ -105,9 +104,8 @@ export function usePushNotifications(session: Session | null, callbacks: Callbac
       value = pushChoice(current, value, false);
       await save(value);
     }
-    // Push is on but the OS blocks it: ask the system, or the user once per launch.
-    // OS permission and the user's preference are separate; never undo the choice.
-    if (value.opted_in && status !== 'granted' && (!prompted || value.pending_on && status === 'ask')) {
+    // Opted in but OS-blocked: ask the system, or the user once per launch. Never undo the choice.
+    if (value.opted_in && !value.pending_off && status !== 'granted' && (!prompted || value.pending_on && status === 'ask')) {
       prompted = true;
       if (status === 'ask') status = pushPermission(await Notifications.requestPermissionsAsync({
         ios: { allowAlert: true, allowBadge: false, allowSound: true },
@@ -214,10 +212,8 @@ export function usePushNotifications(session: Session | null, callbacks: Callbac
   return {
     state: {
       ready: !!preferences && (!channels || !!channels.state.value),
-      enabled, configured, optedIn: configured, saving,
-      pending: !!preferences?.pending_off || !!preferences?.pending_on,
+      enabled, configured, optedIn: configured,
       pendingOff: !!preferences?.owner && preferences.owner === owner && !!preferences.pending_off,
-      installationId: preferences?.installation_id,
       permission, working, error,
     },
     enable, disable, refresh, clear, clearReadPrompts,

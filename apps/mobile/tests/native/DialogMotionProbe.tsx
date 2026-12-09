@@ -25,14 +25,12 @@ globalThis.fetch=async(input,init)=>{
  const method=init?.method??'GET',body=JSON.parse(typeof init?.body==='string'?init.body:'{}');
  if(url.endsWith('/me/notifications/channels')){if(method==='GET')while(!release)await new Promise(done=>setTimeout(done,50));if(method==='PUT'&&
    body.email_notifications!==undefined)preferences.email_reminders=body.email_notifications;return new Response(JSON.stringify({email_notifications:
-   preferences.email_reminders,email_available:true,legacy_muted:false,
-   revision:body.revision}),{status:200,headers:{'content-type':'application/json'}});}
+   preferences.email_reminders,email_available:true,legacy_muted:false,revision:body.revision}),{status:200,headers:{'content-type':'application/json'}});}
  if(url.endsWith('/me/notifications/preferences')){
   if(method==='GET')while(!release)await new Promise(done=>setTimeout(done,50));
   else {await new Promise(done=>setTimeout(done,350));preferences={...preferences,...body,notifications_enabled:!!body.expense_updates};}
   return new Response(JSON.stringify(preferences),{status:200,headers:{'content-type':'application/json'}});
  }
- await new Promise(done=>setTimeout(done,600));
  throw Error('Unexpected synthetic request');
 };
 const nodes=(node:any):any[]=>Array.isArray(node)?node.flatMap(nodes):React.isValidElement(node)?[node,
