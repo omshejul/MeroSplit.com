@@ -27,9 +27,9 @@ test('only sticky controls consume the iOS bottom inset, with unchanged Android/
   assert.equal(floating.props.style.bottom,0);assert.equal(floating.props.style.paddingBottom,16);assert.equal(floating.props.pointerEvents,'box-none');
  }
 });
-test('all full-page iOS scrollers request UIKit safe content insets instead of clipping their viewport',()=>{
+test('full-page iOS scrollers preserve bottom safe area without clipping their viewport',()=>{
  for (const file of [
-   'GroupScreen', 'ActivityScreen', 'BillVersionHistory', 'SignInLayout', 'GroupJoinDialog', 'EmailLinkScreens',
+   'ActivityScreen', 'BillVersionHistory', 'SignInLayout', 'GroupJoinDialog', 'EmailLinkScreens',
  ]) assert.match(read(`src/${file}.tsx`), /contentInsetAdjustmentBehavior\s*=\s*["']automatic["']/, file);
  assert.match(read('src/app/renderAppScroll.tsx'),/contentInsetAdjustmentBehavior=\{Platform.OS === 'ios' \? 'automatic' : undefined\}/);
  assert.match(read('src/BillChatScreen.tsx'),/<BottomSafeArea/,'chat composer owns its inset below the list');

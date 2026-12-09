@@ -25,7 +25,7 @@ export default function SyncStatus(props: { commands: Command[]; pendingFiles: n
   if (!show) return <View aria-hidden style={buttonSize} />;
   // The home header can have two more actions to the right of the anchor.
   const narrow = width < syncMenuWidth + pageGutter * 2 + buttonSize.width * 2;
-  return <PopoverMenu visible={open} onDismiss={() => setOpen(false)} width={Math.min(syncMenuWidth, width - pageGutter * 2)}
+  return <PopoverMenu dismissLabel="Done" visible={open} onDismiss={() => setOpen(false)} width={Math.min(syncMenuWidth, width - pageGutter * 2)}
     style={narrow ? { [I18nManager.getConstants().isRTL ? 'right' : 'left']: pageGutter } : undefined} anchor={
     <Button
         layout="bare"

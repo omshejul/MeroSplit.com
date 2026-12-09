@@ -12,8 +12,9 @@ export default function GroupBalances({ group, transfers }: { group: Group; tran
   const { palette, ui, motion } = useUI();
   const [expanded, setExpanded] = useState(false);
   const name = (id: string) => groupParticipantDisplayName(group.participants, id);
+  const labelInset = (disclosureLayout.minHeight - ui.rowSub.lineHeight) / 2;
   return (
-    <View style={s.disclosureSection}>
+    <View style={[s.disclosureSection, !expanded && { marginBottom: -labelInset }]}>
       <Button
         layout="bare"
         style={s.toggle}
@@ -31,7 +32,7 @@ export default function GroupBalances({ group, transfers }: { group: Group; tran
         </View>
       </Button>
       {expanded && (
-        <RowGroup>
+        <RowGroup style={{ marginBottom: groupScreenGap - disclosureLayout.spacing }}>
           {transfers.map(({ sender, recipient, amount }) => (
             <View key={`${sender}:${recipient}`} style={s.transferRow}>
               <Text numberOfLines={1} ellipsizeMode="tail" style={[ui.body, s.transferName]}>{name(sender)} owes {name(recipient)}</Text>

@@ -13,7 +13,7 @@ import LegacyPayments from './LegacyPayments';
 import { useLoading } from './LoadingOverlay';
 import PaginationFooter from './PaginationFooter';
 import PersonalTransferRow from './PersonalTransferRow';
-import { balanceRow, groupScreenGap } from './theme';
+import { balanceRow, disclosureLayout, groupScreenGap, sectionSpacing } from './theme';
 import StaggerItem, { type ListEntry } from './StaggerItem';
 import { EmptyState, ErrorState, LoadingState, StatusSlot } from './UIStates';
 import { balanceKey } from './balanceExplanation';
@@ -23,7 +23,9 @@ import { animateLayout } from './layoutTransition';
 import { previewPending } from './ledger';
 import { personalSettlements, personalTransfers } from './personalBalances';
 import type { Group, GroupTransaction } from './types';
-import { Button, Icon, SectionHeading, useUI } from './ui';
+import { Icon, IconButton, SectionHeading, useUI } from './ui';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useBillSearchScroll } from './useBillSearchScroll';
 import { useListAnchor } from './useListAnchor';
 import { useScrollPagination } from './useScrollPagination';
 import { useTransactionReveal } from './useTransactionReveal';
@@ -40,7 +42,7 @@ export default function GroupScreen({
   pending, busy, selfId, pagingScope = incoming.id, active = true, iconsActive = active, online = true, onRefresh, refreshing = false,
   onVisibleBills, onPrefetchBill, onPrefetchPayment, onLoadBalanceGroup, onHistoryPage, onExpense, onPayment, onSettle,
 }: Props) {
-  const { ui, motion } = useUI();
+  const { palette, ui, motion } = useUI();
   // Explicit reads and safe live refreshes adopt the accepted page and preview together.
   // Unrelated background cache work still leaves the current reading window alone.
   const [shown, setShown] = useState({ group: incoming, accepted: incomingAccepted, previewError: incomingPreviewError });
@@ -119,7 +121,6 @@ export default function GroupScreen({
   const orderedTransfers = [...transfers].sort((a, b) => Number(b.sender === selfId) - Number(a.sender === selfId));
   const payments = personalSettlements(group, selfId);
   const searchable = rows.length >= 5 || !!(historyWindow?.next_cursor || historyWindow?.previous?.length || historyWindow?.query);
-  const showSearch = searching;
   const searchRequest = useRef<AbortController | null>(null), [loadingSearch, setLoadingSearch] = useState(false);
   useLoading(loadingSearch);
   useEffect(() => () => searchRequest.current?.abort(), []);
@@ -135,7 +136,6 @@ export default function GroupScreen({
     try {
       const applied = await onHistoryPage?.(historyResource, 'search', query, controller.signal, accepted);
       if (controller.signal.aborted) return false;
-      if (applied) list.current?.scrollToOffset({ offset: 0, animated: motion.enabled });
       return applied ?? !historyWindow?.query;
     } catch { return false; }
     finally { if (searchRequest.current === controller) { searchRequest.current = null; setLoadingSearch(false); } }
@@ -148,9 +148,13 @@ export default function GroupScreen({
   }
   const list = useRef<FlatList<GroupTransaction>>(null), frame = useRef<React.ComponentRef<typeof View>>(null);
   const [viewport, setViewport] = useState<{ x: number; y: number; width: number; height: number } | null>(null), [scrollEpoch, setScrollEpoch] = useState(0);
+  const searchScroll = useBillSearchScroll(list, searching, viewport?.height, motion.enabled);
+  const { bottom } = useSafeAreaInsets();
+  const iosInsets = Platform.OS === 'ios' ? { bottom } : undefined;
   const { fontScale } = useWindowDimensions();
   const [headingWidth, setHeadingWidth] = useState(0);
-  const compactSort = headingWidth / fontScale < (searchable || showSearch ? 275 : 205);
+  // At 1× the title needs 167px, sort 122px, search 44px, and each gap 4px.
+  const compactSort = headingWidth / fontScale < (searchable || searching ? 341 : 293);
   const anchor = useListAnchor(list, group, active, false, `${group.id}|${historyWindow?.query || ''}`);
   const anchorRef = useRef(anchor); anchorRef.current = anchor;
   const targetIndex = locating && revealRecord ? rows.findIndex(row => transactionKey(row) === revealRecord) : -1;
@@ -198,7 +202,10 @@ export default function GroupScreen({
     <FlatList
       renderScrollComponent={props => <KeyboardScrollView {...props}
         refreshControl={props.refreshControl ?? (onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} /> : undefined)} />}
-      ref={list} contentInsetAdjustmentBehavior="automatic" data={rows} extraData={entryRevision} nestedScrollEnabled scrollEventThrottle={100}
+      // AppFrame and the in-flow header already put the list below the top safe area.
+      ref={list} contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false}
+      contentInset={iosInsets} scrollIndicatorInsets={iosInsets} automaticallyAdjustsScrollIndicatorInsets={false}
+      data={rows} extraData={entryRevision} nestedScrollEnabled scrollEventThrottle={100}
       onEndReached={paging.loadAhead} onEndReachedThreshold={1}
       onLayout={event => { frame.current?.measureInWindow((x, y, width, height) => setViewport({ x, y, width, height })); }}
       onScrollToIndexFailed={reveal.failed}
@@ -206,7 +213,8 @@ export default function GroupScreen({
       onScroll={event => { reveal.scrolled(); anchor.scrolled(event.nativeEvent.contentOffset.y); setScrollEpoch(value => value + 1); }}
       keyboardShouldPersistTaps="handled" onViewableItemsChanged={viewable.current} onRefresh={onRefresh} refreshing={refreshing}
       keyExtractor={transactionKey}
-      contentContainerStyle={[pageContentStyle, { gap: 0, paddingBottom: bottomClearance }]} renderItem={({ item: row, index }) => {
+      contentContainerStyle={[pageContentStyle, { gap: 0, paddingBottom: bottomClearance, minHeight: searchScroll.minHeight }]}
+      renderItem={({ item: row, index }) => {
         const key = transactionKey(row), highlighted = reveal.highlight === key;
         const rowProps = { first: index === 0, last: index === rows.length - 1, highlighted, addedDate: addedDate(row), group, selfId, busy };
         return <View style={highlighted && s.highlightedCell} ref={anchor.rowRef(key)} collapsable={false}>
@@ -235,28 +243,22 @@ export default function GroupScreen({
           ))}
         </View>}
         {othersTransfers.length > 0 && <GroupBalances key={group.id} group={group} transfers={othersTransfers} />}
-        <View style={s.logHeading} onLayout={event => setHeadingWidth(event.nativeEvent.layout.width)}>
-          <SectionHeading style={s.flex}>Bills and payments</SectionHeading>
+        <View style={[s.logHeading, { marginTop: sectionSpacing.above - groupScreenGap - (disclosureLayout.minHeight - ui.section.lineHeight) / 2 }]}
+          onLayout={event => setHeadingWidth(event.nativeEvent.layout.width)}>
+          <SectionHeading spacing="none" numberOfLines={1} style={s.flex}>Bills and payments</SectionHeading>
           <GroupTimelineSort byAdded={byAdded} iconOnly={compactSort} onSelect={added => {
             reveal.cancel(); setCancelledReveal(revealId); setByAdded(added);
           }} />
-          {(searchable || showSearch) &&
-            <Button
-              kind="tonal"
-              iconOnly={headingWidth / fontScale < 425}
-              style={s.sortAction}
-              title="Search"
-              icon="search"
-              size="regular"
+          {(searchable || searching) &&
+            <IconButton
+              kind="text"
+              icon={({ size }) => <Icon name="search" size={size} color={palette.muted} />}
               accessibilityLabel="Search bills"
-              accessibilityState={{ expanded: showSearch }}
-              onPress={() => {
-                if (showSearch) { void closeSearch(); return; }
-                animateLayout(motion.enabled); setSearching(true);
-              }} />}
+              accessibilityState={{ expanded: searching }}
+              onPress={() => { if (searching) void closeSearch(); else { animateLayout(motion.enabled); searchScroll.request(); setSearching(true); } }} />}
         </View>
-        {showSearch && <BillSearch value={search} onChange={setSearch} onSearch={() => { void runSearch(search.trim()); }}
-            onClose={() => { void closeSearch(); }} showSubmit={group.read_mode === 'summary'} busy={busy} autoFocus={searching} />}
+        {searching && <BillSearch onLayout={searchScroll.onLayout} value={search} onChange={setSearch} onSearch={() => { void runSearch(search.trim()); }}
+            onClose={() => { void closeSearch(); }} showSubmit={group.read_mode === 'summary'} busy={busy} autoFocus={searchScroll.autoFocus} />}
       </View>}
       ListEmptyComponent={needSnapshot && !complete ? undefined : <EmptyState style={s.empty} illustration={<Icon name="bill" size={32} />}
         message={historyWindow?.next_cursor ? 'No matching records on this page.'
@@ -280,10 +282,9 @@ export default function GroupScreen({
 
 const s = StyleSheet.create({
   highlightedCell: { zIndex: 1 },
-  sortAction: { paddingHorizontal: 5 },
   balances: { gap: balanceRow.gap },
   content: { gap: groupScreenGap },
-  logHeading: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
+  logHeading: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: disclosureLayout.minHeight },
   empty: { alignItems: 'center', paddingVertical: 20 },
   flex: { flex: 1, minWidth: 0 },
 });

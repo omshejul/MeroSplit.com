@@ -20,7 +20,7 @@ type Props = React.ComponentProps<typeof Button> & {
   bodyStyle?: React.ComponentProps<typeof View>['style'];
 };
 export default function ListRow({
-  leading, trailing, bodyStyle, children, style, onPress, divider, flat, leadingInBody, tileLeading, ref, ...props
+  leading, trailing, bodyStyle, children, style, onPress, divider, flat, leadingInBody, tileLeading, ref, focusRingInset, ...props
 }: Props) {
   const { ui, palette } = useUI();
   const hasLeading = !!leading || !!leadingInBody;
@@ -55,7 +55,7 @@ export default function ListRow({
       ref={ref}
       layout="bare"
       onPress={onPress}
-      focusRingInset={listed || flat}
+      focusRingInset={focusRingInset ?? (listed || flat)}
       style={(state) => [
         ui.row, typeof style === 'function' ? style(state) : style, inset, border, listStyle, flatStyle,
         listed && !props.disabled && { opacity: 1, backgroundColor: state.pressed ? palette.softPressed : undefined },

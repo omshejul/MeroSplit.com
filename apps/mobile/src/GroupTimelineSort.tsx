@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { PopoverMenu, PopoverMenuItem } from './PopoverMenu';
-import { Button, useUI } from './ui';
+import { disclosureLayout } from './theme';
+import { Button, Icon, useUI } from './ui';
 
 export default function GroupTimelineSort({
   byAdded,
@@ -11,7 +12,7 @@ export default function GroupTimelineSort({
   iconOnly: boolean;
   onSelect: (added: boolean) => void;
 }) {
-  const { palette } = useUI();
+  const { palette, ui } = useUI();
   const [open, setOpen] = useState(false);
   const sortTitle = byAdded ? 'Date added' : 'Bill date';
   return (
@@ -21,14 +22,15 @@ export default function GroupTimelineSort({
       onDismiss={() => setOpen(false)}
       anchor={
         <Button
-          kind="tonal"
+          kind="text"
           focusRingInset
-          icon="sort"
+          icon={({ size }) => <Icon name="sort" size={size} color={palette.muted} />}
           size="regular"
           title={sortTitle}
           iconOnly={iconOnly}
           accessibilityLabel={`Sort bills and payments by ${sortTitle.toLowerCase()}`}
-          labelStyle={{ color: palette.accent }}
+          style={{ paddingHorizontal: disclosureLayout.paddingEnd }}
+          labelStyle={[ui.rowSub, { color: palette.muted, fontWeight: '500' }]}
           onPress={() => setOpen(true)}
         />
       }

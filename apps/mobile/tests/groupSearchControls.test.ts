@@ -132,3 +132,9 @@ test('closing a server search clears its query, cancels older requests and stays
   await new Promise((resolve) => setImmediate(resolve));
   assert.ok(!field(), 'late aborted search cannot reopen it');
 });
+
+test('search offset places the field eight points below the list top', () => {
+  const offset = production('billSearchOffset', { pageGutter: 16 });
+  assert.equal(offset(200), 208);
+  assert.equal(offset(0), 8);
+});
