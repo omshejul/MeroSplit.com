@@ -101,17 +101,15 @@ test('fallback tabs remain selectable while a request is loading', () => {
   assert.deepEqual(selected, ['Activity']);
 });
 
-test('The icon-only New bill circle follows the tab bar height and fades without changing the tab bar or exposing the action on Activity', () => {
+test('The icon-only New bill circle follows the tab bar height and stays in place on every tab, including Activity', () => {
   const tabs = ['Groups', 'Friends', 'Activity'].map(label => ({ label, value: label }));
-  const motionChanges: any[] = [];
   const styles = { navigation: 'stable row', tabs: 'stable tabs', actionCircle: 'circle' };
   let measuredHeight = 65;
   const render = production('AppTabs', {
     React, tabs, TabButton: 'TabButton', TabBarSurface: 'TabBarSurface', BottomSafeArea: 'BottomSafeArea',
-    Animated: { View: 'AnimatedView' }, pageWidthStyle: {}, styles, View: 'View', Button: 'Button', Text: 'Text',
+    pageWidthStyle: {}, styles, View: 'View', Button: 'Button', Text: 'Text',
     initialTabBarHeight: 65, newBillGlyphSize: 28, useState: () => [measuredHeight, (value: number) => measuredHeight = value],
-    useUI: () => ({ palette: { accent: 'accent', onAccent: 'onAccent' }, motion: { enabled: true } }),
-    useMotionValue: (...args: any[]) => { motionChanges.push(args); return 'fade'; },
+    useUI: () => ({ palette: { accent: 'accent', onAccent: 'onAccent' } }),
   }, nav);
   const calls: string[] = [];
   const props = { onSelect: (value: string) => calls.push(value), onAddBill: () => calls.push('Add bill') };
@@ -127,8 +125,6 @@ test('The icon-only New bill circle follows the tab bar height and fades without
     assert.equal(bar.children[0].length, 3);
     assert.ok(bar.children[0].every((item: { props: { radius: number } }) => item.props.radius === 33));
     assert.equal(slot.props.style.width, 74);
-    assert.equal(slot.props['aria-hidden'], selected === 'Activity');
-    assert.deepEqual(motionChanges.at(-1), [selected === 'Activity' ? 0 : 1, true, 150]);
     assert.equal(addBill.props.accessibilityLabel, 'New bill');
     assert.equal(addBill.props.accessibilityRole, 'button');
     assert.equal(addBill.props.style[1].backgroundColor, 'accent');
@@ -139,7 +135,7 @@ test('The icon-only New bill circle follows the tab bar height and fades without
     assert.equal(glyph.props.color, 'onAccent');
     addBill.props.onPress?.();
   }
-  assert.deepEqual(calls, ['Add bill', 'Add bill']);
+  assert.deepEqual(calls, ['Add bill', 'Add bill', 'Add bill']);
   assert.equal(actions('Groups', true)[1].children[0].props.disabled, true);
 });
 

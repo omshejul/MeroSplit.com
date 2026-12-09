@@ -68,10 +68,9 @@ test('native tab taps select immediately without waiting for React, including un
   });
   assert.deepEqual(render({ ...props, selected: 'Friends' }).children[1].props, newBill);
   const activity = render({ ...props, selected: 'Activity' });
-  assert.equal(activity.children[1], false);
-  assert.equal(activity.props.ios.prominentScreenKey, undefined);
+  assert.deepEqual(activity.children[1].props, newBill, 'Activity keeps New bill so the native tabs stay left-aligned');
   activity.props.onTabSelectionPrevented({ nativeEvent: { provenance: 1, preventedScreenKey: 'AddBill' } });
-  assert.deepEqual(actions, []);
+  assert.deepEqual(actions.splice(0), ['Add bill']);
   appearance.dark = false;
   appearance.colorFamily = 'cove';
   assert.equal(render(props).children[1].props.ios.icon.imageSource, '../assets/tab-icons/new-bill-cove-light.png');
