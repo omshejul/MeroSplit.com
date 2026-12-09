@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Menu } from 'react-native-paper';
+import { PopoverMenu, PopoverMenuItem } from './PopoverMenu';
 import { Button, useUI } from './ui';
 
 export default function GroupTimelineSort({
@@ -15,7 +15,8 @@ export default function GroupTimelineSort({
   const [open, setOpen] = useState(false);
   const sortTitle = byAdded ? 'Date added' : 'Bill date';
   return (
-    <Menu
+    <PopoverMenu
+      width={200}
       visible={open}
       onDismiss={() => setOpen(false)}
       anchor={
@@ -33,19 +34,13 @@ export default function GroupTimelineSort({
       }
     >
       {[false, true].map((added) => (
-        <Button
+        <PopoverMenuItem
           key={String(added)}
-          layout="menu"
-          accessibilityRole="radio"
-          accessibilityState={{ checked: byAdded === added }}
-          title={added ? 'Date added' : 'Bill date'}
-          icon={byAdded === added ? 'tick' : undefined}
-          onPress={() => {
-            setOpen(false);
-            onSelect(added);
-          }}
+          label={added ? 'Date added' : 'Bill date'}
+          selected={byAdded === added}
+          onPress={() => { setOpen(false); onSelect(added); }}
         />
       ))}
-    </Menu>
+    </PopoverMenu>
   );
 }

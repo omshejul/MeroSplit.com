@@ -22,6 +22,7 @@ import AttachmentPicker from '../../src/AttachmentPicker';
 import AttachmentRow from '../../src/AttachmentRow';
 import MediaPreviewFrame from '../../src/MediaPreviewFrame';
 import OverflowMenu from '../../src/OverflowMenu';
+import { PopoverMenuItem } from '../../src/PopoverMenu';
 import ResendControls from '../../src/ResendControls';
 import AppLogo from '../../src/AppLogo';
 import FloatingActionContainer from '../../src/FloatingActionContainer';
@@ -129,7 +130,8 @@ function Gallery() {
     title="Dinner" amount="1001"><Text style={ui.caption}>28 Oct · 3 people</Text></BillSummary><AttachmentRow title="Receipt.pdf" subtitle="PDF · 1 KB"
     label="Open QA receipt" thumbnail={<MediaPreviewFrame label="PDF preview" text="PDF" />} disabled={false} onOpen={() => done('Opened receipt')} />
     <OverflowMenu open={open} disabled={false} label="QA options" onOpen={() => { setOpen(true); setResult('Menu opened'); }} onClose={() => { setOpen(false);
-    setResult('Menu closed'); }}><Button title="Report QA message" layout="menu" onPress={() => done('Reported message')} /></OverflowMenu><ResendControls
+    setResult('Menu closed'); }}><PopoverMenuItem label="Report QA message" onPress={() => done('Reported message')} />
+    </OverflowMenu><ResendControls
     busy={false} resendSeconds={0} onResend={() => done('Resent code')} onChangeEmail={() => done('Changed email')} /><GroupList groups={[{ kind: 'shared',
     group }]} commands={[]} userId={session.userId} busy={false} direct={false} onOpen={() => setPage('Group')} /></>;
   if (page === 'States') content = <><NoticeBanner tone="warning">Pending sync</NoticeBanner><NoticeBanner tone="success">Saved</NoticeBanner><ErrorState

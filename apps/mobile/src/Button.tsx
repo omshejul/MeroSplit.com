@@ -13,7 +13,7 @@ type ButtonProps = Omit<PressableProps, 'children'> & {
   title?: string;
   children?: React.ReactNode;
   kind?: 'primary' | 'tonal' | 'text' | 'destructive';
-  layout?: 'bare' | 'menu';
+  layout?: 'bare';
   icon?: ButtonIcon;
   iconOnly?: boolean;
   focusRingInset?: boolean;
@@ -53,10 +53,9 @@ export const Button = React.forwardRef<React.ComponentRef<typeof View>, ButtonPr
   ref,
 ) {
   const { palette, ui } = useUI();
-  const bare = layout === 'bare',
-    menu = layout === 'menu';
+  const bare = layout === 'bare';
   const color =
-    bare || menu || kind === 'text'
+    bare || kind === 'text'
       ? palette.text
       : kind === 'primary'
         ? palette.onAccent
@@ -64,11 +63,10 @@ export const Button = React.forwardRef<React.ComponentRef<typeof View>, ButtonPr
           ? palette.negative
           : palette.accent;
   const backgroundColor =
-    menu || kind === 'text' ? 'transparent' : kind === 'primary' ? palette.accent : kind === 'destructive' ? palette.negativeSoft : palette.soft;
+    kind === 'text' ? 'transparent' : kind === 'primary' ? palette.accent : kind === 'destructive' ? palette.negativeSoft : palette.soft;
   const iconSize = size === 'small' ? 16 : 18;
   icon ??= titleIcons[title ?? ''];
   const glyph = typeof icon === 'function' ? icon({ size: iconSize, color }) : icon ? <Icon name={icon} size={iconSize} color={color} /> : null;
-  const justifyContent = menu ? 'flex-start' : 'center';
   const minHeight = buttonHeights[size];
 
   return (
@@ -88,7 +86,7 @@ export const Button = React.forwardRef<React.ComponentRef<typeof View>, ButtonPr
       accessibilityState={{ ...accessibilityState, disabled }}
       onPressIn={(event) => props.onPressIn?.(event)}
       onPressOut={(event) => props.onPressOut?.(event)}
-      hitSlop={hitSlop ?? (!bare && !menu && size === 'small' ? { top: 6, bottom: 6, left: 2, right: 2 } : undefined)}
+      hitSlop={hitSlop ?? (!bare && size === 'small' ? { top: 6, bottom: 6, left: 2, right: 2 } : undefined)}
       style={(state) => [
         !bare && {
           minHeight,
@@ -97,7 +95,7 @@ export const Button = React.forwardRef<React.ComponentRef<typeof View>, ButtonPr
           paddingVertical: size === 'small' ? 4 : 8,
           flexDirection: 'row',
           alignItems: 'center',
-          justifyContent,
+          justifyContent: 'center',
           gap: 8,
           borderRadius: radii.pill,
           backgroundColor,
@@ -107,7 +105,7 @@ export const Button = React.forwardRef<React.ComponentRef<typeof View>, ButtonPr
       ]}
     >
       {children ?? (
-        <View pointerEvents="none" style={{ flexDirection: 'row', alignItems: 'center', justifyContent, gap: 8, flexShrink: 1 }}>
+        <View pointerEvents="none" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, flexShrink: 1 }}>
           {glyph && (
             <View accessible={false} aria-hidden>
               {glyph}
@@ -119,7 +117,7 @@ export const Button = React.forwardRef<React.ComponentRef<typeof View>, ButtonPr
               numberOfLines={numberOfLines}
               style={[
                 ui.body,
-                { color, fontSize: 14, lineHeight: 20, fontWeight: '500', textAlign: menu ? 'left' : 'center', flexShrink: 1 },
+                { color, fontSize: 14, lineHeight: 20, fontWeight: '500', textAlign: 'center', flexShrink: 1 },
                 labelStyle,
               ]}
             >
