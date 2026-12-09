@@ -1,6 +1,7 @@
 import { EmptyState } from './UIStates';
 import KeyboardDialog, { CancelDialogActions, CloseDialogActions, DialogError, DialogScrollBody, Dialog } from './KeyboardDialog';
 import OverflowMenu from './OverflowMenu';
+import { PopoverMenuItem } from './PopoverMenu';
 import React, { useState } from 'react';
 import { Linking, View } from 'react-native';
 import { Text } from 'react-native-paper';
@@ -25,33 +26,9 @@ export function ChatMenu({
   if (own) return null;
   return (
     <OverflowMenu open={open} onClose={() => setOpen(false)} onOpen={() => setOpen(true)} disabled={disabled} label="Message options">
-      <Button
-        layout="menu"
-        icon="feedback"
-        title="Report message"
-        onPress={() => {
-          setOpen(false);
-          onReport('message');
-        }}
-      />
-      <Button
-        layout="menu"
-        icon="me"
-        title="Report user"
-        onPress={() => {
-          setOpen(false);
-          onReport('user');
-        }}
-      />
-      <Button
-        layout="menu"
-        icon="privacy"
-        title="Block chat user"
-        onPress={() => {
-          setOpen(false);
-          onBlock();
-        }}
-      />
+      <PopoverMenuItem icon="feedback" label="Report message" onPress={() => { setOpen(false); onReport('message'); }} />
+      <PopoverMenuItem icon="me" label="Report user" onPress={() => { setOpen(false); onReport('user'); }} />
+      <PopoverMenuItem icon="privacy" label="Block chat user" destructive onPress={() => { setOpen(false); onBlock(); }} />
     </OverflowMenu>
   );
 }

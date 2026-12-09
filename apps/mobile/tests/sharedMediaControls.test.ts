@@ -30,21 +30,33 @@ test('attachment choices have icons, dispatch the source once, and respect camer
   }
 });
 
-test('attachment picker consumes native Back without navigating and removes its listener', () => {
+test('popover consumes Android Back without navigating and removes its listener', () => {
   let handler:()=>boolean, cleanup:()=>void, removed=0, dismissed=0;
   const f = fixture({
     useEffect:(effect:()=>any)=>{cleanup=effect();},
     BackHandler:{addEventListener:(event:string,fn:()=>boolean)=>{assert.equal(event,'hardwareBackPress');handler=fn;return {remove:()=>removed++};}},
   });
-  const props={visible:true,disabled:false,anchor:'square',onDismiss:()=>dismissed++,onPick:()=>{}};
-  f.render('AttachmentPicker',props);
+  const props={visible:true,anchor:'square',onDismiss:()=>dismissed++,children:null};
+  f.render('PopoverMenu',props);
   assert.equal(handler!(),true);
   assert.equal(dismissed,1);
   cleanup!();
   assert.equal(removed,1);
   handler=undefined!;
-  f.render('AttachmentPicker',{...props,visible:false});
+  f.render('PopoverMenu',{...props,visible:false});
   assert.equal(handler,undefined);
+});
+
+test('popover items announce selection, show the trailing tick and use the destructive colour', () => {
+  const f = fixture({ useUI: () => ({ palette: { negative: '#d00', accent: '#080' } }) });
+  const row = f.render('PopoverMenuItem', { label: 'Remove', icon: 'remove', destructive: true, selected: true, onPress() {} });
+  const button = f.find(row, n => n.type === 'Button');
+  assert.equal(button.props.accessibilityRole, 'radio');
+  assert.equal(button.props.accessibilityState.checked, true);
+  assert.deepEqual(nodes(row).filter(n => n.type === 'Icon').map(n => n.props), [
+    { name: 'remove', size: 20, color: '#d00' }, { name: 'tick', size: 18, color: '#080' },
+  ]);
+  assert.equal(f.find(row, n => n.type === 'Text').props.style[1].color, '#d00');
 });
 
 test('AttachmentRow keeps the thumbnail, filename, metadata, open callback and independent options', () => {
