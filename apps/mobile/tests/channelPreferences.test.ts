@@ -199,12 +199,10 @@ test('storage failures never claim a local save and Retry persists all unsaved f
     await c.load();
     fail = true;
     await assert.rejects(c.change({ email_notifications: true }));
-    await assert.rejects(c.change({ statement_frequency: 'weekly' }));
     assert.match(c.state.error, /Could not save on this device/);
     fail = false;
     await c.retry();
     assert.equal(server.email_notifications, true);
-    assert.equal(server.statement_frequency, 'weekly');
     assert.equal(c.state.pending, false);
   } finally {
     c.stop();

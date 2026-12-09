@@ -167,7 +167,10 @@ test('an OS permission refresh cannot change the stored push preference', async 
     ts.forEachChild(node, visit);
   }
   visit(source);
+  let alerts = 0;
   const env = {
+    prompted:false,
+    Alert:{alert:()=>alerts++},
     localWrites:{current:Promise.resolve()},
     saved:{current:registered},
     durable:{current:registered},
@@ -184,6 +187,7 @@ test('an OS permission refresh cannot change the stored push preference', async 
     save(){assert.fail('permission refresh must not flip user preference')},
   };
   const refresh=new Function('env',`with(env){${ts.transpile(declaration,{target:ts.ScriptTarget.ES2022})};return refreshNow;}`)(env);
-  await refresh();
+  await refresh(); await refresh();
   assert.equal(env.saved.current.opted_in,true);
+  assert.equal(alerts,1,'blocked push asks the user once per launch');
 });

@@ -20,12 +20,11 @@ globalThis.fetch=(async(input:any,init:any={})=>{
  else if(path.split('?')[0]==='/me/notifications/channels'){
   if(init.method==='PUT'){await new Promise(r=>setTimeout(r,probe.delay));if(body.revision>revision){if(body.email_notifications!==undefined)email=
     body.email_notifications;revision=body.revision}}
-  result={email_notifications:email,email_available:true,legacy_muted:false,statement_enabled:email,statement_frequency:'monthly',muted_push_devices:[],
+  result={email_notifications:email,email_available:true,legacy_muted:false,muted_push_devices:[],
     revision};
  }else if(path==='/groups'||path.startsWith('/me/ledger-heads'))result={groups:[]};
  else if(path==='/me/notifications/preferences')result={expense_updates:true,email_reminders:email};
  else if(path.startsWith('/me/notifications?'))result={notices:[],has_more:false};
- else if(path.startsWith('/me/balance-statements/preferences'))result={enabled:email,frequency:'monthly',delivery:null};
  else if(path==='/me/bill-email-entry')result={needs_invitation:false};
  else if(path.startsWith('/me/chat-conversations'))result={conversations:[],has_more:false};
  else if(path.startsWith('/me/providers'))result={providers:[]};

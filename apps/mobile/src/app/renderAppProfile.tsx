@@ -71,7 +71,7 @@ export function renderAppProfile({
         onCurrency={value => perform(() => changeCurrency(value), false, 'currency')} />
       <Card list>
         <SettingsRow rowRef={methodsRow} label="Sign-in methods" icon="key" disabled={busy || expired} onPress={() => navigate('signInMethods')} />
-        <AccountNotifications key={`account-notifications|${owner}`} session={session} push={push} channels={notificationChannels} busy={busy} />
+        <AccountNotifications key={`account-notifications|${owner}`} push={push} channels={notificationChannels} busy={busy} />
         <MCPSettings key={`mcp-settings|${owner}`} session={session} busy={busy} onBusyChange={value => setSubmission(value, `${route.key}|mcp`)} />
       </Card>
       <Card list>

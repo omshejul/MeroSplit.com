@@ -1,9 +1,9 @@
 import { ApiError } from './api.ts';
 import type { Database } from './storage.ts';
 
-export type Channels = { muted_push_devices?: { id: string; revision: number }[]; email_notifications: boolean; email_available: boolean; legacy_muted: boolean;
-  statement_enabled: boolean; statement_frequency: 'weekly' | 'monthly' };
-export type ChannelPatch = Partial<Pick<Channels, 'email_notifications' | 'statement_frequency'>> & { activate_push?: true };
+export type Channels = { muted_push_devices?: { id: string; revision: number }[]; email_notifications: boolean; email_available: boolean;
+  legacy_muted: boolean };
+export type ChannelPatch = Partial<Pick<Channels, 'email_notifications'>> & { activate_push?: true };
 type Row = { client_id: string; revision: number; value: Channels; pending: ChannelPatch };
 export type ChannelState = { value: Channels | null; pending: boolean; saving: boolean; error: string };
 const controllers = new Map<string, Set<() => Promise<void>>>();
@@ -12,9 +12,8 @@ export async function clearNotificationChannels(db: Database, owner: string) { a
   stop())); await db.execAsync(table); await db.runAsync('DELETE FROM notification_channels WHERE owner=?', owner); }
 export function channelSummary(push: boolean, email: boolean) { return push && email ? 'Push and email' : push ? 'Push' : email ? 'Email' : 'Off'; }
 export function validChannels(value: Channels): Channels {
-  if (!value || ['email_notifications', 'email_available', 'legacy_muted', 'statement_enabled'].some(key =>
-    typeof value[key as keyof Channels] !== 'boolean') || !['weekly', 'monthly'].includes(value.statement_frequency)) throw new Error(
-    'Could not read notification settings.');
+  if (!value || ['email_notifications', 'email_available', 'legacy_muted'].some(key =>
+    typeof value[key as keyof Channels] !== 'boolean')) throw new Error('Could not read notification settings.');
   return value;
 }
 
@@ -99,7 +98,6 @@ export function channelPreferences(db: Database, owner: string, uuid: () => stri
     if (stopped || !row) return Promise.reject(new Error('Notification settings are not ready.'));
     const { activate_push: _, ...editable } = patch;
     const value = { ...row.value, ...editable };
-    if (patch.email_notifications !== undefined || patch.statement_frequency) value.statement_enabled = value.email_notifications;
     row = { ...row, revision: row.revision + 1, value, pending: { ...row.pending, ...patch } };
     const stamp = row.revision;
     emit({ saving: true, error: '' });

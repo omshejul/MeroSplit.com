@@ -1,7 +1,7 @@
 import type { NotificationChannels } from './useNotificationChannels';
 
 import { useEffect, useRef, useState } from 'react';
-import { AppState, Platform } from 'react-native';
+import { Alert, AppState, Linking, Platform } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import Constants from 'expo-constants';
@@ -17,7 +17,7 @@ import { useUI } from './ui';
 
 const CHOICE_KEY = 'splitdumb.push', INSTALL_KEY = 'splitdumb.push.installation';
 type Callbacks = { onOpen: (target: PushTarget | null) => Promise<void>; onForeground: () => Promise<void>; shouldSuppress?: (data: unknown) => boolean };
-let suppressForeground = (_data: unknown) => true;
+let suppressForeground = (_data: unknown) => true, prompted = false;
 Notifications.setNotificationHandler({
   handleNotification: async notification => {
     const show = !suppressForeground(notification.request.content.data);
@@ -89,7 +89,7 @@ export function usePushNotifications(session: Session | null, callbacks: Callbac
     if (saved.current && saved.current !== durable.current) await save(saved.current);
     await localWrites.current;
     value = saved.current ?? value;
-    const status = pushPermission(await Notifications.getPermissionsAsync());
+    let status = pushPermission(await Notifications.getPermissionsAsync());
     if (mounted.current) {
       setPermission(status);
       if (status !== 'granted') setVerified(false);
@@ -105,22 +105,21 @@ export function usePushNotifications(session: Session | null, callbacks: Callbac
       value = pushChoice(current, value, false);
       await save(value);
     }
-    if (value.opted_in && value.pending_on) {
-      let permission = status;
-      if (permission === 'ask') permission = pushPermission(await Notifications.requestPermissionsAsync({
+    // Push is on but the OS blocks it: ask the system, or the user once per launch.
+    // OS permission and the user's preference are separate; never undo the choice.
+    if (value.opted_in && status !== 'granted' && (!prompted || value.pending_on && status === 'ask')) {
+      prompted = true;
+      if (status === 'ask') status = pushPermission(await Notifications.requestPermissionsAsync({
         ios: { allowAlert: true, allowBadge: false, allowSound: true },
       }));
-      if (mounted.current) setPermission(permission);
-      // OS permission and the user's preference are separate. Blocking delivery
-      // must not undo a tap, and the user must always be able to choose Off.
-      if (permission !== 'granted') return;
-      await account?.activatePush();
+      else Alert.alert('Notifications are blocked', 'Allow MeroSplit notifications in your phone settings.', [{ text: 'Not now', style: 'cancel' },
+        { text: 'Open settings', onPress: () => void Linking.openSettings().catch(() => {}) }]);
+      if (mounted.current) setPermission(status);
     }
+    if (value.opted_in && value.pending_on && status === 'granted') await account?.activatePush();
     value = saved.current ?? value;
-    if (activeSession.current?.token !== current.token) return;
-    const effectivePermission = value.pending_on ? 'granted' : status;
-    if (value.opted_in && effectivePermission !== 'granted') return;
-    await refreshPushDevice(current, value, effectivePermission, async () => {
+    if (activeSession.current?.token !== current.token || value.opted_in && status !== 'granted') return;
+    await refreshPushDevice(current, value, status, async () => {
       await channel();
       const projectId = Constants.expoConfig?.extra?.eas?.projectId;
       if (typeof projectId !== 'string') throw new Error('Notifications are not configured yet.');

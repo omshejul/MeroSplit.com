@@ -6,8 +6,6 @@ export const base: Channels = {
   email_notifications: false,
   email_available: true,
   legacy_muted: false,
-  statement_enabled: false,
-  statement_frequency: 'monthly',
 };
 
 export const uuid = () => '21c44bb2-bd68-414a-b0b1-295d9ae28901';

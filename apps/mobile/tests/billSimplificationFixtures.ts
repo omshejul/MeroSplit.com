@@ -110,7 +110,6 @@ export function harness(file: string, name: string, extra: Record<string, any> =
     NotificationSwitch: 'NotificationSwitch',
     PushSettings: 'PushSettings',
     PushStatus: 'PushStatus',
-    BalanceStatements: 'BalanceStatements',
     DialogScrollBody: 'DialogScrollBody',
     Form: 'Form',
     SectionHeading: 'SectionHeading',
