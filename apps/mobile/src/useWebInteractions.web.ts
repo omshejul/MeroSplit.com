@@ -15,7 +15,11 @@ export function useWebInteractions(enabled: boolean) {
       element.style.opacity = entry.opacity;
     };
     let pressed: HTMLElement | null = null;
-    const find = (event: Event) => event.target instanceof Element ? event.target.closest<HTMLElement>(controls) : null;
+    const find = (event: Event) => {
+      const element = event.target instanceof Element ? event.target.closest<HTMLElement>(controls) : null;
+      // Paper places its dismiss button immediately before the menu.
+      return element?.matches('[data-dismiss-backdrop]') || element?.nextElementSibling?.matches('[data-testid="popover-menu-view"]') ? null : element;
+    };
     const usable = (element: HTMLElement | null): element is HTMLElement => !!element && !element.matches(':disabled, [aria-disabled="true"]') &&
       !element.closest('[inert], [aria-disabled="true"], [data-testid="home-tabs"]');
     // Wide rows move and fade no more than a 160px control.

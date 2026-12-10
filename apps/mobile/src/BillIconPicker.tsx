@@ -131,7 +131,8 @@ export default function BillIconPicker({ category, disabled = false, active = tr
   return <Modal visible={active} transparent onRequestClose={close} accessibilityLabel="Choose bill icon">
     <View style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'center' }}>
     {blocked ? <View style={[StyleSheet.absoluteFill, { backgroundColor: palette.scrim }]} /> : (
-      <Button layout="bare" accessible={false} tabIndex={-1} style={[StyleSheet.absoluteFill, { backgroundColor: palette.scrim }]} onPress={close} />
+      <Button layout="bare" dismissBackdrop accessible={false} tabIndex={-1} onPress={close}
+        style={[StyleSheet.absoluteFill, { backgroundColor: palette.scrim }]} />
     )}
     <View
       style={{

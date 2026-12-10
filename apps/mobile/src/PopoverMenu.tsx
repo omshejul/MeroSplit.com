@@ -31,6 +31,7 @@ export function PopoverMenu({ visible, onDismiss, anchor, width = 248, style, ch
       anchor={anchor}
       anchorPosition="bottom"
       style={style}
+      testID={Platform.OS === 'web' ? 'popover-menu' : undefined}
       overlayAccessibilityLabel={dismissLabel}
       contentStyle={{ width, padding: popoverMenuInset, borderRadius: radii.surface, backgroundColor: palette.surface }}
     >
