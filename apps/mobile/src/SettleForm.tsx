@@ -265,7 +265,7 @@ export default function SettleForm({
     <Card style={{ paddingHorizontal: pageGutter, paddingVertical: pageGutter, backgroundColor: colors.accentTint }}>
       <Text style={ui.body}>Recording a payment only updates your balance. No money will be moved.</Text>
     </Card>
-    <StatusSlot lines={1} reserve error={!!error}
+    <StatusSlot error={!!error}
       message={error || notice || (group.archived ? 'Reopen this group in settings before recording a payment.' : undefined)} />
     <Button title={savingAction === 'record' ? 'Recording…' : 'Record payment'} size="large" numberOfLines={1}
       accessibilityLabel={amountLabel ? `Record ${amountLabel} to ${label(recipient)}` : 'Record payment'} onPress={() => confirm()}

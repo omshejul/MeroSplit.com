@@ -7,7 +7,15 @@ import { migrate } from '../src/storage.ts';
 import { sqliteAdapter } from './sqlite.ts';
 import type { ChatPage, ChatMessage } from '../src/billChat.ts';
 import type { Session } from '../src/types.ts';
-import { button, component, find, message, page } from './billChatComponentsFixtures.ts';
+import { button, component, find, message, nodes, page } from './billChatComponentsFixtures.ts';
+
+test('the bill chat banner limits the linked bill title to two lines', () => {
+  const billTitle = 'Beachside dinner with everyone after the long drive';
+  const tree = component(null, request).render({ billTitle, onOpenBill() {} });
+  const title = nodes(tree).find(node => node.type === 'Text' && node.children.includes(billTitle))!;
+  assert.equal(title.props.numberOfLines, 2);
+  assert.equal(title.props.ellipsizeMode, 'tail');
+});
 
 test('Production screen acknowledges actual foreground viewable rows, never the page fetch or background callbacks', async () => {
   const raw = new DatabaseSync(':memory:'),

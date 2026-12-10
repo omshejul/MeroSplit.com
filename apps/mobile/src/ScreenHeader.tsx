@@ -1,7 +1,7 @@
 import React from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import AppLogo from './AppLogo';
-import { fitWebLabel } from './fitWebLabel';
+import { buttonHeights } from './Button';
 import { Chip } from './Chip';
 import { pageGutter, pageWidthStyle } from './pageLayout';
 import { mobileText } from './theme';
@@ -11,7 +11,6 @@ type Props = React.PropsWithChildren<{
   title: string;
   context?: string;
   showTitle?: boolean;
-  titleLines?: number;
   brand?: boolean;
   busy?: boolean;
   onBack?: () => void;
@@ -24,7 +23,6 @@ export function ScreenHeader({
   title,
   context,
   showTitle = true,
-  titleLines = 1,
   brand = false,
   busy,
   onBack,
@@ -34,20 +32,13 @@ export function ScreenHeader({
   status,
 }: Props) {
   const back = onBack && <IconAction name="back" label="Back" onPress={onBack} />;
-  const fitTitle = (element: unknown) => {
-    if (Platform.OS === 'web' && titleLines === 1) {
-      fitWebLabel((element as HTMLElement | null)?.firstElementChild, mobileText.screenTitle.fontSize);
-    }
-  };
   const heading = showTitle && (
     <SectionHeading
       level={1}
       spacing="none"
       ellipsizeMode="tail"
-      numberOfLines={titleLines || undefined}
+      numberOfLines={2}
       accessibilityLabel={title}
-      adjustsFontSizeToFit={titleLines === 1}
-      minimumFontScale={0.85}
       style={styles.title}
     >
       {title}
@@ -59,13 +50,9 @@ export function ScreenHeader({
       accessibilityState={context ? undefined : { busy }}
       style={[!context && styles.banner, styles.header]}
     >
-      {brand && <AppLogo />}
+      {brand && <View style={styles.brand}><AppLogo /></View>}
       {back}
-      <View
-        ref={fitTitle}
-        onLayout={({ nativeEvent }) => fitTitle('target' in nativeEvent ? nativeEvent.target : null)}
-        style={[styles.titleArea, onBack && styles.backTitle]}
-      >
+      <View style={[styles.titleArea, onBack && styles.backTitle]}>
         {heading}
       </View>
       {status}
@@ -83,18 +70,20 @@ export function ScreenHeader({
   return row;
 }
 
+const titleTopPadding = (buttonHeights.regular - mobileText.screenTitle.lineHeight) / 2;
 const styles = StyleSheet.create({
   banner: pageWidthStyle,
   header: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: 8,
     minHeight: 56,
     paddingHorizontal: pageGutter,
     paddingTop: 4,
     paddingBottom: 8,
   },
-  titleArea: { flex: 1, minWidth: 0, overflow: 'hidden', justifyContent: 'center' },
+  brand: { height: buttonHeights.regular, justifyContent: 'center' },
+  titleArea: { flex: 1, minWidth: 0, overflow: 'hidden', paddingTop: titleTopPadding },
   backTitle: { marginLeft: 4 },
   title: { ...mobileText.screenTitle, textAlign: 'left' },
   context: { alignSelf: 'flex-start', marginLeft: pageGutter, marginRight: pageGutter, marginBottom: 8 },

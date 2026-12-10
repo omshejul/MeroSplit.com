@@ -101,7 +101,7 @@ export default function BillChatScreen(props: BillChatProps) {
             </>
           }
         >
-          <Text numberOfLines={1} style={ui.rowTitle}>
+          <Text numberOfLines={2} ellipsizeMode="tail" style={ui.rowTitle}>
             {billTitle ?? 'Bill'}
           </Text>
         </ListRow>

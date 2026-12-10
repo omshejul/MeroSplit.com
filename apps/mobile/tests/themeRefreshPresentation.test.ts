@@ -78,7 +78,7 @@ test('header keeps action positions unchanged while automatic work is pending', 
     'env',
     `with(env){ const StaggerItem = 'StaggerItem';const pageWidthStyle={};const radii={};` +
     `const Platform=env.Platform??{OS:"web"};` +
-    `const StyleSheet={create:v=>v};${source('src/ScreenHeader.tsx', ['styles'])};return styles;}`,
+    `const StyleSheet={create:v=>v};${source('src/ScreenHeader.tsx', ['titleTopPadding', 'styles'])};return styles;}`,
   )(withSharedUI(env));
   env.styles=styles;
   const props={title:'Goa trip',onBack(){},children:React.createElement('IconAction',{name:'add'})};
@@ -88,4 +88,17 @@ test('header keeps action positions unchanged while automatic work is pending', 
   assert.deepEqual(shape(idle),shape(busy));
   assert.ok(!nodes(busy).some(n=>n.type==='ActivityIndicator'));
   assert.equal(styles.titleArea.minWidth,0);
+});
+
+test('screen titles can wrap to two lines with controls aligned to the first line', () => {
+  const env = withSharedUI({ React, View: 'View', SectionHeading: 'SectionHeading', IconAction: 'IconAction' });
+  const code = source('src/ScreenHeader.tsx', ['titleTopPadding', 'styles', 'ScreenHeader']);
+  const render = new Function('env', `with(env){${code};return ScreenHeader;}`)(env);
+  const tree = render({ title: 'Removed from my list', onBack() {}, onFeedback() {} });
+  const heading = nodes(tree).find(node => node.type === 'SectionHeading')!;
+  assert.equal(heading.props.numberOfLines, 2);
+  assert.equal(heading.props.ellipsizeMode, 'tail');
+  assert.equal(tree.props.style.at(-1).alignItems, 'flex-start');
+  const title = nodes(tree).find(node => node.children.includes(heading))!;
+  assert.equal(title.props.style[0].paddingTop + heading.props.style.lineHeight / 2, 22);
 });

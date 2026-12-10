@@ -56,7 +56,7 @@ export function renderAppHeader({
       context={screen === 'expense' ? (splitDraft ? `Quick split with ${splitDraft.group.name}`
         : groupName) : screen === 'settle' ? preview?.name : undefined}
       onProfile={session && !authHeld && screen === 'home' ? openProfile : undefined}
-      titleLines={screen === 'expenseDetail' ? 0 : 1} brand={!session} busy={busyRoutes.length > 0 || reading > 0}
+      brand={!session} busy={busyRoutes.length > 0 || reading > 0}
       onFeedback={session && !authHeld && !expired && screen === 'home' ? () => setFeedbackOpen(true) : undefined}
       onBack={screen === 'home' && tab === 'Groups' && (showArchived || showHidden) || screen !== 'home' ? back : undefined}
       status={session ?
