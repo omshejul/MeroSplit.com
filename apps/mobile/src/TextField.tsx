@@ -84,7 +84,6 @@ export function TextField({
       style={[
         hasAccessories ? [ui.field, styles.inner, compact && styles.compactInner] : frame,
         !fullMultiline && styles.singleLine,
-        Platform.OS === 'web' && styles.web,
         style,
       ]}
     />
@@ -98,7 +97,7 @@ export function TextField({
         </FieldLabel>
       )}
       {hasAccessories ? (
-        <View style={[frame, styles.row, frameStyle]}>
+        <View {...(Platform.OS === 'web' ? { dataSet: { focusOnFrame: '' } } : {})} style={[frame, styles.row, frameStyle]}>
           {left}
           {field}
           {right}
@@ -142,6 +141,5 @@ const styles = StyleSheet.create({
   compact: { height: 44, minHeight: 44, paddingHorizontal: 12 },
   compactInner: { height: 40, minHeight: 40, paddingHorizontal: 0 },
   placeholder: { justifyContent: 'center' },
-  web: { outlineWidth: 0 },
   feedback: { marginTop: 4 },
 });

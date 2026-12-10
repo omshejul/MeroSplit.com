@@ -1,6 +1,7 @@
 import { componentSource } from './sourceHarness.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { nodes, text, fixture } from './sharedComponentsTestHelpers.ts';
 
@@ -30,6 +31,14 @@ test('TextField keeps input identity/ref and can hide only its visible label ins
   const hidden = f.actual.TextField({ label: 'Name', hideLabel: true, value: 'Draft' });
   assert.equal(nodes(hidden).some(n => n.type === 'FieldLabel'), false);
   assert.equal(f.find(hidden, n => n.type === 'TextInput').props.value, 'Draft');
+});
+
+test('on web the accessory TextField frame owns the only focus ring', () => {
+  const css = readFileSync(new URL('../src/webFocus.css', import.meta.url), 'utf8');
+  assert.match(css, /\[data-focus-on-frame\] > :is\(input, textarea\):focus-visible\s*{\s*outline: none !important;/);
+  const web = fields({ Platform: { OS: 'web' } }), tree = web.actual.TextField({ label: 'Search bills', left: 'icon' });
+  assert.equal(web.find(tree, n => n.props.dataSet?.focusOnFrame === '').children[1].type, 'TextInput');
+  assert.ok(!nodes(fields().actual.TextField({ label: 'Search bills', left: 'icon' })).some(n => n.props.dataSet));
 });
 
 test('Description uses a centered visual placeholder on iOS and preserves its native placeholder label', () => {

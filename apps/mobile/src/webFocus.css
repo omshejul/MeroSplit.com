@@ -11,3 +11,7 @@
 :is(input, textarea, select, [data-focus-inset]):focus-visible {
   outline-offset: -2px !important;
 }
+
+[data-focus-on-frame] > :is(input, textarea):focus-visible {
+  outline: none !important;
+}
