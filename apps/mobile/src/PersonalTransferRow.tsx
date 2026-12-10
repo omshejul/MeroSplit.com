@@ -74,12 +74,11 @@ export default function PersonalTransferRow({
 const s = StyleSheet.create({
   card: {
     minHeight: balanceRow.height,
-    paddingLeft: balanceRow.leadingInset,
     flexDirection: 'row',
     alignItems: 'center',
     gap: balanceRow.amountGap,
   },
   identity: { flex: 1, minWidth: 0, minHeight: 44, paddingVertical: 0, paddingHorizontal: 0, gap: 8 },
-  identityBody: { gap: 1 },
+  identityBody: { gap: 1, paddingLeft: balanceRow.leadingInset - balanceRow.actionInset },
   action: { height: balanceRow.height - 2 * balanceRow.actionInset, borderRadius: balanceRow.actionRadius, paddingVertical: 0 },
 });
