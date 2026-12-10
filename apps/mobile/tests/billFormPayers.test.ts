@@ -56,7 +56,7 @@ test('all split modes still validate through the actual form and preserve draft-
       app = harness('src/BillForm.tsx', 'BillForm');
     const props = { group, selfId: 'self', busy: false, onSave: async (value: any) => saves.push(value) };
     let tree = app.render(props);
-    find(tree, 'title', 'Split between').children[0].props.onChange({
+    find(tree, 'title', 'Split between').children[0](undefined, false).props.onChange({
       amount: '10.00',
       description: 'Lunch',
       mode,
@@ -74,7 +74,7 @@ test('all split modes still validate through the actual form and preserve draft-
   let saved = 0;
   const props = { group, selfId: 'self', busy: false, onSave: async () => saved++ };
   let tree = app.render(props);
-  find(tree, 'title', 'Split between').children[0].props.onChange({
+  find(tree, 'title', 'Split between').children[0](undefined, false).props.onChange({
     amount: '10',
     description: 'Lunch',
     mode: 'exact',

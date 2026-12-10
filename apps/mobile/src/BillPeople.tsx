@@ -1,6 +1,7 @@
 import RowGroup from './RowGroup';
 import React, { useRef, useState } from 'react';
 import { Keyboard, View } from 'react-native';
+import { buttonHeights } from './Button';
 import { PickerRow } from './PickerRow';
 import PeopleSheet from './PeopleSheet';
 import { SectionHeading, Icon, type IconName } from './ui';
@@ -28,7 +29,7 @@ export default function BillPeople({
   count?: number;
   requireSelection?: boolean;
   summaryAction?: React.ReactNode;
-  children: React.ReactNode | ((close: () => void) => React.ReactNode);
+  children: React.ReactNode | ((close: () => void, inline: boolean) => React.ReactNode);
 }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<React.ComponentRef<typeof View>>(null);
@@ -37,15 +38,16 @@ export default function BillPeople({
     setOpen(false);
     requestAnimationFrame(() => trigger.current?.focus());
   };
-  const content = typeof children === 'function' ? children(close) : children;
   // Finish an open sheet before moving its editor inline after a resize.
-  if (inline && !open)
+  const showInline = inline && !open;
+  const content = typeof children === 'function' ? children(close, showInline) : children;
+  if (showInline)
     return (
       <View style={{ gap: 10 }}>
-        <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+        <View style={{ flexDirection: 'row', gap: 10, minHeight: buttonHeights.small, alignItems: 'center' }}>
           <Icon name={icon} />
           <SectionHeading spacing="none" style={{ flex: 1 }}>{title}</SectionHeading>
-          {summaryAction}
+          {summaryAction && <View>{summaryAction}</View>}
         </View>
         <RowGroup style={{ gap: 10 }}>{content}</RowGroup>
       </View>

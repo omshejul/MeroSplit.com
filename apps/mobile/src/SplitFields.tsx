@@ -29,7 +29,8 @@ export function SplitFields({
   onChange,
   status,
   hideBulkAction = false,
-}: BillSelectionProps & { hideBulkAction?: boolean }) {
+  inline = false,
+}: BillSelectionProps & { hideBulkAction?: boolean; inline?: boolean }) {
   const { ui, motion } = useUI();
   let shares: Record<string, string> = {},
     previewError = '';
@@ -60,7 +61,7 @@ export function SplitFields({
   return (
     <RowGroup style={{ gap: 8 }}>
       <View accessibilityRole="radiogroup" accessibilityLabel="Split method">
-        <SectionHeading muted>Split method</SectionHeading>
+        <SectionHeading muted style={inline && { marginTop: 0 }}>Split method</SectionHeading>
         <ChipRow>
           {methods.map(({ mode, label, icon }) => (
             <Chip

@@ -15,6 +15,7 @@ import { SelectAllButton } from './SelectAllButton';
 import { PayerFields } from './PayerFields';
 import { SplitFields } from './SplitFields';
 import { SwitchRow } from './SwitchRow';
+import { cardLayout } from './theme';
 import { Button, DateField, ErrorText, useUI } from './ui';
 import { useBillDraft } from './useBillDraft';
 import { useBillFormLayout } from './useBillFormLayout';
@@ -120,7 +121,7 @@ export default function BillForm(props: BillFormProps & { existingAttachments?: 
               />
             </View>
             <View style={[styles.column, expanded && { width: secondWidth }]}>
-              <Card>
+              <Card style={expanded && styles.inlinePeopleCard}>
                 <BillPeople
                   total={formattedTotal}
                   count={multiplePayers ? draft.payerIds.length : undefined}
@@ -160,16 +161,19 @@ export default function BillForm(props: BillFormProps & { existingAttachments?: 
                   inline={expanded}
                   disabled={disabled}
                 >
-                  <SplitFields
-                    hideBulkAction
-                    participants={group.participants}
-                    draft={draft}
-                    disabled={disabled}
-                    preserveRemoved={!!acceptedExpense}
-                    label={label}
-                    onChange={change}
-                    status={splitStatus}
-                  />
+                  {(_, inline) => (
+                    <SplitFields
+                      hideBulkAction
+                      inline={inline}
+                      participants={group.participants}
+                      draft={draft}
+                      disabled={disabled}
+                      preserveRemoved={!!acceptedExpense}
+                      label={label}
+                      onChange={change}
+                      status={splitStatus}
+                    />
+                  )}
                 </BillPeople>
               </Card>
               <DateField label="Date" value={draft.date} time={draft.time} onChange={(date, time) => change({ date, time })} disabled={disabled} />
@@ -215,6 +219,7 @@ export default function BillForm(props: BillFormProps & { existingAttachments?: 
 const styles = StyleSheet.create({
   form: { gap: 12 },
   column: { minWidth: 0, gap: 12 },
+  inlinePeopleCard: { paddingVertical: cardLayout.textInset, gap: cardLayout.sectionGap },
   amountRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
   amountField: { flex: 1, minWidth: 0 },
 });

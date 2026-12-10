@@ -43,7 +43,7 @@ test('ledger defaults prefill only fresh bills, retaining drafts and existing ex
     return walk(tree);
   };
   assert.equal(people('Who paid?').props.summary, 'Other');
-  assert.equal(people('Split between').children[0].props.draft.mode, 'percent');
+  assert.equal(people('Split between').children[0](undefined, false).props.draft.mode, 'percent');
   assert.equal(fresh.discard.hasDraft, false);
   field(tree, 'TextField', 'Description').props.onChangeText('Keep my draft');
   await fresh.writes.current;
@@ -67,7 +67,7 @@ test('ledger defaults prefill only fresh bills, retaining drafts and existing ex
   const edit = form(db, { expense });
   tree = await edit.settle();
   assert.equal(people('Who paid?').props.summary, 'Other');
-  assert.equal(people('Split between').children[0].props.draft.mode, 'shares');
+  assert.equal(people('Split between').children[0](undefined, false).props.draft.mode, 'shares');
   edit.unmount();
   raw.close();
 });
@@ -83,7 +83,7 @@ test('a suggested split prefills the selected people and keeps any restored draf
     splitValues: { self: '2', other: '1', guest: '1', extra: '1' },
   });
   const options = { group: { ...group, participants: members }, initialParticipantIds: ['self', 'other', 'guest'] };
-  const split = (tree: any) => allNodes(tree).find((node) => node.props.title === 'Split between').children[0].props.draft;
+  const split = (tree: any) => allNodes(tree).find((node) => node.props.title === 'Split between').children[0](undefined, false).props.draft;
   const app = form(db, options);
   const tree = await app.settle();
   assert.deepEqual(split(tree).payerIds, ['self']);

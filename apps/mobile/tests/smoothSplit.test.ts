@@ -63,6 +63,14 @@ test('split methods are a compact icon-and-label selector before the person list
   assert.ok(flat.indexOf(group)<flat.findIndex(n=>n.type==='Button'&&n.props.accessibilityRole==='checkbox'));
 });
 
+test('the split-method label removes its section margin only in the inline editor', () => {
+  const { SplitFields } = fixture();
+  const heading = (inline: boolean) => nodes(SplitFields({ ...props, inline }))
+    .find(node => node.type === 'SectionHeading' && node.children.includes('Split method'));
+  assert.deepEqual(heading(true).props.style, { marginTop: 0 });
+  assert.equal(heading(false).props.style, false);
+});
+
 test('explicit mode changes animate for 200ms and membership changes commit without animation',()=>{
  const f=fixture();
  const changed={...props,onChange:()=>f.events.push('change')};
