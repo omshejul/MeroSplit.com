@@ -1,10 +1,7 @@
 import React from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 
-const wrappedGap = 8;
-
-export function ChipRow({ children, inset = 0, wrap = false }: React.PropsWithChildren<{ inset?: number; wrap?: boolean }>) {
-  if (wrap) return <View style={[styles.wrapped, { paddingHorizontal: inset }]}>{children}</View>;
+export function ChipRow({ children, inset = 0 }: React.PropsWithChildren<{ inset?: number }>) {
   return (
     <ScrollView
       horizontal
@@ -20,7 +17,6 @@ export function ChipRow({ children, inset = 0, wrap = false }: React.PropsWithCh
 }
 
 const styles = StyleSheet.create({
-  wrapped: { flexDirection: 'row', flexWrap: 'wrap', gap: wrappedGap },
   scroll: { flexGrow: 0 },
   content: { gap: 6, alignItems: 'center' },
 });

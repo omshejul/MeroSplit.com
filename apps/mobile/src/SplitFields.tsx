@@ -6,7 +6,6 @@ import { paise, type BillSelectionProps } from './billFormModel';
 import { Card } from './Card';
 import { Chip } from './Chip';
 import { SectionHeading } from './SectionHeading';
-import { ChipRow } from './ChipRow';
 import { animateLayout } from './layoutTransition';
 import RowGroup from './RowGroup';
 import { SelectAllButton } from './SelectAllButton';
@@ -62,7 +61,7 @@ export function SplitFields({
     <RowGroup style={{ gap: 8 }}>
       <View accessibilityRole="radiogroup" accessibilityLabel="Split method">
         <SectionHeading muted style={inline && { marginTop: 0 }}>Split method</SectionHeading>
-        <ChipRow wrap>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {methods.map(({ mode, label, icon }) => (
             <Chip
               key={mode}
@@ -80,7 +79,7 @@ export function SplitFields({
               }}
             />
           ))}
-        </ChipRow>
+        </View>
       </View>
       <View style={{ gap: 12 }}>
         <Text style={ui.caption} accessibilityLiveRegion="polite">
