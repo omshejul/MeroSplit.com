@@ -46,7 +46,7 @@ export default function BillPeople({
         <View style={{ flexDirection: 'row', gap: 10, minHeight: buttonHeights.small, alignItems: 'center' }}>
           <Icon name={icon} />
           <SectionHeading spacing="none" style={{ flex: 1 }}>{title}</SectionHeading>
-          {summaryAction && <View>{summaryAction}</View>}
+          {summaryAction}
         </View>
         <RowGroup style={{ gap: 10 }}>{content}</RowGroup>
       </View>

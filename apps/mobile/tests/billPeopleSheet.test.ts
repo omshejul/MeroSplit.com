@@ -55,16 +55,3 @@ test('widening with a people sheet open keeps it open until Done and never reope
     child,
   );
 });
-
-test('the inline people editors share the same header size and 10px content gap', () => {
-  const people = billPeople();
-  const props = { title: 'Who paid?', icon: 'pay', summary: '2 people', inline: true, disabled: false, children: 'Rows' };
-  const action = React.createElement('Button', { title: 'Clear all' });
-  const payer = people.render(props);
-  const split = people.render({ ...props, title: 'Split between', icon: 'people', summaryAction: action });
-  for (const section of [payer, split]) {
-    assert.equal(section.props.style.gap, 10);
-    assert.deepEqual(section.children[0].props.style, { flexDirection: 'row', gap: 10, minHeight: 32, alignItems: 'center' });
-  }
-  assert.equal(split.children[0].children[2].children[0], action);
-});

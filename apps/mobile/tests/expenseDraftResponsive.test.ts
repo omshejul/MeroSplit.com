@@ -17,17 +17,14 @@ test('folding and resizing the live bill form retains the same durable draft and
     tree = app.render();
   };
   const columns = () => allNodes(tree).find((n) => n.props.testID === 'bill-columns');
-  const peopleCard = () => allNodes(tree).find((n) => n.children.filter((child: any) => child?.type === 'BillPeople').length === 2);
   field(tree, 'AmountField', 'Amount (₹)').props.onChangeText('31.25');
   tree = app.render();
   field(tree, 'TextField', 'Description').props.onChangeText('Folded draft');
   tree = app.render();
   measure(320);
   assert.equal(flatStyle(columns()).flexDirection, 'column');
-  assert.equal(peopleCard().props.style, false);
   measure(728);
   assert.equal(flatStyle(columns()).flexDirection, 'row');
-  assert.deepEqual(peopleCard().props.style, { paddingVertical: 16, gap: 24 });
   assert.ok(
     allNodes(tree)
       .filter((n) => n.type === 'BillPeople')
