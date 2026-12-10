@@ -161,19 +161,17 @@ export default function BillForm(props: BillFormProps & { existingAttachments?: 
                   inline={expanded}
                   disabled={disabled}
                 >
-                  {(_, inline) => (
-                    <SplitFields
-                      hideBulkAction
-                      inline={inline}
-                      participants={group.participants}
-                      draft={draft}
-                      disabled={disabled}
-                      preserveRemoved={!!acceptedExpense}
-                      label={label}
-                      onChange={change}
-                      status={splitStatus}
-                    />
-                  )}
+                  <SplitFields
+                    hideBulkAction
+                    inline={expanded}
+                    participants={group.participants}
+                    draft={draft}
+                    disabled={disabled}
+                    preserveRemoved={!!acceptedExpense}
+                    label={label}
+                    onChange={change}
+                    status={splitStatus}
+                  />
                 </BillPeople>
               </Card>
               <DateField label="Date" value={draft.date} time={draft.time} onChange={(date, time) => change({ date, time })} disabled={disabled} />

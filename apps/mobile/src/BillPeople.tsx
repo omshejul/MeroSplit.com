@@ -29,7 +29,7 @@ export default function BillPeople({
   count?: number;
   requireSelection?: boolean;
   summaryAction?: React.ReactNode;
-  children: React.ReactNode | ((close: () => void, inline: boolean) => React.ReactNode);
+  children: React.ReactNode | ((close: () => void) => React.ReactNode);
 }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<React.ComponentRef<typeof View>>(null);
@@ -38,10 +38,9 @@ export default function BillPeople({
     setOpen(false);
     requestAnimationFrame(() => trigger.current?.focus());
   };
+  const content = typeof children === 'function' ? children(close) : children;
   // Finish an open sheet before moving its editor inline after a resize.
-  const showInline = inline && !open;
-  const content = typeof children === 'function' ? children(close, showInline) : children;
-  if (showInline)
+  if (inline && !open)
     return (
       <View style={{ gap: 10 }}>
         <View style={{ flexDirection: 'row', gap: 10, minHeight: buttonHeights.small, alignItems: 'center' }}>

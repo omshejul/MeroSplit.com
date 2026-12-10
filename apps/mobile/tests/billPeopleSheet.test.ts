@@ -30,10 +30,7 @@ test('closing the people sheet dismisses the keyboard and retains inputs', () =>
 test('widening with a people sheet open keeps it open until Done and never reopens it on folding', () => {
   const app = billPeople(),
     child = React.createElement('Input', { value: '31.25' });
-  const props = {
-    title: 'Split between', icon: 'people', summary: '2 people', inline: false, disabled: false,
-    children: (_close: () => void, inline: boolean) => React.createElement('Editor', { inline }, child),
-  };
+  const props = { title: 'Split between', icon: 'people', summary: '2 people', inline: false, disabled: false, children: child };
   let tree = app.render(props);
   nodes(tree)
     .find((n) => n.type === 'Button')!
@@ -41,14 +38,12 @@ test('widening with a people sheet open keeps it open until Done and never reope
   tree = app.render({ ...props, inline: true });
   const sheet = nodes(tree).find((n) => n.type === 'PeopleSheet')!;
   assert.equal(sheet.props.visible, true);
-  assert.equal(nodes(tree).find((n) => n.type === 'Editor')?.props.inline, false);
   assert.equal(
     nodes(tree).find((n) => n.type === 'Input'),
     child,
   );
   sheet.props.onDismiss();
   tree = app.render({ ...props, inline: true });
-  assert.equal(nodes(tree).find((n) => n.type === 'Editor')?.props.inline, true);
   assert.equal(
     nodes(tree).some((n) => n.type === 'PeopleSheet'),
     false,
