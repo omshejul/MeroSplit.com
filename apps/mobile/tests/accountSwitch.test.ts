@@ -13,7 +13,7 @@ function productionFunction(name: string, env: Record<string, unknown>) {
   const code = ts.transpileModule(found.getText(file), {compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
   return Function(...Object.keys(env), `${code}; return ${name};`)(...Object.values(env));
 }
-function productionAuthDialog(authHeld: boolean, emailEntry: { phase: string } | null) {
+function productionAuthDialog(authHeld: boolean, emailEntry: { phase: string } | null, signedIn: object | null = {}) {
   let expression: ts.Expression | undefined;
   const visit = (node: ts.Node) => {
     if (
@@ -31,12 +31,13 @@ function productionAuthDialog(authHeld: boolean, emailEntry: { phase: string } |
   }).outputText;
   return Function(
     'authHeld',
+    'session',
     'emailEntry',
     'emailContent',
     'EmailLinkDialog',
     'React',
     `${code}; return result;`,
-  )(authHeld, emailEntry, 'email-link-content', 'EmailLinkDialog', {
+  )(authHeld, signedIn, emailEntry, 'email-link-content', 'EmailLinkDialog', {
     createElement: (type: string, props: Record<string, unknown>) => ({ type, props }),
   });
 }
@@ -73,6 +74,8 @@ test('actual email-link sign-in, name, error and account-switch dialogs remain v
   }
   assert.equal(productionAuthDialog(true,{phase:'switch'}),'email-link-content');
   assert.equal(productionAuthDialog(false,{phase:'opening'}),false);
+  // Signed out, the full-page email link screen already shows this content.
+  assert.equal(productionAuthDialog(true,{phase:'error'},null),false);
 });
 
 test('actual App opening another account link only inspects and shows both accounts before any exchange',async()=>{
