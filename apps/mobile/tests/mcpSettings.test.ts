@@ -12,7 +12,7 @@ function elements(value: unknown): Element[] {
   const node = value as Element; return [node, ...node.children.flatMap(elements)];
 }
 function one(tree: unknown, type: string) {
-  const rows = elements(tree).filter(node => node.type === type && (type !== 'SettingsRow' || node.props.label === 'Connect an assistant'));
+  const rows = elements(tree).filter(node => node.type === type && (type !== 'SettingsRow' || node.props.label === 'Connect MCP'));
   assert.equal(rows.length, 1, type);
   return rows[0];
 }
@@ -89,9 +89,8 @@ function harness(os = 'ios') {
   };
 }
 
-test('Connect an assistant offers clipboard setup and a device list, with a Done action', async () => {
+test('Connect MCP offers clipboard setup and a device list, with a Done action', async () => {
   const app = harness(); let tree = app.render(); await app.flush(); tree = app.render();
-  assert.equal(one(tree, 'SettingsRow').props.label, 'Connect an assistant');
   assert.equal(one(tree, 'KeyboardDialog').props.visible, false);
   assert.equal(app.loading.at(-1), false, 'closed settings do not show the global overlay');
   assert.equal(app.calls.length, 0, 'the closed settings row does not fetch connections');
