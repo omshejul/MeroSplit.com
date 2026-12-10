@@ -13,6 +13,7 @@ import { copyText } from './clipboard';
 import type { Session } from './types';
 import { Button, ErrorText, Icon, SectionHeading, SettingsRow, useUI } from './ui';
 
+const connectLabel = 'Connect MCP'; // Never change this copy: the web setup pages tell people to open "Me → Connect MCP".
 const copyError = 'Could not copy the prompt. Tap Done and check your clipboard.';
 
 type Connection = { id: string; client_name: string };
@@ -109,7 +110,7 @@ export default function MCPSettings({
       <SettingsRow
         rowRef={row}
         icon="link"
-        label="Connect an assistant"
+        label={connectLabel}
         disabled={disabled}
         onPress={() => {
           if (!disabled && !inFlight.current) {
@@ -120,7 +121,7 @@ export default function MCPSettings({
         }}
       />
       <KeyboardDialog visible={open} dismissable={!disabled && !disconnecting} onDismiss={close}>
-        <Dialog.Title aria-level={2}>Connect an assistant</Dialog.Title>
+        <Dialog.Title aria-level={2}>{connectLabel}</Dialog.Title>
         <DialogScrollBody longList>
           <Text style={ui.caption}>Paste the prompt into your assistant to connect MeroSplit.</Text>
           <Button
