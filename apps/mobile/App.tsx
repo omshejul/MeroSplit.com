@@ -199,7 +199,7 @@ function AppContent() {
     emailProof, emailEntryRef, authEpoch, authHeldRef, activeSessionRef, cookieCheck, setCheckingCookie, setAppLink, setPushTarget, setEmailEntry,
     readProfile, saveReadGroup, load, navigate, setNativeLinksReady, initialEmailLink, draftWrites, session, push, changeScope, setSession,
     validatedBrowserSession, setChallenge, setCode, setEmailRequested, ready, nativeLinksReady, busy, lock, foreground, emailEntry, perform, setNotice,
-    checkingCookie, saveName, setExpired,
+    checkingCookie, saveName,
   });
   const {
     emailContent, renderFramedScreen,

@@ -34,7 +34,7 @@ type Inputs = Pick<ReturnType<typeof useAppAuthState>,
   & Pick<ReturnType<typeof createAppGroupReads>, 'saveReadGroup'>
   & Pick<ReturnType<typeof useAppStorageView>, 'load' | 'changeScope'>
   & Pick<ReturnType<typeof useAppInteractions>, 'navigate'>
-  & Pick<ReturnType<typeof useAppNavigationState>, 'session' | 'setSession' | 'ready' | 'setExpired'>
+  & Pick<ReturnType<typeof useAppNavigationState>, 'session' | 'setSession' | 'ready'>
   & Pick<ReturnType<typeof useAppNotifications>, 'push'>
   & Pick<ReturnType<typeof useAppFeedback>, 'busy' | 'setNotice'>
   & Pick<ReturnType<typeof useAppRequests>, 'perform'>;
@@ -43,7 +43,7 @@ export function useAppEmailLinks({
   emailProof, emailEntryRef, authEpoch, authHeldRef, activeSessionRef, cookieCheck, setCheckingCookie, setAppLink, setPushTarget, setEmailEntry,
   readProfile, saveReadGroup, load, navigate, setNativeLinksReady, initialEmailLink, draftWrites, session, push, changeScope, setSession,
   validatedBrowserSession, setChallenge, setCode, setEmailRequested, ready, nativeLinksReady, busy, lock, foreground, emailEntry, perform,
-  setNotice, checkingCookie, saveName, setExpired,
+  setNotice, checkingCookie, saveName,
 }: Inputs) {
   function beginEmailLink(link: EmailLink) {
     const previous = emailProof.current;
@@ -168,7 +168,8 @@ export function useAppEmailLinks({
     void perform(() => finishEmailLink(entry, epoch), false).catch(error => {
       if (epoch !== authEpoch.current) return;
       cookieCheck.current = false; setCheckingCookie(false);
-      if (entry) { const next: EmailEntry = { ...(emailEntryRef.current ?? entry), phase: 'error', error: error instanceof ApiError && [403,
+      if (entry && (error instanceof EmailLinkError || error instanceof NativeEmailLinkError) && error.status < 500 && error.status !== 429) leaveEmailLink();
+      else if (entry) { const next: EmailEntry = { ...(emailEntryRef.current ?? entry), phase: 'error', error: error instanceof ApiError && [403,
         404].includes(error.status) ? 'This page is not available.' : error instanceof Error ? error.message : 'Could not connect. Try again.',
         sent: false }; emailEntryRef.current = next; setEmailEntry(next); }
       else { authHeldRef.current = false; resumeAccountRequests(); setNotice('Could not check this account. Refresh to try again.', 'error'); }
@@ -209,7 +210,6 @@ export function useAppEmailLinks({
   }
   function leaveEmailLink() {
     if (session && !emailEntryRef.current?.target) { cancelAccountSwitch(); return; }
-    if (Platform.OS !== 'web' && session && !emailEntryRef.current?.target) setExpired(true);
     forgetEmailProof(); initialEmailLink.current = null; emailProof.current = null; emailEntryRef.current = null; setEmailEntry(null);
     authHeldRef.current = false; resumeAccountRequests(); queueCookieCheck();
   }

@@ -120,7 +120,7 @@ export function renderAppRoot({
     {newPersonInvite && <SendInviteDialog visible={showNewPersonInvite && !authHeld && !expired} email={newPersonInvite.email} busy={busy}
       error={newPersonInviteError} onSend={() => void sendNewPersonInvite()}
       onCancel={() => { if (!busy) { setNewPersonInvite(null); setNewPersonInviteError(''); } }} />}
-    {authHeld && !!emailEntry && (emailEntry.phase === 'switch' ? emailContent : <EmailLinkDialog
+    {authHeld && !!session && !!emailEntry && (emailEntry.phase === 'switch' ? emailContent : <EmailLinkDialog
       title={emailEntry.phase === 'name' ? 'Name' : 'Sign in'}>{emailContent}</EmailLinkDialog>)}
     {session && !authHeld && !expired && Platform.OS === 'web' && <OAuthContinuation key={`oauth-continuation|${owner}|${session.token}`} session={session}
       busy={busy} onSaveName={value => saveName(value, true)} beforeContinue={async () => { await draftWrites.current; }} />}
