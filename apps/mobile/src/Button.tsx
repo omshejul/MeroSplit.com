@@ -17,6 +17,7 @@ type ButtonProps = Omit<PressableProps, 'children'> & {
   icon?: ButtonIcon;
   iconOnly?: boolean;
   focusRingInset?: boolean;
+  dismissBackdrop?: boolean;
   size?: ButtonSize;
   maxFontSizeMultiplier?: number;
   numberOfLines?: number;
@@ -38,6 +39,7 @@ export const Button = React.forwardRef<React.ComponentRef<typeof View>, ButtonPr
     icon,
     iconOnly = false,
     focusRingInset = false,
+    dismissBackdrop = false,
     disabled = false,
     size = 'regular',
     maxFontSizeMultiplier,
@@ -68,11 +70,14 @@ export const Button = React.forwardRef<React.ComponentRef<typeof View>, ButtonPr
   icon ??= titleIcons[title ?? ''];
   const glyph = typeof icon === 'function' ? icon({ size: iconSize, color }) : icon ? <Icon name={icon} size={iconSize} color={color} /> : null;
   const minHeight = buttonHeights[size];
+  const webBackdrop = Platform.OS === 'web' && dismissBackdrop;
 
   return (
     <Pressable
       {...props}
-      {...(Platform.OS === 'web' && focusRingInset ? { dataSet: { focusInset: '' } } : {})}
+      {...(Platform.OS === 'web' && (focusRingInset || webBackdrop) ? {
+        dataSet: { ...(focusRingInset && { focusInset: '' }), ...(webBackdrop && { dismissBackdrop: '' }) },
+      } : {})}
       ref={ref}
       disabled={disabled}
       accessibilityRole={accessibilityRole}
@@ -100,7 +105,7 @@ export const Button = React.forwardRef<React.ComponentRef<typeof View>, ButtonPr
           borderRadius: radii.pill,
           backgroundColor,
         },
-        { opacity: disabled ? 0.4 : state.pressed ? pressedOpacity : 1 },
+        { opacity: webBackdrop ? 1 : disabled ? 0.4 : state.pressed ? pressedOpacity : 1 },
         typeof style === 'function' ? style(state) : style,
       ]}
     >

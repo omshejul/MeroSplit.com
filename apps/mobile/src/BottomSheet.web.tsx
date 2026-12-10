@@ -68,7 +68,8 @@ function Sheet({
     >
       <Drawer.VirtualKeyboardProvider>
         <Drawer.Portal>
-          <Drawer.Backdrop style={{ backgroundColor: palette.scrim }} className="mero-sheet-overlay" data-motion={motion.enabled ? 'on' : 'off'} />
+          <Drawer.Backdrop data-dismiss-backdrop="" style={{ backgroundColor: palette.scrim }} className="mero-sheet-overlay"
+            data-motion={motion.enabled ? 'on' : 'off'} />
           <Drawer.Viewport className="mero-sheet-viewport">
             <Drawer.Popup
               className="mero-sheet-popup"

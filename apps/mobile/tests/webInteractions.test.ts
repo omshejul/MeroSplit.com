@@ -9,11 +9,13 @@ function harness(enabled = true) {
     disabled = false;
     homeTab = false;
     transactionRow = false;
+    dismissBackdrop = false;
     offsetWidth = 160;
     style = { transform: '', opacity: '' };
     closest(selector: string) { return !selector.startsWith('[inert]') || this.homeTab && selector.includes('[data-testid="home-tabs"]') ? this : null; }
     matches(selector: string) {
-      return selector.includes(':disabled') && this.disabled || selector === '[data-testid="transaction-row"]' && this.transactionRow;
+      return selector.includes(':disabled') && this.disabled || selector === '[data-testid="transaction-row"]' && this.transactionRow ||
+        selector === '[data-dismiss-backdrop]' && this.dismissBackdrop;
     }
     contains(target: unknown) { return target === this; }
   }
@@ -102,6 +104,21 @@ test('home tabs skip web hover, press and click animations', () => {
   h.send('click', new h.PointerEvent(button));
   h.send('keydown', new h.KeyboardEvent(button, 'Enter')); h.send('keyup');
   assert.equal(h.animations.length, 0);
+});
+
+test('a marked dismiss backdrop skips hover, press and click animations', () => {
+  const h = harness(), backdrop = new h.Element();
+  backdrop.dismissBackdrop = true;
+  const pointer = new h.PointerEvent(backdrop);
+  h.send('pointerover', pointer);
+  h.send('pointerout', pointer);
+  h.send('pointerdown', pointer);
+  h.send('pointerup');
+  h.send('click', pointer);
+  h.send('keydown', new h.KeyboardEvent(backdrop, 'Enter'));
+  h.send('keyup');
+  assert.equal(h.animations.length, 0);
+  h.cleanup();
 });
 
 test('a transaction entering or leaving the cursor during list scroll has no hover motion', () => {

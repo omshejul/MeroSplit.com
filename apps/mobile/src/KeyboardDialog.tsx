@@ -78,7 +78,7 @@ export default function KeyboardDialog({
       aria-labelledby={label ? undefined : titleId}
     >
       {close ? (
-        <Button layout="bare" accessible={false} tabIndex={-1} onPress={close}
+        <Button layout="bare" dismissBackdrop accessible={false} tabIndex={-1} onPress={close}
           style={[StyleSheet.absoluteFill, { backgroundColor: palette.scrim }]} />
       ) : <View accessible={false} style={[StyleSheet.absoluteFill, { backgroundColor: palette.scrim }]} />}
       <KeyboardAvoidingView pointerEvents="box-none" behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
