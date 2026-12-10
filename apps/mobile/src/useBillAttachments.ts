@@ -203,6 +203,7 @@ export function useBillAttachments({ session, groupId, expenseId, revision, read
       const index = items.findIndex((value) => value.id === item.id);
       setSelectedId(items[index + 1]?.id ?? items[index - 1]?.id ?? null);
       setItems((previous) => previous.filter((value) => value.id !== item.id));
+      if (items.length === 1) setOpen(false);
     }
     await clearMediaPreview(item);
     refreshAccepted('Attachment removed.');

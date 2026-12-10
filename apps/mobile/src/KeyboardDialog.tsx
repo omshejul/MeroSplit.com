@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useId, useLayoutEffect, useRef } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { KeyboardAvoidingView, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
+import Modal from './DialogModal';
 import { DialogScrollEdge, useDialogScrollMetrics } from './dialogScrollEdge';
 import { cardLayout, dialogLayout } from './theme';
 import DialogActions from './DialogActions';

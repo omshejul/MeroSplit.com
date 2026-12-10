@@ -15,3 +15,7 @@
 [data-focus-on-frame] > :is(input, textarea):focus-visible {
   outline: none !important;
 }
+
+:is(.mero-sheet-popup, .mero-sheet-dialog):focus-visible {
+  outline: none !important;
+}

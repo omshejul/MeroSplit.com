@@ -131,6 +131,40 @@ test('pending and read-only gallery states preserve recovery while preventing ne
   }
 });
 
+test('cancelling removal keeps the selected photo and removing the last photo closes the gallery', async () => {
+  let deletes = 0;
+  const app = harness('src/BillAttachments.tsx', 'BillAttachments', {
+    accountOwner: () => 'owner',
+    pendingMediaUpload: async () => null,
+    request: async (_session: unknown, _path: string, method: string) => {
+      if (method === 'DELETE') deletes++;
+      return { attachments: deletes ? [] : [galleryItems[0]], can_modify: true };
+    },
+    PrivateMediaImage: 'PrivateMediaImage',
+    clearMediaPreview: async () => {},
+  });
+  const props = { session: { token: 'owner' }, groupId: 'g', expenseId: 'e', busy: false, onBusyChange() {} };
+  const sheet = () => nodes(app.render(props)).find(node => node.type === 'BottomSheet')!;
+  const confirm = () => nodes(sheet()).find(node => node.type === 'ConfirmDialog')!;
+  app.render(props);
+  app.commit();
+  await tick();
+  find(app.render(props), 'accessibilityLabel', 'Photos, 1 attached').props.onPress();
+  find(sheet(), 'accessibilityLabel', 'Options for Photo 1 of 1').props.onPress();
+  confirm().props.onCancel();
+  assert.equal(sheet().props.visible, true);
+  assert.equal(confirm().props.visible, false);
+  assert.ok(find(sheet(), 'accessibilityLabel', 'Open Photo 1 of 1'));
+  assert.equal(deletes, 0);
+
+  find(sheet(), 'accessibilityLabel', 'Options for Photo 1 of 1').props.onPress();
+  confirm().props.onConfirm();
+  await tick();
+  assert.equal(sheet().props.visible, false);
+  assert.equal(deletes, 1);
+  app.unmount();
+});
+
 test('gallery keeps the initial visible attachment when refreshed rows arrive in a different order', async () => {
   let items = galleryItems,
     opened: any;
