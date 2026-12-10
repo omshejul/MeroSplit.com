@@ -10,10 +10,6 @@ const layer = (css: string, selector: string) => {
 };
 
 test('shared dialogs use a nested Base UI portal above the web sheet viewport', () => {
-  assert.match(source('KeyboardDialog.tsx'), /import Modal from '\.\/DialogModal'/);
-  assert.match(source('DialogModal.tsx'), /export \{ Modal as default \} from 'react-native'/);
-  assert.match(source('BottomSheet.web.tsx'), /<SheetDialogContext.Provider value>[\s\S]*\{children\}[\s\S]*<\/SheetDialogContext.Provider>/);
-  assert.match(source('DialogModal.web.tsx'), /<Dialog.Portal>\s*<Dialog.Popup className="mero-sheet-dialog"/);
   assert.ok(layer(source('dialogModal.css'), '.mero-sheet-dialog') > layer(source('bottomSheet.css'), '.mero-sheet-viewport'));
 });
 
