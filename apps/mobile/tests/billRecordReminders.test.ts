@@ -23,8 +23,8 @@ test('Record payment has one section gap, with a live status slot only when feed
   assert.ok(visible.findIndex(card) >= 0);
   assert.equal(visible.findIndex(record) - visible.findIndex(card), 1);
   const archived = app.render({ ...props, group: { ...props.group, archived: true } }).children.filter(Boolean);
-  assert.equal(archived.findIndex(record) - archived.findIndex(card), 2);
-  const status = archived[archived.findIndex(card) + 1];
+  assert.equal(archived.findIndex(record), visible.findIndex(record));
+  const status = archived.slice(archived.findIndex(record) + 1).find((child: any) => child.type === 'ScrollView');
   assert.equal(status.props.style.at(-1).maxHeight, 44);
   assert.equal(nodes(status).find(node => node.type === 'Text')?.props.accessibilityLiveRegion, 'polite');
 });

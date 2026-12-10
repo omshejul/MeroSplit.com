@@ -265,8 +265,6 @@ export default function SettleForm({
     <Card style={{ paddingHorizontal: pageGutter, paddingVertical: pageGutter, backgroundColor: colors.accentTint }}>
       <Text style={ui.body}>Recording a payment only updates your balance. No money will be moved.</Text>
     </Card>
-    <StatusSlot error={!!error}
-      message={error || notice || (group.archived ? 'Reopen this group in settings before recording a payment.' : undefined)} />
     <Button title={savingAction === 'record' ? 'Recording…' : 'Record payment'} size="large" numberOfLines={1}
       accessibilityLabel={amountLabel ? `Record ${amountLabel} to ${label(recipient)}` : 'Record payment'} onPress={() => confirm()}
       disabled={disabled || group.archived || !isPersonalPayment(group, selfId, sender, recipient)}
@@ -281,6 +279,8 @@ export default function SettleForm({
       Ask {label(recipient)} to {group.participants.find(person => person.id === recipient)?.user_id != null
         ? 'add a UPI address' : 'join and add a UPI address'}.
     </Text>}
+    <StatusSlot error={!!error}
+      message={error || notice || (group.archived ? 'Reopen this group in settings before recording a payment.' : undefined)} />
     <KeyboardDialog visible={!!webQuote} label="Pay with UPI" dismissable={!saving} onDismiss={() => { if (!saving) setWebQuote(null); }}>
       <Dialog.Title>Pay with UPI</Dialog.Title>
       <DialogScrollBody>{!!error && <DialogError message={error} />}{webQuote && <WebPaymentQuote quote={webQuote.quote} url={webQuote.url} disabled={disabled}
