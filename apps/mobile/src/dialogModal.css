@@ -1,0 +1,13 @@
+.mero-sheet-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 10002;
+  display: flex;
+  flex-direction: column;
+}
+
+.mero-sheet-dialog[data-animation=fade] { transition: opacity 250ms ease; }
+.mero-sheet-dialog[data-animation=slide] { transition: transform 250ms ease; }
+.mero-sheet-dialog[data-ending-style] { pointer-events: none; }
+.mero-sheet-dialog[data-animation=fade]:is([data-starting-style], [data-ending-style]) { opacity: 0; }
+.mero-sheet-dialog[data-animation=slide]:is([data-starting-style], [data-ending-style]) { transform: translateY(100%); }

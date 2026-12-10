@@ -6,6 +6,7 @@ import RowGroup from './RowGroup';
 import { RaisedListSurface } from './cardRows';
 import { ScrollPrefetch } from './ScrollPrefetch';
 import LoadingOverlay from './LoadingOverlay';
+import { SheetDialogContext } from './DialogModal.web';
 import { DialogScrollEdge, useDialogScrollEdge } from './dialogScrollEdge';
 import { useDialogRegistration } from './KeyboardDialog';
 import { dialogLayout } from './theme';
@@ -66,7 +67,7 @@ function Sheet({
       }}
       disablePointerDismissal={disabled}
     >
-      <Drawer.VirtualKeyboardProvider>
+      <SheetDialogContext.Provider value><Drawer.VirtualKeyboardProvider>
         <Drawer.Portal>
           <Drawer.Backdrop data-dismiss-backdrop="" style={{ backgroundColor: palette.scrim }} className="mero-sheet-overlay"
             data-motion={motion.enabled ? 'on' : 'off'} />
@@ -117,7 +118,7 @@ function Sheet({
             </Drawer.Popup>
           </Drawer.Viewport>
         </Drawer.Portal>
-      </Drawer.VirtualKeyboardProvider>
+      </Drawer.VirtualKeyboardProvider></SheetDialogContext.Provider>
     </Drawer.Root>
   );
 }
