@@ -9,6 +9,7 @@ function harness(enabled = true) {
     disabled = false;
     homeTab = false;
     transactionRow = false;
+    nextElementSibling?: { matches(selector: string): boolean };
     dismissBackdrop = false;
     offsetWidth = 160;
     style = { transform: '', opacity: '' };
@@ -108,6 +109,9 @@ test('home tabs skip web hover, press and click animations', () => {
 
 test('a marked dismiss backdrop skips hover, press and click animations', () => {
   const h = harness(), backdrop = new h.Element();
+  backdrop.nextElementSibling = { matches: selector => selector === '[data-testid="popover-menu-view"]' };
+  h.send('click', new h.PointerEvent(backdrop));
+  backdrop.nextElementSibling = undefined;
   backdrop.dismissBackdrop = true;
   const pointer = new h.PointerEvent(backdrop);
   h.send('pointerover', pointer);
