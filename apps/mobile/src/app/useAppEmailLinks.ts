@@ -168,7 +168,6 @@ export function useAppEmailLinks({
     void perform(() => finishEmailLink(entry, epoch), false).catch(error => {
       if (epoch !== authEpoch.current) return;
       cookieCheck.current = false; setCheckingCookie(false);
-      // An expired or used link opens the current page when signed in, otherwise sign-in. No error screen.
       if (entry && (error instanceof EmailLinkError || error instanceof NativeEmailLinkError) && error.status < 500 && error.status !== 429) leaveEmailLink();
       else if (entry) { const next: EmailEntry = { ...(emailEntryRef.current ?? entry), phase: 'error', error: error instanceof ApiError && [403,
         404].includes(error.status) ? 'This page is not available.' : error instanceof Error ? error.message : 'Could not connect. Try again.',

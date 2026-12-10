@@ -62,7 +62,7 @@ export function EmailLinkStatus({
   return (
     <View style={{ gap: 12 }}>
       {opening ? (
-        <LoadingState label="Opening…" spinner />
+        <LoadingState label="Opening…" spinner={!busy} />
       ) : (
         <>
           {sent ? <Text style={ui.body}>New link sent.</Text> : !!error && <ErrorState error={error} disabled={busy} onRetry={onRetry} />}

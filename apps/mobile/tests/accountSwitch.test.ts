@@ -74,7 +74,6 @@ test('actual email-link sign-in, name, error and account-switch dialogs remain v
   }
   assert.equal(productionAuthDialog(true,{phase:'switch'}),'email-link-content');
   assert.equal(productionAuthDialog(false,{phase:'opening'}),false);
-  // Signed out, the full-page email link screen already shows this content.
   assert.equal(productionAuthDialog(true,{phase:'error'},null),false);
 });
 
