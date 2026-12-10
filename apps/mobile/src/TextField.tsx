@@ -98,7 +98,7 @@ export function TextField({
         </FieldLabel>
       )}
       {hasAccessories ? (
-        <View style={[frame, styles.row, frameStyle]}>
+        <View {...(Platform.OS === 'web' ? { dataSet: { focusOnFrame: '' } } : {})} style={[frame, styles.row, frameStyle]}>
           {left}
           {field}
           {right}

@@ -1,6 +1,7 @@
 import { componentSource } from './sourceHarness.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { nodes, text, fixture } from './sharedComponentsTestHelpers.ts';
 
@@ -30,6 +31,26 @@ test('TextField keeps input identity/ref and can hide only its visible label ins
   const hidden = f.actual.TextField({ label: 'Name', hideLabel: true, value: 'Draft' });
   assert.equal(nodes(hidden).some(n => n.type === 'FieldLabel'), false);
   assert.equal(f.find(hidden, n => n.type === 'TextInput').props.value, 'Draft');
+});
+
+test('web TextFields with accessories draw focus on the frame and keep the error border', () => {
+  const css = readFileSync(new URL('../src/webFocus.css', import.meta.url), 'utf8');
+  assert.match(css, /\[data-focus-on-frame\] > :is\(input, textarea\):focus-visible\s*{\s*outline: none !important;/);
+
+  const useUI = () => ({ ui: { field: { borderWidth: 2 } }, palette: { accent: 'accent', negative: 'negative' } });
+  const web = fields({ Platform: { OS: 'web' }, useUI, useState: () => [true, () => {}] });
+  const native = fields({ useUI });
+  const label = 'Search bills';
+  for (const accessory of [{ left: 'Search icon' }, { right: 'Clear button' }]) {
+    const tree = web.actual.TextField({ label, ...accessory });
+    const frame = web.find(tree, node => node.props.dataSet?.focusOnFrame === '');
+    assert.equal(frame.children[1].type, 'TextInput');
+    assert.deepEqual(frame.props.style[0][2], { borderColor: 'accent' });
+    const invalid = web.actual.TextField({ label, ...accessory, error: 'Invalid search' });
+    assert.deepEqual(web.find(invalid, node => node.props.dataSet?.focusOnFrame === '').props.style[0][2], { borderColor: 'negative' });
+    assert.ok(!nodes(native.actual.TextField({ label, ...accessory })).some(node => node.props.dataSet));
+  }
+  assert.ok(!nodes(web.actual.TextField({ label })).some(node => node.props.dataSet));
 });
 
 test('Description uses a centered visual placeholder on iOS and preserves its native placeholder label', () => {
