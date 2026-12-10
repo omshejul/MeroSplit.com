@@ -1,6 +1,7 @@
 import RowGroup from './RowGroup';
 import React, { useRef, useState } from 'react';
 import { Keyboard, View } from 'react-native';
+import { buttonHeights } from './Button';
 import { PickerRow } from './PickerRow';
 import PeopleSheet from './PeopleSheet';
 import { SectionHeading, Icon, type IconName } from './ui';
@@ -42,7 +43,7 @@ export default function BillPeople({
   if (inline && !open)
     return (
       <View style={{ gap: 10 }}>
-        <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+        <View style={{ flexDirection: 'row', gap: 10, minHeight: buttonHeights.small, alignItems: 'center' }}>
           <Icon name={icon} />
           <SectionHeading spacing="none" style={{ flex: 1 }}>{title}</SectionHeading>
           {summaryAction}

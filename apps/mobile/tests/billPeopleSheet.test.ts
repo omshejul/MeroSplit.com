@@ -2,8 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { React, harness, nodes } from './billSimplificationFixtures.ts';
 
+const billPeople = (extra = {}) => harness('src/BillPeople.tsx', 'BillPeople', { buttonHeights: { small: 32 }, ...extra });
+
 test('people dialog opens/closes/reopens without changing its existing inputs and keeps Done outside scroll', () => {
-  const app = harness('src/BillPeople.tsx', 'BillPeople'); const child = React.createElement('Input', { value: 'Preserved' });
+  const app = billPeople(); const child = React.createElement('Input', { value: 'Preserved' });
   const props = { title: 'Who paid?', summary: '2 people', inline: false, disabled: false, children: child };
   let tree = app.render(props); app.commit();
   for (let i = 0; i < 2; i++) {
@@ -17,7 +19,7 @@ test('people dialog opens/closes/reopens without changing its existing inputs an
 
 test('closing the people sheet dismisses the keyboard and retains inputs', () => {
   let dismisses = 0;
-  const people = harness('src/BillPeople.tsx', 'BillPeople', { Keyboard: { dismiss: () => dismisses++ } });
+  const people = billPeople({ Keyboard: { dismiss: () => dismisses++ } });
   const child = React.createElement('Input', { value: '700.00' });
   const props = { title: 'Who paid?', icon: 'pay', summary: '2 people', inline: false, disabled: false, children: child };
   let tree = people.render(props); people.commit(); nodes(tree).find(node => node.type === 'Button')!.props.onPress();
@@ -26,7 +28,7 @@ test('closing the people sheet dismisses the keyboard and retains inputs', () =>
 });
 
 test('widening with a people sheet open keeps it open until Done and never reopens it on folding', () => {
-  const app = harness('src/BillPeople.tsx', 'BillPeople'),
+  const app = billPeople(),
     child = React.createElement('Input', { value: '31.25' });
   const props = { title: 'Split between', icon: 'people', summary: '2 people', inline: false, disabled: false, children: child };
   let tree = app.render(props);
