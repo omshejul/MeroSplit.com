@@ -9,6 +9,7 @@ function harness(enabled = true) {
     disabled = false;
     homeTab = false;
     transactionRow = false;
+    offsetWidth = 160;
     style = { transform: '', opacity: '' };
     closest(selector: string) { return !selector.startsWith('[inert]') || this.homeTab && selector.includes('[data-testid="home-tabs"]') ? this : null; }
     matches(selector: string) {
@@ -82,6 +83,15 @@ test('a quick click has a complete visible pulse even after pointer release', ()
   const h = harness(), button = new h.Element();
   h.send('pointerdown', new h.PointerEvent(button)); h.send('pointerup'); h.send('click', new h.PointerEvent(button));
   assert.deepEqual(h.animations.at(-1).values, { scale: [1, 0.955, 1], opacity: [1, 0.78, 1] });
+  h.cleanup();
+});
+
+test('a 1440px row gets one ninth of the hover and click feedback', () => {
+  const h = harness(), row = Object.assign(new h.Element(), { offsetWidth: 1440 }), pointer = new h.PointerEvent(row);
+  h.send('pointerover', pointer);
+  assert.deepEqual(h.animations.at(-1).values, { scale: 1 + 0.015 / 9, opacity: 1 - 0.1 / 9 });
+  h.send('click', pointer);
+  assert.deepEqual(h.animations.at(-1).values, { scale: [1, 1 - 0.045 / 9, 1], opacity: [1, 1 - 0.22 / 9, 1] });
   h.cleanup();
 });
 

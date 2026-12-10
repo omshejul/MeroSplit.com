@@ -18,11 +18,13 @@ export function useWebInteractions(enabled: boolean) {
     const find = (event: Event) => event.target instanceof Element ? event.target.closest<HTMLElement>(controls) : null;
     const usable = (element: HTMLElement | null): element is HTMLElement => !!element && !element.matches(':disabled, [aria-disabled="true"]') &&
       !element.closest('[inert], [aria-disabled="true"], [data-testid="home-tabs"]');
+    // Wide rows move and fade no more than a 160px control.
+    const soft = (element: HTMLElement, value: number) => 1 + (value - 1) * (element.offsetWidth > 160 ? 160 / element.offsetWidth : 1);
     function feedback(element: HTMLElement, scale: number, opacity: number) {
       const previous = running.get(element);
       previous?.animation.stop();
       const original = previous ?? { transform: element.style.transform, opacity: element.style.opacity };
-      const animation = animate(element, { scale, opacity }, { duration: 0.18, ease: 'easeOut' });
+      const animation = animate(element, { scale: soft(element, scale), opacity: soft(element, opacity) }, { duration: 0.18, ease: 'easeOut' });
       running.set(element, { ...original, animation });
       void animation.then(() => {
         if (running.get(element)?.animation !== animation || scale !== 1 || opacity !== 1) return;
@@ -37,7 +39,7 @@ export function useWebInteractions(enabled: boolean) {
       const previous = running.get(element);
       previous?.animation.stop();
       const original = previous ?? { transform: element.style.transform, opacity: element.style.opacity };
-      const animation = animate(element, { scale: [1, 0.955, 1], opacity: [1, 0.78, 1] }, { duration: 0.2, ease: 'easeOut' });
+      const animation = animate(element, { scale: [1, soft(element, 0.955), 1], opacity: [1, soft(element, 0.78), 1] }, { duration: 0.2, ease: 'easeOut' });
       running.set(element, { ...original, animation });
       void animation.then(() => {
         if (running.get(element)?.animation !== animation) return;
