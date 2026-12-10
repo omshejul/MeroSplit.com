@@ -59,6 +59,9 @@ test('balance explanation and Settle remain independent siblings with unchanged 
   assert.equal(direct.length, 2);
   assert.equal(direct[1].props.title, 'Settle');
   assert.equal(direct[1].props.style.height, 44);
+  const copy = elements(direct[0]).find((node) => node.type === 'View')!;
+  const copyStyle = Object.assign({}, ...copy.props.style);
+  assert.equal((tree.props.style.paddingLeft ?? tree.props.insetSurface.inset) + (copyStyle.paddingLeft ?? 0), 24);
   assert.match(JSON.stringify(direct[0].props.style({ pressed: false })), /"paddingVertical":0/);
   const record = (tree: unknown) => elements(tree).find((node) => node.props.title === 'Settle')!;
   direct[0].props.onPress();
@@ -70,7 +73,9 @@ test('balance explanation and Settle remain independent siblings with unchanged 
   assert.equal(record(tree).props.disabled, false);
   assert.equal(record(render({ ...props, disabled: true })).props.disabled, true);
   const removed = { ...group, participants: group.participants.map((person) => ({ ...person, removed: person.id === 'other' })) };
-  assert.equal(record(render({ ...props, group: removed })).props.disabled, true);
+  const removedRow = render({ ...props, group: removed });
+  assert.equal(record(removedRow).props.disabled, true);
+  assert.ok(text(removedRow).includes('Owed to you · Removed'));
 });
 
 test('local full-history search remains editable and clearable after filtering below five rows or to zero', () => {
