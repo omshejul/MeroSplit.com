@@ -3,6 +3,10 @@ import { animate } from 'framer-motion';
 
 const controls = 'button, a[href], [role="button"], [role="tab"], [role="checkbox"], [role="radio"], [role="switch"], summary';
 
+function feedbackStrength({ offsetWidth }: HTMLElement) {
+  return offsetWidth > 160 ? 160 / offsetWidth : 1;
+}
+
 // Delegation includes Paper controls, list rows and controls mounted in portals.
 export function useWebInteractions(enabled: boolean) {
   useEffect(() => {
@@ -19,10 +23,14 @@ export function useWebInteractions(enabled: boolean) {
     const usable = (element: HTMLElement | null): element is HTMLElement => !!element && !element.matches(':disabled, [aria-disabled="true"]') &&
       !element.closest('[inert], [aria-disabled="true"], [data-testid="home-tabs"]');
     function feedback(element: HTMLElement, scale: number, opacity: number) {
+      const strength = feedbackStrength(element);
       const previous = running.get(element);
       previous?.animation.stop();
       const original = previous ?? { transform: element.style.transform, opacity: element.style.opacity };
-      const animation = animate(element, { scale, opacity }, { duration: 0.18, ease: 'easeOut' });
+      const animation = animate(element, {
+        scale: 1 + (scale - 1) * strength,
+        opacity: 1 + (opacity - 1) * strength,
+      }, { duration: 0.18, ease: 'easeOut' });
       running.set(element, { ...original, animation });
       void animation.then(() => {
         if (running.get(element)?.animation !== animation || scale !== 1 || opacity !== 1) return;
@@ -34,10 +42,14 @@ export function useWebInteractions(enabled: boolean) {
       const element = event.type === 'change' && event.target instanceof HTMLElement && event.target.matches('input, textarea, select') ? event.target :
         find(event);
       if (!usable(element)) return;
+      const strength = feedbackStrength(element);
       const previous = running.get(element);
       previous?.animation.stop();
       const original = previous ?? { transform: element.style.transform, opacity: element.style.opacity };
-      const animation = animate(element, { scale: [1, 0.955, 1], opacity: [1, 0.78, 1] }, { duration: 0.2, ease: 'easeOut' });
+      const animation = animate(element, {
+        scale: [1, 1 + (0.955 - 1) * strength, 1],
+        opacity: [1, 1 + (0.78 - 1) * strength, 1],
+      }, { duration: 0.2, ease: 'easeOut' });
       running.set(element, { ...original, animation });
       void animation.then(() => {
         if (running.get(element)?.animation !== animation) return;
