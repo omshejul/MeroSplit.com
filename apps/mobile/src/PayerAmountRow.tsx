@@ -40,7 +40,7 @@ export default function PayerAmountRow({
           hideLabel label={`Paid by ${title} (${currency})`} autoCorrect={false} keyboardType="decimal-pad"
           value={value} editable={canEdit} onChangeText={onChange}
           left={<Text accessible={false} style={ui.caption}>{currency}</Text>}
-          containerStyle={{ maxWidth: '100%', width: 108 * Math.min(fontScale, 1.5), opacity: canEdit ? 1 : 0.5 }}
+          containerStyle={{ maxWidth: '100%', width: 144 * Math.min(fontScale, 1.5), opacity: canEdit ? 1 : 0.5 }}
           style={styles.value}
         />
         {right}

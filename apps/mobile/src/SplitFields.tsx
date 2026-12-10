@@ -62,7 +62,7 @@ export function SplitFields({
     <RowGroup style={{ gap: 8 }}>
       <View accessibilityRole="radiogroup" accessibilityLabel="Split method">
         <SectionHeading muted style={inline && { marginTop: 0 }}>Split method</SectionHeading>
-        <ChipRow>
+        <ChipRow wrap>
           {methods.map(({ mode, label, icon }) => (
             <Chip
               key={mode}
