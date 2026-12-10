@@ -61,7 +61,8 @@ test('balance explanation and Settle remain independent siblings with unchanged 
   assert.equal(direct[1].props.style.height, 44);
   const copy = elements(direct[0]).find((node) => node.type === 'View')!;
   const copyStyle = Object.assign({}, ...copy.props.style);
-  assert.equal((tree.props.style.paddingLeft ?? tree.props.insetSurface.inset) + (copyStyle.paddingLeft ?? 0), 24);
+  assert.equal(tree.props.style.paddingLeft, undefined);
+  assert.equal(tree.props.insetSurface.inset + (copyStyle.paddingLeft ?? 0), 24);
   assert.match(JSON.stringify(direct[0].props.style({ pressed: false })), /"paddingVertical":0/);
   const record = (tree: unknown) => elements(tree).find((node) => node.props.title === 'Settle')!;
   direct[0].props.onPress();
