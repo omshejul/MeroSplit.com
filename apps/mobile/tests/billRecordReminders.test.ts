@@ -8,6 +8,27 @@ import { isPersonalPayment } from '../src/personalBalances.ts';
 import { paymentReturnNeedsConfirmation } from '../src/paymentReturn.ts';
 import { find, group, harness, nodes, tick } from './billSimplificationFixtures.ts';
 
+test('Record payment has one section gap, with a live status slot only when feedback exists', () => {
+  const app = harness('src/SettleForm.tsx', 'SettleForm', {
+    isPersonalPayment, paymentReturnNeedsConfirmation, PaymentAddress: 'PaymentAddress',
+    UPIAppChooser: 'UPIAppChooser', useWindowDimensions: () => ({ height: 844, fontScale: 1 }),
+  });
+  const props = { group: { ...group, transfers: [] }, selfId: 'self', busy: false, returnPayment: null };
+  const form = app.render(props);
+  const card = (child: any) => nodes(child).some(node => node.children.includes(
+    'Recording a payment only updates your balance. No money will be moved.'));
+  const record = (child: any) => child?.props.title === 'Record payment';
+  const visible = form.children.filter(Boolean);
+  assert.equal(form.props.style.gap, 12);
+  assert.ok(visible.findIndex(card) >= 0);
+  assert.equal(visible.findIndex(record) - visible.findIndex(card), 1);
+  const archived = app.render({ ...props, group: { ...props.group, archived: true } }).children.filter(Boolean);
+  assert.equal(archived.findIndex(record), visible.findIndex(record));
+  const status = archived.slice(archived.findIndex(record) + 1).find((child: any) => child.type === 'ScrollView');
+  assert.equal(status.props.style.at(-1).maxHeight, 44);
+  assert.equal(nodes(status).find(node => node.type === 'Text')?.props.accessibilityLiveRegion, 'polite');
+});
+
 test('Record screen reminders use current incoming debt, guard eligibility and block duplicate taps', async () => {
   const debt = { sender: 'other', recipient: 'self', amount: '50000' };
   const paymentGroup = { ...group, archived: false, transfers: [debt], participants: [

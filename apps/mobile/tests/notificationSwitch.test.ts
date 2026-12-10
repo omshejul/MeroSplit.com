@@ -29,7 +29,7 @@ function control(initial: boolean, os = 'native') {
     ListRow: 'ListRow',
     Icon: 'Icon',
     Button: 'Button',
-    useUI: () => ({ ui: {}, palette: { outline: '#888', accent: '#08f' } }),
+    useUI: () => ({ ui: { caption: { color: '#BDB2C8' } }, palette: { outline: '#888', accent: '#08f' } }),
     useState: (initial: any) => {
       const i = cursor++;
       if (!(i in values)) values[i] = initial;
@@ -65,6 +65,28 @@ for (const initial of [true, false]) test(`the entire notification row toggles $
   nodes(tree).find(n => n.props?.onPress).props.onPress();
   assert.equal(switchValue(app.render()), initial);
   assert.deepEqual(app.calls, [!initial, initial]);
+});
+
+test('switch descriptions can wrap independently of the label and keep the switch centered', () => {
+  const app = control(false);
+  const description = 'Link sign-ins with the same verified email.';
+  Object.assign(app.props, { description });
+  const tree = nodes(app.render());
+  const helper = tree.find(node => node.children.includes(description));
+  assert.equal(helper.props.numberOfLines, undefined);
+  assert.equal(tree.find(node => node.type === 'Switch').props.style[0].alignSelf, 'center');
+  assert.equal(tree.find(node => node.children.includes(app.props.label)).props.numberOfLines, 1);
+});
+
+test('disabled notification helpers keep their muted color at full opacity', () => {
+  const app = control(false);
+  const description = 'Use the app to get push notifications.';
+  Object.assign(app.props, { disabled: true, description });
+  const tree = nodes(app.render());
+  assert.deepEqual(tree.find(node => node.children.includes(description)).props.style, { color: '#BDB2C8' });
+  assert.equal(tree.find(node => node.children.includes(app.props.label)).props.style.at(-1).opacity, 0.4);
+  assert.equal(tree.find(node => node.type === 'Button').props.style.at(-1).opacity, 1);
+  assert.equal(tree.find(node => node.type === 'Switch').props.disabled, true);
 });
 test('disabled rows never change and later authoritative values reconcile the control', () => {
   const app = control(false); app.render(); app.props.disabled = true;

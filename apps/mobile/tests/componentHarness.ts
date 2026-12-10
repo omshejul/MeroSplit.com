@@ -72,6 +72,7 @@ export function withSharedUI<T extends Record<string, any>>(input: T): T & Recor
   env.selection ??= selection;
   env.FieldLabel ??= 'FieldLabel';
   env.pressedOpacity ??= 0.65;
+  env.buttonHeights ??= { regular: 44 };
   env.attachmentDiameter ??= 64;
   env.hasFocusedInput ??= () => !!env.TextInput?.State?.currentlyFocusedInput?.();
   env.useLayoutEffect ??= env.useEffect ?? (() => {});

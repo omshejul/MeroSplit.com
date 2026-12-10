@@ -78,7 +78,7 @@ test('header keeps action positions unchanged while automatic work is pending', 
     'env',
     `with(env){ const StaggerItem = 'StaggerItem';const pageWidthStyle={};const radii={};` +
     `const Platform=env.Platform??{OS:"web"};` +
-    `const StyleSheet={create:v=>v};${source('src/ScreenHeader.tsx', ['styles'])};return styles;}`,
+    `const StyleSheet={create:v=>v};${source('src/ScreenHeader.tsx', ['titleTopPadding', 'styles'])};return styles;}`,
   )(withSharedUI(env));
   env.styles=styles;
   const props={title:'Goa trip',onBack(){},children:React.createElement('IconAction',{name:'add'})};
@@ -88,4 +88,9 @@ test('header keeps action positions unchanged while automatic work is pending', 
   assert.deepEqual(shape(idle),shape(busy));
   assert.ok(!nodes(busy).some(n=>n.type==='ActivityIndicator'));
   assert.equal(styles.titleArea.minWidth,0);
+  const heading = nodes(idle).find(node => node.type === 'SectionHeading')!;
+  assert.equal(heading.props.numberOfLines, 2);
+  assert.equal(heading.props.ellipsizeMode, 'tail');
+  assert.equal(styles.header.alignItems, 'flex-start');
+  assert.equal(styles.titleArea.paddingTop + heading.props.style.lineHeight / 2, 22);
 });
