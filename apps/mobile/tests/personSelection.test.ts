@@ -93,9 +93,11 @@ test('exact split previews retain zero shares and hide incomplete allocations', 
   );
 });
 
-test('split methods keep five single-line chips inside one horizontal row', () => {
-  const [row] = nodes(SplitFields(props), 'ScrollView');
-  assert.equal(row.props.horizontal, true);
+test('only split methods opt into wrapping single-line chips with an 8px gap', () => {
+  const tree = SplitFields(props);
+  assert.equal(nodes(tree, 'ScrollView').length, 0);
+  const row = nodes(tree, 'View').find(node => node.props.style?.flexWrap === 'wrap');
+  assert.deepEqual(row.props.style, { flexDirection: 'row', flexWrap: 'wrap', gap: 8 });
   const labels = nodes(row, 'Text');
   assert.deepEqual(labels.map(label => label.children.join('')), ['Equally', 'Amounts', 'Percent', 'Shares', 'Adjust']);
   assert.ok(labels.every(label => label.props.numberOfLines === 1));

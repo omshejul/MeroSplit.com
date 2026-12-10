@@ -46,10 +46,9 @@ test('editable modes use one compact 112pt input on the first line at 360pt', ()
     const row = nodes(tree).find(node => node.type === 'PersonRow')!;
     assert.deepEqual(row.props.selection, { role: 'checkbox', checked: true });
     assert.equal(nodes(row).some(node => node.type === 'TextField'), false);
-    const [name, self] = nodes(row.props.titleContent).filter(node => node.type === 'Text');
+    const [name] = nodes(row.props.titleContent).filter(node => node.type === 'Text');
     assert.equal(name.props.numberOfLines, 1);
     assert.equal(name.props.ellipsizeMode, 'tail');
-    assert.equal(self.children[0], '\u00a0(you)');
     const input = field(tree).props;
     const frame = env.StyleSheet.flatten(input.containerStyle);
     assert.deepEqual([frame.position, frame.top, frame.right, frame.width], ['absolute', 10, 35, 112]);
@@ -112,6 +111,27 @@ test('paid amounts still keep their own input label and optional remainder actio
   const tree = PayerAmountRow({ ...props, right });
   assert.equal(field(tree).props.label, `Paid by Anishk (you) (${currencySymbol()})`);
   assert.ok(nodes(tree).includes(right));
+});
+
+test('payer amounts reserve room for eight characters at the current text scale', () => {
+  for (const [fontScale, width] of [[1, 144], [1.25, 180]]) {
+    env.useWindowDimensions = () => ({ fontScale });
+    const input = field(PayerAmountRow({ ...props, value: '99999.99' })).props;
+    assert.equal(input.containerStyle.width, width);
+    assert.equal(input.value, '99999.99');
+    assert.equal(input.left.children[0], currencySymbol());
+  }
+});
+
+test('shares reserve one tail-ellipsized line for the full self label at 390pt', () => {
+  const tree = render({ title: 'Ana QA (you)' }, 358);
+  const row = nodes(tree).find(node => node.type === 'PersonRow')!;
+  const texts = nodes(row.props.titleContent).filter(node => node.type === 'Text');
+  assert.equal(texts.length, 1);
+  assert.deepEqual(texts[0].children, ['Ana QA (you)']);
+  assert.equal(texts[0].props.numberOfLines, 1);
+  assert.equal(texts[0].props.ellipsizeMode, 'tail');
+  assert.equal(row.props.bodyStyle.marginRight, 140);
 });
 
 test('shares stay inline at 360pt and use accessible 32pt steppers without toggling the person', () => {

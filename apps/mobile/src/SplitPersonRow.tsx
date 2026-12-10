@@ -58,6 +58,7 @@ export default function SplitPersonRow({
   const input = useRef<FieldInput>(null);
   const shares = mode === 'shares';
   const fieldWidth = shares ? 132 : 112;
+  const nameFieldGap = shares ? 8 : gap;
   const hasField = mode !== 'equal';
   const inlineNameWidth = rowWidth - nameStart - gap - fieldWidth - trailingInset - outerInset;
   // Measure this row's actual width and express its name capacity at the current text scale.
@@ -67,7 +68,6 @@ export default function SplitPersonRow({
   const currency = currencySymbol();
   const unit = mode === 'percent' ? '%' : mode === 'shares' ? 'shares' : currency;
   const name = `${adjustment ? 'Adjustment for ' : ''}${title} (${unit})`;
-  const self = title.endsWith(' (you)');
   const change = (text: string) => {
     if (canEdit) onChange(negative && text && !text.startsWith('-') ? `-${text}` : text);
   };
@@ -107,12 +107,9 @@ export default function SplitPersonRow({
         photo={person.profile_photo}
         title={title}
         titleContent={
-          <View style={styles.name} onLayout={({ nativeEvent }) => setNameHeight(nativeEvent.layout.height)}>
-            <Text numberOfLines={1} ellipsizeMode="tail" style={[ui.rowTitle, styles.truncatedName]}>
-              {self ? title.slice(0, -6) : title}
-            </Text>
-            {self && <Text numberOfLines={1} style={ui.rowTitle}>{'\u00a0(you)'}</Text>}
-          </View>
+          <Text numberOfLines={1} ellipsizeMode="tail" style={ui.rowTitle} onLayout={({ nativeEvent }) => setNameHeight(nativeEvent.layout.height)}>
+            {title}
+          </Text>
         }
         accessibilityLabel={amount ? `${title}, ${amount}` : title}
         selection={{ role: 'checkbox', checked: selected }}
@@ -120,7 +117,7 @@ export default function SplitPersonRow({
         onPress={onToggle}
         divider={false}
         style={styles.person}
-        bodyStyle={hasField && !wrapped ? { marginRight: fieldWidth + gap } : undefined}
+        bodyStyle={hasField && !wrapped ? { marginRight: fieldWidth + nameFieldGap } : undefined}
       >
         {!hasField && !!amount && <Text numberOfLines={1} style={ui.caption}>{amount}</Text>}
       </PersonRow>
@@ -156,8 +153,6 @@ export default function SplitPersonRow({
 
 const styles = StyleSheet.create({
   person: { paddingHorizontal: 0, paddingVertical: 0, gap },
-  name: { flexDirection: 'row' },
-  truncatedName: { flexShrink: 1 },
   stepper: { paddingHorizontal: shareInset - 2, gap: 4 },
   shareValue: { textAlign: 'center', fontVariant: ['tabular-nums'] },
   inlineField: { position: 'absolute', top: (standardRowHeight - fieldHeight) / 2, right: trailingInset },
