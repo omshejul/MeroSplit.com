@@ -1,6 +1,7 @@
 import ScrollView from './KeyboardScrollView';
 import ScrollBottomInset from './ScrollBottomInset';
 import { ErrorState, LoadingState } from './UIStates';
+import { useLoading } from './LoadingOverlay';
 import ResendControls from './ResendControls';
 import KeyboardDialog, { Dialog, DialogScrollBody } from './KeyboardDialog';
 import React, { useState } from 'react';
@@ -59,10 +60,11 @@ export function EmailLinkStatus({
   onSignIn: () => void;
 }) {
   const { ui } = useUI();
+  useLoading(opening); // The app-wide overlay is the only spinner, also while busy or pulling.
   return (
     <View style={{ gap: 12 }}>
       {opening ? (
-        <LoadingState label="Opening…" spinner={!busy} />
+        <LoadingState label="Opening…" />
       ) : (
         <>
           {sent ? <Text style={ui.body}>New link sent.</Text> : !!error && <ErrorState error={error} disabled={busy} onRetry={onRetry} />}
