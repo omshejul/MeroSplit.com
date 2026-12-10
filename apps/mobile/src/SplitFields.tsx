@@ -10,6 +10,7 @@ import { animateLayout } from './layoutTransition';
 import RowGroup from './RowGroup';
 import { SelectAllButton } from './SelectAllButton';
 import SplitPersonRow from './SplitPersonRow';
+import { sectionSpacing } from './theme';
 import { ErrorText, useUI, type IconName } from './ui';
 
 const methods: { mode: Split['mode']; label: string; icon: IconName }[] = [
@@ -61,7 +62,7 @@ export function SplitFields({
     <RowGroup style={{ gap: 8 }}>
       <View accessibilityRole="radiogroup" accessibilityLabel="Split method">
         <SectionHeading muted style={inline && { marginTop: 0 }}>Split method</SectionHeading>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: sectionSpacing.below }}>
           {methods.map(({ mode, label, icon }) => (
             <Chip
               key={mode}
