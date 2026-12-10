@@ -6,7 +6,6 @@ import { Icon, type IconName } from './Icon';
 import { radii, useUI } from './ui';
 
 export const pressedOpacity = 0.65;
-export const disabledOpacity = 0.4;
 export const buttonHeights = { large: 52, regular: 44, small: 32 } as const;
 type ButtonSize = keyof typeof buttonHeights;
 export type ButtonIcon = IconName | ((props: { size: number; color: string }) => React.ReactNode);
@@ -101,7 +100,7 @@ export const Button = React.forwardRef<React.ComponentRef<typeof View>, ButtonPr
           borderRadius: radii.pill,
           backgroundColor,
         },
-        { opacity: disabled ? disabledOpacity : state.pressed ? pressedOpacity : 1 },
+        { opacity: disabled ? 0.4 : state.pressed ? pressedOpacity : 1 },
         typeof style === 'function' ? style(state) : style,
       ]}
     >

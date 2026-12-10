@@ -25,7 +25,7 @@ function control(initial: boolean, os = 'native') {
     View: 'View',
     Text: 'Text',
     Switch: 'Switch',
-    switchThumb, cardLayout, disabledOpacity: 0.4, useCardRow: () => undefined,
+    switchThumb, cardLayout, useCardRow: () => undefined,
     ListRow: 'ListRow',
     Icon: 'Icon',
     Button: 'Button',

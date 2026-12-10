@@ -88,17 +88,9 @@ test('header keeps action positions unchanged while automatic work is pending', 
   assert.deepEqual(shape(idle),shape(busy));
   assert.ok(!nodes(busy).some(n=>n.type==='ActivityIndicator'));
   assert.equal(styles.titleArea.minWidth,0);
-});
-
-test('screen titles can wrap to two lines with controls aligned to the first line', () => {
-  const env = withSharedUI({ React, View: 'View', SectionHeading: 'SectionHeading', IconAction: 'IconAction' });
-  const code = source('src/ScreenHeader.tsx', ['titleTopPadding', 'styles', 'ScreenHeader']);
-  const render = new Function('env', `with(env){${code};return ScreenHeader;}`)(env);
-  const tree = render({ title: 'Removed from my list', onBack() {}, onFeedback() {} });
-  const heading = nodes(tree).find(node => node.type === 'SectionHeading')!;
+  const heading = nodes(idle).find(node => node.type === 'SectionHeading')!;
   assert.equal(heading.props.numberOfLines, 2);
   assert.equal(heading.props.ellipsizeMode, 'tail');
-  assert.equal(tree.props.style.at(-1).alignItems, 'flex-start');
-  const title = nodes(tree).find(node => node.children.includes(heading))!;
-  assert.equal(title.props.style[0].paddingTop + heading.props.style.lineHeight / 2, 22);
+  assert.equal(styles.header.alignItems, 'flex-start');
+  assert.equal(styles.titleArea.paddingTop + heading.props.style.lineHeight / 2, 22);
 });

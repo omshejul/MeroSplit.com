@@ -1,11 +1,10 @@
 import React, { useState } from 'react';
 import { Platform, Switch, View } from 'react-native';
 import { Text } from 'react-native-paper';
-import { Button, disabledOpacity } from './Button';
 import ListRow from './ListRow';
 import { useCardRow } from './cardRows';
 import { cardLayout, cardTileRadius, switchThumb } from './theme';
-import { IconBadge, type IconName, useUI } from './ui';
+import { Button, IconBadge, type IconName, useUI } from './ui';
 
 type Props = React.ComponentProps<typeof Switch> & {
   label: string;
@@ -22,7 +21,7 @@ export function SwitchRow({ label, description, divider, leading, icon, onLabelP
   const { palette, ui } = useUI();
   const inset = useCardRow(!!(leading || icon));
   const [pressed, setPressed] = useState(false);
-  const dimmed = onLabelPress && control.disabled ? { opacity: disabledOpacity } : undefined;
+  const dimmed = onLabelPress && control.disabled ? { opacity: 0.4 } : undefined;
   const accessory = leading ?? (icon && <IconBadge name={icon} radius={inset ? cardTileRadius : undefined}
     diameter={inset?.listed ? cardLayout.leadingSize : undefined} />);
   const labelContent = (
