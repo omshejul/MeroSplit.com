@@ -70,7 +70,7 @@ test('Payment failed opens frozen-address help without answering or changing the
   );
 });
 
-test('Google Pay info pill opens address help without selecting an app or preparing a payment', () => {
+test('Google Pay info button opens address help without selecting an app or preparing a payment', () => {
   let chosen = 0;
   const app = harness('src/PaymentPanels.tsx', 'UPIAppChooser', {
     TouchableRipple: 'TouchableRipple',
@@ -91,9 +91,10 @@ test('Google Pay info pill opens address help without selecting an app or prepar
   };
   let tree = app.render(props);
   app.commit();
-  const pill = find(tree, 'accessibilityLabel', 'Why Google Pay might fail');
-  assert.ok(pill);
-  pill.props.onPress();
+  const info = find(tree, 'accessibilityLabel', 'Why Google Pay might fail');
+  assert.ok(info);
+  assert.ok(!nodes(tree).some(node => node.type === 'ScrollView' && node.props.horizontal));
+  info.props.onPress();
   tree = app.render(props);
   const help = nodes(tree).find((node) => node.type?.name === 'PaymentHelpDialog')!;
   assert.equal(help.props.visible, true);
@@ -109,13 +110,13 @@ test('Google Pay info pill opens address help without selecting an app or prepar
   const launch = find(tree, 'accessibilityLabel', 'Google Pay');
   const row = nodes(tree).find(
     (node) =>
-      node.type === 'ScrollView' &&
+      node.type === 'View' &&
       nodes(node.children).includes(launch) &&
       nodes(node.children).some((child) => child.props.accessibilityLabel === 'Why Google Pay might fail'),
   )!;
   assert.ok(row && !row.props.onPress, 'main and info are sibling actions in one noninteractive visual surface');
   assert.ok(
-    !nodes(pill)
+    !nodes(info)
       .slice(1)
       .some((node) => node.props.onPress),
     'no nested interactive control',

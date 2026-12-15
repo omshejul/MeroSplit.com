@@ -71,7 +71,10 @@ test('group balances start collapsed and list only debts between other members',
   };
   const props = { group: value, accepted: value, pending: [], selfId: 'self' };
   const screen = production('GroupScreen')(props);
-  assert.match(text(screen), /You’re settled up/);
+  const settled = elements(screen).find(node => node.type === 'Text' && text(node) === '🎉 You’re settled up');
+  assert.ok(settled);
+  assert.equal(settled.props.style[1].fontWeight, '700');
+  assert.doesNotMatch(text(production('GroupScreen')({ ...props, pending: [{ state: 'pending' }] })), /🎉/);
   assert.doesNotMatch(text(screen), /All settled/);
   assert.deepEqual(elements(screen).find((node) => node.type === 'GroupBalances')?.props.transfers, [others]);
 

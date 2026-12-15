@@ -6,13 +6,11 @@ import { Text } from 'react-native-paper';
 import QRCode from 'react-native-qrcode-svg';
 import { formatMoney } from './accounting';
 import type { UPIApp, UPILaunchQuote } from './upi';
-import { Button, useUI } from './ui';
+import { Button, IconButton, useUI } from './ui';
 import { copyText } from './clipboard';
 import UPIAppIcon from './UPIAppIcon';
 import { useToast } from './Toast';
-import { Chip } from './Chip';
-import { ChipRow } from './ChipRow';
-import { pageGutter } from './pageLayout';
+import ListRow from './ListRow';
 import { Card } from './Card';
 
 export function PaymentAddress({ name, vpa }: { name: string; vpa: string }) {
@@ -51,23 +49,24 @@ export function WebPaymentQuote({ quote, url, disabled, onOpen, onReview }: {
 export function UPIAppChooser({ apps, recipient, disabled, onChoose, onDismiss }: {
   apps: UPIApp[] | null; recipient?: { name: string; vpa: string } | null; disabled: boolean; onChoose: (app: UPIApp) => void; onDismiss: () => void;
 }) {
+  const { ui } = useUI();
   const [help, setHelp] = useState(false);
   useEffect(() => { if (!apps) setHelp(false); }, [apps]);
   return <KeyboardDialog visible={apps !== null} onDismiss={onDismiss} dismissable={!disabled}>
     <Dialog.Title aria-level={2} icon="pay">Pay with UPI</Dialog.Title>
-    <DialogScrollBody edgeToEdge>
-      <ChipRow inset={pageGutter}>
-        {apps?.map(app => (
-          <React.Fragment key={app.id}>
-            <Chip label={app.name} singleLine leadingIcon={({ size }) => <UPIAppIcon app={app.id} size={size} />}
-              disabled={disabled} onPress={() => onChoose(app)} />
-            {app.id === 'google-pay' && recipient && (
-              <Chip label="Might fail" singleLine leadingIcon="info" accessibilityLabel="Why Google Pay might fail"
-                disabled={disabled} onPress={() => setHelp(true)} />
-            )}
-          </React.Fragment>
-        ))}
-      </ChipRow>
+    <DialogScrollBody gap={0}>
+      {apps?.map((app, index) => (
+        <View key={app.id} style={[ui.row, { paddingVertical: 0, paddingHorizontal: 0 }, index === apps.length - 1 && { borderBottomWidth: 0 }]}>
+          <ListRow accessibilityLabel={app.name} disabled={disabled} onPress={() => onChoose(app)}
+            style={{ flex: 1, paddingHorizontal: 0 }} divider={false} leading={<UPIAppIcon app={app.id} size={32} />}>
+            <Text style={ui.rowTitle}>{app.name}</Text>
+          </ListRow>
+          {app.id === 'google-pay' && recipient && (
+            <IconButton icon="info" kind="text" accessibilityLabel="Why Google Pay might fail"
+              disabled={disabled} onPress={() => setHelp(true)} />
+          )}
+        </View>
+      ))}
     </DialogScrollBody>
     <CloseDialogActions disabled={disabled} onClose={onDismiss} />
     {recipient && <PaymentHelpDialog kind="google-pay" visible={help && apps !== null}

@@ -231,8 +231,8 @@ export default function GroupScreen({
           previewError, group !== accepted ? 'Balances show a pending preview.' : '',
           group.archived ? 'Archived. Reopen in settings to make changes.' : '',
         ].filter(Boolean).join(' ')} />
-        {!transfers.length && <EmptyState prominent={!othersStillOwe}
-          message={othersStillOwe ? 'You’re settled up' : settledConfirmed ? '🎉 All settled' : 'All settled'} />}
+        {!transfers.length && <EmptyState prominent
+          message={`${settledConfirmed ? '🎉 ' : ''}${othersStillOwe ? 'You’re settled up' : 'All settled'}`} />}
         {!!transfers.length && <View style={s.balances}>
           <SectionHeading parentGap={balanceRow.gap}>Your balances</SectionHeading>
           {orderedTransfers.map(transfer => (
