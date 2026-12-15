@@ -1,6 +1,8 @@
 import type { Screen } from './routes';
 
 const titles: Partial<Record<Screen, string>> = {
+  archivedGroups: 'Archived groups',
+  removedGroups: 'Removed from my list',
   profile: 'Profile',
   savedChanges: 'Saved changes',
   signInMethods: 'Sign-in methods',
@@ -18,8 +20,6 @@ export function screenTitle({
   screen,
   tab,
   direct,
-  showHidden,
-  showArchived,
   editing,
   billName,
   groupName,
@@ -27,16 +27,12 @@ export function screenTitle({
   screen: Screen;
   tab: string;
   direct: boolean;
-  showHidden: boolean;
-  showArchived: boolean;
   editing: boolean;
   billName?: string;
   groupName?: string;
 }) {
   if (screen === 'home') {
     if (direct) return 'People';
-    if (tab === 'Groups' && showHidden) return 'Removed from my list';
-    if (tab === 'Groups' && showArchived) return 'Archived groups';
     return tab;
   }
   if (screen === 'create') return direct ? 'Add person' : 'New group';

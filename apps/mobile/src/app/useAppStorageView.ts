@@ -22,7 +22,7 @@ type Inputs = Pick<ReturnType<typeof useAppAccountState>,
 >
   & Pick<ReturnType<typeof useAppFeedback>, 'setFeedbackOpen' | 'setNotice'>
   & Pick<ReturnType<typeof useAppNavigationState>,
-  | 'session' | 'setVerifiedEmptyOwner' | 'setEmptyChatScope' | 'invitationStatus' | 'setShowArchived' | 'setShowHidden'
+  | 'session' | 'setVerifiedEmptyOwner' | 'setEmptyChatScope' | 'invitationStatus'
   | 'setNeedsInvitation' | 'setSession' | 'setExpired' | 'setGroups' | 'setCommands' | 'setLastConfirmed' | 'setSyncProblem' | 'setSyncing'
   | 'setPendingFiles' | 'setDownloadingOwner' | 'initialScreen' | 'googleReturn' | 'setNavigationScope' | 'setReviewCommand'
   | 'setReviewInput'
@@ -32,7 +32,7 @@ type Inputs = Pick<ReturnType<typeof useAppAccountState>,
 
 export function useAppStorageView({
   scopeGeneration, setFeedbackOpen, setUpiSetup, setUpiAfterSplit, session, setAppLink, setVerifiedEmptyOwner, setEmptyChatScope, ownerRef,
-  activeSessionRef, invitationStatus, setShowArchived, setShowHidden, setNeedsInvitation, setSession, setExpired, setGroups, setCommands,
+  activeSessionRef, invitationStatus, setNeedsInvitation, setSession, setExpired, setGroups, setCommands,
   setLegacy, setRecoveries, setUnavailable, setLegacySelf, setVpa, setLastConfirmed, setSyncProblem, setSyncing, setPendingFiles,
   setDownloadingOwner, initialScreen, googleReturn, setNavigationScope, setMyName, setQuickDraft, setReviewCommand, setReviewInput, setReturns,
   setReturnAttemptId, setActivity, setActivityError, activityOwner, groupVersions, setNotice, activeGroupRef,
@@ -46,7 +46,7 @@ export function useAppStorageView({
     activeSessionRef.current = value;
     publishedStorage.current = { scope: '', view: '', changes: '' }; loadGeneration.current++;
     invitationStatus.current = 'absent';
-    setShowArchived(false); setShowHidden(false); setNeedsInvitation(false); setSession(value); setExpired(false); setGroups([]); setCommands([]);
+    setNeedsInvitation(false); setSession(value); setExpired(false); setGroups([]); setCommands([]);
       setLegacy([]); setRecoveries([]); setUnavailable([]); setLegacySelf({});
     setVpa(''); setLastConfirmed(null); setSyncProblem(false); setSyncing(false); setPendingFiles(0); setDownloadingOwner('');
     initialScreen.current = value ? googleReturn.current === 'connect' ? 'signInMethods' : 'home' : 'login';

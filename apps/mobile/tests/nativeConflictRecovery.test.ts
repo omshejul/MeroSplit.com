@@ -103,6 +103,7 @@ test('Saved changes actual row and App route reach latest review, edit replaceme
     assert.equal(attempts.length, 1, 'known 409 holds later work without attempting it');
     env.saveReadGroup = production('saveReadGroup', env);
     env.reviewChange = production('reviewChange', env);
+    env.onOpenGroup = variable('onOpenGroup', env);
     const saved = variable('savedChangesView', env);
     const list = component('AccountRecovery.tsx', 'SavedChanges', saved.props);
     const row = elements(list).find(node => node.props.command?.command_id === 'edit')!;

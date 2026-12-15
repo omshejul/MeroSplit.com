@@ -9,7 +9,7 @@ import { createNativeStackNavigator, type NativeStackScreenProps } from '@react-
 
 import { Button, radii, useUI } from './ui';
 import { ScreenDraftDiscard, ScreenRemovalLock, type DraftDiscard } from './screenRemoval';
-import { contentRoute, destination, routeParents, routePaths, sameRoute, screenNames, type AppRoute, type RouteParams, type Routes,
+import { contentRoute, destination, canPushRoute, routeParents, routePaths, sameRoute, screenNames, type AppRoute, type RouteParams, type Routes,
   type Screen } from './routes';
 import { NativeSheetProvider, NativeSheetScreen } from './NativeSheet';
 
@@ -89,9 +89,7 @@ export function useAppNavigation() {
       ref.dispatch({ ...StackActions.popTo(name, target.params), appNavigation: true } as AppAction);
     } else {
       const parents = routeParents(target), parent = parents.at(-1);
-      if (!parent || sameRoute(current.routes[current.index] as AppRoute, parent)
-        || current.routes[0].name === 'home' && (current.routes[0].params as RouteParams)?.tab === 'Activity' && !current.routes.some(route =>
-          route.name === 'group') && ['expenseDetail', 'paymentDetail', 'billChat'].includes(name)) {
+      if (canPushRoute(from, target, parent)) {
         ref.dispatch({ ...StackActions.push(name, target.params), appNavigation: true } as AppAction);
       } else {
         // Link/notification entry has a real parent stack even when opened cold.
@@ -105,7 +103,8 @@ export function useAppNavigation() {
     if (ref.canGoBack()) ref.goBack();
     else {
       const current = ref.getCurrentRoute() as AppRoute;
-      go(routeParents(current).at(-1)?.name ?? (signedIn ? 'home' : 'login'));
+      const parent = routeParents(current).at(-1);
+      go(parent?.name ?? (signedIn ? 'home' : 'login'), parent?.params);
     }
   }
   function complete(name: Screen, params?: RouteParams) {

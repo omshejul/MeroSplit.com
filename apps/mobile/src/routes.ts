@@ -1,11 +1,30 @@
-export type Screen = 'savedChanges' | 'signInMethods' | 'home' | 'profile' | 'addBill' | 'create' | 'group' | 'expense' | 'expenseDetail' | 'expenseIcon' |
-  'expenseVersions' | 'billChat' | 'settle' | 'members' | 'login' | 'review' | 'paymentDetail' | 'import' | 'sheet';
+export const routePaths = {
+  home: 'app', archivedGroups: 'app/archived-groups', removedGroups: 'app/removed-groups',
+  profile: 'app/profile', addBill: 'app/add-bill', login: 'app/sign-in', group: 'app/groups/:groupId', create: 'app/new-group',
+  expense: { path: 'app/groups/:groupId/draft/:expenseId?', parse: { fromAddBill: (value: string) => value === 'true' } },
+  expenseDetail: 'app/groups/:groupId/bills/:expenseId',
+  expenseIcon: 'app/groups/:groupId/bills/:expenseId/icon',
+  expenseVersions: 'app/groups/:groupId/bills/:expenseId/versions', billChat: { path: 'app/chat/:groupId/:expenseId',
+    alias: ['app/groups/:groupId/bills/:expenseId/chat'] },
+  settle: 'app/groups/:groupId/payment', members: 'app/groups/:groupId/settings', review: 'app/groups/:groupId/review',
+  paymentDetail: 'app/groups/:groupId/payments/:settlementId', savedChanges: 'app/saved-changes', signInMethods: 'app/sign-in-methods', import: 'app/import',
+};
+
+export type Screen = keyof typeof routePaths | 'sheet';
 export type RouteParams = { tab?: string; groupId?: string | null; expenseId?: string | null; settlementId?: string | null; revealRecord?: string;
   revealRequest?: string; sheetId?: string; ownerKey?: string; activityEditId?: string; fromAddBill?: boolean; initialParticipantIds?: string[] };
 export type AppRoute = { key?: string; name: Screen; params?: RouteParams };
 export type Routes = { [Name in Screen]: RouteParams | undefined };
-export const screenNames: Screen[] = ['home', 'login', 'profile', 'addBill', 'group', 'create', 'expense', 'expenseDetail', 'expenseIcon', 'expenseVersions',
-  'billChat', 'settle', 'members', 'review', 'paymentDetail', 'savedChanges', 'signInMethods', 'import', 'sheet'];
+export const screenNames: Screen[] = [...Object.keys(routePaths) as Screen[], 'sheet'];
+
+export function isGroupDirectory(screen: Screen) {
+  return screen === 'archivedGroups' || screen === 'removedGroups';
+}
+
+export function supportsPullToRefresh(screen: Screen) {
+  return screen === 'home' || screen === 'group' || isGroupDirectory(screen);
+}
+
 const grouped: Screen[] = ['group', 'expense', 'expenseDetail', 'expenseIcon', 'expenseVersions', 'billChat', 'settle', 'members', 'review', 'paymentDetail'];
 
 export function contentRoute(state: { index: number; routes: readonly { key?: string; name: string; params?: object }[] }): AppRoute {
@@ -16,7 +35,7 @@ export function contentRoute(state: { index: number; routes: readonly { key?: st
 
 export function destination(current: AppRoute, name: Screen, params: RouteParams = {}): AppRoute {
   const previous = current.params ?? {};
-  return { name, params: { tab: params.tab ?? previous.tab ?? 'Groups', ...(grouped.includes(name) ? {
+  return { name, params: { tab: isGroupDirectory(name) ? 'Groups' : params.tab ?? previous.tab ?? 'Groups', ...(grouped.includes(name) ? {
     groupId: params.groupId ?? previous.groupId,
     ...(name === 'expense' && params.fromAddBill ? { fromAddBill: true } : {}),
     ...(name === 'expense' && params.initialParticipantIds ? { initialParticipantIds: params.initialParticipantIds } : {}),
@@ -37,9 +56,22 @@ export function quickSplitRouteId({ name, params }: AppRoute): string | null {
   return name === 'expense' && !params?.expenseId && params?.groupId?.startsWith('quick-') ? params.groupId : null;
 }
 
-// Used only to fill missing parents on cold links. The navigator owns the live stack.
+// Keep the actual entry point for screens reachable from more than one parent.
+export function canPushRoute(from: AppRoute, target: AppRoute, parent?: AppRoute) {
+  if (!parent || sameRoute(from, parent)) return true;
+  if (target.name === 'savedChanges') return from.name !== 'login' && from.name !== 'expense';
+  if (isGroupDirectory(from.name)) return target.name === 'group';
+  if (from.name === 'savedChanges' || from.name === 'profile') return target.name === 'group' || target.name === 'review';
+  if (from.name === 'expenseDetail' && target.name === 'expense') {
+    return from.params?.groupId === target.params?.groupId && from.params?.expenseId === target.params?.expenseId;
+  }
+  return from.name === 'home' && from.params?.tab === 'Activity'
+    && ['expenseDetail', 'paymentDetail', 'billChat'].includes(target.name);
+}
+
+// Canonical parents for cold links and destinations outside the current stack.
 export function routeParents(route: AppRoute): AppRoute[] {
-  const params = route.params ?? {}, home: AppRoute = { name: 'home', params: { tab: params.tab ?? 'Groups' } };
+  const params = route.params ?? {}, home: AppRoute = { name: 'home', params: { tab: isGroupDirectory(route.name) ? 'Groups' : params.tab ?? 'Groups' } };
   if (route.name === 'home' || route.name === 'login') return [];
   if (route.name === 'signInMethods' || route.name === 'import') return [home, destination(home, 'profile')];
   if (route.name === 'expense' && (params.fromAddBill || quickSplitRouteId(route))) return [home, destination(home, 'addBill')];
@@ -49,14 +81,3 @@ export function routeParents(route: AppRoute): AppRoute[] {
   if (['billChat', 'expenseVersions', 'expenseIcon'].includes(route.name) && params.expenseId) return [home, group, destination(route, 'expenseDetail')];
   return [home, group];
 }
-
-export const routePaths = {
-  home: 'app', profile: 'app/profile', addBill: 'app/add-bill', login: 'app/sign-in', group: 'app/groups/:groupId', create: 'app/new-group',
-  expense: { path: 'app/groups/:groupId/draft/:expenseId?', parse: { fromAddBill: (value: string) => value === 'true' } },
-    expenseDetail: 'app/groups/:groupId/bills/:expenseId',
-  expenseIcon: 'app/groups/:groupId/bills/:expenseId/icon',
-  expenseVersions: 'app/groups/:groupId/bills/:expenseId/versions', billChat: { path: 'app/chat/:groupId/:expenseId',
-    alias: ['app/groups/:groupId/bills/:expenseId/chat'] },
-  settle: 'app/groups/:groupId/payment', members: 'app/groups/:groupId/settings', review: 'app/groups/:groupId/review',
-  paymentDetail: 'app/groups/:groupId/payments/:settlementId', savedChanges: 'app/saved-changes', signInMethods: 'app/sign-in-methods', import: 'app/import',
-};

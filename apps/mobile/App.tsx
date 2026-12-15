@@ -35,10 +35,10 @@ import { renderAppRoot } from './src/app/renderAppRoot';
 function AppContent() {
   // Keep these hook calls in render order. Callbacks to later stages are resolved when invoked.
   const {
-    colors, ui, motion, changeAppearance, changeColorFamily, changeCurrency, session, setSession, ready, setReady, expired, setExpired, launchIcon,
+    colors, ui, changeAppearance, changeColorFamily, changeCurrency, session, setSession, ready, setReady, expired, setExpired, launchIcon,
     storageError, setStorageError, verifiedEmptyOwner, setVerifiedEmptyOwner, emptyChatScope, setEmptyChatScope, online, setOnline, lastConfirmed,
     setLastConfirmed, syncProblem, setSyncProblem, syncing, setSyncing, pendingFiles, setPendingFiles, setDownloadingOwner, offlineDownload, groups,
-    setGroups, commands, setCommands, expenseClearance, setExpenseClearance, showArchived, setShowArchived, showHidden, setShowHidden, needsInvitation,
+    setGroups, commands, setCommands, expenseClearance, setExpenseClearance, needsInvitation,
     setNeedsInvitation, invitationStatus, invitationRequest, navigation, screen, tab, groupId, expenseId, settlementId, navigationScope,
     setNavigationScope, initialScreen, transfer, setTransfer, reviewCommand, setReviewCommand, reviewInput, setReviewInput, methodsRow, googleReturn,
   } = useAppNavigationState();
@@ -56,7 +56,7 @@ function AppContent() {
   });
   const {
     myName, setMyName, quickDraft, setQuickDraft, resumeQuickSplit, addPersonRequest, setAddPersonRequest, newPersonInvite, setNewPersonInvite,
-    newPersonInviteError, setNewPersonInviteError, foreground, setForeground, homeGroupOffset, scroll, suppressPush, viewport, setViewport, scrollEpoch,
+    newPersonInviteError, setNewPersonInviteError, foreground, setForeground, scroll, suppressPush, viewport, setViewport, scrollEpoch,
     setScrollEpoch, confirm, confirmation, alertOpen, vpa, setVpa, upiSetup, setUpiSetup, upiAfterSplit, setUpiAfterSplit, upiPrompts, profileRevision,
     returnAttemptId, setReturnAttemptId, returns, setReturns, activity, setActivity, activityError, setActivityError, activityOwner, groupVersions,
     legacy, setLegacy, recoveries, setRecoveries, unavailable, setUnavailable, legacySelf, setLegacySelf, scopeGeneration, owner, ownerRef, deferredSync,
@@ -90,7 +90,7 @@ function AppContent() {
     changeScope, publishIfChanged, load,
   } = useAppStorageView({
     scopeGeneration, setFeedbackOpen, setUpiSetup, setUpiAfterSplit, session, setAppLink, setVerifiedEmptyOwner, setEmptyChatScope, ownerRef,
-    activeSessionRef, invitationStatus, setShowArchived, setShowHidden, setNeedsInvitation, setSession, setExpired, setGroups, setCommands, setLegacy,
+    activeSessionRef, invitationStatus, setNeedsInvitation, setSession, setExpired, setGroups, setCommands, setLegacy,
     setRecoveries, setUnavailable, setLegacySelf, setVpa, setLastConfirmed, setSyncProblem, setSyncing, setPendingFiles, setDownloadingOwner,
     initialScreen, googleReturn, setNavigationScope, setMyName, setQuickDraft, setReviewCommand, setReviewInput, setReturns, setReturnAttemptId,
     setActivity, setActivityError, activityOwner, groupVersions, setNotice, activeGroupRef,
@@ -157,7 +157,7 @@ function AppContent() {
     ready, busy, authHeld, pushTarget, setPushTarget, session, open, browse, draftWrites, saveReadGroup, showReadGroup, navigate, setNotice, push,
   });
   const { back } = useAppBackNavigation({
-    screen, tab, showArchived, showHidden, homeGroupOffset, owner, setShowArchived, setShowHidden, ownerRef, scroll, motion, navigation, session,
+    screen, navigation, session,
     methodsRow, authHeldRef,
   });
   const {
@@ -172,7 +172,7 @@ function AppContent() {
     reviewChange, reversePayment, resolveSavedSetting, changeMembership, remindPayment, groupAction,
   } = useAppGroupMutations({
     browse, session, owner, ownerRef, activeSessionRef, saveReadGroup, load, setReviewInput, setReviewCommand, navigate, selected, queue, command,
-    groupId, perform, reviewCommand, sync, navigation, draftWrites, setShowArchived, setShowHidden, setNotice, pending,
+    groupId, perform, reviewCommand, sync, navigation, draftWrites, setNotice, pending,
     requireConnectionForTemporaryStorage, setSyncing,
   });
   const {
@@ -207,15 +207,15 @@ function AppContent() {
     checkingCookie, emailEntry, busy, confirmAccountSwitch, cancelAccountSwitch, finishEmailName, retryEmailLink, renewCurrentEmailLink, leaveEmailLink,
     submissions, session, expired, groups, quickDraft, owner, commands, notices, authHeld, foreground, alertOpen, pushInvitationOpen, viewport,
     scrollEpoch, online, groupVersions, ready, missingGroupInvite, appLink, ui, setMissingGroupInvite, navigate, storageError, colors, launch, restore,
-    setShowArchived, setShowHidden, activityOwner, setActivityError, categoryIcons, changeExpenseIcon, navigation, notice, legacy, recoveries,
-    unavailable, returns, activityError, activity, emptyChatScope, showHidden, showArchived, open, openGroup, reviewChange, sync, needsInvitation,
-    updateInvitation, scroll, motion, browse, saveReadGroup, setReturnAttemptId, setTransfer, expenseClearance, groupAction, ledgerRevision,
+    activityOwner, setActivityError, categoryIcons, changeExpenseIcon, navigation, notice, legacy, recoveries,
+    unavailable, returns, activityError, activity, emptyChatScope, open, openGroup, reviewChange, sync, needsInvitation,
+    updateInvitation, scroll, browse, saveReadGroup, setReturnAttemptId, setTransfer, expenseClearance, groupAction, ledgerRevision,
     liveRevision, setLedgerUpdates, loadBalanceGroup, pullToRefresh, ownerRef, activeGroupRef, setVisibleBills, historyPage, openBill, openPayment,
     confirm, reversePayment, activeSessionRef, setVisibleActivity, chatInboxEmptyChanged, openActivityTarget, refreshActivity, back, emailRequested,
     retryAt, clock, sendSignInLink, setEmailRequested, setChallenge, setCode, challenge, email, setEmail, sendSignInCode, finishGoogleSignIn, code,
     finishSignIn, setAppLink, openProfile, busyRoutes, reading, setFeedbackOpen, lastConfirmed, pendingFiles, syncing, syncProblem, ledgerUpdates,
     setLedgerRevision, showReadGroup, setAddPersonRequest, openQuickSplit, openExpense, push, setLastConfirmed, setSyncProblem, measureViewport,
-    homeGroupOffset, setScrollEpoch, lock, providerConnections, verifiedEmptyOwner, createGroup, reviewInput, saveExpense, saveQuickSplit,
+    setScrollEpoch, lock, providerConnections, verifiedEmptyOwner, createGroup, reviewInput, saveExpense, saveQuickSplit,
     clearQuickSplitDraft, draftWrites, reverseExpense, setSubmission, load, reviewCommand, resolveSavedSetting, setReviewCommand, setReviewInput,
     transfer, remindPayment, reviewPaymentAttempt, prepareUPI, returnPayment, armPaymentReturn, persistPaymentReturn, finishPaymentReturn, savePayment,
     changeMembership, addPersonRequest, setGroups, setNotice, refreshProfilePhotos, myName, vpa, saveName, saveUPI, perform, changeAppearance,

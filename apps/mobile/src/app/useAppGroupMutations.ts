@@ -20,7 +20,7 @@ import type { useAppFeedback } from './useAppFeedback';
 
 type Inputs = Pick<ReturnType<typeof useAppRequests>, 'browse' | 'perform'>
   & Pick<ReturnType<typeof useAppNavigationState>,
-  | 'session' | 'setReviewInput' | 'setReviewCommand' | 'groupId' | 'reviewCommand' | 'navigation' | 'setShowArchived' | 'setShowHidden'
+  | 'session' | 'setReviewInput' | 'setReviewCommand' | 'groupId' | 'reviewCommand' | 'navigation'
   | 'setSyncing'
 >
   & Pick<ReturnType<typeof useAppAccountState>, 'owner' | 'ownerRef' | 'activeSessionRef' | 'draftWrites'>
@@ -34,7 +34,7 @@ type Inputs = Pick<ReturnType<typeof useAppRequests>, 'browse' | 'perform'>
 
 export function useAppGroupMutations({
   browse, session, owner, ownerRef, activeSessionRef, saveReadGroup, load, setReviewInput, setReviewCommand, navigate, selected, queue, command,
-  groupId, perform, reviewCommand, sync, navigation, draftWrites, setShowArchived, setShowHidden, setNotice, pending,
+  groupId, perform, reviewCommand, sync, navigation, draftWrites, setNotice, pending,
   requireConnectionForTemporaryStorage, setSyncing,
 }: Inputs) {
   async function reviewChange(value: Command) {
@@ -75,7 +75,7 @@ export function useAppGroupMutations({
     const result = await changeGroupMembership(await getDatabase(), session, currentGroup, action, { isOnline, flushDrafts: () => draftWrites.current, uuid });
     await load(scope);
     if (ownerRef.current !== scope || navigation.ref.getRootState() !== route) return;
-    setShowArchived(false); setShowHidden(false); navigate('home');
+    navigate('home');
     setNotice(result.disposition === 'left' ? 'You left the group. Its shared history remains.' : result.disposition === 'hidden'
       ? 'Removed from your list. You remain the organizer.' : 'Restored to your list.', 'success');
   }

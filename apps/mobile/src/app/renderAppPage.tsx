@@ -1,6 +1,6 @@
 import HomeNotice from '../HomeNotice';
 import SceneTransition from '../SceneTransition';
-import { type AppRoute, type Screen } from '../routes';
+import { isGroupDirectory, type AppRoute, type Screen } from '../routes';
 import React from 'react';
 import { fetchGroup } from '../api';
 import { getDatabase, isOnline } from '../native';
@@ -9,13 +9,12 @@ import BillActivityRoute from '../BillActivityRoute';
 import { screenTitle } from '../screenTitle';
 import { type QuickBillDraft } from '../billRoutes';
 import BillTargetPicker from '../BillTargetPicker';
-import { groupListRows } from '../groupListRows';
 import { AddBillButton } from '../AppNavigation';
 import { SavedChanges } from '../AccountRecovery';
 import { discardQuickSplit } from '../media';
 import type { CachedGroup, Command, Expense, Group, Settlement } from '../types';
 import { Button } from '../ui';
-import { groupDisplayName, visiblePeopleSummary } from '../personalBalances';
+import { groupDisplayName } from '../personalBalances';
 import type { WindowFrame } from '../expenseNotices';
 import type { useAppNavigationState } from './useAppNavigationState';
 import type { useAppFeedback } from './useAppFeedback';
@@ -48,16 +47,16 @@ import { renderAppScroll } from './renderAppScroll';
 import type { ExpenseNotice } from '../expenseNotices';
 
 type Inputs = Pick<ReturnType<typeof useAppNavigationState>,
-  | 'online' | 'expired' | 'commands' | 'emptyChatScope' | 'session' | 'groups' | 'showHidden' | 'showArchived' | 'needsInvitation'
-  | 'motion' | 'setTransfer' | 'expenseClearance' | 'ui' | 'lastConfirmed' | 'pendingFiles' | 'syncing' | 'syncProblem' | 'setLastConfirmed'
-  | 'setSyncProblem' | 'colors' | 'verifiedEmptyOwner' | 'setShowArchived' | 'setShowHidden' | 'reviewInput' | 'navigation' | 'reviewCommand'
+  | 'online' | 'expired' | 'commands' | 'emptyChatScope' | 'session' | 'groups' | 'needsInvitation'
+  | 'setTransfer' | 'expenseClearance' | 'ui' | 'lastConfirmed' | 'pendingFiles' | 'syncing' | 'syncProblem' | 'setLastConfirmed'
+  | 'setSyncProblem' | 'colors' | 'verifiedEmptyOwner' | 'reviewInput' | 'navigation' | 'reviewCommand'
   | 'setReviewCommand' | 'setReviewInput' | 'transfer' | 'setGroups' | 'changeAppearance' | 'changeColorFamily' | 'changeCurrency'
   | 'methodsRow' | 'setExpenseClearance'
 >
   & Pick<ReturnType<typeof useAppFeedback>, 'notice' | 'busyRoutes' | 'reading' | 'setFeedbackOpen' | 'setNotice'>
   & Pick<ReturnType<typeof useAppAccountState>,
   | 'legacy' | 'recoveries' | 'unavailable' | 'returns' | 'activityError' | 'activity' | 'activityOwner' | 'owner' | 'scroll'
-  | 'setReturnAttemptId' | 'foreground' | 'ownerRef' | 'confirm' | 'activeSessionRef' | 'setAddPersonRequest' | 'homeGroupOffset'
+  | 'setReturnAttemptId' | 'foreground' | 'ownerRef' | 'confirm' | 'activeSessionRef' | 'setAddPersonRequest'
   | 'setScrollEpoch' | 'lock' | 'draftWrites' | 'addPersonRequest' | 'myName' | 'vpa' | 'legacySelf' | 'setLegacySelf'
 >
   & Pick<ReturnType<typeof useAppRequests>, 'open' | 'launch' | 'browse' | 'pullToRefresh' | 'setSubmission' | 'perform'>
@@ -123,8 +122,8 @@ type Inputs = Pick<ReturnType<typeof useAppNavigationState>,
 
 export function renderAppPage({
   online, busy, expired, notice, commands, legacy, recoveries, unavailable, returns, activityError, activity, activityOwner, owner, emptyChatScope,
-  session, tab, groups, showHidden, showArchived, screen, selected, expenseId, expense, open, openGroup, reviewChange, launch, sync,
-  needsInvitation, updateInvitation, scroll, motion, browse, saveReadGroup, setReturnAttemptId, setTransfer, navigate, preview, route, foreground,
+  session, tab, groups, screen, selected, expenseId, expense, open, openGroup, reviewChange, launch, sync,
+  needsInvitation, updateInvitation, scroll, browse, saveReadGroup, setReturnAttemptId, setTransfer, navigate, preview, route, foreground,
   authHeld, expenseClearance, categoryIcons, selfId, groupAction, previewError, noticeVisibility, groupId, ledgerRevision, liveRevision,
   setLedgerUpdates, pending, loadBalanceGroup, browseScope, focused, pullToRefresh, ownerRef, activeGroupRef, setVisibleBills, historyPage,
   openBill, openPayment, confirm, reversePayment, homeBottomPadding, activeSessionRef, setVisibleActivity, chatInboxEmptyChanged,
@@ -132,7 +131,7 @@ export function renderAppPage({
   challenge, email, setEmail, sendSignInCode, finishGoogleSignIn, code, finishSignIn, setAppLink, splitDraft, openProfile, busyRoutes, reading,
   setFeedbackOpen, lastConfirmed, pendingFiles, syncing, syncProblem, ledgerUpdates, setLedgerRevision, showReadGroup, setAddPersonRequest,
   settlementId, insideHomeTabs, openQuickSplit, openExpense, activityEditId, push, setLastConfirmed, setSyncProblem, measureViewport,
-  homeGroupOffset, setScrollEpoch, colors, lock, providerConnections, verifiedEmptyOwner, setShowArchived, setShowHidden, createGroup, reviewInput,
+  setScrollEpoch, colors, lock, providerConnections, verifiedEmptyOwner, createGroup, reviewInput,
   localSplitId, split, fromAddBill, initialParticipantIds, saveExpense, saveQuickSplit, clearQuickSplitDraft, billQueued, draftWrites, navigation,
   reverseExpense, setSubmission, load, reviewCommand, resolveSavedSetting, setReviewCommand, setReviewInput, transfer, remindPayment,
   reviewPaymentAttempt, prepareUPI, returnPayment, armPaymentReturn, persistPaymentReturn, finishPaymentReturn, savePayment, settlement,
@@ -144,20 +143,13 @@ export function renderAppPage({
     && !unavailable.length && !returns.length;
   const activityEmptyVerified = mascotEligible && !activityError && activity?.firstPage === true && activityOwner.current === owner
     && emptyChatScope === `${owner}|${session?.token}`;
-  const direct = tab === 'Friends';
-  const hiddenGroups = groups.filter(row => row.group.hidden);
-  const listedGroups = groups.filter(row => !row.group.hidden || commands.some(value => value.group_id === row.group.id) || !!session
-    && row.group.participants.some(person => !person.removed && String(person.user_id) === session.userId && BigInt(row.group.balances[person.id]
-    ?? '0') !== 0n));
-  const archivedGroups = groupListRows(listedGroups, true);
-  const visibleGroups = !direct && showHidden ? hiddenGroups : direct ? listedGroups.filter(row => !!session && visiblePeopleSummary(row.group, session.userId,
-    commands.some(command => command.group_id === row.group.id))) : groupListRows(listedGroups, showArchived);
+  const direct = tab === 'Friends' && !isGroupDirectory(screen);
   const showAddBill = screen === 'group' && !!selected && !selected.group.archived;
-  const showCreate = screen === 'home' && (direct || tab === 'Groups' && !showArchived && !showHidden);
   const groupName = selected ? groupDisplayName(selected.group, session?.userId) : undefined;
-  const title = screenTitle({ screen, tab, direct, showHidden, showArchived, editing: !!expenseId, billName: expense?.description, groupName });
+  const title = screenTitle({ screen, tab, direct, editing: !!expenseId, billName: expense?.description, groupName });
+  const onOpenGroup = (row: CachedGroup) => open(() => openGroup(row));
   const savedChangesView = <SavedChanges expanded={screen === 'savedChanges'} commands={commands} groups={groups} busy={busy} expired={expired}
-    onOpen={row => open(() => openGroup(row))} onReview={value => open(() => reviewChange(value))}
+    onOpen={onOpenGroup} onReview={value => open(() => reviewChange(value))}
     onDiscard={value => launch(async () => { const db = await getDatabase();
       if (session && value.path === '/quick-splits/expenses') await discardQuickSplit(db, session, value);
       else await discardCommand(db, owner, value.command_id);
@@ -165,10 +157,6 @@ export function renderAppPage({
   const homeContext = screen === 'home' && needsInvitation
     ? <HomeNotice onDismiss={() => updateInvitation('dismissed')}>A new bill includes your email. Ask a group member to send you
         an invitation to see the bill.</HomeNotice> : null;
-  function viewGroupList(show: (visible: boolean) => void) {
-    show(true);
-    scroll.current?.scrollTo({ y: 0, animated: motion.enabled });
-  }
   const reviewPayment = screen === 'home' && session &&
     returns.find(value => value.launch === 'opened' || value.decision !== null || value.launch === 'opening');
   const onReviewPayment = reviewPayment && session ? () => open(() => browse(`return:${reviewPayment.attemptId}`, async current => {
@@ -196,8 +184,8 @@ export function renderAppPage({
   });
     return <>
     {screen !== 'login' && screen !== 'addBill' && renderAppHeader({
-      title, screen, splitDraft, groupName, preview, session, authHeld, openProfile, busyRoutes, reading, expired, setFeedbackOpen, tab,
-      showArchived, showHidden, back, owner, lastConfirmed, commands, pendingFiles, syncing, syncProblem, online, unavailable, ledgerUpdates,
+      title, screen, splitDraft, groupName, preview, session, authHeld, openProfile, busyRoutes, reading, expired, setFeedbackOpen,
+      back, owner, lastConfirmed, commands, pendingFiles, syncing, syncProblem, online, unavailable, ledgerUpdates,
       setLedgerRevision, launch, sync, navigate, selected, busy, open, browse, saveReadGroup, showReadGroup, selfId, setAddPersonRequest,
     })}
     <SceneTransition changeKey={`${screen}|${tab}|${groupId ?? ''}|${expenseId ?? ''}|${settlementId ?? ''}|${screen === 'login'
@@ -215,10 +203,10 @@ export function renderAppPage({
             setSyncProblem(true);
           }} /> :
         renderAppScroll({
-          screen, focused, scroll, measureViewport, tab, showArchived, showHidden, homeGroupOffset, owner, setScrollEpoch, groupId, showAddBill,
+          screen, focused, scroll, measureViewport, tab, owner, setScrollEpoch, groupId, showAddBill,
           homeBottomPadding, session, expired, colors, pullToRefresh, homeContext, lock, providerConnections, launch, finishGoogleSignIn, direct,
-          archivedGroups, hiddenGroups, mascotEligible, verifiedEmptyOwner, visibleGroups, commands, busy, open, openGroup, showCreate, navigate,
-          legacy, unavailable, openProfile, onReviewPayment, viewGroupList, setShowArchived, setShowHidden, createGroup, expenseId, selected,
+          groups, mascotEligible, verifiedEmptyOwner, commands, busy, open, onOpenGroup, navigate,
+          legacy, unavailable, openProfile, onReviewPayment, createGroup, expenseId, selected,
           preview, expense, reviewInput, localSplitId, split, fromAddBill, initialParticipantIds, selfId, pending, categoryIcons, noticeVisibility,
           saveExpense, saveQuickSplit, clearQuickSplitDraft, billQueued, draftWrites, foreground, authHeld, activityEditId, navigation,
           openExpense, confirm, reverseExpense, setSubmission, route, saveReadGroup, ownerRef, load, reviewCommand, resolveSavedSetting,

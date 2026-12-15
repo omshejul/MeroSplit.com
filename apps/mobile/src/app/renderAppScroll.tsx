@@ -1,7 +1,7 @@
 import { groupSettingReview } from '../groupSettingReview';
 import ScrollView from '../KeyboardScrollView';
-import HomeListActions from '../HomeListActions';
-import { type AppRoute, type Screen } from '../routes';
+import GroupDirectory from './GroupDirectory';
+import { isGroupDirectory, supportsPullToRefresh, type AppRoute, type Screen } from '../routes';
 import React from 'react';
 import { Platform, RefreshControl, View } from 'react-native';
 import { accountOwner } from '../api';
@@ -12,9 +12,7 @@ import { type QuickBillDraft } from '../billRoutes';
 import MembersScreen from '../MembersScreen';
 import SavedChangeScreen from '../SavedChangeScreen';
 import SplitwiseImportScreen from '../SplitwiseImportScreen';
-import GroupList from '../GroupList';
 import { pageContentStyle } from '../AppNavigation';
-import HomeCreateButton from '../HomeCreateButton';
 import ScrollBottomInset from '../ScrollBottomInset';
 import CreateGroupForm from '../CreateGroupForm';
 import SignInMethods from '../SignInMethods';
@@ -48,23 +46,22 @@ import { renderAppSettlement } from './renderAppSettlement';
 import type { ExpenseNotice } from '../expenseNotices';
 
 const addBillScrollClearance = 120;
-const homeCreateMargin = 12;
 
 type Inputs = Pick<ReturnType<typeof useAppAccountState>,
-  | 'scroll' | 'homeGroupOffset' | 'owner' | 'setScrollEpoch' | 'lock' | 'legacy' | 'unavailable' | 'draftWrites' | 'foreground' | 'confirm'
+  | 'scroll' | 'owner' | 'setScrollEpoch' | 'lock' | 'legacy' | 'unavailable' | 'draftWrites' | 'foreground' | 'confirm'
   | 'ownerRef' | 'setReturnAttemptId' | 'addPersonRequest' | 'myName' | 'vpa' | 'legacySelf' | 'setLegacySelf' | 'recoveries'
 >
   & Pick<ReturnType<typeof useAppInteractions>, 'measureViewport' | 'navigate' | 'appUpdates'>
   & Pick<ReturnType<typeof useAppNavigationState>,
-  | 'showArchived' | 'showHidden' | 'session' | 'expired' | 'colors' | 'verifiedEmptyOwner' | 'commands' | 'setShowArchived'
-  | 'setShowHidden' | 'reviewInput' | 'navigation' | 'reviewCommand' | 'setReviewCommand' | 'setReviewInput' | 'transfer' | 'online'
+  | 'session' | 'expired' | 'colors' | 'verifiedEmptyOwner' | 'commands'
+  | 'reviewInput' | 'navigation' | 'reviewCommand' | 'setReviewCommand' | 'setReviewInput' | 'transfer' | 'online'
   | 'setGroups' | 'changeAppearance' | 'changeColorFamily' | 'changeCurrency' | 'methodsRow'
 >
   & Pick<ReturnType<typeof useAppRequests>, 'pullToRefresh' | 'launch' | 'open' | 'setSubmission' | 'perform'>
   & Pick<ReturnType<typeof useAppNotifications>, 'providerConnections' | 'push' | 'notificationChannels'>
   & Pick<ReturnType<typeof createAppSignInActions>, 'finishGoogleSignIn'>
   & Pick<ReturnType<typeof createAppBillMutations>,
-  | 'openGroup' | 'saveExpense' | 'saveQuickSplit' | 'clearQuickSplitDraft' | 'openExpense' | 'reverseExpense' | 'savePayment'
+  | 'saveExpense' | 'saveQuickSplit' | 'clearQuickSplitDraft' | 'openExpense' | 'reverseExpense' | 'savePayment'
 >
   & Pick<ReturnType<typeof useAppEnvironmentEffects>, 'openProfile'>
   & Pick<ReturnType<typeof createAppAccountActions>, 'createGroup' | 'exportData' | 'deleteAccount'>
@@ -89,14 +86,11 @@ type Inputs = Pick<ReturnType<typeof useAppAccountState>,
   homeBottomPadding: number;
   homeContext: React.JSX.Element | null;
   direct: boolean;
-  archivedGroups: CachedGroup[];
-  hiddenGroups: CachedGroup[];
+  groups: CachedGroup[];
   mascotEligible: boolean;
-  visibleGroups: CachedGroup[];
+  onOpenGroup: (row: CachedGroup) => void;
   busy: boolean;
-  showCreate: boolean;
   onReviewPayment: (() => void) | undefined;
-  viewGroupList: (show: (visible: boolean) => void) => void;
   expenseId: string | null;
   selected: CachedGroup | null;
   preview: Group | null;
@@ -117,10 +111,10 @@ type Inputs = Pick<ReturnType<typeof useAppAccountState>,
 };
 
 export function renderAppScroll({
-  screen, focused, scroll, measureViewport, tab, showArchived, showHidden, homeGroupOffset, owner, setScrollEpoch, groupId, showAddBill,
+  screen, focused, scroll, measureViewport, tab, owner, setScrollEpoch, groupId, showAddBill,
   homeBottomPadding, session, expired, colors, pullToRefresh, homeContext, lock, providerConnections, launch, finishGoogleSignIn, direct,
-  archivedGroups, hiddenGroups, mascotEligible, verifiedEmptyOwner, visibleGroups, commands, busy, open, openGroup, showCreate, navigate, legacy,
-  unavailable, openProfile, onReviewPayment, viewGroupList, setShowArchived, setShowHidden, createGroup, expenseId, selected, preview, expense,
+  groups, mascotEligible, verifiedEmptyOwner, commands, busy, open, onOpenGroup, navigate, legacy,
+  unavailable, openProfile, onReviewPayment, createGroup, expenseId, selected, preview, expense,
   reviewInput, localSplitId, split, fromAddBill, initialParticipantIds, selfId, pending, categoryIcons, noticeVisibility, saveExpense,
   saveQuickSplit, clearQuickSplitDraft, billQueued, draftWrites, foreground, authHeld, activityEditId, navigation, openExpense, confirm,
   reverseExpense, setSubmission, route, saveReadGroup, ownerRef, load, reviewCommand, resolveSavedSetting, setReviewCommand, setReviewInput,
@@ -135,12 +129,7 @@ export function renderAppScroll({
           maintainVisibleContentPosition={screen === 'home' ? { minIndexForVisible: 0 } : undefined}
           ref={focused ? scroll : undefined}
           onLayout={focused ? measureViewport : undefined}
-          onScroll={event => {
-            if (screen === 'home' && tab === 'Groups' && !showArchived && !showHidden) {
-              homeGroupOffset.current = { owner, y: event.nativeEvent.contentOffset.y };
-            }
-            setScrollEpoch(value => value + 1);
-          }}
+          onScroll={() => setScrollEpoch(value => value + 1)}
           scrollEventThrottle={100}
           key={`${owner}|${screen}|${groupId ?? ''}`}
           contentContainerStyle={[pageContentStyle, showAddBill && { paddingBottom: addBillScrollClearance },
@@ -148,24 +137,17 @@ export function renderAppScroll({
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
       contentInsetAdjustmentBehavior={Platform.OS === 'ios' ? 'automatic' : undefined}
-      refreshControl={session && !expired && (screen === 'home' || screen === 'group') ? <RefreshControl refreshing={false} tintColor={colors.accent}
+      refreshControl={session && !expired && supportsPullToRefresh(screen) ? <RefreshControl refreshing={false} tintColor={colors.accent}
         colors={[colors.accent]} onRefresh={pullToRefresh} /> : undefined}>
       {screen === 'home' && <View collapsable={false}>{homeContext}</View>}
       {screen === 'signInMethods' && session && <SignInMethods key={owner} session={session} busy={lock.current || expired} connections={providerConnections}
         onGoogle={authenticate => launch(() => finishGoogleSignIn('connect', authenticate))}
         onApple={authenticate => launch(() => finishGoogleSignIn('connect', authenticate, 'Apple'))} />}
 
-      {screen === 'home' && (tab === 'Groups' || tab === 'Friends') && <>
-        <GroupList emptyLabel={!direct && showHidden ? 'No removed groups' : !direct && showArchived ? 'No archived groups' : !direct
-          && archivedGroups.length ? 'No active groups' : undefined}
-          emptyVerified={!showArchived && !showHidden && !archivedGroups.length && !hiddenGroups.length && mascotEligible && !!owner
-          && verifiedEmptyOwner === owner} decorated={!showArchived && !showHidden && !archivedGroups.length && !hiddenGroups.length} groups={visibleGroups}
-          commands={commands} userId={session?.userId} busy={busy} direct={direct} onOpen={row => open(() => openGroup(row))} />
-        {showCreate && <HomeCreateButton direct={direct} disabled={busy} style={{ marginTop: homeCreateMargin }} onPress={() => navigate('create')} />}
-        <HomeListActions disabled={busy} review={legacy.length || unavailable.length ? openProfile : undefined} payment={onReviewPayment}
-          archived={!direct && !showArchived && !showHidden && archivedGroups.length ? () => viewGroupList(setShowArchived) : undefined}
-          hidden={!direct && !showArchived && !showHidden && hiddenGroups.length ? () => viewGroupList(setShowHidden) : undefined} />
-      </>}
+      {(isGroupDirectory(screen) || screen === 'home' && (tab === 'Groups' || tab === 'Friends')) &&
+        <GroupDirectory {...{ screen, tab, direct, groups, commands, busy, navigate, onOpenGroup }} userId={session?.userId}
+          verified={mascotEligible && !!owner && verifiedEmptyOwner === owner}
+          review={legacy.length || unavailable.length ? openProfile : undefined} payment={onReviewPayment} />}
       {screen === 'create' && session && <CreateGroupForm direct={direct} busy={busy} onCreate={values => launch(() => createGroup(values))} />}
       {renderAppBill({
         screen, owner, groupId, expenseId, selected, preview, expense, reviewInput, localSplitId, split, fromAddBill, initialParticipantIds,

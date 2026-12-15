@@ -21,7 +21,7 @@ import type { createAppGroupReads } from './createAppGroupReads';
 import type { useAppActivity } from './useAppActivity';
 
 type Inputs = Pick<ReturnType<typeof useAppNavigationState>,
-  | 'session' | 'expired' | 'showArchived' | 'showHidden' | 'lastConfirmed' | 'commands' | 'pendingFiles' | 'syncing' | 'syncProblem'
+  | 'session' | 'expired' | 'lastConfirmed' | 'commands' | 'pendingFiles' | 'syncing' | 'syncProblem'
   | 'online'
 >
   & Pick<ReturnType<typeof useAppAuthState>, 'authHeld'>
@@ -41,15 +41,14 @@ type Inputs = Pick<ReturnType<typeof useAppNavigationState>,
   splitDraft: QuickBillDraft['context'] | null;
   groupName: string | undefined;
   preview: Group | null;
-  tab: string;
   selected: CachedGroup | null;
   busy: boolean;
   selfId: string;
 };
 
 export function renderAppHeader({
-  title, screen, splitDraft, groupName, preview, session, authHeld, openProfile, busyRoutes, reading, expired, setFeedbackOpen, tab, showArchived,
-  showHidden, back, owner, lastConfirmed, commands, pendingFiles, syncing, syncProblem, online, unavailable, ledgerUpdates, setLedgerRevision,
+  title, screen, splitDraft, groupName, preview, session, authHeld, openProfile, busyRoutes, reading, expired, setFeedbackOpen,
+  back, owner, lastConfirmed, commands, pendingFiles, syncing, syncProblem, online, unavailable, ledgerUpdates, setLedgerRevision,
   launch, sync, navigate, selected, busy, open, browse, saveReadGroup, showReadGroup, selfId, setAddPersonRequest,
 }: Inputs) {
   return (<ScreenHeader title={title}
@@ -58,7 +57,7 @@ export function renderAppHeader({
       onProfile={session && !authHeld && screen === 'home' ? openProfile : undefined}
       brand={!session} busy={busyRoutes.length > 0 || reading > 0}
       onFeedback={session && !authHeld && !expired && screen === 'home' ? () => setFeedbackOpen(true) : undefined}
-      onBack={screen === 'home' && tab === 'Groups' && (showArchived || showHidden) || screen !== 'home' ? back : undefined}
+      onBack={screen !== 'home' ? back : undefined}
       status={session ?
           <SyncStatus
             key={owner}

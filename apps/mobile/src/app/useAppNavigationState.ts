@@ -9,7 +9,7 @@ import { useUI } from '../ui';
 import { type Transfer } from './appConfig';
 
 export function useAppNavigationState() {
-  const { palette: colors, ui, motion, changeAppearance, changeColorFamily, changeCurrency } = useUI();
+  const { palette: colors, ui, changeAppearance, changeColorFamily, changeCurrency } = useUI();
   const [session, setSession] = useState<Session | null>(null), [ready, setReady] = useState(false), [expired, setExpired] = useState(false);
   const launchIcon = useLaunchSplash(ready);
   const [storageError, setStorageError] = useState('');
@@ -20,7 +20,6 @@ export function useAppNavigationState() {
   const offlineDownload = useRef<Promise<void> | null>(null);
   const [groups, setGroups] = useState<CachedGroup[]>([]), [commands, setCommands] = useState<Command[]>([]);
   const [expenseClearance, setExpenseClearance] = useState(120);
-  const [showArchived, setShowArchived] = useState(false), [showHidden, setShowHidden] = useState(false);
   const [needsInvitation, setNeedsInvitation] = useState(false);
   const invitationStatus = useRef<'absent' | 'shown' | 'dismissed'>('absent');
   const invitationRequest = useRef(0);
@@ -40,10 +39,10 @@ export function useAppNavigationState() {
     window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
   }, []);
   return {
-    colors, ui, motion, changeAppearance, changeColorFamily, changeCurrency, session, setSession, ready, setReady, expired, setExpired, launchIcon,
+    colors, ui, changeAppearance, changeColorFamily, changeCurrency, session, setSession, ready, setReady, expired, setExpired, launchIcon,
     storageError, setStorageError, verifiedEmptyOwner, setVerifiedEmptyOwner, emptyChatScope, setEmptyChatScope, online, setOnline, lastConfirmed,
     setLastConfirmed, syncProblem, setSyncProblem, syncing, setSyncing, pendingFiles, setPendingFiles, setDownloadingOwner, offlineDownload,
-    groups, setGroups, commands, setCommands, expenseClearance, setExpenseClearance, showArchived, setShowArchived, showHidden, setShowHidden,
+    groups, setGroups, commands, setCommands, expenseClearance, setExpenseClearance,
     needsInvitation, setNeedsInvitation, invitationStatus, invitationRequest, navigation, screen, tab, groupId, expenseId, settlementId,
     navigationScope, setNavigationScope, initialScreen, transfer, setTransfer, reviewCommand, setReviewCommand, reviewInput, setReviewInput,
     methodsRow, googleReturn,

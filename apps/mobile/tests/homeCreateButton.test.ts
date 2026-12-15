@@ -50,19 +50,11 @@ test('Create footer keeps the existing route, appears on Groups/People only, and
     'screen',
     'tab',
     'direct',
-    'showArchived',
-    'showHidden',
     `return ${declaration.initializer!.getText(app)}`,
   );
-  for (const screen of ['home', 'group', 'create', 'members', 'billChat', 'login'])
+  for (const screen of ['home', 'archivedGroups', 'removedGroups', 'group', 'create', 'members', 'billChat', 'login'])
     for (const tab of ['Groups', 'Friends', 'Activity', 'Account'])
-      for (const archived of [false, true])
-        for (const hidden of [false, true]) {
-          assert.equal(
-            show(screen, tab, tab === 'Friends', archived, hidden),
-            screen === 'home' && (tab === 'Friends' || (tab === 'Groups' && !archived && !hidden)),
-          );
-        }
+      assert.equal(show(screen, tab, tab === 'Friends'), screen === 'home' && (tab === 'Friends' || tab === 'Groups'));
   const createRow = find(
     (node) => ts.isJsxSelfClosingElement(node) && node.tagName.getText(app) === 'HomeCreateButton',
   ) as ts.JsxSelfClosingElement;
@@ -70,9 +62,8 @@ test('Create footer keeps the existing route, appears on Groups/People only, and
     (node) =>
       ts.isJsxElement(node) &&
       node.openingElement.tagName.getText(app) === 'ScrollView' &&
-      node.getText(app).includes(createRow.getText(app)),
+      node.getText(app).includes('<GroupDirectory'),
   );
-  assert.ok(createRow.pos < scrollView.getEnd());
   const groupList = find((node) => ts.isJsxSelfClosingElement(node) && node.tagName.getText(app) === 'GroupList');
   const archiveLink = find((node) => ts.isJsxSelfClosingElement(node) && node.tagName.getText(app) === 'HomeListActions');
   assert.ok(groupList.end < createRow.pos && createRow.end < archiveLink.pos);

@@ -1,3 +1,6 @@
+import ts from 'typescript';
+import { React, appModule, elements, source } from './appCompositionFixtures.ts';
+import { cardLayout } from '../src/theme.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { groupListRows } from '../src/groupListRows.ts';
@@ -42,4 +45,36 @@ test('reopening moves a row back to active display without changing either canon
   assert.deepEqual(groupListRows(rows, true).map(value => value.group.id), ['newer']);
   assert.equal(rows.length, 3);
   assert.deepEqual(groupListRows([]), []);
+});
+
+test('the shared directory opens separate archived and removed pages without changing the home list', () => {
+  const code = ts.transpile(appModule('GroupDirectory').getText(source).replace('export default ', ''), {
+    jsx: ts.JsxEmit.React, target: ts.ScriptTarget.ES2022,
+  });
+  const render = new Function('env', `with(env){${code};return GroupDirectory;}`)({
+    React, groupListRows, visiblePeopleSummary, cardLayout, GroupList: 'GroupList', HomeListActions: 'Actions', HomeCreateButton: 'Create',
+  });
+  const removed = row('removed');
+  removed.group.hidden = true;
+  removed.group.balances.self = '0';
+  const groups = [row('active'), row('archive', true), removed];
+  const calls: string[] = [];
+  const directory = (screen: string) => elements(render({
+    screen, groups, tab: 'Groups', direct: false, commands: [], userId: '1', navigate: (name: string) => calls.push(name),
+  }));
+  const home = directory('home');
+  const actions = home.find(n => n.type === 'Actions')!.props;
+  actions.archived();
+  actions.hidden();
+  assert.deepEqual(calls, ['archivedGroups', 'removedGroups']);
+  for (const [index, name] of ['home', ...calls].entries()) {
+    const nodes = directory(name);
+    assert.deepEqual(nodes.find(n => n.type === 'GroupList')!.props.groups, [groups[index]]);
+    assert.equal(nodes.some(n => n.type === 'Create'), index === 0);
+    if (index) {
+      const footer = nodes.find(n => n.type === 'Actions')!.props;
+      assert.equal(footer.archived, undefined);
+      assert.equal(footer.hidden, undefined);
+    }
+  }
 });

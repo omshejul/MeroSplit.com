@@ -144,3 +144,20 @@ test('retained scenes preserve their route through focus changes; native gesture
   assert.equal(h.state(), state); assert.equal(scene.rendered.at(-1)[1], true); assert.equal(scene.prevented(), false);
   // Actual edge gesture/cancellation still requires the normal native package.
 });
+
+test('opening Saved changes or editing a bill keeps the exact previous page for Back', () => {
+  const h = navigationHarness();
+  h.navigation().go('group', { groupId: 'g' });
+  h.navigation().go('expenseDetail', { expenseId: 'bill' });
+  const detail = h.navigation().route.key;
+  h.navigation().go('expense', { expenseId: 'bill' });
+  h.navigation().back(true);
+  assert.equal(h.navigation().route.key, detail);
+  h.navigation().go('savedChanges');
+  const saved = h.navigation().route.key;
+  h.navigation().go('review', { groupId: 'other' });
+  h.navigation().back(true);
+  assert.equal(h.navigation().route.key, saved);
+  h.navigation().back(true);
+  assert.equal(h.navigation().route.key, detail);
+});

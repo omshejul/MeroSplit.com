@@ -1,3 +1,4 @@
+import { supportsPullToRefresh } from '../routes';
 import { usePullToRefresh } from '../usePullToRefresh';
 import { ApiError } from '../api';
 import type { useAppFeedback } from './useAppFeedback';
@@ -86,7 +87,7 @@ export function useAppRequests({
     void refresh.then(() => { if (`${ownerRef.current}|${activeGroupRef.current}` === scope) setLedgerRevision(value => value + 1);
       }).catch(() => {}).finally(() => setPulling(false));
   }
-  usePullToRefresh(!!session && !expired && !authHeld && !busy && (screen === 'home' || screen === 'group'), pullToRefresh);
+  usePullToRefresh(!!session && !expired && !authHeld && !busy && supportsPullToRefresh(screen), pullToRefresh);
   return {
     setSubmission, perform, background, browse, launch, open, syncQuietly, pullToRefresh,
   };

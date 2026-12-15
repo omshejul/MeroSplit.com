@@ -30,7 +30,6 @@ export function useAppAccountState({
   const [newPersonInvite, setNewPersonInvite] = useState<{ owner: string; groupId: string; personId: string; email: string; id: string } | null>(null),
     [newPersonInviteError, setNewPersonInviteError] = useState('');
   const [foreground, setForeground] = useState(AppState.currentState === 'active' && (Platform.OS !== 'web' || document.visibilityState === 'visible'));
-  const homeGroupOffset = useRef({ owner: '', y: 0 });
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null), suppressPush = useRef<(data: unknown) => boolean>(() => false);
   const [viewport, setViewport] = useState<WindowFrame | null>(null), [scrollEpoch, setScrollEpoch] = useState(0);
   const { confirm, confirmation, alertOpen } = useAppConfirmation(
@@ -56,7 +55,7 @@ export function useAppAccountState({
   const [pushTarget, setPushTarget] = useState<{ token: string; target: PushTarget | null } | null>(null);
   return {
     myName, setMyName, quickDraft, setQuickDraft, resumeQuickSplit, addPersonRequest, setAddPersonRequest, newPersonInvite, setNewPersonInvite,
-    newPersonInviteError, setNewPersonInviteError, foreground, setForeground, homeGroupOffset, scroll, suppressPush, viewport, setViewport,
+    newPersonInviteError, setNewPersonInviteError, foreground, setForeground, scroll, suppressPush, viewport, setViewport,
     scrollEpoch, setScrollEpoch, confirm, confirmation, alertOpen, vpa, setVpa, upiSetup, setUpiSetup, upiAfterSplit, setUpiAfterSplit, upiPrompts,
     profileRevision, returnAttemptId, setReturnAttemptId, returns, setReturns, activity, setActivity, activityError, setActivityError,
     activityOwner, groupVersions, legacy, setLegacy, recoveries, setRecoveries, unavailable, setUnavailable, legacySelf, setLegacySelf,

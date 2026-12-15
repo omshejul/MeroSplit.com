@@ -1,3 +1,4 @@
+import { isGroupDirectory } from '../routes';
 import { hasOpenDialogs } from '../KeyboardDialog';
 import { useLiveLedger } from '../useLiveLedger';
 import { Platform } from 'react-native';
@@ -86,7 +87,7 @@ export function useAppLedgerView({
     heads: groups.filter(row => row.kind === 'shared' && !(row.group.version === 0 && commands.some(command => command.group_id === row.group.id
       && command.method === 'POST' && command.path === '/groups'))).map(({ group }) => ({ id: group.id, version: group.version, hidden: !!group.hidden })),
     safe: () => !lock.current && !reading && !syncing && !hasOpenDialogs()
-      && ['home', 'group', 'expenseDetail', 'paymentDetail'].includes(screen),
+      && (isGroupDirectory(screen) || ['home', 'group', 'expenseDetail', 'paymentDetail'].includes(screen)),
     onRefresh: async ids => {
       const active = activeSessionRef.current;
       if (active && !authHeldRef.current) await syncAccount(active, ids);

@@ -34,8 +34,8 @@ type Inputs = Pick<ReturnType<typeof useAppAuthState>,
   | 'confirmAccountSwitch' | 'cancelAccountSwitch' | 'finishEmailName' | 'retryEmailLink' | 'renewCurrentEmailLink' | 'leaveEmailLink'
 >
   & Pick<ReturnType<typeof useAppNavigationState>,
-  | 'session' | 'expired' | 'groups' | 'commands' | 'online' | 'ready' | 'ui' | 'storageError' | 'colors' | 'setShowArchived'
-  | 'setShowHidden' | 'navigation'
+  | 'session' | 'expired' | 'groups' | 'commands' | 'online' | 'ready' | 'ui' | 'storageError' | 'colors'
+  | 'navigation'
 >
   & Pick<ReturnType<typeof useAppAccountState>,
   | 'quickDraft' | 'owner' | 'foreground' | 'alertOpen' | 'pushInvitationOpen' | 'viewport' | 'scrollEpoch' | 'groupVersions'
@@ -58,7 +58,7 @@ export function createAppScreenRenderer(inputs: Inputs) {
     checkingCookie, emailEntry, busy, confirmAccountSwitch, cancelAccountSwitch, finishEmailName, retryEmailLink, renewCurrentEmailLink,
     leaveEmailLink, submissions, session, expired, groups, quickDraft, owner, commands, notices, authHeld, foreground, alertOpen,
     pushInvitationOpen, viewport, scrollEpoch, online, groupVersions, ready, missingGroupInvite, appLink, ui, setMissingGroupInvite, navigate,
-    storageError, colors, launch, restore, setShowArchived, setShowHidden, activityOwner, setActivityError, categoryIcons, changeExpenseIcon,
+    storageError, colors, launch, restore, activityOwner, setActivityError, categoryIcons, changeExpenseIcon,
     navigation,
   } = inputs;
   const emailContent = !checkingCookie && emailEntry?.phase === 'switch' && emailEntry.inspection ? <SwitchAccountDialog
@@ -112,7 +112,7 @@ export function createAppScreenRenderer(inputs: Inputs) {
     );
   if (authHeld && !session) return <EmailLinkScreen title={emailEntry?.phase === 'name' ? 'Name' : 'Sign in'} busy={busy}>{emailContent}</EmailLinkScreen>;
   if (screen === 'home' && session && !insideHomeTabs) return <HomeTabs selected={tab} busy={authHeld} onAddBill={() => navigate('addBill')}
-    onSelect={value => { setShowArchived(false); setShowHidden(false); if (value === 'Activity') { if (!readPrefetch.fresh(readScope(session),
+    onSelect={value => { if (value === 'Activity') { if (!readPrefetch.fresh(readScope(session),
     '/activity?limit=50')) activityOwner.current = ''; setActivityError(''); } navigate('home', { tab: value }); }}
     render={(value, padding = 16) => (usesNativeHomeTabs ? renderFramedScreen : renderScreen)(
       { ...route, params: { ...route.params, tab: value } }, focused && value === tab, billQueued, true, padding,

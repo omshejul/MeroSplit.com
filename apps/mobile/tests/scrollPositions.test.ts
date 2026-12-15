@@ -1,61 +1,35 @@
-import { readAppSource } from './appSource.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import { readFileSync } from 'node:fs';
 import ts from 'typescript';
-const app=ts.createSourceFile('App.tsx',readAppSource(),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
-function production(name:string, env:any) {
-  let body='';
-  function visit(n:ts.Node){if(ts.isFunctionDeclaration(n)&&n.name?.text===name)body=n.getText(app);ts.forEachChild(n,visit);}
-  visit(app);
-  return new Function('env',`with(env){${ts.transpile(body,{target:ts.ScriptTarget.ES2022})};return ${name};}`)(env);
+import { navigationHarness, StackActions, module } from './nativeNavigationTestHelpers.ts';
+
+for (const [name, path] of [['archivedGroups', 'archived-groups'], ['removedGroups', 'removed-groups']] as const) {
+  test(name + ' preserves the mounted list and home scroll views through a swipe and Back', () => {
+    const h = navigationHarness();
+    const home = h.navigation().route.key;
+    h.navigation().go(name);
+    const list = h.navigation().route.key;
+    assert.deepEqual(h.names(), ['home', name]);
+    h.navigation().go('group', { groupId: 'g' });
+    h.navigation().go('members');
+    h.navigation().back(true);
+    h.apply(StackActions.pop(1));
+    assert.equal(h.navigation().route.key, list);
+    h.apply(StackActions.pop(1));
+    assert.deepEqual(h.names(), ['home']);
+    assert.equal(h.navigation().route.key, home);
+    h.navigation().go(name);
+    h.navigation().back(true);
+    assert.equal(h.navigation().route.key, home);
+  });
+  test(name + ' has Groups as its parent on direct web entry', () => {
+    const { webLinking } = module();
+    const state = webLinking.getStateFromPath('/app/' + path, webLinking.config);
+    assert.deepEqual(state.routes.map((route: any) => route.name), ['home', name]);
+    assert.equal(state.routes[0].params.tab, 'Groups');
+  });
 }
-test('Back from archived/removed groups smoothly restores the original list offset in the same account', () => {
-  for (const enabled of [true,false]) {
-    const moves:any[]=[],frames:(()=>void)[]=[];
-    let archived=true,hidden=true;
-    const env: any = {
-      screen:'home',
-      tab:'Groups',
-      showArchived:true,
-      showHidden:false,
-      homeGroupOffset:{current:{owner:'account',y:740}},
-      owner:'account',
-      ownerRef:{current:'account'},
-      setShowArchived:(v:boolean)=>archived=v,
-      setShowHidden:(v:boolean)=>hidden=v,
-      requestAnimationFrame:(fn:()=>void)=>frames.push(fn),
-      scroll:{current:{scrollTo:(v:any)=>moves.push(v)}},
-      motion:{enabled},
-    };
-    production('back',env)();
-    assert.equal(archived,false);
-    assert.equal(hidden,false);
-    frames.shift()!();
-    assert.deepEqual(moves,[{y:740,animated:enabled}]);
-  }
-});
-test('a queued list restoration cannot move the next signed-in account', () => {
-  const moves:any[]=[],frames:(()=>void)[]=[];
-  const env: any = {
-    screen:'home',
-    tab:'Groups',
-    showArchived:false,
-    showHidden:true,
-    homeGroupOffset:{current:{owner:'a',y:400}},
-    owner:'a',
-    ownerRef:{current:'a'},
-    setShowArchived(){},
-    setShowHidden(){},
-    requestAnimationFrame:(fn:()=>void)=>frames.push(fn),
-    scroll:{current:{scrollTo:(v:any)=>moves.push(v)}},
-    motion:{enabled:true},
-  };
-  production('back',env)();
-  env.ownerRef.current='b';
-  frames.shift()!();
-  assert.deepEqual(moves,[]);
-});
 test('shared home tabs keep previously visited content mounted', () => {
  const source = readFileSync(new URL('../src/FallbackTabLayout.tsx', import.meta.url), 'utf8')
   .replace(/^import .*;\n/gm, '').replace(/^export default /gm, '');

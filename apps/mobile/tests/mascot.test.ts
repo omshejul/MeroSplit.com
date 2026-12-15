@@ -95,7 +95,7 @@ test('Groups and Activity decorate only verified true empty states while retaini
 test('App keeps the Activity empty region during refresh but claims emptiness only when verified', () => {
   const app = readAppSource();
   assert.match(app, /emptyVerified=\{activityEmptyVerified\} showEmpty=\{activityEmptyVerified\}/);
-  assert.match(app, /decorated=\{!showArchived && !showHidden && !archivedGroups\.length && !hiddenGroups\.length\}/);
+  assert.match(app, /const decorated = screen === 'home' && !archivedGroups\.length && !hiddenGroups\.length/);
 });
 
 test('approved PNG is unchanged and the image is decorative, contained and absent on short screens or keyboard', () => {
