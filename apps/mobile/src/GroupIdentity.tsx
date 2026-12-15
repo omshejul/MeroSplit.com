@@ -1,3 +1,4 @@
+import { groupScreenGap } from './theme';
 import React from 'react';
 import { View } from 'react-native';
 import { Text } from 'react-native-paper';
@@ -14,7 +15,7 @@ export default function GroupIdentity({ group, session, busy, editable, onAction
 }) {
   const { ui } = useUI(), count = group.participants.filter(person => !person.removed).length;
   return <PhotoEditor session={session} busy={busy} onBusyChange={() => {}} compact group={group} editable={editable} onChanged={onPhotoChanged}>
-    <View style={[ui.rowBody, { paddingVertical: 10 }]}>
+    <View style={[ui.rowBody, { paddingVertical: groupScreenGap }]}>
       {group.quick_split && <SectionHeading>{group.name}</SectionHeading>}
       <EditableName inline name={group.name} title={group.quick_split ? 'Name group' : 'Group name'}
         buttonTitle={group.quick_split ? 'Name group' : undefined}
