@@ -193,7 +193,7 @@ function MemberSettings(props: MemberSettingsProps) {
               label="Simplify debts"
               description={group.can_change_simplify === false
                 ? 'Finish pending payments and starting balances before changing this.'
-                : "Reduces payments using everyone's net balance."}
+                : 'Fewer payments'}
               icon="simplify"
               value={group.simplify_debts !== false}
               disabled={disabled || !canManage || !!group.archived || group.can_change_simplify !== true}

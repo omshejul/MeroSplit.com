@@ -88,7 +88,7 @@ export default function CreateGroupForm({
               value={simplify}
               disabled={busy}
               onValueChange={setSimplify}
-              description="Reduces payments using everyone’s net balance."
+              description="Fewer payments"
             />
           </Card>
         </>
