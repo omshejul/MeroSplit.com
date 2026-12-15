@@ -4,8 +4,8 @@ import { radii, selection } from './theme';
 import { Icon, useUI } from './ui';
 
 export function SelectionIndicator({
-  checked, badge = false, badgeInset = 0, role = 'checkbox',
-}: { checked: boolean; badge?: boolean; badgeInset?: number; role?: 'checkbox' | 'radio' }) {
+  checked, badge = false, role = 'checkbox',
+}: { checked: boolean; badge?: boolean; role?: 'checkbox' | 'radio' }) {
   const { palette } = useUI();
   const radio = role === 'radio';
   return (
@@ -14,7 +14,7 @@ export function SelectionIndicator({
       aria-hidden
       style={[
         styles.check,
-        badge ? [styles.badge, { bottom: badgeInset, right: badgeInset }] : radio ? styles.radio : styles.checkbox,
+        badge ? styles.badge : radio ? styles.radio : styles.checkbox,
         {
           borderColor: badge ? palette.background : checked ? palette.accent : palette.outline,
           backgroundColor: checked && !radio ? palette.accent : 'transparent',
@@ -41,5 +41,5 @@ const styles = StyleSheet.create({
   checkbox: { borderRadius: radii.checkbox },
   radio: { borderRadius: radii.pill },
   dot: { borderRadius: radii.pill, width: selection.dot, height: selection.dot },
-  badge: { position: 'absolute', width: selection.badge, height: selection.badge, borderRadius: selection.badge / 2 },
+  badge: { position: 'absolute', bottom: 0, right: 0, width: selection.badge, height: selection.badge, borderRadius: selection.badge / 2 },
 });
