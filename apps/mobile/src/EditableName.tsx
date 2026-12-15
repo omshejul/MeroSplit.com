@@ -73,7 +73,7 @@ export default function EditableName({
         <Button
           layout="bare"
           accessibilityLabel={label}
-          hitSlop={inline ? { top: 6, bottom: 6 } : undefined}
+          hitSlop={inline ? { top: 10, bottom: 10 } : undefined}
           disabled={disabled}
           onPress={() => {
             initial.current = name;

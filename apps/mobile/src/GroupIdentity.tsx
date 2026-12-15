@@ -14,9 +14,9 @@ export default function GroupIdentity({ group, session, busy, editable, onAction
 }) {
   const { ui } = useUI(), count = group.participants.filter(person => !person.removed).length;
   return <PhotoEditor session={session} busy={busy} onBusyChange={() => {}} compact group={group} editable={editable} onChanged={onPhotoChanged}>
-    <View style={{ flex: 1, minWidth: 0 }}>
+    <View style={[ui.rowBody, { paddingVertical: 10 }]}>
       {group.quick_split && <SectionHeading>{group.name}</SectionHeading>}
-      <EditableName name={group.name} title={group.quick_split ? 'Name group' : 'Group name'}
+      <EditableName inline name={group.name} title={group.quick_split ? 'Name group' : 'Group name'}
         buttonTitle={group.quick_split ? 'Name group' : undefined}
         label={group.quick_split ? 'Name group' : `Edit group name, ${group.name}`}
         path="/name" version={group.version} busy={busy} editable={editable} onAction={onAction} textStyle={ui.section} />
