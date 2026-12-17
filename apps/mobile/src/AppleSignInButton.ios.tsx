@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { finishGoogle, prepareGoogle } from './googleSignIn';
 import type { GoogleButtonProps } from './GoogleSignInButton';
-import { useUI } from './ui';
+import { radii, useUI } from './ui';
 
 export default function AppleSignInButton({ baseUrl, process, current, busy, onAuthenticate }: GoogleButtonProps) {
   const { dark } = useUI();
@@ -14,7 +14,7 @@ export default function AppleSignInButton({ baseUrl, process, current, busy, onA
   return <View style={{ width: '100%', maxWidth: 400, opacity: busy ? 0.5 : 1 }} pointerEvents={busy ? 'none' : 'auto'}>
     <AppleAuthentication.AppleAuthenticationButton buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
       buttonStyle={dark ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
-      cornerRadius={12} style={{ width: '100%', height: 48 }} onPress={() => { if (busy) return; onAuthenticate(async stillCurrent => {
+      cornerRadius={radii.signIn} style={{ width: '100%', height: 48 }} onPress={() => { if (busy) return; onAuthenticate(async stillCurrent => {
         const attempt = await prepareGoogle(baseUrl, process, 'app', current, 'apple');
         if (!stillCurrent()) return null;
         let result;

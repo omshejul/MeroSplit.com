@@ -36,7 +36,7 @@ export default function GoogleBrandButton({ disabled, onPress }: GoogleBrandButt
         alignItems: 'center',
         justifyContent: 'center',
         gap: ios ? 12 : 10,
-        borderRadius: radii.pill,
+        borderRadius: ios ? radii.signIn : radii.pill,
         borderWidth: 1,
         backgroundColor: colors.fill,
         borderColor: focused && !web ? palette.accent : colors.border,
