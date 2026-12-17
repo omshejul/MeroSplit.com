@@ -22,7 +22,7 @@ export type Palette = {
   warning: string;
   switchOn: string;
 };
-export const radii = { pill: 999, multiline: 20, surface: 20, sheet: 24, badge: 12, checkbox: 6 } as const;
+export const radii = { pill: 999, signIn: 12, multiline: 20, surface: 20, sheet: 24, badge: 12, checkbox: 6 } as const;
 export function concentricRadius(outer: number, inset: number, minimum = 8): number {
   return Math.max(minimum, outer - inset);
 }
