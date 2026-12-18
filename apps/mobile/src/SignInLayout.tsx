@@ -80,7 +80,7 @@ export default function SignInLayout({
           )}
           <View style={{ alignItems: web ? 'center' : 'flex-start', flexDirection: web ? 'row' : 'column', gap: 12 }}>
             <AppLogo size={web ? 52 : 40} />
-            <View style={{ gap: web ? 4 : 8, ...(web ? { flex: 1, minWidth: 0 } : { width: '100%' }) }}>
+            <View style={{ gap: web ? sectionSpacing.tight : sectionSpacing.below, ...(web ? { flex: 1, minWidth: 0 } : { width: '100%' }) }}>
               <Text accessibilityRole="header" aria-level={1} style={[ui.section, mobileText.screenTitle]}>
                 Sign in to MeroSplit
               </Text>

@@ -11,12 +11,21 @@ const hostOrigin = 'https://synthetic-host.example.invalid';
 type Message = { jsonrpc: string; id?: number; method?: string; params?: unknown; result?: unknown; error?: unknown };
 
 class Element {
-  textContent = '';
+  ownText = '';
   children: Element[] = [];
   disabled = false;
   onclick?: () => void;
+  get textContent() { return this.ownText + this.children.map(child => child.textContent).join(''); }
+  set textContent(value: string) {
+    this.ownText = value;
+    this.children = [];
+  }
   set innerHTML(_value: string) { throw Error('Ledger text must never use HTML parsing'); }
-  replaceChildren(...children: Element[]) { this.children = children; }
+  append(...children: Element[]) { this.children.push(...children); }
+  replaceChildren(...children: Element[]) {
+    this.ownText = '';
+    this.children = children;
+  }
   click() { if (!this.disabled) this.onclick?.(); }
 }
 
@@ -37,6 +46,7 @@ function widget() {
     throw Error('The widget must use only the host bridge');
   };
   const document = {
+    documentElement: { dataset: {} as Record<string, string> },
     getElementById(id: string) {
       assert.ok(elements.has(id), 'only existing widget elements');
       return elements.get(id)!;
@@ -70,7 +80,7 @@ function widget() {
     listener({ data, origin, source });
   }
   function initialize() {
-    receive({ jsonrpc: '2.0', id: 1, result: { protocolVersion: '2026-01-26' } });
+    receive({ jsonrpc: '2.0', id: 1, result: { protocolVersion: '2026-01-26', hostContext: { theme: 'dark' } } });
   }
   function result(data: unknown) {
     receive({ jsonrpc: '2.0', method: 'ui/notifications/tool-result', params: { structuredContent: data } });
@@ -83,7 +93,7 @@ function widget() {
       element.children.map((child) => child.textContent),
     ]);
   }
-  return { elements, sent, tags, receive, initialize, result, snapshot };
+  return { elements, sent, tags, root: document.documentElement, receive, initialize, result, snapshot };
 }
 
 function data() {
@@ -103,6 +113,7 @@ test('real script initializes the standard bridge and binds messages to the pare
   w.receive({ jsonrpc: '2.0', method: 'ui/notifications/tool-result', params: { structuredContent: data() } }, hostOrigin, {});
   assert.deepEqual(w.snapshot(), before);
   w.initialize();
+  assert.equal(w.root.dataset.theme, 'dark');
   assert.deepEqual(w.sent.at(-1), { origin: hostOrigin, message: { jsonrpc: '2.0', method: 'ui/notifications/initialized', params: {} } });
   w.receive({ jsonrpc: '2.0', method: 'ui/notifications/tool-result', params: { structuredContent: data() } }, 'https://attacker.invalid');
   assert.deepEqual(w.snapshot(), before);
@@ -133,26 +144,28 @@ test('server ledger text uses textContent, exact paise formatting and bounded ro
   value.transactions.push(...Array.from({ length: 40 }, () => ({ kind: 'bill', bill: { description: 'Long '.repeat(150), total: '200', deleted: true } })));
   w.result(value);
   assert.equal(w.elements.get('title')!.textContent, value.group.name);
-  assert.deepEqual(w.elements.get('balances')!.children.map(node => node.textContent), [
-    'You is owed ₹1.00', '<script>steal()</script> owes ₹1.00', 'Zero is settled up'
+  const cells = (row: Element) => row.children.flatMap(node => [node.ownText, ...node.children.map(child => child.textContent)]);
+  assert.deepEqual(w.elements.get('balances')!.children.map(cells), [
+    ['You', 'is owed ₹1.00'], ['<script>steal()</script>', 'owes ₹1.00'], ['Zero', 'settled up'],
   ]);
   const items = w.elements.get('items')!.children;
   assert.equal(items.length, 25);
-  assert.equal(items[0].textContent, '<svg onload=steal()> Lunch · ₹2.00');
-  assert.equal(items[1].textContent, 'Payment: You paid <script>steal()</script> ₹0.50');
-  assert.equal(items[2].textContent.length, 500);
-  assert.ok(w.tags.every(tag => tag === 'li'));
+  assert.deepEqual(cells(items[0]), ['<svg onload=steal()> Lunch', 'Bill', '₹2.00']);
+  assert.deepEqual(cells(items[1]), ['You paid <script>steal()</script>', 'Payment', '₹0.50']);
+  assert.deepEqual(cells(items[2]).slice(1), ['Bill · Reversed', '₹2.00']);
+  assert.equal(items[2].children[0].ownText.length, 500);
+  assert.deepEqual([...new Set(w.tags)].sort(), ['li', 'small', 'span']);
 });
 
-test('legitimate aggregate balances beyond12 digits retain exact BigInt paise', () => {
+test('legitimate aggregate balances beyond 12 digits retain exact BigInt paise', () => {
   const w = widget();
   w.initialize();
   const value = data();
   value.group.balances.self = '10000000000001';
   value.group.balances.other = '-10000000000001';
   w.result(value);
-  assert.equal(w.elements.get('balances')!.children[0].textContent, 'You is owed ₹1,00,00,00,00,000.01');
-  assert.equal(w.elements.get('balances')!.children[1].textContent, 'Noor owes ₹1,00,00,00,00,000.01');
+  assert.equal(w.elements.get('balances')!.children[0].children[1].textContent, 'is owed ₹1,00,00,00,00,000.01');
+  assert.equal(w.elements.get('balances')!.children[1].children[1].textContent, 'owes ₹1,00,00,00,00,000.01');
 });
 
 test('refresh calls only render_group with the exact last authorized ID and matches its response', () => {

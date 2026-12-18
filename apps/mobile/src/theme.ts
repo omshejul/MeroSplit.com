@@ -37,7 +37,7 @@ export const timeline = {
   dateMonth: { fontSize: 11, lineHeight: 14 }, dateDay: { fontSize: 14, lineHeight: 18 },
   text: { fontSize: 14, lineHeight: 20 },
 } as const;
-export const sectionSpacing = { above: 24, below: 8 } as const;
+export const sectionSpacing = { above: 24, below: 8, tight: 4 } as const;
 export const dialogLayout = { actionGap: 12, titleIcon: 20, divider: 1 } as const;
 export const radioLayout = { minHeight: 48, disabledOpacity: 0.4, focusWidth: 2 } as const;
 export const assistantConnectionPadding = 20;
