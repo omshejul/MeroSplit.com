@@ -22,8 +22,8 @@ export default function SignInLayout({
   const { palette, ui } = useUI(),
     insets = useSafeAreaInsets(),
     { width } = useWindowDimensions(),
-    // Wide browsers frame the form so it reads as one unit instead of floating in the page.
-    framed = Platform.OS === 'web' && width >= 560;
+    web = Platform.OS === 'web',
+    framed = web && width >= 560;
   const [height, setHeight] = useState(0),
     [contentHeight, setContentHeight] = useState(0);
   const [visualHeight, setVisualHeight] = useState<number>();
@@ -63,7 +63,13 @@ export default function SignInLayout({
             maxWidth: framed ? 428 : 380,
             alignSelf: 'center',
             gap: 24,
-            ...(framed && { padding: sectionSpacing.above, borderRadius: radii.sheet, borderWidth: 1, borderColor: palette.line }),
+            ...(framed && {
+              padding: sectionSpacing.above,
+              borderRadius: radii.sheet,
+              borderWidth: 1,
+              borderColor: palette.line,
+              backgroundColor: palette.surfaceRaised,
+            }),
           }}
           onLayout={(event) => setContentHeight(event.nativeEvent.layout.height)}
         >
@@ -72,9 +78,9 @@ export default function SignInLayout({
               <IconAction name="back" label="Back" disabled={busy} onPress={onBack} />
             </View>
           )}
-          <View style={{ alignItems: 'flex-start', gap: 12 }}>
-            <AppLogo size={40} />
-            <View style={{ gap: 8, width: '100%' }}>
+          <View style={{ alignItems: web ? 'center' : 'flex-start', flexDirection: web ? 'row' : 'column', gap: 12 }}>
+            <AppLogo size={web ? 52 : 40} />
+            <View style={{ gap: web ? 4 : 8, ...(web ? { flex: 1, minWidth: 0 } : { width: '100%' }) }}>
               <Text accessibilityRole="header" aria-level={1} style={[ui.section, mobileText.screenTitle]}>
                 Sign in to MeroSplit
               </Text>
