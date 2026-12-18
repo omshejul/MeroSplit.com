@@ -1,6 +1,7 @@
 """Signed synthetic Apple proofs and real allauth sessions, with all HTTP mocked."""
 import json
 import time
+from urllib.parse import parse_qs, urlsplit
 
 import jwt
 import pytest
@@ -46,7 +47,10 @@ def apple(settings, monkeypatch, keys):
             assert kwargs["allow_redirects"] is False and kwargs["timeout"] == (3, 5)
             form = kwargs["data"]
             secret = jwt.decode(form["client_secret"], keys[1].public_key(), algorithms=["ES256"], audience="https://appleid.apple.com")
-            assert secret["sub"] == settings.APPLE_SIGN_IN_CLIENT_ID and secret["iss"] == settings.APPLE_SIGN_IN_TEAM_ID
+            assert secret["sub"] == form["client_id"] and secret["iss"] == settings.APPLE_SIGN_IN_TEAM_ID
+            assert form["client_id"] in {settings.APPLE_SIGN_IN_CLIENT_ID, settings.APPLE_WEB_CLIENT_ID}
+            wire["client_id"] = form["client_id"]
+            wire["redirect_uri"] = form.get("redirect_uri")
             assert secret["exp"] - secret["iat"] == 300
             if wire["offline"]:
                 raise requests.ConnectionError("synthetic private failure")
@@ -287,3 +291,64 @@ def test_auto_link_off_requires_explicit_apple_connect(keys, settings, apple):
     owner = authenticated_client(user)
     response = submit(owner, keys, settings, apple, challenge(owner, 'connect'), 'connect')
     assert response.status_code == 200 and SocialAccount.objects.get().user_id == user.pk
+
+
+@pytest.mark.parametrize("existing_ios", [False, True])
+def test_apple_browser_login_resumes_chatgpt_authorization(keys, settings, apple, existing_ios):
+    from .mcp_oauth import MCP_PENDING_SESSION_KEY
+
+    settings.PUBLIC_WEB_URL = "https://testserver"
+    settings.APPLE_WEB_CLIENT_ID = "com.example.merosplit.web"
+    providers = settings.SOCIALACCOUNT_PROVIDERS.copy()
+    providers["apple"] = {"APPS": [*providers["apple"]["APPS"],
+        {"client_id": settings.APPLE_WEB_CLIENT_ID, "secret": "", "key": ""}]}
+    settings.SOCIALACCOUNT_PROVIDERS = providers
+    native_account_id = None
+    if existing_ios:
+        native = Client()
+        signed_in = submit(native, keys, settings, apple, challenge(native))
+        assert signed_in.status_code == 200
+        native_account_id = signed_in.json()["data"]["user"]["id"]
+        apple["calls"].clear()
+    client = Client(enforce_csrf_checks=True, secure=True)
+    session = client.session
+    session[MCP_PENDING_SESSION_KEY] = "pending-chatgpt"
+    session.save()
+    assert client.get("/auth/apple", secure=True).json() == {"enabled": True}
+    assert client.post("/auth/apple", secure=True).status_code == 403
+    # A preceding same-origin page has issued the normal browser CSRF cookie.
+    client.cookies["csrftoken"] = csrf = "a" * 32
+    headers = {"HTTP_ORIGIN": settings.PUBLIC_WEB_URL, "HTTP_X_CSRFTOKEN": csrf}
+    started = client.post("/auth/apple", secure=True, **headers)
+    assert started.status_code == 302
+    authorization = urlsplit(started["Location"])
+    assert authorization.netloc == "appleid.apple.com"
+    args = {key: values[0] for key, values in parse_qs(authorization.query).items()}
+    assert args["client_id"] == settings.APPLE_WEB_CLIENT_ID
+    assert args["redirect_uri"] == "https://testserver/auth/apple/callback"
+    assert args["response_mode"] == "form_post"
+    proof = credential(keys, settings, args["nonce"], aud=settings.APPLE_WEB_CLIENT_ID)
+    apple["exchange"] = proof
+    # Apple's callback is cross-site and arrives without the original session.
+    callback = Client(enforce_csrf_checks=True).post("/auth/apple/callback", {
+        "code": "synthetic-one-use-code", "id_token": proof, "state": args["state"],
+        "user": json.dumps({"name": {"firstName": "Apple", "lastName": "Web"}}),
+    }, secure=True, HTTP_ORIGIN="https://appleid.apple.com")
+    assert callback.status_code == 200
+    assert callback["Cache-Control"] == "no-store"
+    payload = {"process": "login", "authorization_code": "synthetic-one-use-code", "id_token": proof,
+               "state": args["state"], "given_name": "Apple", "family_name": "Web"}
+    assert client.post("/_allauth/browser/v1/auth/apple/token", {**payload, "state": "wrong"},
+                       content_type="application/json", secure=True, **headers).status_code == 400
+    assert apple["calls"].count(("POST", "https://appleid.apple.com/auth/token")) == 0
+    response = client.post("/_allauth/browser/v1/auth/apple/token", payload, content_type="application/json", secure=True, **headers)
+    assert response.status_code == 200, response.content
+    assert apple["client_id"] == settings.APPLE_WEB_CLIENT_ID
+    assert apple["redirect_uri"] == args["redirect_uri"]
+    assert client.session[MCP_PENDING_SESSION_KEY] == "pending-chatgpt"
+    account = SocialAccount.objects.get(provider="apple")
+    assert client.session["_auth_user_id"] == str(account.user_id)
+    if existing_ios:
+        assert str(account.user_id) == str(native_account_id)
+        assert SocialToken.objects.get(account=account).token_secret
+    assert SocialToken.objects.get(account=account).token

@@ -2,9 +2,9 @@ from allauth.headless.constants import Client
 from django.conf import settings
 from django.urls import include, path, re_path
 from django.views.generic import TemplateView
-from ledger import google_browser, mcp_oauth_views
+from ledger import apple_browser, google_browser, mcp_oauth_views
 from ledger.api import api
-from ledger.apple_signin import AppleChallengeView, AppleTokenView
+from ledger.apple_signin import AppleChallengeView, AppleTokenView, AppleWebTokenView
 from ledger.auth_views import (
     ConfirmEmailCodeView,
     ExchangeEmailLinkView,
@@ -26,6 +26,9 @@ from config.web import install, invite_app, public_asset, web_app, web_media
 TESTING_LINKS_READY = True
 
 urlpatterns = [
+    path("auth/apple", apple_browser.start),
+    path("auth/apple/callback", apple_browser.callback),
+    path("_allauth/browser/v1/auth/apple/token", AppleWebTokenView.as_api_view(client=Client.BROWSER)),
     path("auth/google", google_browser.start),
     path("auth/google/callback", google_browser.callback, name="google_callback"),
     re_path(r"^j/(?P<code>[A-Za-z0-9_-]{32})$", group_invite_preview),

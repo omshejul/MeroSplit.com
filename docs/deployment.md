@@ -10,6 +10,8 @@ The API and notification worker share PostgreSQL. Configure your own private env
 
 Use your own provider registrations and match bundle/package identifiers, signing certificates, URL schemes, authorized origins and callbacks to the client and backend configuration. Preserve allauth session ownership. Verified authoritative provider emails automatically link to one active account with a matching verified email. Other identities require explicit account linking. Web client secrets and Apple signing keys belong only on the server.
 
+For web Apple sign-in, group the Apple Services ID with the existing iOS App ID and register the canonical web domain and its `/auth/apple/callback` HTTPS return URL. Set `APPLE_WEB_CLIENT_ID` on the API after verification in Apple Developer. The web option is offered on `PUBLIC_WEB_URL` and uses the same signing key and account-linking rules as iOS. Test a fresh browser sign-in and resume a pending ChatGPT connection before announcing availability.
+
 ## Email delivery
 
 Select a supported provider through server configuration. Preserve frozen delivery identifiers and uncertain outcomes across deployments; do not resend solely because an acknowledgement was lost. The incoming mail Worker uses a private `FORWARD_TO` secret. See [incoming mail setup](../infra/cloudflare-email/README.md) and [push configuration](../apps/api/PUSH.md).
