@@ -19,6 +19,7 @@ from django.utils import timezone
 from django.utils.crypto import salted_hmac
 from django.views.decorators.debug import sensitive_variables
 
+from .chatgpt_connection_email import queue_chatgpt_connection_email
 from .mcp_models import (
     McpOAuthClient,
     McpOAuthGrant,
@@ -291,6 +292,7 @@ def exchange_code(data, network):
             access_expires_at=now + timedelta(hours=1), refresh_expires_at=now + timedelta(days=90))
         row.consumed_at = now
         row.save(update_fields=["consumed_at"])
+        queue_chatgpt_connection_email(user, row.redirect_uri)
     return _tokens(grant, access, refresh)
 
 

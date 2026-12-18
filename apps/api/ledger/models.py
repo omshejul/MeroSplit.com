@@ -587,3 +587,10 @@ class ExpenseCategoryDecision(models.Model):
         constraints = [models.UniqueConstraint(fields=["expense", "requested_by", "title_digest", "definition_revision"], name="actor_expense_category_once"),
                        models.CheckConstraint(condition=Q(state__in=["pending", "claimed", "ready", "uncertain", "failed", "stale"]), name="expense_category_state")]
         indexes = [models.Index(fields=["state", "id"], name="expense_category_pending")]
+
+
+class ChatGPTConnectionEmail(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, primary_key=True)
+    recipient = models.EmailField()
+    state = models.CharField(max_length=12, default="pending", db_index=True)
+    attempted_at = models.DateTimeField(null=True)
