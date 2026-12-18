@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import type { GoogleButtonProps } from './GoogleSignInButton';
-import { Button, Icon, radii, useUI } from './ui';
+import { Button, Icon, useUI } from './ui';
 
 export default function AppleSignInButton({ baseUrl, process, busy, onAuthenticate }: GoogleButtonProps) {
   const { dark } = useUI();
@@ -15,10 +15,11 @@ export default function AppleSignInButton({ baseUrl, process, busy, onAuthentica
   }, [baseUrl, process]);
 
   if (!enabled || process !== 'login') return null;
-  const color = dark ? '#000' : '#fff';
+  const color = dark ? '#000' : '#fff', fill = dark ? '#fff' : '#000';
+  // Matches the Google pill: same shape and height, 1px edge, 20px mark and label metrics.
   return <Button title="Continue with Apple" size="large" disabled={busy}
-    icon={({ size }) => <Icon name="apple" size={size} color={color} />}
-    labelStyle={{ color }} style={{ width: '100%', maxWidth: 400, backgroundColor: dark ? '#fff' : '#000', borderRadius: radii.signIn }}
+    icon={() => <Icon name="apple" size={20} color={color} />}
+    labelStyle={{ color }} style={{ width: '100%', maxWidth: 400, borderWidth: 1, borderColor: fill, backgroundColor: fill }}
     onPress={() => onAuthenticate(async stillCurrent => {
       const csrf = document.cookie.split('; ').find(value => value.startsWith('csrftoken='))?.slice(10);
       if (!csrf) throw new Error('Could not prepare Apple sign-in. Reload MeroSplit and try again.');

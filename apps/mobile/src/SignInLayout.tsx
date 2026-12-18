@@ -2,11 +2,11 @@ import ScrollView from './KeyboardScrollView';
 import ScrollBottomInset from './ScrollBottomInset';
 import AppLogo from './AppLogo';
 import React, { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, View, useWindowDimensions } from 'react-native';
 import { Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconAction, useUI } from './ui';
-import { mobileText } from './theme';
+import { mobileText, radii, sectionSpacing } from './theme';
 import { pageGutter } from './pageLayout';
 import { signInTopPadding } from './authLayoutMetrics';
 
@@ -20,7 +20,10 @@ export default function SignInLayout({
   onBack?: () => void;
 }) {
   const { palette, ui } = useUI(),
-    insets = useSafeAreaInsets();
+    insets = useSafeAreaInsets(),
+    { width } = useWindowDimensions(),
+    web = Platform.OS === 'web',
+    framed = web && width >= 560;
   const [height, setHeight] = useState(0),
     [contentHeight, setContentHeight] = useState(0);
   const [visualHeight, setVisualHeight] = useState<number>();
@@ -55,7 +58,19 @@ export default function SignInLayout({
       >
         <View
           testID="signin-group"
-          style={{ width: '100%', maxWidth: 380, alignSelf: 'center', gap: 24 }}
+          style={{
+            width: '100%',
+            maxWidth: framed ? 428 : 380,
+            alignSelf: 'center',
+            gap: 24,
+            ...(framed && {
+              padding: sectionSpacing.above,
+              borderRadius: radii.sheet,
+              borderWidth: 1,
+              borderColor: palette.line,
+              backgroundColor: palette.surfaceRaised,
+            }),
+          }}
           onLayout={(event) => setContentHeight(event.nativeEvent.layout.height)}
         >
           {onBack && (
@@ -63,9 +78,9 @@ export default function SignInLayout({
               <IconAction name="back" label="Back" disabled={busy} onPress={onBack} />
             </View>
           )}
-          <View style={{ alignItems: 'flex-start', gap: 12 }}>
-            <AppLogo size={40} />
-            <View style={{ gap: 8, width: '100%' }}>
+          <View style={{ alignItems: web ? 'center' : 'flex-start', flexDirection: web ? 'row' : 'column', gap: 12 }}>
+            <AppLogo size={web ? 52 : 40} />
+            <View style={{ gap: web ? 4 : 8, ...(web ? { flex: 1, minWidth: 0 } : { width: '100%' }) }}>
               <Text accessibilityRole="header" aria-level={1} style={[ui.section, mobileText.screenTitle]}>
                 Sign in to MeroSplit
               </Text>

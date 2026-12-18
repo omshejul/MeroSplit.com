@@ -1,4 +1,4 @@
-import { mobileText } from '../src/theme.ts';
+import { mobileText, radii, sectionSpacing } from '../src/theme.ts';
 import { withSharedUI } from './componentHarness.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -90,7 +90,7 @@ export function layout(os: string, top: number, visualViewport?: any) {
   const state: any[] = [], cleanup: Function[] = [];
   let mounted = false;
   const scope = { React, View: 'View', ScrollView: 'ScrollView', Image: 'Image', Text: 'Text', IconAction: 'IconAction',
-    KeyboardAvoidingView: KAV, Platform: { OS: os }, mobileText,
+    KeyboardAvoidingView: KAV, Platform: { OS: os }, mobileText, radii, sectionSpacing, useWindowDimensions: () => ({ width: 390 }),
     require: () => 'mark', window: { visualViewport }, signInTopPadding, useUI: () => ({ palette: {}, ui: {} }), useSafeAreaInsets: () => ({ top, bottom: 24 }),
     useState: (initial: any) => { const i = cursor++; if (!(i in state)) state[i] = initial; return [state[i], (value: any) => { state[i] = value; }]; },
     useEffect: (effect: Function) => { if (!mounted) { const stop = effect(); if (stop) cleanup.push(stop); } } };
