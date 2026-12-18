@@ -43,7 +43,7 @@ export function renderAppSignIn({
           : !challenge ? <EmailSignIn email={email} busy={busy} onEmail={setEmail}
             sendLabel={Platform.OS === 'web' ? 'Email me a sign-in link' : undefined}
             onSend={() => launch(Platform.OS === 'web' ? sendSignInLink : sendSignInCode)}
-          secondary={Platform.OS === 'web' && <Button title="Use a code instead" kind="tonal"
+          secondary={Platform.OS === 'web' && <Button title="Use a code instead" kind="text"
               disabled={busy || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())}
               onPress={() => { if (!busy && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) launch(sendSignInCode); }} />}>
             <AppleSignInButton baseUrl={API_URL} process="login" busy={busy}
@@ -56,6 +56,7 @@ export function renderAppSignIn({
         {appLink && 'groupInviteToken' in appLink && <Button title="Cancel invitation" kind="tonal" disabled={busy} onPress={() => {
           forgetGroupInvite(); void saveGroupInvite(null).catch(() => {}); setAppLink(null); navigate(session ? 'home' : 'login');
         }} />}
-        <Button title="Need help signing in?" kind="tonal" onPress={() => launch(() => Linking.openURL(`${APP_ORIGIN}/support`))} />
+        <Button title="Need help signing in?" kind={Platform.OS === 'web' ? 'text' : 'tonal'}
+          labelStyle={Platform.OS === 'web' && { color: ui.caption.color }} onPress={() => launch(() => Linking.openURL(`${APP_ORIGIN}/support`))} />
   </SignInLayout>);
 }

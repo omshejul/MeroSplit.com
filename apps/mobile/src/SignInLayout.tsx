@@ -2,11 +2,11 @@ import ScrollView from './KeyboardScrollView';
 import ScrollBottomInset from './ScrollBottomInset';
 import AppLogo from './AppLogo';
 import React, { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, View, useWindowDimensions } from 'react-native';
 import { Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconAction, useUI } from './ui';
-import { mobileText } from './theme';
+import { mobileText, radii, sectionSpacing } from './theme';
 import { pageGutter } from './pageLayout';
 import { signInTopPadding } from './authLayoutMetrics';
 
@@ -20,7 +20,10 @@ export default function SignInLayout({
   onBack?: () => void;
 }) {
   const { palette, ui } = useUI(),
-    insets = useSafeAreaInsets();
+    insets = useSafeAreaInsets(),
+    { width } = useWindowDimensions(),
+    // Wide browsers frame the form so it reads as one unit instead of floating in the page.
+    framed = Platform.OS === 'web' && width >= 560;
   const [height, setHeight] = useState(0),
     [contentHeight, setContentHeight] = useState(0);
   const [visualHeight, setVisualHeight] = useState<number>();
@@ -55,7 +58,13 @@ export default function SignInLayout({
       >
         <View
           testID="signin-group"
-          style={{ width: '100%', maxWidth: 380, alignSelf: 'center', gap: 24 }}
+          style={{
+            width: '100%',
+            maxWidth: framed ? 428 : 380,
+            alignSelf: 'center',
+            gap: 24,
+            ...(framed && { padding: sectionSpacing.above, borderRadius: radii.sheet, borderWidth: 1, borderColor: palette.line }),
+          }}
           onLayout={(event) => setContentHeight(event.nativeEvent.layout.height)}
         >
           {onBack && (
