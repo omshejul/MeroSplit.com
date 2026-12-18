@@ -625,3 +625,41 @@ def test_public_setup_verifies_without_financial_reads_or_manual_keys():
     assert 'If the same error remains, explain it instead of repeating the handoff.' in text
     assert 'Open the provided authorization URL manually only if the browser did not open automatically' in text
     assert 'use that same pending flow rather than starting another login' in text
+
+
+@pytest.mark.parametrize(("redirect", "verified", "expected"), [
+    ("https://chatgpt.com/connector_platform_oauth_redirect", True, True),
+    ("https://chatgpt.com/connector/oauth/connector-id", True, True),
+    ("https://platform.openai.com/apps-manage/oauth", True, False),
+    ("https://chatgpt.com/connector_platform_oauth_redirect", False, False),
+])
+def test_chatgpt_connection_email_is_queued_only_on_first_successful_exchange(monkeypatch, redirect, verified, expected):
+    from allauth.account.models import EmailAddress
+
+    from . import chatgpt_connection_email
+    from .models import ChatGPTConnectionEmail
+
+    actor = user()
+    EmailAddress.objects.create(user=actor, email=actor.email, verified=verified)
+    messages = []
+    monkeypatch.setattr(chatgpt_connection_email, "send_email", lambda *args: messages.append(args))
+
+    def connect():
+        sent_before = len(messages)
+        row = pending(registered(redirect_uris=[redirect])["client_id"], redirect_uri=redirect)
+        url = oauth.decide_authorization(actor, row.id, approved=True, expected_user_id=actor.pk, network=NETWORK)
+        assert len(messages) == sent_before
+        code = parse_qs(urlsplit(url).query)["code"][0]
+        return row, oauth.exchange_code(code_data(row, code, redirect_uri=redirect), NETWORK)
+
+    row, tokens = connect()
+    assert ChatGPTConnectionEmail.objects.filter(user=actor).exists() is expected
+    refreshed(row, tokens)
+    assert chatgpt_connection_email.send_chatgpt_connection_emails() == int(expected)
+    connect()
+    assert chatgpt_connection_email.send_chatgpt_connection_emails() == 0
+    assert len(messages) == int(expected)
+    if expected:
+        assert messages[0][0] == actor.email
+        assert "Show me what I owe in MeroSplit" in messages[0][2]
+        assert ChatGPTConnectionEmail.objects.get(user=actor).state == "accepted"

@@ -10,6 +10,7 @@ from django.utils import timezone
 from ledger.activity_notifications import send_activity_notifications
 from ledger.balance_statements import send_balance_statements
 from ledger.bill_email import send_pending_bill_emails
+from ledger.chatgpt_connection_email import send_chatgpt_connection_emails
 from ledger.chat_notifications import send_chat_notifications
 from ledger.expense_categories import cache_revision, process_category_decisions
 from ledger.expense_notifications import send_pending_digests
@@ -57,6 +58,9 @@ class Command(BaseCommand):
                     activity = send_activity_notifications(limit=options['limit'])
                     if activity:
                         self.stdout.write(f'Processed {activity} financial notifications')
+                    connection_emails = send_chatgpt_connection_emails(limit=min(options['limit'], 5))
+                    if connection_emails:
+                        self.stdout.write(f'Processed {connection_emails} ChatGPT connection emails')
                     feedback = send_feedback_notifications(limit=min(options['limit'], 5))
                     if feedback:
                         self.stdout.write(f'Processed {feedback} feedback notifications')
