@@ -50,19 +50,31 @@ def configured():
         settings.APPLE_SIGN_IN_PRIVATE_KEY, settings.APPLE_SIGN_IN_TOKEN_ENCRYPTION_KEY))
 
 
+def web_redirect_uri():
+    return settings.PUBLIC_WEB_URL.rstrip("/") + "/auth/apple/callback"
+
+
+def web_configured(request):
+    origin = settings.PUBLIC_WEB_URL.rstrip("/")
+    return bool(configured() and settings.APPLE_WEB_CLIENT_ID
+                and settings.APPLE_WEB_CLIENT_ID != settings.APPLE_SIGN_IN_CLIENT_ID
+                and origin.startswith("https://") and request.build_absolute_uri("/").rstrip("/") == origin)
+
+
 @sensitive_variables()
-def client_secret():
+def client_secret(client_id):
     now = int(time.time())
-    return jwt.encode({"iss": settings.APPLE_SIGN_IN_TEAM_ID, "sub": settings.APPLE_SIGN_IN_CLIENT_ID,
+    return jwt.encode({"iss": settings.APPLE_SIGN_IN_TEAM_ID, "sub": client_id,
         "aud": "https://appleid.apple.com", "iat": now, "exp": now + 300},
         settings.APPLE_SIGN_IN_PRIVATE_KEY, algorithm="ES256", headers={"kid": settings.APPLE_SIGN_IN_KEY_ID})
 
 
 @sensitive_variables()
-def apple_request(action, fields):
+def apple_request(action, fields, client_id=None):
+    client_id = client_id or settings.APPLE_SIGN_IN_CLIENT_ID
     # Fixed Apple endpoint, no redirect/retry and a bounded private response.
     with requests.post(f"https://appleid.apple.com/auth/{action}", data={
-        "client_id": settings.APPLE_SIGN_IN_CLIENT_ID, "client_secret": client_secret(), **fields,
+        "client_id": client_id, "client_secret": client_secret(client_id), **fields,
     }, timeout=(3, 5), allow_redirects=False, stream=True) as response:
         body = bytearray()
         for chunk in response.iter_content(4096):
@@ -74,9 +86,9 @@ def apple_request(action, fields):
         return json.loads(body) if action == "token" else None
 
 
-def validate_identity(claims):
+def validate_identity(claims, client_id):
     if (not isinstance(claims.get("sub"), str) or not 1 <= len(claims["sub"]) <= 255
-            or claims.get("aud") != settings.APPLE_SIGN_IN_CLIENT_ID
+            or claims.get("aud") != client_id
             or claims.get("iss") != "https://appleid.apple.com"
             or type(claims.get("exp")) is not int or claims["exp"] <= time.time()):
         raise ValidationError("Invalid Apple identity")
@@ -110,11 +122,16 @@ class AppleChallengeView(APIView):
 
 
 class AppleTokenView(APIView):
+    web = False
+
     @sensitive_variables()
     def post(self, request, *args, **kwargs):
         data = self.data or {}
         if not configured():
             return apple_error(request, status=503)
+        client_id = settings.APPLE_WEB_CLIENT_ID if self.web else settings.APPLE_SIGN_IN_CLIENT_ID
+        if self.web and (not web_configured(request) or not isinstance(data, dict) or data.get("process") != "login"):
+            return apple_error(request)
         required = {"process", "id_token", "authorization_code", "state"}
         if (not isinstance(data, dict) or not required <= set(data) or set(data) - required - {"given_name", "family_name"}
                 or not valid_process(request, data.get("process"))):
@@ -130,10 +147,10 @@ class AppleTokenView(APIView):
                                 ("apple-token-network", client_network(request), 60, 30)])
             if jwt.get_unverified_header(data["id_token"]).get("alg") != "RS256":
                 raise ValidationError("Invalid Apple algorithm")
-            provider = get_adapter().get_provider(request, "apple", client_id=settings.APPLE_SIGN_IN_CLIENT_ID)
+            provider = get_adapter().get_provider(request, "apple", client_id=client_id)
             sociallogin = provider.verify_token(request, {"id_token": data["id_token"]})
             claims = sociallogin.account.extra_data
-            validate_identity(claims)
+            validate_identity(claims, client_id)
             email = normalized_email(claims["email"]) if claims.get("email") else ""
             if email and ((claims.get("email_verified") is not True and claims.get("email_verified") != "true") or entry_for_email(email)):
                 raise ValidationError("Invalid Apple email")
@@ -154,21 +171,28 @@ class AppleTokenView(APIView):
                          or EmailAddress.objects.filter(email__iexact=email).exists())
                         and EmailAddress.objects.filter(email__iexact=email, verified=True, user__is_active=True).count() != 1)):
                 return apple_error(request, "apple_email_conflict", 409)
-            exchanged = apple_request("token", {"grant_type": "authorization_code", "code": data["authorization_code"]})
+            exchange = {"grant_type": "authorization_code", "code": data["authorization_code"]}
+            if self.web:
+                exchange["redirect_uri"] = web_redirect_uri()
+            exchanged = apple_request("token", exchange, client_id)
             if not isinstance(exchanged, dict) or not isinstance(exchanged.get("refresh_token"), str) or not 1 <= len(exchanged["refresh_token"]) <= 16384:
                 raise ValidationError("Missing Apple revocation credential")
             if jwt.get_unverified_header(exchanged.get("id_token")).get("alg") != "RS256":
                 raise ValidationError("Invalid Apple exchange algorithm")
             verified = provider.verify_token(request, {"id_token": exchanged.get("id_token")}).account.extra_data
-            validate_identity(verified)
+            validate_identity(verified, client_id)
             if verified["sub"] != claims["sub"] or ("nonce" in verified and verified["nonce"] != claims["nonce"]):
                 raise ValidationError("Apple exchange mismatch")
-            encrypted = token_cipher().encrypt(exchanged["refresh_token"].encode()).decode()
             with transaction.atomic():
                 response = complete_token_login(request, sociallogin)
                 # Persist only for the identity that allauth actually adopted/connected.
                 account = SocialAccount.objects.select_for_update().get(provider="apple", uid=claims["sub"], user=request.user)
-                SocialToken.objects.update_or_create(account=account, app=None, defaults={"token": "", "token_secret": encrypted})
+                # Retain each client's refresh credential so deletion can revoke both.
+                refresh = exchanged["refresh_token"]
+                field, value = ("token", json.dumps([client_id, refresh])) if self.web else ("token_secret", refresh)
+                encrypted = token_cipher().encrypt(value.encode()).decode()
+                defaults = {field: encrypted}
+                SocialToken.objects.update_or_create(account=account, app=None, defaults=defaults)
             return AuthenticationResponse.from_response(request, response)
         except ImmediateHttpResponse as exc:
             return exc.response
@@ -183,6 +207,10 @@ class AppleTokenView(APIView):
             return apple_error(request)
 
 
+class AppleWebTokenView(AppleTokenView):
+    web = True
+
+
 @sensitive_variables()
 def after_account_deletion(actor, result):
     """Capture encrypted credentials before cascade; revoke only AFTER deletion commits."""
@@ -194,7 +222,7 @@ def after_account_deletion(actor, result):
 def revoke_apple_accounts_after_commit(accounts, result):
     if not accounts:
         return
-    encrypted = list(SocialToken.objects.filter(account_id__in=accounts).values_list("token_secret", flat=True))
+    encrypted = list(SocialToken.objects.filter(account_id__in=accounts).values_list("token_secret", "token"))
     result["apple_revocation"] = "manual_required"
 
     @sensitive_variables()
@@ -202,11 +230,19 @@ def revoke_apple_accounts_after_commit(accounts, result):
         try:
             if not configured() or len(encrypted) != len(accounts):
                 return
-            for value in encrypted:
-                token = token_cipher().decrypt(value.encode()).decode()
-                if not token:
+            for native, web in encrypted:
+                if not native and not web:
                     return
-                apple_request("revoke", {"token": token, "token_type_hint": "refresh_token"})
+                if native:
+                    token = token_cipher().decrypt(native.encode()).decode()
+                    if not token:
+                        return
+                    apple_request("revoke", {"token": token, "token_type_hint": "refresh_token"})
+                if web:
+                    client_id, token = json.loads(token_cipher().decrypt(web.encode()))
+                    if not client_id or not token:
+                        return
+                    apple_request("revoke", {"token": token, "token_type_hint": "refresh_token"}, client_id)
             result["apple_revocation"] = "revoked"
         except (requests.RequestException, ValidationError, ValueError, TypeError, InvalidToken, jwt.PyJWTError):
             # Local account deletion still completes. Client offers Apple's manual removal path.

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Continue with Apple · MeroSplit</title>
+<h1>Continue with Apple</h1>
+<p id="status" role="status">{% if proof %}Finishing sign-in…{% else %}Could not sign in with Apple. Try again or use email.{% endif %}</p>
+<p><a href="/app/">Return to MeroSplit</a></p>
+{% if proof %}
+{{ proof|json_script:"apple-proof" }}
+<script nonce="{{ script_nonce }}">
+  const status = document.getElementById('status');
+  const finish = async () => {
+    try {
+      const response = await fetch('/_allauth/browser/v1/auth/apple/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+        body: document.getElementById('apple-proof').textContent,
+      });
+      if (response.ok) return location.replace('/app/');
+      if ((await response.json()).errors?.some(error => error.code === 'apple_email_conflict')) {
+        status.textContent = 'Sign in with your email first, then connect Apple in the iPhone app.';
+        return;
+      }
+    } catch {}
+    status.textContent = 'Could not sign in with Apple. Try again or use email.';
+  };
+  finish();
+</script>
+{% endif %}
+</html>
