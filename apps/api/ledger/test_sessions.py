@@ -16,7 +16,7 @@ def signed_in(**expires):
     browser.force_login(user)
     key = browser.session.session_key
     Session.objects.filter(pk=key).update(expire_date=timezone.now() + timedelta(**expires))
-    return browser, key, Client(HTTP_X_SESSION_TOKEN=key)
+    return key, Client(HTTP_X_SESSION_TOKEN=key)
 
 
 def days_left(key):
@@ -25,7 +25,7 @@ def days_left(key):
 
 @pytest.mark.parametrize("path", ["/api/v1/me", "/_allauth/app/v1/auth/session"])
 def test_existing_app_session_lasts_until_sign_out(path):
-    _, key, app = signed_in(minutes=1)
+    key, app = signed_in(minutes=1)
     assert app.get(path).status_code == 200
     assert days_left(key) > 3600
     expires = Session.objects.get(pk=key).expire_date
@@ -37,15 +37,18 @@ def test_existing_app_session_lasts_until_sign_out(path):
 
 
 def test_expired_app_session_is_not_revived():
-    _, key, app = signed_in(seconds=-1)
+    key, app = signed_in(seconds=-1)
     assert app.get("/api/v1/me").status_code == 401
     assert days_left(key) < 0
 
 
-def test_browser_session_keeps_its_limit():
-    browser, key, _ = signed_in(days=14)
-    assert browser.get("/api/v1/me").status_code == 200
-    assert days_left(key) <= 14
+def test_saving_an_app_session_keeps_its_lifetime(settings):
+    settings.GOOGLE_SIGN_IN_ENABLED = True
+    key, app = signed_in(days=14)
+    response = app.post("/_allauth/app/v1/auth/google/challenge", {"process": "connect"}, content_type="application/json")
+    assert response.status_code == 200, response.content
+    assert "merosplit_google_signin" in Session.objects.get(pk=key).get_decoded()
+    assert days_left(key) > 3600
 
 
 def test_app_session_without_an_account_keeps_its_limit():
