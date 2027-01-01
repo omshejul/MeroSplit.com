@@ -149,6 +149,7 @@ def test_cancelled_creation_is_not_replayed_by_reversal_or_archive_roundtrip(cli
 
 def test_feed_fetch_is_not_seen_and_exact_current_revision_ack_is_account_scoped(client, group, recipient, clock):
     body = add_bill(client, group)
+    send(recipient, "get", "/me")  # The first use extends the app session.
     with CaptureQueriesContext(connection) as queries:
         notices = feed(recipient)["notices"]
     assert len(queries) <= 7 and len(notices) == 1

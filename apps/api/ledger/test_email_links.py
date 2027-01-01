@@ -174,6 +174,8 @@ def test_inspect_is_read_only_including_sessions_and_identity_verification(brows
         if current:
             client.force_login(current, backend="allauth.account.auth_backends.AuthenticationBackend")
         client.get("/_allauth/browser/v1/config")
+    elif current:
+        client.get("/api/v1/me")  # The first use extends the app session.
     row = grant()
     session_key = client.session.session_key if current else None
     queries = []
