@@ -78,6 +78,7 @@ ACCOUNT_LOGIN_BY_CODE_FORMAT = {"length": 4, "numeric": True, "dashed": False}
 ACCOUNT_UNIQUE_EMAIL = True
 HEADLESS_ONLY = True
 HEADLESS_CLIENTS = ("app", "browser")
+HEADLESS_TOKEN_STRATEGY = "config.sessions.AppSessionTokenStrategy"
 GOOGLE_SIGN_IN_ENABLED = os.environ.get("GOOGLE_SIGN_IN_ENABLED", "false").lower() == "true"
 GOOGLE_OAUTH_WEB_CLIENT_ID = os.environ.get("GOOGLE_OAUTH_WEB_CLIENT_ID", "1091299527858-dmjm6sosrpqc7054m5nv6drpkgd03sma.apps.googleusercontent.com")
 GOOGLE_OAUTH_WEB_CLIENT_SECRET = os.environ.get("GOOGLE_OAUTH_WEB_CLIENT_SECRET", "")
@@ -148,7 +149,7 @@ CSRF_COOKIE_SECURE = not DEBUG
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
 SESSION_ENGINE = "config.sessions"
-SESSION_COOKIE_AGE = 60 * 60 * 24 * 14
+SESSION_COOKIE_AGE = 60 * 60 * 24 * 14  # Browsers only; app sessions last until sign-out.
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_HSTS_SECONDS = 31536000 if not DEBUG else 0
