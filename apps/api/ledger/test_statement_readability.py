@@ -48,12 +48,16 @@ def test_readable_statement_example_has_names_directions_shares_and_retained_rev
     job = manual(client)
     frozen = statements._prepare(job.id)  # No external delivery: capture the actual frozen message.
     assert frozen.payload["text"].startswith("Your balances as of ")
-    assert "Goa trip: You owe INR 40.00" in frozen.payload["text"]
-    assert "Home: You are owed INR 500.00" in frozen.payload["text"]
-    assert "Weekend: You are settled up" in frozen.payload["text"]
+    for part in (frozen.payload["text"], frozen.payload["html"]):
+        assert part.index("You owe") < part.index("Goa trip") < part.index("You’re owed") < part.index("Home")
+        assert part.count("₹40.00") == part.count("₹500.00") == 2
+        assert "settled up in 1 other group." in part and "Weekend" not in part
+        assert "Private" not in part and "999.00" not in part
     (tmp_path / "Email.txt").write_text(frozen.payload["text"])
     data = {}
     for attachment in frozen.payload["attachments"]:
+        if "content_id" in attachment:
+            continue
         content = base64.b64decode(attachment["content"])
         (tmp_path / attachment["filename"]).write_bytes(content)
         data[attachment["filename"]] = list(csv.DictReader(io.StringIO(content.decode("utf-8-sig"))))
@@ -72,7 +76,7 @@ def test_readable_statement_example_has_names_directions_shares_and_retained_rev
     for excluded in [str(lunch.id), str(job.id), *(str(group.id) for group in groups), "Private", "999.00", "record_type", "_id", "recorded_at", client.actor.email]:
         assert excluded not in text
 
-    sizes = [len(base64.b64decode(item["content"])) for item in frozen.payload["attachments"]]
+    sizes = [len(base64.b64decode(item["content"])) for item in frozen.payload["attachments"] if "content_id" not in item]
     cap = max(sizes) + 1
     assert all(size < cap for size in sizes) and sum(sizes) > cap
     monkeypatch.setattr(statement_csv, "MAX_CSV_BYTES", cap)

@@ -83,6 +83,13 @@ def test_future_utc_boundaries(frequency, now, expected):
     assert statements.next_boundary(frequency, datetime.fromisoformat(now)).isoformat() == expected
 
 
+def test_statement_date_uses_app_day_without_changing_utc_schedule(client, monkeypatch):
+    monkeypatch.setattr(timezone, "now", lambda: datetime.fromisoformat("2027-01-02T20:00:00+00:00"))
+    payload = statements._prepare(manual(client).id).payload
+    assert payload["subject"] == "Your MeroSplit balances · 3 Jan 2027"
+    assert "3 Jan 2027" in payload["html"] and "3 Jan 2027" in payload["text"]
+
+
 def test_default_off_legacy_two_fields_preserve_consent_and_resume_without_backlog(client):
     assert send(client, "get", "/me/balance-statements/preferences").json() == {"enabled": False, "frequency": "monthly", "next_at": None, "delivery": None}
     assert config(client).json()["next_at"] is None
@@ -152,7 +159,13 @@ def test_financial_csv_all_records_exact_balances_reversals_bom_and_no_private_c
     assert job.state == "accepted" and job.accepted_at and not job.payload and not job.recipient_email
     assert Group.objects.get(pk=group_id).version == version
     body = json.loads(calls[0])
-    attachments = {item["filename"]: base64.b64decode(item["content"]) for item in body["attachments"]}
+    attachments = {item["filename"]: base64.b64decode(item["content"]) for item in body["attachments"] if item["disposition"] == "attachment"}
+    inline = {item["content_id"]: item for item in body["attachments"] if item["disposition"] == "inline"}
+    assert set(inline) == {"merosplit-logo", "statement-art"}
+    for cid, item in inline.items():
+        assert f'cid:{cid}' in body["html"] and item["type"] == "image/png"
+        assert base64.b64decode(item["content"]).startswith(b"\x89PNG")
+    assert inline["statement-art"]["filename"] == "statement-wallet.png"
     assert set(attachments) == {"Balances.csv", "Transactions.csv"}
     assert all(data.startswith(b"\xef\xbb\xbf") for data in attachments.values())
     text = "\n".join(data.decode("utf-8-sig") for data in attachments.values())
@@ -171,7 +184,9 @@ def test_financial_csv_all_records_exact_balances_reversals_bom_and_no_private_c
     amounts = {row["Person"]: int(Decimal(row["Amount (INR)"]) * 100) * (-1 if row["Balance"] == "Owes" else 1) for row in balances}
     assert amounts == {"A (you)": 10001 - int(shares[people[0]]) - 334 + 200, "' +unsafe name": -int(shares[people[1]]) + 334 - 200, "C": -int(shares[people[2]])}
     assert sum(amounts.values()) == 0
-    assert "You are owed INR" in body["text"] and group_id not in body["text"]
+    for part in (body["text"], body["html"]):
+        assert "You’re owed" in part and "You owe" not in part
+        assert group_id not in part and "excluded" not in part
     assert all(re.fullmatch(r"-?\d+\.\d{2}", value) for row in [*balances, *records] for key, value in row.items() if key.endswith("(INR)") and value)
     assert any(row["Date"] == "Not recorded" and row["Transaction"] == "Payment" for row in records)
     assert any(row["Date"] == "01 Jan 2026" and row["Transaction"] == "Starting balance" for row in records)
@@ -404,11 +419,12 @@ def test_existing_frozen_recipe_is_sent_unchanged_after_report_format_changes(cl
     frozen = statements._prepare(job.id)
     legacy_csv = b"\xef\xbb\xbfgroup_id,original_amount_inr\r\nlegacy-group,12.00\r\n"
     legacy = {**frozen.payload, "text": "Previously frozen statement", "attachments": [{"filename": "Old statement.csv", "content_type": "text/csv; charset=utf-8", "content": base64.b64encode(legacy_csv).decode()}]}
+    legacy.pop("html")
     BalanceStatement.objects.filter(pk=job.id).update(payload=legacy, lease_until=timezone.now() - timedelta(seconds=1))
     monkeypatch.setattr(statements, "financial_statement", lambda *args: pytest.fail("Must not rerender a frozen recipe"))
     statements.send_balance_statements()
     body = json.loads(calls[0])
-    assert body["text"] == legacy["text"]
+    assert body["text"] == legacy["text"] and "html" not in body
     assert base64.b64decode(body["attachments"][0]["content"]) == legacy_csv
     job.refresh_from_db()
     assert job.state == "accepted" and len(calls) == 1

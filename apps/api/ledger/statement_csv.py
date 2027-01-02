@@ -90,6 +90,5 @@ def financial_statement(groups, user_id):
             balance = balances[str(person["id"])]
             row(0, [group.name, names[str(person["id"])], _position(balance), _money(abs(balance))])
             if person["user_id"] == user_id:
-                position = f"You are owed INR {_money(balance)}" if balance > 0 else f"You owe INR {_money(-balance)}" if balance < 0 else "You are settled up"
-                summary.append(f"{group.name}: {position}")
-    return {"Balances.csv": b"".join(chunks[0]), "Transactions.csv": b"".join(chunks[1])}, "\n".join(summary) or "No shared balances yet."
+                summary.append((group.name, balance))
+    return {"Balances.csv": b"".join(chunks[0]), "Transactions.csv": b"".join(chunks[1])}, summary
