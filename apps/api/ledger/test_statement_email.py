@@ -1,12 +1,18 @@
+import io
 from datetime import date
 
 import pytest
+from pypdf import PdfReader
 
+from .statement_data import GroupBalance, statement_sections
 from .statement_email import statement_payload
+from .statement_pdf import statement_pdf
 
 
 def render(rows):
-    return statement_payload("test@example.invalid", date(2027, 1, 1), rows, {})
+    groups = [GroupBalance(name, [("A", -value)] if value < 0 else [], [("B", value)] if value > 0 else [])
+              for name, value in rows]
+    return statement_payload("test@example.invalid", date(2027, 1, 1), groups)
 
 
 def test_grouped_directions_exact_paise_sorting_html_escaping_and_private_preview():
@@ -41,3 +47,23 @@ def test_statement_states(rows, expected, image):
         assert ("You owe" in part) == any(balance < 0 for _, balance in rows)
         assert ("You’re owed" in part) == any(balance > 0 for _, balance in rows)
         assert ("You’re all settled up" in part) == (image == "settled")
+
+
+def test_continued_pdf_repeats_headers_and_preserves_every_transfer():
+    rows = [GroupBalance("पुणे 🧡 & Mumbai", [(f"Person {n:03}", 101) for n in range(110)], [])]
+    result = statement_pdf("3 Jan 2027", statement_sections(rows), ["A", "B"])
+    pages = [page.extract_text() for page in PdfReader(io.BytesIO(result)).pages]
+    assert len(pages) >= 3
+    for index, page in enumerate(pages, 1):
+        assert f"Page {index}" in page and "3 Jan 2027" in page
+    text = " ".join(pages)
+    assert text.count("You owe (continued)") >= 2
+    assert text.count("₹1.01") == 110
+    assert "₹111.10" in text and "Mumbai" in text and "2 other groups" in text
+
+
+def test_unsupported_name_never_silently_becomes_a_different_payee():
+    rows = [GroupBalance("Room", [("Riya 東京", 101)], [])]
+    result = statement_pdf("3 Jan 2027", statement_sections(rows), [])
+    text = PdfReader(io.BytesIO(result)).pages[0].extract_text()
+    assert "see name in MeroSplit" in text and "To Riya" not in text

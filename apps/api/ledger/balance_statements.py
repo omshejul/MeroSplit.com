@@ -17,8 +17,9 @@ from . import email_delivery
 from .expense_notifications import _locked_preference
 from .models import BalanceStatement, CloudflareEmailDispatch, Group, NotificationPreference
 from .otp import EmailCodeLimited, consume_limits
-from .statement_csv import StatementTooLarge, financial_statement
+from .statement_data import StatementTooLarge, financial_statement
 from .statement_email import statement_payload
+from .statement_pdf import StatementRenderError
 from .store_review import groups_for_actor, review_ids
 
 LEASE = timedelta(minutes=2)
@@ -180,13 +181,16 @@ def _prepare(job_id):
             return None
         if not row.payload:
             try:
-                attachments, summary = financial_statement(groups, actor.pk)
-                payload = statement_payload(recipient, timezone.localdate(now), summary, attachments)
+                summary = financial_statement(groups, actor.pk)
+                payload = statement_payload(recipient, timezone.localdate(now), summary)
                 wire = email_delivery.cloudflare_payload({key: value for key, value in payload.items() if key != "_email_provider"}, f"balance-statement:{row.id}")
                 if len(json.dumps(wire, sort_keys=True).encode()) > MAX_WIRE_BYTES:
                     raise StatementTooLarge()
             except StatementTooLarge:
                 _finish(row, "failed", "too_big")
+                return None
+            except StatementRenderError:
+                _finish(row, "failed", "render_failed")
                 return None
             row.payload, row.recipient_email, row.scope_hash = payload, recipient, scope
         if row.attempts >= 3:

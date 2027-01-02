@@ -11,6 +11,5 @@ Your balance is ₹0.00 in {% if settled == 1 %}your group{% elif settled == 2 %
 
 {% endif %}{{ action }}: {{ app_url }}
 
-Balances.csv shows each person’s balance by group.
-Transactions.csv lists bills, payments and agreed starting balances.
+Attached: {{ filename }}
 Reversed entries don’t affect balances. MeroSplit doesn’t verify payments with banks.

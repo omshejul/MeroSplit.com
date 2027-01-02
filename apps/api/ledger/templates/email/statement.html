@@ -1,6 +1,6 @@
 {% extends "email/base.html" %}
 {% block title %}{{ subject }}{% endblock %}
-{% block preheader %}{% if count %}{{ count }} group{{ count|pluralize }} {{ count|pluralize:"has a balance,have balances" }}.{% if settled %} You’re settled up in {{ settled }}.{% endif %}{% elif settled %}You’re all settled up.{% else %}No shared balances yet.{% endif %} Your records are attached.{% endblock %}
+{% block preheader %}{% if count %}{{ count }} group{{ count|pluralize }} {{ count|pluralize:"has a balance,have balances" }}.{% if settled %} You’re settled up in {{ settled }}.{% endif %}{% elif settled %}You’re all settled up.{% else %}No shared balances yet.{% endif %} Your PDF statement is attached.{% endblock %}
 {% block extra_styles %}
   .shell { padding-top: 12px !important; }
   .card { padding: 26px 32px !important; font-variant-numeric: tabular-nums; }
@@ -78,7 +78,7 @@
 </td></tr>
 {% endblock %}
 {% block footer %}
-<span class="ink" style="font-weight:600;color:#19191b;">Balances.csv &nbsp;·&nbsp; Transactions.csv</span><br>
+<span class="ink" style="font-weight:600;color:#19191b;">{{ filename }}</span><br>
 Reversed entries don’t affect balances. MeroSplit doesn’t verify payments with banks.
 {% endblock %}
 {% block help %}{% endblock %}

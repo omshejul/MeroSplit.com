@@ -1,13 +1,10 @@
 import base64
-import csv
 import io
-from decimal import Decimal
 
 import pytest
-from django.db import transaction
+from pypdf import PdfReader
 
 from . import balance_statements as statements
-from . import statement_csv
 from .models import Expense, Group, OpeningBalance, Participant, Settlement
 from .test_api import client as client
 from .test_balance_statements import cloudflare as cloudflare
@@ -17,7 +14,7 @@ from .test_balance_statements import verified as verified
 pytestmark = pytest.mark.django_db(transaction=True)
 
 
-def test_readable_statement_example_has_names_directions_shares_and_retained_reversals(client, tmp_path, monkeypatch):
+def test_personal_pdf_explains_balances_from_accepted_activity(client):
     client.actor.first_name = "Riya"
     client.actor.save(update_fields=["first_name"])
     groups = []
@@ -53,34 +50,30 @@ def test_readable_statement_example_has_names_directions_shares_and_retained_rev
         assert part.count("₹40.00") == part.count("₹500.00") == 2
         assert "settled up in 1 other group." in part and "Weekend" not in part
         assert "Private" not in part and "999.00" not in part
-    (tmp_path / "Email.txt").write_text(frozen.payload["text"])
-    data = {}
-    for attachment in frozen.payload["attachments"]:
-        if "content_id" in attachment:
-            continue
-        content = base64.b64decode(attachment["content"])
-        (tmp_path / attachment["filename"]).write_bytes(content)
-        data[attachment["filename"]] = list(csv.DictReader(io.StringIO(content.decode("utf-8-sig"))))
-    balances, transactions = data["Balances.csv"], data["Transactions.csv"]
-    assert next(row for row in balances if row["Group"] == "Goa trip" and row["Person"] == "Riya (you)") == {"Group": "Goa trip", "Person": "Riya (you)", "Balance": "Owes", "Amount (INR)": "40.00"}
-    assert any(row["Group"] == "Weekend" and row["Balance"] == "Settled" and row["Amount (INR)"] == "0.00" for row in balances)
-    lunch_row = next(row for row in transactions if row["Description"] == "Lunch")
-    assert lunch_row["Paid by"] == "Asha: INR 500.00; Riya (you): INR 100.00"
-    assert lunch_row["Split between"] == "Asha: INR 200.00; Bala: INR 200.00; Riya (you): INR 200.00"
-    assert lunch_row["Date"] == "18 Oct 2026"
-    assert len(transactions) == 7  # Three bills, two payments and two agreed opening entries.
-    assert any(row["Paid by"] == "Riya (you)" and row["Paid to"] == "Asha" and row["Amount (INR)"] == "50.00" for row in transactions)
-    assert all(row["Counted in balances (INR)"] == "0.00" for row in transactions if row["Status"] == "Reversed")
-    assert {Decimal(row["Amount (INR)"]) for row in transactions if row["Status"] == "Reversed"} == {Decimal("90.00"), Decimal("75.00")}
-    text = frozen.payload["text"] + "\n" + "\n".join((tmp_path / name).read_text() for name in ["Balances.csv", "Transactions.csv"])
-    for excluded in [str(lunch.id), str(job.id), *(str(group.id) for group in groups), "Private", "999.00", "record_type", "_id", "recorded_at", client.actor.email]:
+    pdf, = [item for item in frozen.payload["attachments"] if not item.get("content_id")]
+    reader = PdfReader(io.BytesIO(base64.b64decode(pdf["content"])))
+    assert len(reader.pages) == 1
+    text = reader.pages[0].extract_text()
+    for expected in ("Goa trip", "₹40.00", "₹500.00", "Your share ₹200.00", "₹100.00", "You sent ₹50.00",
+                     "₹10.00", "To Asha", "From Asha", "1 other group", "Weekend"):
+        assert expected in text
+    for excluded in [str(lunch.id), str(job.id), *(str(group.id) for group in groups), "Private", "999.00",
+                     "Cancelled taxi", "₹90.00", "₹75.00", "Bala", client.actor.email]:
         assert excluded not in text
 
-    sizes = [len(base64.b64decode(item["content"])) for item in frozen.payload["attachments"] if "content_id" not in item]
-    cap = max(sizes) + 1
-    assert all(size < cap for size in sizes) and sum(sizes) > cap
-    monkeypatch.setattr(statement_csv, "MAX_CSV_BYTES", cap)
-    with transaction.atomic():
-        locked = list(Group.objects.select_for_update().filter(id__in=[group.id for group in groups]).order_by("id"))
-        with pytest.raises(statement_csv.StatementTooLarge):
-            statement_csv.financial_statement(locked, client.actor.pk)
+
+def test_unsimplified_zero_net_can_have_two_open_directions(client):
+    group = Group.objects.create(owner=client.actor, name="Flat", simplify_debts=False)
+    me = Participant.objects.create(group=group, user=client.actor, name="Self")
+    ana = Participant.objects.create(group=group, name="Ana")
+    jay = Participant.objects.create(group=group, name="Jay")
+    for payer, beneficiary in [(ana, me), (me, jay)]:
+        Expense.objects.create(group=group, total=12345, paid={str(payer.id): "12345"},
+                               shares={str(beneficiary.id): "12345"}, split={}, date="2026-12-01")
+    payload = statements._prepare(manual(client).id).payload
+    assert "1 group has a balance." in payload["html"]
+    assert "settled up" not in payload["text"] and payload["text"].count("Flat") == 2
+    pdf = base64.b64decode(payload["attachments"][0]["content"])
+    text = PdfReader(io.BytesIO(pdf)).pages[0].extract_text()
+    assert "To Ana" in text and "From Jay" in text
+    assert "You owe" in text and "You’re owed" in text
