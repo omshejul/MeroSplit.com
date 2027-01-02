@@ -1,0 +1,84 @@
+{% extends "email/base.html" %}
+{% block title %}{{ subject }}{% endblock %}
+{% block preheader %}{% if count %}{{ count }} group{{ count|pluralize }} {{ count|pluralize:"has a balance,have balances" }}.{% if settled %} You’re settled up in {{ settled }}.{% endif %}{% elif settled %}You’re all settled up.{% else %}No shared balances yet.{% endif %} Your PDF statement is attached.{% endblock %}
+{% block extra_styles %}
+  .shell { padding-top: 12px !important; }
+  .card { padding: 26px 32px !important; font-variant-numeric: tabular-nums; }
+  @media (max-width: 560px) {
+    .card { padding: 20px !important; }
+    .wallet { width: 100px !important; }
+    .label { font-size: 17px !important; }
+    .sum { font-size: 23px !important; }
+    .group { padding-left: 32px !important; }
+    .wide { display: block !important; width: 100% !important; }
+    .sum.wide { padding-top: 6px !important; text-align: left !important; }
+  }
+  @media (max-width: 365px) {
+    .card { padding: 18px 14px !important; }
+    .label { font-size: 16px !important; }
+    .sum { font-size: 20px !important; }
+    .group { padding-left: 0 !important; }
+  }
+  @media (prefers-color-scheme: dark) {
+    .out { color: #ff9b93 !important; }
+    .in { color: #78d9a0 !important; }
+    .out-icon { background-color: #432622 !important; }
+    .in-icon { background-color: #17382b !important; }
+  }
+{% endblock %}
+{% block masthead %}
+<td style="padding:0 5px 12px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+    <td valign="middle" style="padding:10px 0;">
+      <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+        <td><img src="{{ logo_url }}" width="25" height="27" alt="" style="display:block;"></td>
+        <td class="ink" style="padding-left:8px;font-size:21px;line-height:28px;font-weight:600;letter-spacing:-0.6px;color:#19191b;">MeroSplit</td>
+      </tr></table>
+      <p class="quiet" style="margin:5px 0 0;font-size:14px;line-height:20px;color:#626367;">As of {{ date }}</p>
+    </td>
+    {% if count or not settled %}<td align="right" valign="middle"><img class="wallet" src="cid:statement-art" alt="" width="134" style="display:block;width:134px;height:auto;"></td>{% endif %}
+  </tr></table>
+</td>
+{% endblock %}
+{% block card %}
+{% for section in sections %}
+<tr><td style="padding-bottom:18px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+    <tr>
+      <td class="rule" style="padding-bottom:10px;{% if not forloop.first %}border-top:1px solid #e7e7e8;padding-top:22px;{% endif %}" colspan="2">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+          <td{% if section.total|length > 11 %} class="wide"{% endif %}>
+            <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+              <td width="30"><div class="{{ section.kind }} {{ section.kind }}-icon" style="width:28px;line-height:28px;text-align:center;border-radius:50%;font-family:Arial,sans-serif;font-size:16px;{% if section.kind == 'out' %}background-color:#fff0ec;color:#b43326;{% else %}background-color:#e4f6ed;color:#176b46;{% endif %}" aria-hidden="true">{% if section.kind == 'out' %}↗︎{% else %}↙︎{% endif %}</div></td>
+              <td class="ink label" style="font-weight:600;font-size:19px;letter-spacing:-0.4px;color:#19191b;padding:0 6px 0 8px;">{{ section.label }}</td>
+            </tr></table>
+          </td>
+          <td align="right" class="sum {{ section.kind }}{% if section.total|length > 11 %} wide{% endif %}" style="font-size:29px;letter-spacing:-0.8px;line-height:1.2;font-weight:600;overflow-wrap:anywhere;color:{% if section.kind == 'out' %}#b43326{% else %}#176b46{% endif %};">{{ section.total }}</td>
+        </tr></table>
+      </td>
+    </tr>
+    {% for row in section.rows %}<tr>
+      <td class="ink group" dir="auto" align="left" style="padding:5px 8px 5px 38px;font-size:16px;line-height:24px;color:#19191b;overflow-wrap:anywhere;word-break:break-word;">{{ row.name }}</td>
+      <td class="ink" align="right" valign="top" style="padding:5px 0;font-size:16px;line-height:24px;font-weight:500;color:#19191b;white-space:nowrap;">{{ row.amount }}</td>
+    </tr>{% endfor %}
+  </table>
+</td></tr>
+{% empty %}
+<tr><td align="center" style="padding-bottom:26px;">
+  {% if settled %}<img src="cid:statement-art" width="185" style="display:block;margin-bottom:12px;" alt="">{% endif %}
+  <h1 class="ink h1" style="margin:0;font-size:28px;line-height:34px;font-weight:600;letter-spacing:-0.8px;color:#19191b;">{% if settled %}You’re all settled up{% else %}No shared balances yet{% endif %}</h1>
+  {% if settled %}<p class="quiet" style="margin:10px 0 0;font-size:16px;line-height:24px;color:#626367;">Your balance is ₹0.00 in {% if settled == 1 %}your group{% elif settled == 2 %}both groups{% else %}all {{ settled }} groups{% endif %}.<br>There’s nothing you need to do.</p>{% endif %}
+</td></tr>
+{% endfor %}
+{% if count and settled %}
+<tr><td class="rule quiet" style="border-top:1px solid #e7e7e8;padding:17px 0 19px;color:#626367;font-size:14px;line-height:21px;"><span class="in" style="color:#176b46;font-weight:600;">✓</span>&nbsp; You’re settled up in {{ settled }} other group{{ settled|pluralize }}.</td></tr>
+{% endif %}
+<tr><td class="pill" align="center" style="border-radius:999px;background-color:#19191b;mso-padding-alt:14px 20px;">
+  <a href="{{ app_url }}" target="_blank" style="display:block;border-radius:999px;padding:14px 20px;color:#fff;font-size:15px;font-weight:600;line-height:20px;text-decoration:none;">{{ action }} &nbsp;→</a>
+</td></tr>
+{% endblock %}
+{% block footer %}
+<span class="ink" style="font-weight:600;color:#19191b;">{{ filename }}</span><br>
+Reversed entries don’t affect balances. MeroSplit doesn’t verify payments with banks.
+{% endblock %}
+{% block help %}{% endblock %}

@@ -1,6 +1,5 @@
 """Opt-in calendar statements, using the existing worker and email dispatch fence."""
 
-import base64
 import hashlib
 import json
 from datetime import datetime, timedelta
@@ -18,7 +17,9 @@ from . import email_delivery
 from .expense_notifications import _locked_preference
 from .models import BalanceStatement, CloudflareEmailDispatch, Group, NotificationPreference
 from .otp import EmailCodeLimited, consume_limits
-from .statement_csv import StatementTooLarge, financial_statement
+from .statement_data import StatementTooLarge, financial_statement
+from .statement_email import statement_payload
+from .statement_pdf import StatementRenderError
 from .store_review import groups_for_actor, review_ids
 
 LEASE = timedelta(minutes=2)
@@ -180,20 +181,16 @@ def _prepare(job_id):
             return None
         if not row.payload:
             try:
-                attachments, summary = financial_statement(groups, actor.pk)
-                payload = email_delivery.message_payload(recipient, "Your MeroSplit balance statement",
-                    f"Your balances as of {now.strftime('%d %b %Y')}\n\n{summary}\n\n"
-                    "Balances.csv shows who owes or is owed in each group. Transactions.csv lists bills, payments and agreed starting balances. "
-                    "All amounts are in Indian rupees. Reversed records keep their original amounts; the amount counted in balances is zero. "
-                    "Payments are shared records, not bank verification.\n\nOpen MeroSplit: https://merosplit.com/app/")
-                payload["_email_provider"] = "cloudflare"
-                payload["attachments"] = [{"filename": filename, "content_type": "text/csv; charset=utf-8", "content": base64.b64encode(data).decode("ascii")}
-                    for filename, data in attachments.items()]
+                summary = financial_statement(groups, actor.pk)
+                payload = statement_payload(recipient, timezone.localdate(now), summary)
                 wire = email_delivery.cloudflare_payload({key: value for key, value in payload.items() if key != "_email_provider"}, f"balance-statement:{row.id}")
                 if len(json.dumps(wire, sort_keys=True).encode()) > MAX_WIRE_BYTES:
                     raise StatementTooLarge()
             except StatementTooLarge:
                 _finish(row, "failed", "too_big")
+                return None
+            except StatementRenderError:
+                _finish(row, "failed", "render_failed")
                 return None
             row.payload, row.recipient_email, row.scope_hash = payload, recipient, scope
         if row.attempts >= 3:

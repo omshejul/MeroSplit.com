@@ -1,0 +1,15 @@
+Your balances as of {{ date }}
+
+{% for section in sections %}{{ section.label }} {{ section.total }}
+{% for row in section.rows %}  {{ row.name }} · {{ row.amount }}
+{% endfor %}
+{% empty %}{% if settled %}You’re all settled up
+Your balance is ₹0.00 in {% if settled == 1 %}your group{% elif settled == 2 %}both groups{% else %}all {{ settled }} groups{% endif %}.
+{% else %}No shared balances yet.
+{% endif %}
+{% endfor %}{% if count and settled %}You’re settled up in {{ settled }} other group{{ settled|pluralize }}.
+
+{% endif %}{{ action }}: {{ app_url }}
+
+Attached: {{ filename }}
+Reversed entries don’t affect balances. MeroSplit doesn’t verify payments with banks.

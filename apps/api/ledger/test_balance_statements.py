@@ -1,11 +1,8 @@
 import base64
-import csv
 import io
 import json
-import re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
-from decimal import Decimal
 from urllib.error import HTTPError, URLError
 from uuid import uuid4
 
@@ -14,9 +11,10 @@ from allauth.account.models import EmailAddress
 from django.contrib.auth import get_user_model
 from django.db import close_old_connections, connection, connections, transaction
 from django.utils import timezone
+from pypdf import PdfReader
 
 from . import balance_statements as statements
-from . import email_delivery, statement_csv
+from . import email_delivery, statement_pdf
 from .models import (
     BalanceStatement,
     CloudflareEmailDispatch,
@@ -27,6 +25,7 @@ from .models import (
     Participant,
     Settlement,
 )
+from .statement_data import amount
 from .test_api import client as client
 from .test_api import expense, send, uid
 from .test_api import group as group
@@ -66,7 +65,7 @@ def provider(monkeypatch, client):
         assert CloudflareEmailDispatch.objects.get(pk=body["headers"]["X-MeroSplit-Delivery-ID"]).state == "sending"
         assert body["to"] == [client.actor.email]
         assert body["attachments"][0]["disposition"] == "attachment"
-        assert body["attachments"][0]["type"] == "text/csv; charset=utf-8"
+        assert body["attachments"][0]["type"] == ("application/pdf" if "html" in body else "text/csv; charset=utf-8")
         calls.append(request.data)
         return Response({"success": True, "errors": [], "result": {"message_id": "synthetic-statement", "queued": [client.actor.email]}})
     monkeypatch.setattr(email_delivery, "urlopen", http)
@@ -81,6 +80,13 @@ def provider(monkeypatch, client):
 ])
 def test_future_utc_boundaries(frequency, now, expected):
     assert statements.next_boundary(frequency, datetime.fromisoformat(now)).isoformat() == expected
+
+
+def test_statement_date_uses_app_day_without_changing_utc_schedule(client, monkeypatch):
+    monkeypatch.setattr(timezone, "now", lambda: datetime.fromisoformat("2027-01-02T20:00:00+00:00"))
+    payload = statements._prepare(manual(client).id).payload
+    assert payload["subject"] == "Your MeroSplit balances · 3 Jan 2027"
+    assert "3 Jan 2027" in payload["html"] and "3 Jan 2027" in payload["text"]
 
 
 def test_default_off_legacy_two_fields_preserve_consent_and_resume_without_backlog(client):
@@ -131,7 +137,7 @@ def test_manual_parallel_replay_is_one_job(client):
     assert BalanceStatement.objects.count() == 1
 
 
-def test_financial_csv_all_records_exact_balances_reversals_bom_and_no_private_content(client, group, monkeypatch):
+def test_financial_pdf_exact_balances_excluding_reversals_and_private_content(client, group, monkeypatch):
     group_id, people, _ = group
     Group.objects.filter(pk=group_id).update(name="=unsafe group")
     Participant.objects.filter(pk=people[1]).update(name=" +unsafe name", contact_email="excluded-contact@example.test")
@@ -152,30 +158,27 @@ def test_financial_csv_all_records_exact_balances_reversals_bom_and_no_private_c
     assert job.state == "accepted" and job.accepted_at and not job.payload and not job.recipient_email
     assert Group.objects.get(pk=group_id).version == version
     body = json.loads(calls[0])
-    attachments = {item["filename"]: base64.b64decode(item["content"]) for item in body["attachments"]}
-    assert set(attachments) == {"Balances.csv", "Transactions.csv"}
-    assert all(data.startswith(b"\xef\xbb\xbf") for data in attachments.values())
-    text = "\n".join(data.decode("utf-8-sig") for data in attachments.values())
-    assert "'=unsafe group" in text and "' +unsafe name" in text and "'@unsafe bill" in text
-    for private in ["excluded", client.actor.email, "contact_email", "chat", "invite", "upi", "local_uri", "record_type", "group_id", "record_id", "participant_id", "recorded_at_utc", group_id, *people, bill["id"], reverse["id"]]:
-        assert private not in text
-    balances = list(csv.DictReader(io.StringIO(attachments["Balances.csv"].decode("utf-8-sig"))))
-    records = list(csv.DictReader(io.StringIO(attachments["Transactions.csv"].decode("utf-8-sig"))))
-    assert set(balances[0]) == {"Group", "Person", "Balance", "Amount (INR)"}
-    reversed_rows = [row for row in records if row["Status"] == "Reversed"]
-    assert len(reversed_rows) == 2  # Each bill/payment appears once, not once per participant.
-    assert {Decimal(row["Amount (INR)"]) for row in reversed_rows} == {Decimal("0.31"), Decimal("7.77")}
-    assert all(row["Counted in balances (INR)"] == "0.00" for row in reversed_rows)
+    attachments = {item["filename"]: base64.b64decode(item["content"]) for item in body["attachments"] if item["disposition"] == "attachment"}
+    inline = {item["content_id"]: item for item in body["attachments"] if item["disposition"] == "inline"}
+    assert set(inline) == {"merosplit-logo", "statement-art"}
+    for cid, item in inline.items():
+        assert f'cid:{cid}' in body["html"] and item["type"] == "image/png"
+        assert base64.b64decode(item["content"]).startswith(b"\x89PNG")
+    assert inline["statement-art"]["filename"] == "statement-wallet.png"
+    assert len(attachments) == 1
+    filename, document = next(iter(attachments.items()))
+    assert filename.endswith(".pdf") and filename in body["html"] and filename in body["text"]
+    assert document.startswith(b"%PDF-")
+    text = " ".join(page.extract_text() for page in PdfReader(io.BytesIO(document)).pages)
     shares = Expense.objects.get(pk=bill["id"]).shares
     assert sorted(map(int, shares.values())) == [3333, 3334, 3334]
-    amounts = {row["Person"]: int(Decimal(row["Amount (INR)"]) * 100) * (-1 if row["Balance"] == "Owes" else 1) for row in balances}
-    assert amounts == {"A (you)": 10001 - int(shares[people[0]]) - 334 + 200, "' +unsafe name": -int(shares[people[1]]) + 334 - 200, "C": -int(shares[people[2]])}
-    assert sum(amounts.values()) == 0
-    assert "You are owed INR" in body["text"] and group_id not in body["text"]
-    assert all(re.fullmatch(r"-?\d+\.\d{2}", value) for row in [*balances, *records] for key, value in row.items() if key.endswith("(INR)") and value)
-    assert any(row["Date"] == "Not recorded" and row["Transaction"] == "Payment" for row in records)
-    assert any(row["Date"] == "01 Jan 2026" and row["Transaction"] == "Starting balance" for row in records)
-    assert any("A (you): INR 100.01" in row["Paid by"] and "C: INR " in row["Split between"] for row in records)
+    expected = amount(10001 - int(shares[people[0]]) - 334 + 200)
+    assert "=unsafe group" in text and "₹100.01" in text and "₹3.34" in text and "₹2.00" in text
+    for part in (body["text"], body["html"], text):
+        assert "You’re owed" in part and "You owe" not in part and expected in part
+        for private in ["excluded", client.actor.email, "unsafe bill", "₹0.31", "₹7.77", ".csv",
+                        group_id, *people, bill["id"], reverse["id"]]:
+            assert private not in part
     statements.send_balance_statements()
     assert len(calls) == 1
 
@@ -267,10 +270,10 @@ def test_accepted_receipt_reconciles_after_local_failure_and_consent_cancellatio
     assert job.state == "accepted" and job.provider_id == "synthetic-statement" and len(calls) == 1
 
 
-@pytest.mark.parametrize("budget", ["csv", "wire"])
+@pytest.mark.parametrize("budget", ["pdf", "wire"])
 def test_oversize_is_terminal_without_truncation_or_provider_post(client, group, monkeypatch, budget):
     calls = provider(monkeypatch, client)
-    monkeypatch.setattr(statement_csv if budget == "csv" else statements, "MAX_CSV_BYTES" if budget == "csv" else "MAX_WIRE_BYTES", 100)
+    monkeypatch.setattr(statement_pdf if budget == "pdf" else statements, "MAX_PDF_BYTES" if budget == "pdf" else "MAX_WIRE_BYTES", 100)
     job = manual(client)
     statements.send_balance_statements()
     job.refresh_from_db()
@@ -404,11 +407,12 @@ def test_existing_frozen_recipe_is_sent_unchanged_after_report_format_changes(cl
     frozen = statements._prepare(job.id)
     legacy_csv = b"\xef\xbb\xbfgroup_id,original_amount_inr\r\nlegacy-group,12.00\r\n"
     legacy = {**frozen.payload, "text": "Previously frozen statement", "attachments": [{"filename": "Old statement.csv", "content_type": "text/csv; charset=utf-8", "content": base64.b64encode(legacy_csv).decode()}]}
+    legacy.pop("html")
     BalanceStatement.objects.filter(pk=job.id).update(payload=legacy, lease_until=timezone.now() - timedelta(seconds=1))
     monkeypatch.setattr(statements, "financial_statement", lambda *args: pytest.fail("Must not rerender a frozen recipe"))
     statements.send_balance_statements()
     body = json.loads(calls[0])
-    assert body["text"] == legacy["text"]
+    assert body["text"] == legacy["text"] and "html" not in body
     assert base64.b64decode(body["attachments"][0]["content"]) == legacy_csv
     job.refresh_from_db()
     assert job.state == "accepted" and len(calls) == 1
@@ -434,3 +438,17 @@ def test_bill_mailbox_optout_preserves_own_email_channel_and_master_off_blocks_s
     assert NotificationPreference.objects.get(user=client.actor).email_reminders
     assert BillEmailPreference.objects.get().suppressed
     assert config(client).json()['next_at'] is None
+
+
+def test_pdf_render_failure_does_not_block_the_worker_or_send_an_incomplete_message(client, monkeypatch):
+    calls = provider(monkeypatch, client)
+
+    def failed(*args):
+        raise ValueError("sensitive details")
+
+    monkeypatch.setattr(statement_pdf, "_render", failed)
+    job = manual(client)
+    statements.send_balance_statements()
+    job.refresh_from_db()
+    assert job.state == "failed" and job.last_error == "render_failed"
+    assert not calls and not job.payload and not job.recipient_email
